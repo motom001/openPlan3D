@@ -117,6 +117,7 @@ export function projectToPreparedRoomPlan(project: Project, options: { floorIds?
         transform: transformAt(metres((wall.start.x + wall.end.x) / 2), metres((wall.start.y + wall.end.y) / 2), angle, metres(height / 2)),
         category: { wall: {} },
         story,
+        ...(wall.locked ? { locked: true } : {}),
       });
     }
 
