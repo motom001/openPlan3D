@@ -1,5 +1,6 @@
 {
   "sofa": "ソファ",
+  "corner_sofa": "コーナーソファ",
   "loveseat": "2人掛けソファ",
   "chair": "アームチェア",
   "coffee_table": "ローテーブル",
@@ -26,6 +27,7 @@
   "office_chair": "オフィスチェア",
   "dining_table": "ダイニングテーブル",
   "dining_chair": "ダイニングチェア",
+  "bar_stool": "バースツール",
   "fireplace": "暖炉",
   "television": "テレビ",
   "storage": "収納キャビネット",

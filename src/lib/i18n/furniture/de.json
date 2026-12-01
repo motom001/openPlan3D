@@ -1,5 +1,6 @@
 {
   "sofa": "Sofa",
+  "corner_sofa": "Ecksofa",
   "loveseat": "Zweisitzer",
   "chair": "Sessel",
   "coffee_table": "Couchtisch",
@@ -26,6 +27,7 @@
   "office_chair": "Bürostuhl",
   "dining_table": "Esstisch",
   "dining_chair": "Esszimmerstuhl",
+  "bar_stool": "Barhocker",
   "fireplace": "Kamin",
   "television": "Fernseher",
   "storage": "Schrank",

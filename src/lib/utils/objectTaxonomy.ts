@@ -38,7 +38,7 @@ const paths = ['path_straight', 'path_wide', 'stepping_stones'];
 const pools = ['pool_rectangular', 'pool_round', 'pool_lshaped', 'pool_kidney', 'hot_tub', 'pool_ladder', 'diving_board', 'pool_lounge'];
 
 export const objectKinds: readonly ObjectHeading[] = [
-  { id: 'seating', label: 'objectBrowse.kind.seating', furniture: ['sofa', 'loveseat', 'chair', 'dining_chair', 'office_chair', 'patio_chair', 'bench_outdoor', 'lounger', 'pool_lounge'] },
+  { id: 'seating', label: 'objectBrowse.kind.seating', furniture: ['sofa', 'corner_sofa', 'loveseat', 'chair', 'dining_chair', 'bar_stool', 'office_chair', 'patio_chair', 'bench_outdoor', 'lounger', 'pool_lounge'] },
   { id: 'tables', label: 'objectBrowse.kind.tables', furniture: ['coffee_table', 'side_table', 'table', 'dining_table', 'desk', 'nightstand', 'workbench', 'patio_table', 'picnic_table'] },
   { id: 'beds', label: 'objectBrowse.kind.beds', furniture: ['bed_queen', 'bed_twin'] },
   { id: 'storage', label: 'objectBrowse.kind.storage', furniture: ['bookshelf', 'storage', 'tv_stand', 'dresser', 'wardrobe', 'nightstand', 'counter', 'tool_cabinet'] },
@@ -64,12 +64,12 @@ export const objectKinds: readonly ObjectHeading[] = [
 ];
 
 export const objectRooms: readonly ObjectHeading[] = [
-  { id: 'living', label: 'catalogCategories.living', furniture: ['sofa', 'loveseat', 'chair', 'coffee_table', 'side_table', 'table', 'tv_stand', 'television', 'bookshelf', 'storage', 'fireplace',
+  { id: 'living', label: 'catalogCategories.living', furniture: ['sofa', 'corner_sofa', 'loveseat', 'chair', 'coffee_table', 'side_table', 'table', 'tv_stand', 'television', 'bookshelf', 'storage', 'fireplace',
     'rug', 'round_rug', 'floor_lamp', 'table_lamp', 'ceiling_light', 'floor_plant', 'potted_plant', 'curtain', 'sheer_curtain', 'wall_art', 'clock'] },
   { id: 'bedroom', label: 'catalogCategories.bedroom', furniture: ['bed_queen', 'bed_twin', 'nightstand', 'dresser', 'wardrobe', 'chair', 'table_lamp', 'ceiling_light',
     'rug', 'round_rug', 'mirror', 'curtain', 'sheer_curtain', 'wall_art'] },
-  { id: 'kitchen', label: 'catalogCategories.kitchen', furniture: ['fridge', 'stove', 'oven', 'dishwasher', 'sink_k', 'counter', 'table', 'dining_chair', 'pendant_light', 'recessed_light'] },
-  { id: 'dining', label: 'roomChoices.dining', furniture: ['dining_table', 'dining_chair', 'storage', 'chandelier', 'pendant_light', 'rug', 'curtain', 'sheer_curtain', 'wall_art'] },
+  { id: 'kitchen', label: 'catalogCategories.kitchen', furniture: ['fridge', 'stove', 'oven', 'dishwasher', 'sink_k', 'counter', 'table', 'dining_chair', 'bar_stool', 'pendant_light', 'recessed_light'] },
+  { id: 'dining', label: 'roomChoices.dining', furniture: ['dining_table', 'dining_chair', 'bar_stool', 'storage', 'chandelier', 'pendant_light', 'rug', 'curtain', 'sheer_curtain', 'wall_art'] },
   { id: 'bathroom', label: 'catalogCategories.bathroom', furniture: ['toilet', 'sink_b', 'bathtub', 'shower', 'washer_dryer', 'mirror', 'storage', 'wall_sconce', 'recessed_light', 'potted_plant'] },
   { id: 'laundry', label: 'objectBrowse.room.laundry', furniture: ['washer_dryer', 'counter', 'storage', 'ceiling_light'] },
   { id: 'office', label: 'roomChoices.office', furniture: ['desk', 'office_chair', 'bookshelf', 'storage', 'table_lamp', 'floor_lamp', 'rug', 'wall_art', 'clock', 'potted_plant'] },

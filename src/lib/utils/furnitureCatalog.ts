@@ -17,6 +17,7 @@ export interface FurnitureDef {
 export const furnitureCatalog: FurnitureDef[] = [
   // Living Room
   { id: 'sofa', name: 'Sofa', category: 'Living Room', icon: '🛋️', color: '#a78bfa', width: 200, depth: 90, height: 80 },
+  { id: 'corner_sofa', name: 'Corner Sofa', category: 'Living Room', icon: '🛋️', color: '#8b5cf6', width: 260, depth: 180, height: 85 },
   { id: 'loveseat', name: 'Loveseat', category: 'Living Room', icon: '🛋️', color: '#8b5cf6', width: 140, depth: 85, height: 80 },
   { id: 'chair', name: 'Armchair', category: 'Living Room', icon: '💺', color: '#c084fc', width: 80, depth: 80, height: 90 },
   { id: 'coffee_table', name: 'Coffee Table', category: 'Living Room', icon: '☕', color: '#92400e', width: 120, depth: 60, height: 45 },
@@ -47,6 +48,7 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'office_chair', name: 'Office Chair', category: 'Office', icon: '🪑', color: '#6b7280', width: 45, depth: 45, height: 90 },
   // Dining
   { id: 'dining_table', name: 'Dining Table', category: 'Dining', icon: '🍽️', color: '#f59e0b', width: 120, depth: 80, height: 75 },
+  { id: 'bar_stool', name: 'Bar Stool', category: 'Dining', icon: '🪑', color: '#d97706', width: 40, depth: 40, height: 75 },
   { id: 'dining_chair', name: 'Dining Chair', category: 'Dining', icon: '🪑', color: '#d97706', width: 45, depth: 45, height: 90 },
   // Living Room extras
   { id: 'fireplace', name: 'Fireplace', category: 'Living Room', icon: '🔥', color: '#92400e', width: 120, depth: 40, height: 120 },

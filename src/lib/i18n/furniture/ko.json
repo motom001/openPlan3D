@@ -1,5 +1,6 @@
 {
   "sofa": "소파",
+  "corner_sofa": "코너 소파",
   "loveseat": "2인용 소파",
   "chair": "안락의자",
   "coffee_table": "커피 테이블",
@@ -26,6 +27,7 @@
   "office_chair": "사무용 의자",
   "dining_table": "식탁",
   "dining_chair": "식탁 의자",
+  "bar_stool": "바 스툴",
   "fireplace": "벽난로",
   "television": "텔레비전",
   "storage": "수납장",
