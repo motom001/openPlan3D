@@ -606,6 +606,8 @@ export const ja = {
   "canvasDisplay.rulersHint": "定規の表示を切り替え",
   "canvasDisplay.mapHint": "ミニマップの表示を切り替え",
   "projectToolbar.back": "プロジェクト一覧に戻る",
+  "embed.done": "完了",
+  "embed.doneHint": "保存して戻る",
   "projectToolbar.projects": "プロジェクト",
   "projectToolbar.name": "プロジェクト名",
   "projectToolbar.rename": "クリックして名前を変更",

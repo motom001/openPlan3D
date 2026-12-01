@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { isEmbedded, embedSession } from '$lib/services/embedMode';
+  const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
   let { onToggleLayers, layersOpen = false, onToggleHistory, historyOpen = false }: { onToggleLayers?: () => void; layersOpen?: boolean; onToggleHistory?: (trigger: HTMLButtonElement) => void; historyOpen?: boolean } = $props();
@@ -375,6 +377,17 @@
 </script>
 
 <div class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-xl:px-2 max-xl:gap-1 shrink-0 shadow-sm">
+  {#if embedded}
+    <!-- Embedded: the host app owns the plan; "Done" saves and hands it back (docs/embedding.md). -->
+    <button
+      class="flex items-center gap-1 text-white/70 hover:text-white text-sm transition-colors"
+      title={$t('embed.doneHint')}
+      onclick={() => void $embedSession?.done()}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>{$t('embed.done')}</span>
+    </button>
+  {:else}
   <!-- Back to Projects -->
   <a
     href={resolve('/')}
@@ -384,6 +397,7 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
     <span class="hidden sm:inline">{$t('projectToolbar.projects')}</span>
   </a>
+  {/if}
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
@@ -722,6 +736,8 @@
         </button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
+        <!-- Opening other projects, other planners and uploads belong to the host app when embedded. -->
+        {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
         <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.plannersTitle')}</p>
         {#each SIBLING_PLANNERS as planner (planner.id)}
@@ -744,6 +760,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           {$t('library.new')}
         </button>
+        {/if}
       </div>
     {/if}
   </div>

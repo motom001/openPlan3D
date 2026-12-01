@@ -20,6 +20,11 @@ export default defineConfig({
       },
     },
     renderLabAsset(), catalogAssets(), tailwindcss(),
-    sveltekit({ adapter: adapter(), alias: { $lib: 'src/lib' } }),
+    sveltekit({
+      adapter: adapter(),
+      alias: { $lib: 'src/lib' },
+      // Serve under a sub path (for example /plan when another app ships the editor); see docs/embedding.md.
+      paths: { base: (process.env.OPENPLAN3D_BASE_PATH ?? '') as '' | `/${string}` },
+    }),
   ]
 });

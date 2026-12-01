@@ -606,6 +606,8 @@ export const ko = {
   "canvasDisplay.rulersHint": "눈금자 표시/숨기기",
   "canvasDisplay.mapHint": "미니맵 표시/숨기기",
   "projectToolbar.back": "프로젝트로 돌아가기",
+  "embed.done": "완료",
+  "embed.doneHint": "저장하고 돌아가기",
   "projectToolbar.projects": "프로젝트",
   "projectToolbar.name": "프로젝트 이름",
   "projectToolbar.rename": "클릭하여 이름 변경",
