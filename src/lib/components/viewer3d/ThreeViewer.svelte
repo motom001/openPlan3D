@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roomOutlines, wallSideColors, wallSideRooms } from '$lib/utils/wallSides';
   import { t, locale, type TranslationKey } from '$lib/i18n';
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
@@ -1376,7 +1377,10 @@
     const defaultExteriorMat = new THREE.MeshStandardMaterial({ color: 0xd4cfc9, roughness: 0.85 });
     const baseboardMat = new THREE.MeshStandardMaterial({ color: 0xe8e0d4, roughness: 0.7 });
 
+    // Wall sides take the wall colour of the room they face unless they have their own (#26).
+    const outlines = roomOutlines(floor);
     for (const wall of floor.walls) {
+      const sideColors = wallSideColors(wall, wallSideRooms(wall, outlines));
       // Resolve per-side materials: interior and exterior can have independent color/texture
       const DEFAULT_2D_COLORS = ['#cccccc', '#888888', '#444444', '#404040'];
 
@@ -1396,7 +1400,7 @@
       // 'none' means explicitly no texture (overrides shared wall.texture)
       const intTex = wall.interiorTexture === 'none' ? undefined : (wall.interiorTexture || wall.texture);
       let interiorMat = resolveWallMat(
-        wall.interiorColor || wall.color,
+        sideColors.interior || wall.color,
         intTex,
         defaultInteriorMat,
         true
@@ -1404,8 +1408,8 @@
       // Exterior: use exteriorColor/exteriorTexture if set, else fall back to wall.color/wall.texture (auto-darkened)
       const extTex = wall.exteriorTexture === 'none' ? undefined : (wall.exteriorTexture || wall.texture);
       let exteriorMat: THREE.MeshStandardMaterial;
-      if (extTex || wall.exteriorColor) {
-        exteriorMat = resolveWallMat(wall.exteriorColor, extTex, defaultExteriorMat);
+      if (extTex || sideColors.exterior) {
+        exteriorMat = resolveWallMat(sideColors.exterior, extTex, defaultExteriorMat);
       } else if (wall.texture) {
         const extTex = generateWallTexture(wall.texture, wall.color || '#888888');
         exteriorMat = new THREE.MeshStandardMaterial({ map: extTex, roughness: 0.85 });

@@ -10,6 +10,7 @@
   import { resolveRooms } from '$lib/utils/roomDetection';
   import { onDestroy } from 'svelte';
   import ItemDetailsPanel from './ItemDetailsPanel.svelte';
+  import { roomOutlines, wallSideRooms } from '$lib/utils/wallSides';
   import { itemDetailLabels } from '$lib/i18n/itemDetailLabels';
   import { ROOM_TYPES } from '$lib/utils/itemDetails';
   import { translate, loadedLocales } from '$lib/i18n';
@@ -60,6 +61,18 @@
 
   let { is3D = false }: { is3D?: boolean } = $props();
   let wallSideTab = $state<'interior' | 'exterior'>('interior');
+  /** The rooms each side of the selected wall faces, to name the sides and inherit their wall colour (#26). */
+  const selectedWallSides = $derived.by(() => {
+    const floor = $activeFloor;
+    return selectedWall && floor ? wallSideRooms(selectedWall, roomOutlines(floor)) : {};
+  });
+  function sideLabel(side: 'interior' | 'exterior'): string {
+    const room = selectedWallSides[side];
+    if (room?.name) return $t('wallProperties.sideOf', { name: room.name });
+    // With a room on the other side only, this side faces outside.
+    const other = selectedWallSides[side === 'interior' ? 'exterior' : 'interior'];
+    return side === 'exterior' || other ? $t('wallProperties.outside') : $t('wallProperties.interior');
+  }
   let selectedWall = $derived(floor?.walls?.find(w => w.id === selId) ?? null);
   let selectedDoor = $derived(floor?.doors?.find(d => d.id === selId) ?? null);
   let selectedWindow = $derived(floor?.windows?.find(w => w.id === selId) ?? null);
@@ -310,7 +323,7 @@
     { name: 'Navy', color: '#1e3a8a' },
   ];
 
-  function updateDetectedRoom(id: string, updates: Partial<{ name: string; floorTexture: string; color: string }>) {
+  function updateDetectedRoom(id: string, updates: Partial<{ name: string; floorTexture: string; color: string; wallColor: string | undefined }>) {
     detectedRoomsStore.update(rooms => rooms.map(r => r.id === id ? { ...r, ...updates } : r));
   }
 
@@ -324,6 +337,11 @@
     if (!selectedRoom) return;
     updateRoom(selectedRoom.id, { floorTexture: texture });
     updateDetectedRoom(selectedRoom.id, { floorTexture: texture });
+  }
+  function onRoomWallColor(wallColor: string | undefined) {
+    if (!selectedRoom) return;
+    updateRoom(selectedRoom.id, { wallColor });
+    updateDetectedRoom(selectedRoom.id, { wallColor });
   }
   function onRoomColor(color: string) {
     if (!selectedRoom) return;
@@ -508,14 +526,15 @@
           <button
             class="flex-1 py-1.5 text-xs font-medium border-b-2 transition-colors {wallSideTab === 'interior' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-400 hover:text-gray-600'}"
             onclick={() => wallSideTab = 'interior'}
-          >{$t('wallProperties.interior')}</button>
+          >{sideLabel('interior')}</button>
           <button
             class="flex-1 py-1.5 text-xs font-medium border-b-2 transition-colors {wallSideTab === 'exterior' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-400 hover:text-gray-600'}"
             onclick={() => wallSideTab = 'exterior'}
-          >{$t('wallProperties.exterior')}</button>
+          >{sideLabel('exterior')}</button>
         </div>
         {#if wallSideTab === 'interior'}
-          {@const sideColor = selectedWall.interiorColor || selectedWall.color}
+          {@const roomColor = selectedWallSides.interior?.wallColor}
+          {@const sideColor = selectedWall.interiorColor || roomColor || selectedWall.color}
           {@const sideTex = selectedWall.interiorTexture === 'none' ? undefined : (selectedWall.interiorTexture || selectedWall.texture)}
           <div class="space-y-2">
             <span class="text-xs text-gray-500">{$t('furnitureProperties.color')}</span>
@@ -529,6 +548,14 @@
                 ></button>
               {/each}
             </div>
+            {#if roomColor}
+              <p class="flex items-center justify-between gap-2 text-xs text-gray-500">
+                {selectedWall.interiorColor ? $t('wallProperties.ownColor') : $t('wallProperties.roomColor', { name: selectedWallSides.interior?.name ?? '' })}
+                {#if selectedWall.interiorColor}
+                  <button class="underline hover:text-gray-700" onclick={() => { if (selectedWall) updateWall(selectedWall.id, { interiorColor: undefined }); }}>{$t('wallProperties.likeRoom')}</button>
+                {/if}
+              </p>
+            {/if}
             <label class="flex items-center gap-2">
               <span class="text-xs text-gray-500">{$t('furnitureProperties.custom')}</span>
               <input type="color" value={sideColor} oninput={(e) => { if (selectedWall) updateWall(selectedWall.id, { interiorColor: (e.target as HTMLInputElement).value }); }} class="w-8 h-6 rounded border border-gray-200 cursor-pointer" />
@@ -550,7 +577,8 @@
             </div>
           </div>
         {:else}
-          {@const sideColor = selectedWall.exteriorColor || selectedWall.color}
+          {@const roomColor = selectedWallSides.exterior?.wallColor}
+          {@const sideColor = selectedWall.exteriorColor || roomColor || selectedWall.color}
           {@const sideTex = selectedWall.exteriorTexture === 'none' ? undefined : (selectedWall.exteriorTexture || selectedWall.texture)}
           <div class="space-y-2">
             <span class="text-xs text-gray-500">{$t('furnitureProperties.color')}</span>
@@ -564,6 +592,14 @@
                 ></button>
               {/each}
             </div>
+            {#if roomColor}
+              <p class="flex items-center justify-between gap-2 text-xs text-gray-500">
+                {selectedWall.exteriorColor ? $t('wallProperties.ownColor') : $t('wallProperties.roomColor', { name: selectedWallSides.exterior?.name ?? '' })}
+                {#if selectedWall.exteriorColor}
+                  <button class="underline hover:text-gray-700" onclick={() => { if (selectedWall) updateWall(selectedWall.id, { exteriorColor: undefined }); }}>{$t('wallProperties.likeRoom')}</button>
+                {/if}
+              </p>
+            {/if}
             <label class="flex items-center gap-2">
               <span class="text-xs text-gray-500">{$t('furnitureProperties.custom')}</span>
               <input type="color" value={sideColor} oninput={(e) => { if (selectedWall) updateWall(selectedWall.id, { exteriorColor: (e.target as HTMLInputElement).value }); }} class="w-8 h-6 rounded border border-gray-200 cursor-pointer" />
@@ -948,8 +984,30 @@
         {$t('roomProperties.opening')}
       </label>
       <p class="text-xs text-gray-500">{$t('roomProperties.openingHelp')}</p>
-      <div>
-        <span class="text-xs text-gray-500 mb-1.5 block">{$t('roomProperties.floorColor')}</span>
+      <!-- Paint the room: every wall side facing it takes this colour, unless that side has its own (#26). -->
+      <div data-room-wall-color role="group" aria-labelledby="room-wall-color-label">
+        <span id="room-wall-color-label" class="text-xs text-gray-500 mb-1.5 block">{$t('roomProperties.wallColor')}</span>
+        <div class="grid grid-cols-6 gap-1.5 mb-2">
+          {#each wallColors as wc (wc.id)}
+            <button
+              class="w-7 h-7 rounded-md border-2 hover:border-gray-300 transition-colors {selectedRoom.wallColor === wc.color ? 'border-blue-500 ring-1 ring-blue-200' : 'border-gray-200'}"
+              style="background-color: {wc.color}"
+              title={$t(wallMaterialLabels[wc.id])}
+              aria-pressed={selectedRoom.wallColor === wc.color}
+              onclick={() => onRoomWallColor(wc.color)}
+            ></button>
+          {/each}
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-gray-500">{$t('furnitureProperties.custom')}</span>
+          <input type="color" aria-label={$t('roomProperties.wallColor')} value={selectedRoom.wallColor ?? '#ffffff'} oninput={(e) => onRoomWallColor((e.target as HTMLInputElement).value)} class="w-8 h-6 rounded border border-gray-200 cursor-pointer" />
+          {#if selectedRoom.wallColor}
+            <button class="text-xs text-gray-500 underline hover:text-gray-700" onclick={() => onRoomWallColor(undefined)}>{$t('roomProperties.wallColorNone')}</button>
+          {/if}
+        </div>
+      </div>
+      <div role="group" aria-labelledby="room-floor-color-label">
+        <span id="room-floor-color-label" class="text-xs text-gray-500 mb-1.5 block">{$t('roomProperties.floorColor')}</span>
         <div class="grid grid-cols-5 gap-1.5 mb-2">
           {#each roomColorPresets as preset}
             <button

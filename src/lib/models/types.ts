@@ -75,6 +75,8 @@ export interface Room {
   area: number;
   color?: string;
   roomType?: RoomCategory;
+  /** Colour of every wall side facing this room, unless that side has its own colour (#26). */
+  wallColor?: string;
   /** Custom label position offset from centroid (in world units) */
   labelOffset?: Point;
 }
