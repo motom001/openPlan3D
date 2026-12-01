@@ -1,6 +1,6 @@
 import { readHostCatalog } from '../src/lib/services/hostCatalog';
 import { describe, expect, it } from 'vitest';
-import { addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines } from '../src/lib/services/embedHost';
+import { addNorth, addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines } from '../src/lib/services/embedHost';
 import { isEmbedded } from '../src/lib/services/embedMode';
 import { createDefaultProject } from '../src/lib/stores/project';
 
@@ -98,5 +98,12 @@ describe('colour slots from the host catalog', () => {
       { slot: 'front', name: 'Fronts', options: [] },
     ] }], base, ['https://home.example']).items;
     expect(item.colorSlots).toEqual([{ slot: 'body', name: 'Body', options: [{ name: 'White', color: '#f2f1ed' }] }]);
+  });
+
+  it('marks north beside the plan, turned the way the host says', () => {
+    const project = createDefaultProject('Plan');
+    addNorth(project, -20);
+    addNorth(project, 'up');
+    expect(project.floors[0].textAnnotations).toMatchObject([{ id: 'north-arrow', text: '↑ N', rotation: 340 }]);
   });
 });
