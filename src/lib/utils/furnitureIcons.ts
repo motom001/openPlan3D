@@ -944,6 +944,70 @@ function drawTwoWheeler(ctx: CanvasRenderingContext2D, w: number, d: number, bod
   ctx.beginPath(); ctx.moveTo(-w / 2, d / 2 - wheel * 1.05); ctx.lineTo(w / 2, d / 2 - wheel * 1.05); ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
 }
 
+/** Outdoor and garden plan symbols. */
+const drawHedge: DrawFn = (ctx, w, d) => {
+  const n = Math.max(3, Math.round(w / d)), r = Math.min(d / 2, w / (2 * n));
+  ctx.beginPath(); for (let i = 0; i < n; i++) ctx.arc(-w / 2 + r + i * (w - 2 * r) / Math.max(1, n - 1), 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); for (let i = 0; i < n; i++) { const x = -w / 2 + r + i * (w - 2 * r) / Math.max(1, n - 1); ctx.moveTo(x + r, 0); ctx.arc(x, 0, r, 0, Math.PI * 2); } ctx.stroke();
+};
+const drawBed2: DrawFn = (ctx, w, d) => {
+  roundRect(ctx, -w / 2, -d / 2, w, d, 2); ctx.fill(); ctx.stroke();
+  const t = Math.min(w, d) * 0.08; ctx.strokeRect(-w / 2 + t, -d / 2 + t, w - 2 * t, d - 2 * t);
+};
+const drawFlowers: DrawFn = (ctx, w, d) => {
+  roundRect(ctx, -w / 2, -d / 2, w, d, Math.min(w, d) / 2); ctx.fill(); ctx.stroke();
+  const r = Math.max(1, Math.min(w, d) * 0.08);
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(-w * 0.35 + i * w * 0.175, (i % 2 ? 0.15 : -0.15) * d, r, 0, Math.PI * 2); ctx.stroke(); }
+};
+const drawBoulder: DrawFn = (ctx, w, d) => {
+  const pts = [[-0.5, -0.1], [-0.3, -0.45], [0.15, -0.5], [0.48, -0.2], [0.42, 0.3], [0.05, 0.5], [-0.4, 0.38]];
+  ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x * w, y * d) : ctx.moveTo(x * w, y * d)); ctx.closePath(); ctx.fill(); ctx.stroke();
+};
+const drawRoundThing = (rings: number): DrawFn => (ctx, w, d) => {
+  const r = Math.min(w, d) / 2;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  for (let i = 1; i < rings; i++) { ctx.beginPath(); ctx.arc(0, 0, r * (1 - i * 0.3), 0, Math.PI * 2); ctx.stroke(); }
+};
+const drawSlatBox: DrawFn = (ctx, w, d) => {
+  ctx.fillRect(-w / 2, -d / 2, w, d); ctx.strokeRect(-w / 2, -d / 2, w, d);
+  ctx.beginPath(); for (let i = 1; i < 4; i++) { const y = -d / 2 + d * i / 4; ctx.moveTo(-w / 2, y); ctx.lineTo(w / 2, y); } ctx.stroke();
+};
+const drawLadder: DrawFn = (ctx, w, d) => {
+  ctx.beginPath(); ctx.moveTo(-w / 2, -d / 2); ctx.lineTo(-w / 2, d / 2); ctx.moveTo(w / 2, -d / 2); ctx.lineTo(w / 2, d / 2);
+  for (let i = 1; i < 4; i++) { const y = -d / 2 + d * i / 4; ctx.moveTo(-w / 2, y); ctx.lineTo(w / 2, y); } ctx.stroke();
+};
+const drawLounger: DrawFn = (ctx, w, d) => {
+  roundRect(ctx, -w / 2, -d / 2, w, d, 3); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-w / 2, -d * 0.15); ctx.lineTo(w / 2, -d * 0.15); ctx.stroke();
+};
+const drawStatue: DrawFn = (ctx, w, d) => {
+  ctx.fillRect(-w / 2, -d / 2, w, d); ctx.strokeRect(-w / 2, -d / 2, w, d);
+  ctx.beginPath(); ctx.arc(0, 0, Math.min(w, d) * 0.25, 0, Math.PI * 2); ctx.stroke();
+};
+const drawMailbox: DrawFn = (ctx, w, d) => {
+  roundRect(ctx, -w / 2, -d / 2, w, d, 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-w * 0.25, d / 2 - 2); ctx.lineTo(w * 0.25, d / 2 - 2); ctx.stroke();
+};
+/** Outdoor light in plan: a small circle with rays. */
+const drawOutdoorLight: DrawFn = (ctx, w, d) => {
+  const r = Math.min(w, d) * 0.3;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.moveTo(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3); ctx.lineTo(Math.cos(a) * r * 1.7, Math.sin(a) * r * 1.7); } ctx.stroke();
+};
+const drawStringLights: DrawFn = (ctx, w, d) => {
+  const post = Math.max(2, d);
+  for (const x of [-w / 2, w / 2 - post]) { ctx.fillRect(x, -post / 2, post, post); ctx.strokeRect(x, -post / 2, post, post); }
+  ctx.beginPath(); ctx.moveTo(-w / 2 + post, 0); ctx.lineTo(w / 2 - post, 0); ctx.stroke();
+  const n = 11, r = Math.max(1, d * 0.25);
+  for (let i = 1; i < n; i++) { ctx.beginPath(); ctx.arc(-w / 2 + post + i * (w - 2 * post) / n, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+};
+const drawRoundedPlate: DrawFn = (ctx, w, d) => {
+  const r = Math.min(w / 2, d * 0.6);
+  ctx.beginPath(); ctx.moveTo(-w / 2, -d / 2); ctx.lineTo(w / 2, -d / 2); ctx.lineTo(w / 2, d / 2 - r);
+  ctx.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2); ctx.lineTo(-w / 2 + r, d / 2); ctx.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+};
+
 const iconDrawers: Record<string, DrawFn> = {
   stairs: (ctx, w, d) => {
     ctx.fillRect(-w / 2, -d / 2, w, d);
@@ -958,6 +1022,14 @@ const iconDrawers: Record<string, DrawFn> = {
     ctx.stroke();
   },
   sofa: drawSofa,
+  hedge_row: drawHedge, flower_bed: drawFlowers, boulder: drawBoulder, raised_garden_bed: drawBed2, sandbox: drawBed2,
+  pool_ladder: drawLadder, pool_lounge: drawLounger, compost_bin: drawSlatBox, rain_barrel: drawRoundThing(2), bird_bath: drawRoundThing(3),
+  statue: drawStatue, mailbox: drawMailbox, wall_sconce_outdoor: drawOutdoorLight, spot_light_outdoor: drawOutdoorLight,
+  solar_path_light: drawOutdoorLight, flood_light: drawOutdoorLight, string_lights: drawStringLights, hearth_plate: drawRoundedPlate,
+  sofa_chaise: drawCornerSofa, desk_corner: drawCornerSofa, ottoman: drawBed2, speaker: drawRoundThing(2), speaker_small: drawRoundThing(2),
+  computer_screen: drawTelevision, kitchen_upper: drawCounter, kitchen_upper_double: drawCounter, kitchen_upper_low: drawCounter,
+  kitchen_corner: drawCounter, kitchen_corner_round: drawCounter, kitchen_bar: drawCounter, kitchen_bar_end: drawCounter,
+  fridge_small: drawFridge, fridge_builtin: drawFridge, range_hood: drawStove,
   bike: (ctx, w, d) => drawTwoWheeler(ctx, w, d, 0.06),
   motorcycle: (ctx, w, d) => drawTwoWheeler(ctx, w, d, 0.18),
   metal_gate: (ctx, w, d) => drawGate(ctx, w, d, 1),
