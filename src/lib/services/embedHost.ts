@@ -6,6 +6,7 @@ import { themePreference } from '$lib/stores/theme';
 import { currentProject, loadProject } from '$lib/stores/project';
 import { lastSavedAt, autoSave } from '$lib/stores/saveStatus';
 import { readProject } from '$lib/utils/projectValidation';
+import { localStore } from '$lib/services/datastore';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 
 /**
@@ -31,6 +32,8 @@ export type HostMessage = {
   name?: string;
   language?: string;
   theme?: EmbedTheme;
+  /** false: no Done button; the host has its own way back (the plan is reported on every save anyway). */
+  done?: boolean;
 };
 
 export type EditorMessage =
@@ -80,7 +83,11 @@ export function plainProject(project: Project): unknown {
  * Starts talking to the host page. Resolves with the first plan the host sends; afterwards every
  * completed autosave is reported as `changed`. Returns null outside an iframe.
  */
-export function startEmbedHost(onLoaded: (project: Project) => void, configuredOrigins?: string): { done: () => Promise<void>; stop: () => void } | null {
+export function startEmbedHost(
+  onLoaded: (project: Project) => void,
+  configuredOrigins?: string,
+  onOptions: (options: { done: boolean }) => void = () => {},
+): { done: () => Promise<void>; stop: () => void } | null {
   if (typeof window === 'undefined' || window.parent === window) return null;
   const origins = allowedOrigins(window.location.origin, configuredOrigins);
   let hostOrigin: string | null = null;
@@ -94,15 +101,20 @@ export function startEmbedHost(onLoaded: (project: Project) => void, configuredO
     if (project) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind, project: plainProject(project) });
   };
 
-  const onMessage = (event: MessageEvent) => {
+  const onMessage = async (event: MessageEvent) => {
     if (event.source !== window.parent || !origins.includes(event.origin)) return;
     const message = readHostMessage(event.data);
     if (!message) return;
     hostOrigin = event.origin;
     if (message.language && isLocale(message.language)) void locale.set(message.language);
     if (message.theme) themePreference.set(message.theme);
+    onOptions({ done: message.done !== false });
     try {
       const project = projectFromHost(message);
+      // The host's plan is the one that counts. A copy of the same project in this browser,
+      // from an earlier visit, is read first so saving over it is not taken for another
+      // tab's change ("changed in another tab").
+      await localStore.load(project.id).catch(() => null);
       loadProject(project);
       loaded = true;
       onLoaded(project);
@@ -112,7 +124,8 @@ export function startEmbedHost(onLoaded: (project: Project) => void, configuredO
       console.warn('[openPlan3D embed] The host sent a plan that could not be read.', error);
     }
   };
-  window.addEventListener('message', onMessage);
+  const listener = (event: MessageEvent) => { void onMessage(event); };
+  window.addEventListener('message', listener);
 
   // lastSavedAt changes only when a save completed for the open project and its latest edits.
   const stopSaves = lastSavedAt.subscribe(at => { if (at && loaded) report('changed'); });
@@ -125,7 +138,7 @@ export function startEmbedHost(onLoaded: (project: Project) => void, configuredO
       report('done');
     },
     stop() {
-      window.removeEventListener('message', onMessage);
+      window.removeEventListener('message', listener);
       stopSaves();
     },
   };

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isEmbedded, embedSession } from '$lib/services/embedMode';
+  import { isEmbedded, embedSession, embedShowsDone } from '$lib/services/embedMode';
   const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
@@ -379,6 +379,7 @@
 <div class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-xl:px-2 max-xl:gap-1 shrink-0 shadow-sm">
   {#if embedded}
     <!-- Embedded: the host app owns the plan; "Done" saves and hands it back (docs/embedding.md). -->
+    {#if $embedShowsDone}
     <button
       class="flex items-center gap-1 text-white/70 hover:text-white text-sm transition-colors"
       title={$t('embed.doneHint')}
@@ -387,6 +388,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       <span>{$t('embed.done')}</span>
     </button>
+    {/if}
   {:else}
   <!-- Back to Projects -->
   <a
