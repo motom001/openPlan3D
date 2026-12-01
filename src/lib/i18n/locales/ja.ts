@@ -1537,6 +1537,8 @@ export const ja = {
   "undoAction.renameFloor": "階の名前を変更",
   "undoAction.moveToFloor": "別の階へ移動",
   "undoAction.describeProject": "プロジェクトの説明を変更",
+  "hostCatalog.heading": "ホストアプリから",
+  "hostCatalog.loading": "モデルを追加しています…",
   "customModel.heading": "マイ3Dモデル",
   "customModel.import": "GLBモデルを読み込む",
   "customModel.help": "16 MiBまでの静的なGLBファイル。ファイルはこのプロジェクト内に保存されます。",

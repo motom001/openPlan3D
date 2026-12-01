@@ -1537,6 +1537,8 @@ export const ko = {
   "undoAction.renameFloor": "층 이름 변경",
   "undoAction.moveToFloor": "다른 층으로 이동",
   "undoAction.describeProject": "프로젝트 설명 변경",
+  "hostCatalog.heading": "호스트 앱에서",
+  "hostCatalog.loading": "모델을 추가하는 중…",
   "customModel.heading": "내 3D 모델",
   "customModel.import": "GLB 모델 가져오기",
   "customModel.help": "최대 16 MiB의 정적 GLB 파일. 파일은 이 프로젝트 안에만 저장됩니다.",
