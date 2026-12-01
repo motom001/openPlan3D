@@ -126,6 +126,8 @@ export interface FurnitureItem {
    *  Omitted means the catalog default: 0, except wall/ceiling decor and lights (furnitureElevation.ts). */
   elevation?: number;
   material?: string; // material name/id
+  /** Colour per named part of a custom model (its colorSlots), material name → "#rrggbb". */
+  slotColors?: Record<string, string>;
   locked?: boolean;
 }
 
@@ -260,6 +262,15 @@ export interface CustomModelDef {
   attribution?: string;
   license?: string;
   sourceUrl?: string;
+  /** Parts whose colour people choose, e.g. body and fronts; `slot` names a material in the GLB. */
+  colorSlots?: CustomModelColorSlot[];
+}
+
+export interface CustomModelColorSlot {
+  slot: string;
+  name: string;
+  /** The first option is the model's default. */
+  options: { name: string; color: string }[];
 }
 
 /** Sibling planner blocks retained through import and export. Apple capture keys never qualify. */

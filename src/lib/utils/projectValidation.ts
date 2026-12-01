@@ -138,6 +138,12 @@ export function readProject(value: unknown): Project {
       for (const key of ['width', 'depth', 'height']) if (item[key] !== undefined) positive(item[key], `${path}.${key}`);
       if (item.elevation !== undefined) number(item.elevation, `${path}.elevation`, 0, MAX_FURNITURE_ELEVATION);
       strings(item, ['color', 'material', 'sourceCategory'], path); booleans(item, ['locked'], path);
+      if (item.slotColors !== undefined) {
+        record(item.slotColors, `${path}.slotColors`);
+        for (const [slot, color] of Object.entries(item.slotColors)) {
+          if (!/^[a-z][a-z0-9_]{0,19}$/.test(slot) || typeof color !== 'string' || !/^#[0-9a-f]{6}$/.test(color)) fail(`${path}.slotColors`, 'must map material names to colours like #f2f1ed');
+        }
+      }
     });
     elements('stairs', (item, path) => {
       positioned(item, path); positive(item.width, `${path}.width`); positive(item.depth, `${path}.depth`);
