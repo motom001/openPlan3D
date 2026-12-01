@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { mockStorage } from './fixtures/indexeddb';
 import { rememberedFlag } from '$lib/stores/panelState';
@@ -33,4 +33,20 @@ it('keeps the choice for the session when storage is blocked or full', () => {
 it('loads on the server, where there is no storage', () => {
   vi.stubGlobal('localStorage', undefined);
   expect(get(rememberedFlag('o3d_test_panel'))).toBe(false);
+});
+
+describe('move the view (the hand)', () => {
+  it('turns off when something is picked to draw or place, so the click places it', async () => {
+    const { panMode, selectedTool, placingFurnitureId, placingStair } = await import('$lib/stores/project');
+    const { get } = await import('svelte/store');
+    panMode.set(true); placingFurnitureId.set('sofa');
+    expect(get(panMode)).toBe(false);
+    placingFurnitureId.set(null); panMode.set(true); selectedTool.set('wall');
+    expect(get(panMode)).toBe(false);
+    selectedTool.set('select'); panMode.set(true); placingStair.set(true);
+    expect(get(panMode)).toBe(false);
+    placingStair.set(false); panMode.set(true);
+    expect(get(panMode)).toBe(true);
+    panMode.set(false);
+  });
 });

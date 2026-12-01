@@ -1629,3 +1629,12 @@ export const canvasMinimumZoom = writable<number>(0.1);
 // Camera position stores for 2D canvas — used to compute viewport center
 export const canvasCamX = writable<number>(0);
 export const canvasCamY = writable<number>(0);
+
+// Picking something to draw or place leaves "move the view" (the hand): with it on, a click only
+// moves the view, so the chosen furniture, door or wall looked ready but was never placed.
+selectedTool.subscribe(tool => { if (tool !== 'select') panMode.set(false); });
+placingFurnitureId.subscribe(id => { if (id) panMode.set(false); });
+placingEntourageId.subscribe(id => { if (id) panMode.set(false); });
+placingStair.subscribe(on => { if (on) panMode.set(false); });
+placingColumn.subscribe(on => { if (on) panMode.set(false); });
+calibrationMode.subscribe(on => { if (on) panMode.set(false); });
