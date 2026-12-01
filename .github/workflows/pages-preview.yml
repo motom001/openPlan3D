@@ -1,0 +1,60 @@
+name: Preview on GitHub Pages
+
+# Builds the editor as a static site (no server) and publishes it on GitHub Pages,
+# so that anyone can try the changes of this branch in the browser.
+on:
+  push:
+    branches: [upstream-preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_ENV: production
+          NPM_CONFIG_INCLUDE: dev
+      - run: npm run check
+      - run: npm test
+      - name: Static build under the repository path
+        run: npm run build
+        env:
+          NODE_ENV: production
+          OPENPLAN3D_STATIC: '1'
+          OPENPLAN3D_BASE_PATH: /${{ github.event.repository.name }}
+          PUBLIC_ENABLE_ANALYTICS: 'false'
+      - name: Start page and deep links
+        # Pages serves 404.html for every unknown path, so /editor?id=… opens the app too.
+        run: cp build/404.html build/index.html && touch build/.nojekyll
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
