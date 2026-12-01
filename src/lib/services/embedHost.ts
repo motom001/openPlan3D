@@ -3,6 +3,7 @@ import type { Annotation, Project, TextAnnotation } from '$lib/models/types';
 import { locale } from '$lib/i18n';
 import { isLocale } from '$lib/i18n/languages';
 import { themePreference } from '$lib/stores/theme';
+import { projectSettings } from '$lib/stores/settings';
 import { currentProject, loadProject } from '$lib/stores/project';
 import { lastSavedAt, autoSave } from '$lib/stores/saveStatus';
 import { readProject } from '$lib/utils/projectValidation';
@@ -18,7 +19,7 @@ import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/v
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project } after each completed autosave, `done` { project }
- *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, done?, outlines?, north?, catalog?, catalogTitle? }
+ *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? }
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -47,6 +48,12 @@ export type HostMessage = {
   catalog?: unknown;
   /** The heading for those objects, in the host's language. */
   catalogTitle?: string;
+  /**
+   * How walls, doors and windows are measured: `edge` (clear span, face to face, as measured
+   * inside a room) or `centerline` (axis to axis). Set when the plan loads; the person can still
+   * change it in the settings until the next load.
+   */
+  wallMeasure?: 'centerline' | 'edge';
   /** false: no Done button; the host has its own way back (the plan is reported on every save anyway). */
   done?: boolean;
   /**
@@ -234,6 +241,10 @@ export function startEmbedHost(
     hostOrigin = event.origin;
     if (message.language && isLocale(message.language)) void locale.set(message.language);
     if (message.theme) themePreference.set(message.theme);
+    if (message.wallMeasure === 'edge' || message.wallMeasure === 'centerline') {
+      const mode = message.wallMeasure;
+      projectSettings.update(settings => ({ ...settings, wallMeasureMode: mode }));
+    }
     if (message.catalog !== undefined) hostCatalog.set(readHostCatalog(message.catalog, window.location.href, origins, message.catalogTitle));
     onOptions({ done: message.done !== false });
     try {
