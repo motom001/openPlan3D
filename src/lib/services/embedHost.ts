@@ -7,6 +7,7 @@ import { currentProject, loadProject } from '$lib/stores/project';
 import { lastSavedAt, autoSave } from '$lib/stores/saveStatus';
 import { readProject } from '$lib/utils/projectValidation';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
+import { hostCatalog, readHostCatalog } from './hostCatalog';
 
 /**
  * Embed mode (`/editor?embed=1`): another app shows the editor in an iframe, hands it a plan and
@@ -14,7 +15,7 @@ import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanIm
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project } after each completed autosave, `done` { project }
- *   host → editor: `load` { project | roomPlan, name?, language?, theme? }
+ *   host → editor: `load` { project | roomPlan, name?, language?, theme?, catalog?, catalogTitle? }
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -31,6 +32,10 @@ export type HostMessage = {
   name?: string;
   language?: string;
   theme?: EmbedTheme;
+  /** Objects the host offers beside the built-in catalog (hostCatalog.ts); checked entry by entry. */
+  catalog?: unknown;
+  /** The heading for those objects, in the host's language. */
+  catalogTitle?: string;
 };
 
 export type EditorMessage =
@@ -101,6 +106,7 @@ export function startEmbedHost(onLoaded: (project: Project) => void, configuredO
     hostOrigin = event.origin;
     if (message.language && isLocale(message.language)) void locale.set(message.language);
     if (message.theme) themePreference.set(message.theme);
+    if (message.catalog !== undefined) hostCatalog.set(readHostCatalog(message.catalog, window.location.href, origins, message.catalogTitle));
     try {
       const project = projectFromHost(message);
       loadProject(project);

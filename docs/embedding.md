@@ -34,9 +34,29 @@ All messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }` s
 | From | `kind` | Fields |
 | --- | --- | --- |
 | editor | `ready` | none: the editor is listening |
-| host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `name`, `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`) |
+| host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `name`, `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`), `catalog` and `catalogTitle` (see below) |
 | editor | `changed` | `project`, after every completed autosave |
 | editor | `done` | `project`, when the user taps Done |
+
+### Offering own objects
+
+A host can offer objects of its own beside the built-in catalog, e.g. furniture from its packages.
+`catalog` is a list; `catalogTitle` is the heading above it in the Objects panel, in the host's
+language. Each entry:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | the host's identifier, letters, digits and `:._-` |
+| `name` | shown on the card, in the host's language |
+| `category` | optional small label, e.g. `Storage` |
+| `width`, `depth`, `height` | size in centimetres |
+| `model` | URL of a GLB (metres, Y up, front towards +Z), relative to the editor page or on an allowed origin |
+| `sha256` | hex digest of the GLB; the editor refuses a model that does not match |
+| `license`, `attribution`, `sourceUrl` | optional, kept with the model |
+
+Entries that miss a field or point elsewhere are left out. When someone places an object, the
+editor fetches the GLB, checks its digest and keeps it in the project as a custom model with its
+licence and source, so the project stays complete when it is exported or opened elsewhere.
 
 A minimal host:
 

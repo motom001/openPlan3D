@@ -1537,6 +1537,8 @@ export const de = {
   "undoAction.renameFloor": "Geschoss umbenannt",
   "undoAction.moveToFloor": "In anderes Geschoss verschoben",
   "undoAction.describeProject": "Projektbeschreibung geändert",
+  "hostCatalog.heading": "Aus der einbettenden App",
+  "hostCatalog.loading": "Modell wird hinzugefügt …",
   "customModel.heading": "Meine 3D-Modelle",
   "customModel.import": "GLB-Modell importieren",
   "customModel.help": "Statische GLB-Dateien bis 16 MiB. Die Dateien bleiben in diesem Projekt.",

@@ -1537,6 +1537,8 @@ export const fr = {
   "undoAction.renameFloor": "Niveau renommé",
   "undoAction.moveToFloor": "Déplacé vers un autre niveau",
   "undoAction.describeProject": "Description du projet modifiée",
+  "hostCatalog.heading": "Depuis l'application hôte",
+  "hostCatalog.loading": "Ajout du modèle…",
   "customModel.heading": "Mes modèles 3D",
   "customModel.import": "Importer un modèle GLB",
   "customModel.help": "Fichiers GLB statiques jusqu’à 16 MiB. Les fichiers restent dans ce projet.",

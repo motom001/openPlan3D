@@ -1537,6 +1537,8 @@ export const zh = {
   "undoAction.renameFloor": "重命名楼层",
   "undoAction.moveToFloor": "移至楼层",
   "undoAction.describeProject": "更改项目描述",
+  "hostCatalog.heading": "来自宿主应用",
+  "hostCatalog.loading": "正在添加模型…",
   "customModel.heading": "我的3D模型",
   "customModel.import": "导入GLB模型",
   "customModel.help": "静态GLB文件，最大16 MiB。文件保留在此项目中。",

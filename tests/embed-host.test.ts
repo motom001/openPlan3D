@@ -1,3 +1,4 @@
+import { readHostCatalog } from '../src/lib/services/hostCatalog';
 import { describe, expect, it } from 'vitest';
 import { allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage } from '../src/lib/services/embedHost';
 import { isEmbedded } from '../src/lib/services/embedMode';
@@ -34,5 +35,40 @@ describe('embed mode', () => {
 
   it('refuses a plan in neither format', () => {
     expect(() => projectFromHost({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', roomPlan: { hello: 1 } })).toThrow();
+  });
+});
+
+describe('host catalog', () => {
+  const base = 'https://home.example/plan/editor?embed=1';
+  const origins = ['https://home.example'];
+  const good = { id: 'furniture_home:wardrobe', name: 'Wardrobe', category: 'Storage', width: 100, depth: 58, height: 236,
+    model: '/packages/furniture_home/1.0.0/models/wardrobe-closed.glb', sha256: 'a'.repeat(64), license: 'CC0-1.0' };
+
+  it('takes complete entries and resolves relative models against the editor page', () => {
+    const catalog = readHostCatalog([good], base, origins, 'From packages');
+    expect(catalog.title).toBe('From packages');
+    expect(catalog.items).toHaveLength(1);
+    expect(catalog.items[0].model).toBe('https://home.example/packages/furniture_home/1.0.0/models/wardrobe-closed.glb');
+  });
+
+  it('leaves out models on other origins, broken digests, missing sizes and repeated ids', () => {
+    const catalog = readHostCatalog([
+      { ...good, id: 'a', model: 'https://elsewhere.example/x.glb' },
+      { ...good, id: 'b', sha256: 'nope' },
+      { ...good, id: 'c', width: 0 },
+      { ...good, id: 'd', model: '/x.obj' },
+      { ...good, id: 'e', model: 'javascript:alert(1)' },
+      good, good,
+    ], base, origins);
+    expect(catalog.items.map(item => item.id)).toEqual([good.id]);
+  });
+
+  it('ignores a catalog that is not a list, and keeps load messages valid with it', () => {
+    expect(readHostCatalog({ items: [good] }, base, origins).items).toEqual([]);
+    expect(readHostMessage({ type: 'openplan3d', version: 1, kind: 'load', project: {}, catalog: [good] })).not.toBeNull();
+  });
+
+  it('drops source links that are not web addresses', () => {
+    expect(readHostCatalog([{ ...good, sourceUrl: 'javascript:alert(1)' }], base, origins).items[0].sourceUrl).toBeUndefined();
   });
 });
