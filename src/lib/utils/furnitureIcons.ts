@@ -977,6 +977,7 @@ const iconDrawers: Record<string, DrawFn> = {
   washer_dryer: drawWasherDryer,
   desk: drawDesk,
   office_chair: drawOfficeChair,
+  bar_stool_back: drawOfficeChair,
   dining_table: drawDiningTable,
   dining_chair: drawDiningChair,
   fireplace: drawFireplace,
