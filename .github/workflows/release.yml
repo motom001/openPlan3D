@@ -1,0 +1,49 @@
+name: Release
+
+# A pushed tag v* becomes a GitHub Release (#47): notes from the merged pull requests since
+# the previous tag, the static site, the bill of materials and the licence overview attached.
+# Tagging stays the way to release; nothing else changes.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_ENV: production
+          NPM_CONFIG_INCLUDE: dev
+      - run: npm run licenses:check
+      - run: npm run check
+      - run: npm test
+      - name: Static site for self-hosting at the root of a domain
+        run: npm run build && cp build/404.html build/index.html && (cd build && zip -qr "../openplan3d-${GITHUB_REF_NAME}-static.zip" .)
+        env:
+          NODE_ENV: production
+          OPENPLAN3D_STATIC: '1'
+          PUBLIC_ENABLE_ANALYTICS: 'false'
+      - run: npm run sbom
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            "openplan3d-${GITHUB_REF_NAME}-static.zip" sbom.cdx.json licenses.md
