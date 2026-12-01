@@ -1,6 +1,6 @@
 import { readHostCatalog } from '../src/lib/services/hostCatalog';
 import { describe, expect, it } from 'vitest';
-import { addNorth, addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines, readProjectId } from '../src/lib/services/embedHost';
+import { addNorth, addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines, readProjectId, hostExtras } from '../src/lib/services/embedHost';
 import { isEmbedded } from '../src/lib/services/embedMode';
 import { createDefaultProject } from '../src/lib/stores/project';
 
@@ -40,6 +40,19 @@ describe('embed mode', () => {
     expect(readProjectId('a b')).toBeUndefined();
     expect(readProjectId('x'.repeat(65))).toBeUndefined();
     expect(readProjectId(42)).toBeUndefined();
+  });
+
+  it('tells the host each room with its outline and furniture with its real size (#19)', async () => {
+    const { roomProject } = await import('./fixtures/project');
+    const project = roomProject();
+    const floor = project.floors[0];
+    floor.rooms.push({ id: 'r', name: 'Kitchen', walls: floor.walls.map(w => w.id), floorTexture: '', area: 0 });
+    project.floors[0].furniture.push({ id: 'sofa-1', catalogId: 'sofa', position: { x: 100, y: 100 }, rotation: 0, scale: { x: 2, y: 1, z: 1 } } as never);
+    const extras = hostExtras(project);
+    expect(extras.rooms.length).toBeGreaterThan(0);
+    for (const room of extras.rooms) expect(room.outline.length).toBeGreaterThanOrEqual(3);
+    const sofa = extras.furniture.find(f => f.id === 'sofa-1');
+    expect(sofa?.width).toBeGreaterThan(100); // the catalog's width, doubled by its scale
   });
 
   it('refuses a plan in neither format', () => {
