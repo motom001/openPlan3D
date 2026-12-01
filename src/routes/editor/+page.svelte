@@ -15,7 +15,7 @@
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
-  import { isEmbedded, embedSession } from '$lib/services/embedMode';
+  import { isEmbedded, embedSession, embedShowsDone } from '$lib/services/embedMode';
   import { startEmbedHost } from '$lib/services/embedHost';
   import * as env from '$app/env/public';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
@@ -147,7 +147,7 @@
 
       // Embed mode: the host app sends the plan and receives every save (docs/embedding.md).
       if (isEmbedded(url)) {
-        const session = startEmbedHost(() => { ready = true; }, env.PUBLIC_EMBED_ALLOWED_ORIGINS);
+        const session = startEmbedHost(() => { ready = true; }, env.PUBLIC_EMBED_ALLOWED_ORIGINS, options => embedShowsDone.set(options.done));
         if (session) {
           embedSession.set(session);
           stopEmbed = () => { session.stop(); embedSession.set(null); };

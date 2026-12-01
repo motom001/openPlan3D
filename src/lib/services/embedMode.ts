@@ -10,3 +10,6 @@ export function isEmbedded(url: URL | Location | undefined = typeof window === '
 
 /** The running embed session: `done` saves and hands the plan back to the host app. */
 export const embedSession = writable<{ done: () => Promise<void> } | null>(null);
+
+/** Whether the host wants a Done button (it may have its own way back). */
+export const embedShowsDone = writable(true);
