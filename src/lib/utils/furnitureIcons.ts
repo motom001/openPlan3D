@@ -928,7 +928,6 @@ function drawGate(ctx: CanvasRenderingContext2D, w: number, d: number, leaves: n
   const post = Math.max(2, Math.min(d, w * 0.08));
   for (const x of [-w / 2, w / 2 - post]) { ctx.fillRect(x, -post / 2, post, post); ctx.strokeRect(x, -post / 2, post, post); }
   const inner = w - 2 * post, leaf = inner / leaves;
-  ctx.beginPath(); ctx.moveTo(-w / 2 + post, 0); ctx.lineTo(w / 2 - post, 0); ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
   for (let l = 0; l < leaves; l++) {
     const hingeX = l === 0 ? -w / 2 + post : w / 2 - post, dir = l === 0 ? 1 : -1;
     ctx.beginPath(); ctx.moveTo(hingeX, 0); ctx.lineTo(hingeX, leaf); ctx.stroke();
