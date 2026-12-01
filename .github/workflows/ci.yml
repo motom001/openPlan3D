@@ -41,7 +41,9 @@ jobs:
   browser:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Installing WebKit's system packages alone has taken ten minutes on a slow
+    # mirror, which left five for the tests; the tests themselves take about five.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
