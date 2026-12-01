@@ -26,6 +26,7 @@ const MOUNTED: Record<string, (height: number) => number> = {
   kitchen_upper_double: () => 145,
   kitchen_upper_low: () => 180,
   kitchen_upper_corner: () => 145,
+  security_camera: () => 220,
 };
 
 /**
