@@ -225,6 +225,22 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'metal_fence':
       createMetalFence(group, w, d, h, color);
       break;
+    case 'garage_door_single':
+    case 'garage_door_double':
+      createGarageDoor(group, w, d, h, color);
+      break;
+    case 'workbench':
+      createWorkbench(group, w, d, h, color);
+      break;
+    case 'tool_cabinet':
+      createToolCabinet(group, w, d, h, color);
+      break;
+    case 'bike':
+      createBicycle(group, w, d, h, color);
+      break;
+    case 'motorcycle':
+      createCruiser(group, w, d, h, color);
+      break;
     case 'bar_stool_back':
       createBarStoolWithBack(group, w, d, h, color);
       break;
@@ -1566,6 +1582,172 @@ function createMetalFence(group: THREE.Group, w: number, d: number, h: number, c
     bar.position.set(xPos, h / 2, 0);
     group.add(bar);
   }
+}
+
+/** Sectional garage door in its frame: horizontal panels with a slight gap and a handle. */
+function createGarageDoor(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const frameMat = createMaterial(METAL_DARK, 0.5, 0.4), panel = createMaterial(color, 0.5, 0.3), groove = createMaterial('#' + adjustColor(color, 0.7).toString(16).padStart(6, '0'), 0.6, 0.2);
+  const f = Math.min(10, w * 0.04);
+  for (const x of [-(w - f) / 2, (w - f) / 2]) {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(f, h, d), frameMat); jamb.position.set(x, h / 2, 0); group.add(jamb);
+  }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(w, f, d), frameMat); lintel.position.set(0, h - f / 2, 0); group.add(lintel);
+  const inner = w - 2 * f, rows = 4, ph = (h - f) / rows;
+  for (let i = 0; i < rows; i++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(inner, ph - 1, d * 0.5), panel); p.position.set(0, i * ph + ph / 2, 0); group.add(p);
+    const g = new THREE.Mesh(new THREE.BoxGeometry(inner, 0.8, d * 0.52), groove); g.position.set(0, i * ph + ph * 0.5, 0); group.add(g);
+  }
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(18, 3, 3), frameMat); handle.position.set(0, ph * 0.6, d * 0.3); group.add(handle);
+}
+
+/** Workbench: thick wooden top, steel legs, a low shelf and a pegboard along the back. */
+function createWorkbench(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const wood = createMaterial(WOOD_BROWN, 0.8, 0), steel = createMaterial(color, 0.5, 0.4), board = createMaterial('#c9b38a', 0.9, 0);
+  const topY = Math.min(h, 90) - 4;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d - 6), wood); top.position.set(0, topY + 2, 3); group.add(top);
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(w - 10, 2, d - 14), wood); shelf.position.set(0, 18, 3); group.add(shelf);
+  for (const x of [-(w / 2 - 4), w / 2 - 4]) for (const z of [-d / 2 + 10, d / 2 - 4]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(5, topY, 5), steel); leg.position.set(x, topY / 2, z); group.add(leg);
+  }
+  if (h > topY + 20) {
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w, h - topY - 4, 2), board); back.position.set(0, topY + 4 + (h - topY - 4) / 2, -d / 2 + 1); group.add(back);
+    for (let i = 0; i < 5; i++) {
+      const tool = new THREE.Mesh(new THREE.BoxGeometry(3, 18, 2), steel); tool.position.set(-w * 0.35 + i * w * 0.17, topY + (h - topY) * 0.55, -d / 2 + 3); group.add(tool);
+    }
+  }
+  const vice = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 12), steel); vice.position.set(w / 2 - 14, topY + 9, d / 2 - 8); group.add(vice);
+}
+
+/** Rolling tool cabinet: a body of drawers with handles, on castors. */
+function createToolCabinet(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const body = createMaterial(color, 0.4, 0.3), dark = createMaterial(METAL_DARK, 0.5, 0.4), handle = createMaterial('#d4d8dc', 0.3, 0.45);
+  const wheel = 8;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(w, h - wheel, d), body); box.position.set(0, wheel + (h - wheel) / 2, 0); group.add(box);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(w + 1, 2, d + 1), dark); lid.position.set(0, h - 1, 0); group.add(lid);
+  const drawers = 7, dh = (h - wheel - 6) / drawers;
+  for (let i = 0; i < drawers; i++) {
+    const y = wheel + 3 + i * dh;
+    const gap = new THREE.Mesh(new THREE.BoxGeometry(w - 4, 0.8, 1), dark); gap.position.set(0, y, d / 2 + 0.3); group.add(gap);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 1.5, 2), handle); bar.position.set(0, y + dh * 0.7, d / 2 + 1); group.add(bar);
+  }
+  for (const x of [-(w / 2 - 6), w / 2 - 6]) for (const z of [-(d / 2 - 6), d / 2 - 6]) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(wheel / 2, wheel / 2, 3, 12), dark); c.rotation.z = Math.PI / 2; c.position.set(x, wheel / 2, z); group.add(c);
+  }
+}
+
+/** A cylinder from point a to point b. */
+function tubeBetween(group: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material, segments = 8): void {
+  const dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
+  if (len === 0) return;
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, segments), mat);
+  mesh.position.copy(a).addScaledVector(dir, 0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  group.add(mesh);
+}
+
+/** A spoked wheel standing in the Y–Z plane: tyre, rim, hub and spokes. */
+function addWheel(group: THREE.Group, z: number, r: number, tyre: number, width: number, rubber: THREE.Material, metal: THREE.Material, spokes: number): void {
+  const t = new THREE.Mesh(new THREE.TorusGeometry(r - tyre, tyre, 10, 32), rubber);
+  t.rotation.y = Math.PI / 2; t.scale.z = width / (2 * tyre); t.position.set(0, r, z);
+  group.add(t);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r - 2 * tyre, Math.max(0.6, tyre * 0.25), 6, 32), metal);
+  rim.rotation.y = Math.PI / 2; rim.position.set(0, r, z);
+  group.add(rim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.08, r * 0.08, width * 1.2, 12), metal);
+  hub.rotation.z = Math.PI / 2; hub.position.set(0, r, z);
+  group.add(hub);
+  for (let i = 0; i < spokes; i++) {
+    const a = (i / spokes) * Math.PI * 2, rr = r - 2 * tyre, side = (i % 2 ? 1 : -1) * width * 0.3;
+    tubeBetween(group, new THREE.Vector3(side, r, z), new THREE.Vector3(0, r + Math.sin(a) * rr, z + Math.cos(a) * rr), 0.3, metal, 4);
+  }
+}
+
+/** A city bicycle along Z, front wheel at +Z. */
+function createBicycle(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const frame = createMaterial(color, 0.4, 0.5), metal = createMaterial('#b8bcc0', 0.3, 0.45), rubber = createMaterial('#1a1a1a', 0.9, 0);
+  const r = Math.min(d * 0.2, h * 0.32), zf = d / 2 - r, zr = -d / 2 + r;
+  addWheel(group, zf, r, 2, 4, rubber, metal, 16);
+  addWheel(group, zr, r, 2, 4, rubber, metal, 16);
+  const V = (y: number, z: number, x = 0) => new THREE.Vector3(x, y, z);
+  const bb = V(r * 0.9, zr + (zf - zr) * 0.42), seatTop = V(h * 0.78, zr + (zf - zr) * 0.3), head = V(h * 0.8, zf - r * 0.35);
+  tubeBetween(group, bb, seatTop, 1.6, frame);                 // seat tube
+  tubeBetween(group, bb, head.clone().setY(head.y - 12), 1.8, frame); // down tube
+  tubeBetween(group, seatTop.clone().setY(seatTop.y - 6), head, 1.5, frame); // top tube
+  for (const x of [-2, 2]) {
+    tubeBetween(group, V(r, zr, x), bb.clone().setX(x), 1, frame);            // chain stays
+    tubeBetween(group, V(r, zr, x), seatTop.clone().setX(x).setY(seatTop.y - 6), 1, frame); // seat stays
+    tubeBetween(group, V(r, zf, x), head.clone().setY(head.y - 12).setX(x), 1.1, metal);     // fork
+  }
+  tubeBetween(group, head.clone().setY(head.y - 12), V(h * 0.93, head.z - 4), 1.3, metal); // stem
+  tubeBetween(group, V(h * 0.93, head.z - 6, -w / 2 + 2), V(h * 0.93, head.z - 6, w / 2 - 2), 1.1, metal); // handlebar
+  for (const x of [-w / 2 + 5, w / 2 - 5]) {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 9, 8), rubber);
+    grip.rotation.z = Math.PI / 2; grip.position.set(x, h * 0.93, head.z - 6); group.add(grip);
+  }
+  tubeBetween(group, seatTop, V(h * 0.86, seatTop.z - 1), 1.2, metal); // seat post
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(14, 4, 24), rubber);
+  saddle.position.set(0, h * 0.88, seatTop.z + 2); group.add(saddle);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(9, 1, 6, 20), metal);
+  ring.rotation.y = Math.PI / 2; ring.position.copy(bb).setX(4); group.add(ring);
+  for (const s of [-1, 1]) {
+    tubeBetween(group, bb.clone().setX(s * 5), V(bb.y + s * 15, bb.z + s * 4, s * 6), 1, metal); // cranks
+    const pedal = new THREE.Mesh(new THREE.BoxGeometry(9, 1.5, 5), rubber);
+    pedal.position.set(s * 10, bb.y + s * 15, bb.z + s * 4); group.add(pedal);
+  }
+}
+
+/** A generic low cruiser motorcycle along Z, front at +Z, with a flat twin engine across the frame. */
+function createCruiser(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const paint = createMaterial(color, 0.25, 0.4), chrome = createMaterial('#d4d8dc', 0.3, 0.45), black = createMaterial('#202020', 0.6, 0.3);
+  const rubber = createMaterial('#151515', 0.9, 0), seatMat = createMaterial('#3b2a20', 0.8, 0);
+  const V = (y: number, z: number, x = 0) => new THREE.Vector3(x, y, z);
+  const r = Math.min(h * 0.31, d * 0.16), zf = d / 2 - r, zr = -d / 2 + r;
+  addWheel(group, zf, r, 5, 12, rubber, chrome, 24);
+  addWheel(group, zr, r, 5.5, 14, rubber, chrome, 24);
+  // flat twin: two finned cylinders sticking out left and right, crankcase in the middle
+  const ez = zr + (zf - zr) * 0.55, ey = h * 0.36;
+  const crank = new THREE.Mesh(new THREE.BoxGeometry(24, 26, 34), chrome);
+  crank.position.set(0, ey, ez - 6); group.add(crank);
+  for (const s of [-1, 1]) {
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, w * 0.36, 16), chrome);
+    cyl.rotation.z = Math.PI / 2; cyl.position.set(s * (12 + w * 0.18), ey + 4, ez); group.add(cyl);
+    for (let f = 0; f < 4; f++) {
+      const fin = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 1.2, 16), black);
+      fin.rotation.z = Math.PI / 2; fin.position.set(s * (16 + f * 4.5), ey + 4, ez); group.add(fin);
+    }
+    const headCover = new THREE.Mesh(new THREE.BoxGeometry(6, 16, 20), chrome);
+    headCover.position.set(s * (w / 2 - 3), ey + 4, ez); group.add(headCover);
+    // exhaust: down from the cylinder, then back along the side
+    tubeBetween(group, V(ey - 2, ez + 6, s * 18), V(h * 0.16, ez - 4, s * 16), 3, chrome);
+    tubeBetween(group, V(h * 0.16, ez - 4, s * 16), V(h * 0.2, zr - r * 0.6, s * 17), 3.5, chrome);
+  }
+  // frame and fork
+  const head = V(h * 0.78, zf - r * 0.75), seat = V(h * 0.6, zr + r * 0.9);
+  tubeBetween(group, head, V(ey + 10, ez + 16), 2.5, black);
+  tubeBetween(group, V(ey - 10, ez - 20), V(r, zr), 2.5, black);
+  tubeBetween(group, seat, V(r, zr), 2.2, black);
+  for (const x of [-7, 7]) tubeBetween(group, V(r, zf, x), head.clone().setX(x * 0.8).setY(head.y + 4), 2.6, chrome);
+  // teardrop tank, low seat, rear fender
+  const tank = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), paint);
+  tank.scale.set(15, 11, 30); tank.position.set(0, h * 0.7, ez + 8); group.add(tank);
+  const seatPad = new THREE.Mesh(new THREE.BoxGeometry(30, 8, 46), seatMat);
+  seatPad.position.set(0, h * 0.6, ez - 34); group.add(seatPad);
+  const fender = new THREE.Mesh(new THREE.CylinderGeometry(r + 4, r + 4, 18, 20, 1, true, Math.PI * 0.05, Math.PI * 0.75), paint);
+  fender.material.side = THREE.DoubleSide;
+  fender.rotation.z = Math.PI / 2; fender.position.set(0, r, zr); group.add(fender);
+  // handlebar, round headlight
+  const barY = h * 0.94, barZ = head.z - 8;
+  tubeBetween(group, head.clone().setY(head.y + 4), V(barY - 4, barZ + 2), 2, chrome);
+  tubeBetween(group, V(barY, barZ, -w / 2 + 3), V(barY, barZ, w / 2 - 3), 1.4, chrome);
+  for (const x of [-w / 2 + 6, w / 2 - 6]) {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 11, 8), rubber);
+    grip.rotation.z = Math.PI / 2; grip.position.set(x, barY, barZ); group.add(grip);
+  }
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(10, 9, 8, 24), chrome);
+  lamp.rotation.x = Math.PI / 2; lamp.position.set(0, head.y + 2, head.z + 12); group.add(lamp);
+  const glassMat = createMaterial('#fff8d8', 0.1, 0); glassMat.emissive = new THREE.Color(0xfff2c0); glassMat.emissiveIntensity = 0.3;
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(8.5, 24), glassMat);
+  lens.position.set(0, head.y + 2, head.z + 16.1); group.add(lens);
 }
 
 /** Bar stool with an upholstered shell: round foot plate, gas-lift column, footrest ring at the front. */
