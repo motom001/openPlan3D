@@ -225,6 +225,24 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'metal_fence':
       createMetalFence(group, w, d, h, color);
       break;
+    case 'hearth_plate': createHearthPlate(group, w, d, h); break;
+    case 'hedge_row': createHedge(group, w, d, h, color); break;
+    case 'flower_bed': createFlowerBed(group, w, d, h); break;
+    case 'boulder': createBoulder(group, w, d, h, color); break;
+    case 'raised_garden_bed': createPlankFrameBed(group, w, d, h, color, true); break;
+    case 'sandbox': createPlankFrameBed(group, w, d, h, '#a0703c', false); break;
+    case 'pool_ladder': createPoolLadder(group, w, d, h); break;
+    case 'pool_lounge': createPoolLounger(group, w, d, h, color); break;
+    case 'compost_bin': createCompostBin(group, w, d, h, color); break;
+    case 'rain_barrel': createRainBarrel(group, w, d, h, color); break;
+    case 'bird_bath': createBirdBath(group, w, d, h, color); break;
+    case 'statue': createStatue(group, w, d, h, color); break;
+    case 'mailbox': createMailbox(group, w, d, h, color); break;
+    case 'wall_sconce_outdoor': createOutdoorWallLantern(group, w, d, h, color); break;
+    case 'spot_light_outdoor': createGroundSpot(group, w, d, h, color); break;
+    case 'solar_path_light': createSolarPathLight(group, w, d, h, color); break;
+    case 'flood_light': createFloodLight(group, w, d, h, color); break;
+    case 'string_lights': createStringLights(group, w, d, h, color); break;
     case 'garage_door_single':
     case 'garage_door_double':
       createGarageDoor(group, w, d, h, color);
@@ -1632,6 +1650,222 @@ function createToolCabinet(group: THREE.Group, w: number, d: number, h: number, 
   }
   for (const x of [-(w / 2 - 6), w / 2 - 6]) for (const z of [-(d / 2 - 6), d / 2 - 6]) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(wheel / 2, wheel / 2, 3, 12), dark); c.rotation.z = Math.PI / 2; c.position.set(x, wheel / 2, z); group.add(c);
+  }
+}
+
+// ---- Garden, pool and outdoor lighting (were plain boxes) ----
+
+/** Deterministic pseudo-random numbers so a model looks the same every time. */
+function seeded(seed: number): () => number {
+  let s = seed;
+  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+}
+
+function glowMaterial(color = '#fff2c0', intensity = 0.8): THREE.MeshStandardMaterial {
+  const m = createMaterial(color, 0.2, 0);
+  m.emissive = new THREE.Color(color); m.emissiveIntensity = intensity;
+  return m;
+}
+
+function addBox(group: THREE.Group, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); group.add(m); return m;
+}
+
+/** Glass floor plate in front of a stove: straight back edge, rounded front corners. */
+function createHearthPlate(group: THREE.Group, w: number, d: number, h: number): void {
+  const r = Math.min(w / 2, d * 0.6), shape = new THREE.Shape();
+  shape.moveTo(-w / 2, -d / 2); shape.lineTo(w / 2, -d / 2); shape.lineTo(w / 2, d / 2 - r);
+  shape.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2); shape.lineTo(-w / 2 + r, d / 2);
+  shape.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r); shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.6, h), bevelEnabled: false });
+  geo.rotateX(Math.PI / 2); geo.translate(0, Math.max(0.6, h), 0);
+  const glass = new THREE.MeshStandardMaterial({ color: '#cfe3ea', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.45 });
+  group.add(new THREE.Mesh(geo, glass));
+}
+
+function createHedge(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const leaf = createMaterial(color, 0.9, 0), dark = createMaterial('#' + adjustColor(color, 0.75).toString(16).padStart(6, '0'), 0.9, 0);
+  addBox(group, dark, w * 0.96, h * 0.75, d * 0.9, 0, 0, 0);
+  const rnd = seeded(7), n = Math.max(3, Math.round(w / (d * 0.8)));
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + d * 0.45 + (i / Math.max(1, n - 1)) * (w - d * 0.9);
+    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), i % 2 ? leaf : dark);
+    ball.scale.set(d * 0.5, h * 0.3, d * 0.5); ball.position.set(x, h * 0.7 + rnd() * h * 0.02, (rnd() - 0.5) * d * 0.05); group.add(ball);
+  }
+}
+
+function createFlowerBed(group: THREE.Group, w: number, d: number, h: number): void {
+  const soil = createMaterial('#5a3d2b', 1, 0), edge = createMaterial('#9a9690', 0.9, 0), stem = createMaterial('#3f7a3a', 0.9, 0);
+  addBox(group, edge, w, h * 0.6, d, 0, 0, 0);
+  addBox(group, soil, w - 4, h * 0.62, d - 4, 0, 0, 0);
+  const colors = ['#e84a6f', '#f4c430', '#9b59d0', '#ffffff', '#ff8c42'].map(c => createMaterial(c, 0.7, 0));
+  const rnd = seeded(11), n = Math.round((w * d) / 250);
+  for (let i = 0; i < n; i++) {
+    const x = (rnd() - 0.5) * (w - 10), z = (rnd() - 0.5) * (d - 10), sh = h * 0.3 + rnd() * h * 0.4;
+    addBox(group, stem, 1, sh, 1, x, h * 0.6, z);
+    const bloom = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + rnd() * 1.5, 0), colors[i % colors.length]);
+    bloom.position.set(x, h * 0.6 + sh, z); group.add(bloom);
+  }
+}
+
+function createBoulder(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const geo = new THREE.DodecahedronGeometry(1, 1), pos = geo.attributes.position, rnd = seeded(3), bumps = new Map<string, number>();
+  for (let i = 0; i < pos.count; i++) {
+    // Shared corners move together so the faces stay closed
+    const key = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => v.toFixed(3)).join();
+    if (!bumps.has(key)) bumps.set(key, 0.85 + rnd() * 0.3);
+    const f = bumps.get(key)!; pos.setXYZ(i, pos.getX(i) * f, pos.getY(i) * f, pos.getZ(i) * f);
+  }
+  geo.computeVertexNormals();
+  const rock = new THREE.Mesh(geo, createMaterial(color, 0.95, 0));
+  rock.material.flatShading = true;
+  rock.scale.set(w / 2, h / 1.6, d / 2); rock.position.y = h / 1.6 - h * 0.25; group.add(rock);
+}
+
+function createPlankFrameBed(group: THREE.Group, w: number, d: number, h: number, color: string, plants: boolean): void {
+  const wood = createMaterial(color, 0.85, 0), soil = createMaterial('#4a3426', 1, 0), leaf = createMaterial('#4c9a45', 0.9, 0);
+  const t = 4, boards = Math.max(1, Math.round(h / 14)), bh = h / boards;
+  for (let b = 0; b < boards; b++) {
+    const y = b * bh;
+    addBox(group, wood, w, bh - 0.6, t, 0, y, -d / 2 + t / 2);
+    addBox(group, wood, w, bh - 0.6, t, 0, y, d / 2 - t / 2);
+    addBox(group, wood, t, bh - 0.6, d - 2 * t, -w / 2 + t / 2, y, 0);
+    addBox(group, wood, t, bh - 0.6, d - 2 * t, w / 2 - t / 2, y, 0);
+  }
+  for (const x of [-w / 2 + t, w / 2 - t]) for (const z of [-d / 2 + t, d / 2 - t]) addBox(group, wood, 5, h + 2, 5, x, 0, z);
+  addBox(group, plants ? soil : createMaterial('#e8d29a', 1, 0), w - 2 * t, h * 0.85, d - 2 * t, 0, 0, 0);
+  if (!plants) {
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(6, 5, 10, 12), createMaterial('#e74c3c', 0.6, 0));
+    bucket.position.set(w * 0.2, h * 0.85 + 5, d * 0.15); group.add(bucket);
+    return;
+  }
+  const rnd = seeded(5), rows = Math.max(2, Math.round(d / 25)), cols = Math.max(2, Math.round(w / 25));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const p = new THREE.Mesh(new THREE.IcosahedronGeometry(5 + rnd() * 3, 0), leaf);
+    p.scale.y = 0.7; p.position.set(-w / 2 + t + (c + 0.5) * (w - 2 * t) / cols, h * 0.85 + 3, -d / 2 + t + (r + 0.5) * (d - 2 * t) / rows); group.add(p);
+  }
+}
+
+function createPoolLadder(group: THREE.Group, w: number, d: number, h: number): void {
+  const steel = createMaterial('#d4d8dc', 0.25, 0.5), step = createMaterial('#e8eaec', 0.5, 0.1);
+  for (const x of [-w / 2 + 3, w / 2 - 3]) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, 0, d / 2 - 4), new THREE.Vector3(x, h * 0.75, d / 2 - 4), new THREE.Vector3(x, h, d * 0.1),
+      new THREE.Vector3(x, h * 0.9, -d / 2 + 4), new THREE.Vector3(x, h * 0.6, -d / 2 + 3),
+    ]);
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 1.8, 8, false), steel));
+  }
+  for (let i = 0; i < 3; i++) addBox(group, step, w - 8, 2, 10, 0, h * 0.12 + i * h * 0.2, d / 2 - 8);
+}
+
+function createPoolLounger(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const frame = createMaterial('#f2f2f0', 0.4, 0.1), pad = createMaterial(color, 0.8, 0);
+  const seatY = h * 0.55;
+  addBox(group, frame, w, 3, d * 0.68, 0, seatY - 3, d * 0.16);
+  addBox(group, pad, w - 4, 5, d * 0.66, 0, seatY, d * 0.16);
+  const back = addBox(group, pad, w - 4, 5, d * 0.33, 0, 0, 0);
+  back.position.set(0, seatY + d * 0.07, -d * 0.33); back.rotation.x = 0.5;
+  for (const x of [-w / 2 + 3, w / 2 - 3]) for (const z of [-d * 0.32, d * 0.12, d / 2 - 4]) addBox(group, frame, 3, seatY - 3, 3, x, 0, z);
+}
+
+function createCompostBin(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const wood = createMaterial(color, 0.9, 0), soil = createMaterial('#3b2a1e', 1, 0);
+  const slat = 9, gap = 3;
+  for (let y = 0; y + slat <= h; y += slat + gap) {
+    addBox(group, wood, w, slat, 2.5, 0, y, -d / 2 + 1.25); addBox(group, wood, w, slat, 2.5, 0, y, d / 2 - 1.25);
+    addBox(group, wood, 2.5, slat, d - 5, -w / 2 + 1.25, y, 0); addBox(group, wood, 2.5, slat, d - 5, w / 2 - 1.25, y, 0);
+  }
+  for (const x of [-w / 2 + 3, w / 2 - 3]) for (const z of [-d / 2 + 3, d / 2 - 3]) addBox(group, wood, 6, h, 6, x, 0, z);
+  addBox(group, soil, w - 6, h * 0.7, d - 6, 0, 0, 0);
+}
+
+function createRainBarrel(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const body = createMaterial(color, 0.6, 0.1), dark = createMaterial('#' + adjustColor(color, 0.6).toString(16).padStart(6, '0'), 0.6, 0.1), brass = createMaterial('#b08d3c', 0.3, 0.6);
+  const r = Math.min(w, d) / 2;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r * 0.85, h - 3, 24), body); barrel.position.y = (h - 3) / 2; group.add(barrel);
+  for (const y of [h * 0.25, h * 0.7]) { const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.9, 1.2, 6, 28), dark); band.rotation.x = Math.PI / 2; band.position.y = y; group.add(band); }
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 0.95, 3, 24), dark); lid.position.y = h - 1.5; group.add(lid);
+  addBox(group, brass, 3, 3, r * 0.3, 0, h * 0.12, r * 0.85);
+}
+
+function createBirdBath(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const stone = createMaterial(color, 0.9, 0), water = createMaterial('#7fb8d8', 0.1, 0.1);
+  const r = Math.min(w, d) / 2;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.55, 6, 20), stone); base.position.y = 3; group.add(base);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.24, h - 20, 16), stone); column.position.y = 6 + (h - 20) / 2; group.add(column);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.4, 14, 28), stone); bowl.position.y = h - 7; group.add(bowl);
+  const surface = new THREE.Mesh(new THREE.CircleGeometry(r * 0.88, 28), water); surface.rotation.x = -Math.PI / 2; surface.position.y = h + 0.1; group.add(surface);
+}
+
+function createStatue(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const stone = createMaterial(color, 0.9, 0);
+  const plinth = h * 0.3, s = Math.min(w, d);
+  addBox(group, stone, s, plinth, s, 0, 0, 0);
+  addBox(group, stone, s * 1.08, 3, s * 1.08, 0, plinth - 3, 0);
+  const fh = h - plinth;
+  const robe = new THREE.Mesh(new THREE.CylinderGeometry(s * 0.2, s * 0.34, fh * 0.72, 16), stone); robe.position.y = plinth + fh * 0.36; group.add(robe);
+  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(s * 0.22, 16, 10), stone); shoulders.scale.set(1.2, 0.55, 0.8); shoulders.position.y = plinth + fh * 0.74; group.add(shoulders);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(s * 0.12, 16, 12), stone); head.scale.y = 1.2; head.position.y = plinth + fh * 0.88; group.add(head);
+}
+
+function createMailbox(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const post = createMaterial(METAL_DARK, 0.5, 0.4), box = createMaterial(color, 0.4, 0.3), flag = createMaterial('#d62828', 0.5, 0);
+  const boxH = Math.min(h * 0.3, 32);
+  addBox(group, post, 6, h - boxH, 6, 0, 0, 0);
+  addBox(group, box, w, boxH * 0.6, d, 0, h - boxH, 0);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 20, 1, false, 0, Math.PI), box);
+  roof.rotation.x = Math.PI / 2; roof.rotation.z = -Math.PI / 2; roof.scale.x = (boxH * 0.4) / (w / 2); roof.position.set(0, h - boxH * 0.4, 0); group.add(roof);
+  addBox(group, post, w * 0.5, 1, 1, 0, h - boxH * 0.55, d / 2 + 0.5); // slot
+  addBox(group, flag, 1.5, 12, 1.5, w / 2 + 1, h - boxH, 0);
+  addBox(group, flag, 1.5, 5, 8, w / 2 + 1, h - boxH + 8, 4);
+}
+
+function createOutdoorWallLantern(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const metal = createMaterial(color, 0.4, 0.5), glass = glowMaterial('#ffe9a8', 0.6);
+  addBox(group, metal, w * 0.35, h * 0.55, 2, 0, h * 0.1, -d / 2 + 1);
+  addBox(group, metal, 2, 2, d * 0.5, 0, h * 0.55, -d * 0.2);
+  addBox(group, metal, w * 0.62, 2, w * 0.62, 0, h * 0.1, d * 0.1);
+  addBox(group, glass, w * 0.5, h * 0.48, w * 0.5, 0, h * 0.13, d * 0.1);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.5, h * 0.25, 4), metal); roof.rotation.y = Math.PI / 4; roof.position.set(0, h * 0.74, d * 0.1); group.add(roof);
+  const light = new THREE.PointLight(0xffe0a0, 0.3, 300); light.position.set(0, h * 0.4, d * 0.1); group.add(light);
+}
+
+function createGroundSpot(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const metal = createMaterial(color, 0.4, 0.5), lens = glowMaterial('#fff6d8', 0.9);
+  addBox(group, metal, 1.5, h * 0.45, 1.5, 0, 0, 0);
+  const head = new THREE.Group(); head.position.set(0, h * 0.5, 0); head.rotation.x = -0.6; group.add(head);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.32, w * 0.28, h * 0.45, 16), metal); body.position.y = h * 0.2; head.add(body);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(w * 0.28, 16), lens); face.rotation.x = -Math.PI / 2; face.position.y = h * 0.43; face.rotation.x = Math.PI * 1.5; head.add(face);
+}
+
+function createSolarPathLight(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const metal = createMaterial(color, 0.4, 0.5), glass = glowMaterial('#fff2c0', 0.7), panel = createMaterial('#1d2a44', 0.2, 0.4);
+  const r = Math.min(w, d) / 2;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.25, r * 0.25, h * 0.7, 10), metal); post.position.y = h * 0.35; group.add(post);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.8, h * 0.18, 16), glass); lamp.position.y = h * 0.79; group.add(lamp);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h * 0.06, 16), metal); cap.position.y = h * 0.91; group.add(cap);
+  const cell = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.8, h * 0.06, 16), panel); cell.position.y = h * 0.97; group.add(cell);
+}
+
+function createFloodLight(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const metal = createMaterial(color, 0.4, 0.5), lens = glowMaterial('#fffbe8', 0.9);
+  addBox(group, metal, w * 0.3, h * 0.3, 2, 0, h * 0.6, -d / 2 + 1);
+  addBox(group, metal, 2, 2, d * 0.35, 0, h * 0.7, -d * 0.25);
+  const head = new THREE.Group(); head.position.set(0, h * 0.55, d * 0.1); head.rotation.x = 0.5; group.add(head);
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.55, d * 0.4), metal); head.add(housing);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.85, h * 0.45), lens); glass.position.z = d * 0.2 + 0.1; head.add(glass);
+  for (let i = -2; i <= 2; i++) { const fin = new THREE.Mesh(new THREE.BoxGeometry(0.8, h * 0.5, d * 0.15), metal); fin.position.set(i * w * 0.2, 0, -d * 0.25); head.add(fin); }
+}
+
+function createStringLights(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const wood = createMaterial('#6b4a2f', 0.9, 0), wire = createMaterial('#222222', 0.6, 0), bulb = glowMaterial(color, 0.9);
+  for (const x of [-w / 2 + 3, w / 2 - 3]) addBox(group, wood, 6, h, 6, x, 0, 0);
+  const top = h - 6, sag = Math.min(40, w * 0.12), points: THREE.Vector3[] = [];
+  for (let i = 0; i <= 24; i++) { const t = i / 24, x = -w / 2 + 3 + t * (w - 6); points.push(new THREE.Vector3(x, top - sag * 4 * t * (1 - t), 0)); }
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, 0.4, 4, false), wire));
+  for (let i = 1; i < 24; i += 2) {
+    const p = points[i], b = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), bulb); b.scale.y = 1.3; b.position.set(p.x, p.y - 5, 0); group.add(b);
+    addBox(group, wire, 0.4, 3, 0.4, p.x, p.y - 3, 0);
   }
 }
 
