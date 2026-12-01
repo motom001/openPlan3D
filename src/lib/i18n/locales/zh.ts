@@ -537,6 +537,7 @@ export const zh = {
   "floorNames.floor": "{number}层",
   "floorNames.basement": "地下1层",
   "floorNames.basementNumber": "地下{number}层",
+  "roomNames.numbered": "房间 {number}",
   "saveControls.save": "保存",
   "saveControls.saving": "正在保存…",
   "saveControls.saved": "已保存 ✓",

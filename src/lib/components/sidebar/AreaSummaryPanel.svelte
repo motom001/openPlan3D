@@ -80,9 +80,10 @@
 
 <div class="space-y-3">
   <div class="rounded-lg bg-gray-50 p-2 text-xs text-gray-700" data-testid="interior-area-summary">
-    <div class="flex justify-between gap-2">
-      <span>{$t('areaSummary.interiorArea')}</span>
-      <strong>{interiorArea === null ? $t('areaSummary.unavailable') : formatArea(interiorArea, settings.units)}</strong>
+    <!-- The area inside the walls leads: it is the one people measure and look for (#28). -->
+    <div class="flex items-baseline justify-between gap-2">
+      <span class="font-semibold">{$t('areaSummary.interiorArea')}</span>
+      <strong class="text-lg text-gray-900">{interiorArea === null ? $t('areaSummary.unavailable') : formatArea(interiorArea, settings.units)}</strong>
     </div>
     <p class="mt-1 text-gray-500">{$t('areaSummary.boundaryExplanation')}</p>
   </div>
