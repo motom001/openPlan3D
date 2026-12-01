@@ -1,5 +1,6 @@
 {
   "sofa": "Canapé",
+  "corner_sofa": "Canapé d'angle",
   "loveseat": "Canapé deux places",
   "chair": "Fauteuil",
   "coffee_table": "Table basse",
@@ -26,6 +27,7 @@
   "office_chair": "Chaise de bureau",
   "dining_table": "Table à manger",
   "dining_chair": "Chaise de salle à manger",
+  "bar_stool": "Tabouret de bar",
   "fireplace": "Cheminée",
   "television": "Télévision",
   "storage": "Meuble de rangement",
