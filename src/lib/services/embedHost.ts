@@ -154,12 +154,15 @@ export function addNorth(project: Project, degrees: unknown) {
   for (const a of floor.annotations) { xs.push(a.x1, a.x2); ys.push(a.y1, a.y2); }
   const x = xs.length ? Math.max(...xs) : 0;
   const y = ys.length ? Math.min(...ys) : 0;
+  // Readable at the zoom that shows the whole plan: about a 25th of its size.
+  const span = xs.length ? Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - y) : 0;
+  const fontSize = Math.round(Math.min(400, Math.max(32, span / 25)));
   floor.textAnnotations.push({
     id: 'north-arrow',
-    x: x + 150,
-    y: y - 150,
+    x: x + fontSize * 2,
+    y: y - fontSize * 2,
     text: '↑ N',
-    fontSize: 32,
+    fontSize,
     color: '#dc2626',
     rotation: ((degrees % 360) + 360) % 360,
   });
