@@ -29,6 +29,7 @@ export const ja = {
   "settings.themeDark": "ダーク",
   "settings.themeSystem": "システム",
   "settings.language": "言語",
+  "settings.setByHost": "このプランを開いたアプリで設定されます。",
   "settings.languageFailed": "この言語を読み込めませんでした。接続を確認して、もう一度お試しください。",
   "settings.geminiApiKey": "Gemini APIキー",
   "settings.geminiApiKeyDesc": "AIによるフォトリアルなレンダリングに必要です。キーはお使いのブラウザ内にのみ保存され、当社のサーバーに送信されることはありません。",

@@ -13,6 +13,7 @@
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
   import { generateOpenAIRenderImage, validateOpenAIConfig, getEffectiveModel, normalizeBaseUrl } from '$lib/utils/openaiClient';
   import OpenAIModelPicker from '$lib/components/ai/OpenAIModelPicker.svelte';
+  import { isEmbedded, embedHostChoices } from '$lib/services/embedMode';
   import { activeFloor, currentProject, selectedElementId } from '$lib/stores/project';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import type { Floor, Wall, Door, Window as Win, Stair, Point } from '$lib/models/types';
@@ -171,6 +172,9 @@
   let cameraXrayWalls = $state(false);
   let previewDragStart: { x: number; y: number; yaw: number; pitch: number } | null = null;
   let aiRenderOpen = $state(false);
+  // Embedded, AI images (views of the plan sent to an outside provider) need the host's consent (#31).
+  const embeddedViewer = isEmbedded();
+  const aiOffered = $derived(!embeddedViewer || $embedHostChoices.ai);
   let aiRendering = $state(false);
   let aiRenderResult = $state<string | null>(null);
   let aiRenderError = $state<string | null>(null);
@@ -2645,9 +2649,11 @@
       <div class="flex items-center justify-between px-3 py-2 border-b border-gray-700">
         <span class="text-white text-sm font-medium">{$t('viewerCamera.title')}</span>
         <div class="flex gap-2">
+          {#if aiOffered}
           <button class="text-xs text-blue-400 hover:text-blue-300" onclick={() => { cancelAIRender(); aiRenderOpen = !aiRenderOpen; }}>
             {aiRenderOpen ? $t('viewerAI.hide') : $t('viewerAI.show')}
           </button>
+          {/if}
           <button class="text-gray-400 hover:text-white text-lg leading-none" onclick={closeCamera} aria-label={$t('viewerCamera.close')}>✕</button>
         </div>
       </div>
@@ -2711,7 +2717,7 @@
       </div>
 
       <!-- AI Render Section -->
-      {#if aiRenderOpen}
+      {#if aiRenderOpen && aiOffered}
         <div class="border-t border-gray-700 px-3 py-3 space-y-2">
           <div class="text-xs font-medium text-white">{$t('viewerAI.title')}</div>
 

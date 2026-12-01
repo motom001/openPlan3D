@@ -29,6 +29,7 @@ export const fr = {
   "settings.themeDark": "Sombre",
   "settings.themeSystem": "Système",
   "settings.language": "Langue",
+  "settings.setByHost": "Défini par l'application depuis laquelle ce plan a été ouvert.",
   "settings.languageFailed": "Impossible de charger cette langue. Vérifiez votre connexion et réessayez.",
   "settings.geminiApiKey": "Clé API Gemini",
   "settings.geminiApiKeyDesc": "Nécessaire pour le rendu photoréaliste par IA. Votre clé est enregistrée uniquement dans votre navigateur, elle n’est jamais envoyée à nos serveurs.",

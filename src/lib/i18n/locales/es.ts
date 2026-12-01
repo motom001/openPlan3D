@@ -29,6 +29,7 @@ export const es = {
   "settings.themeDark": "Oscuro",
   "settings.themeSystem": "Sistema",
   "settings.language": "Idioma",
+  "settings.setByHost": "Lo define la aplicación desde la que se abrió este plano.",
   "settings.languageFailed": "No se pudo cargar este idioma. Comprueba tu conexión e inténtalo de nuevo.",
   "settings.geminiApiKey": "Clave de API de Gemini",
   "settings.geminiApiKeyDesc": "Necesaria para los renders fotorrealistas con IA. Tu clave se guarda solo en este navegador y nunca se envía a nuestros servidores.",

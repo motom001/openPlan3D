@@ -29,6 +29,7 @@ export const de = {
   "settings.themeDark": "Dunkel",
   "settings.themeSystem": "System",
   "settings.language": "Sprache",
+  "settings.setByHost": "Wird von der App festgelegt, aus der dieser Plan geöffnet wurde.",
   "settings.languageFailed": "Diese Sprache konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   "settings.geminiApiKey": "Gemini-API-Schlüssel",
   "settings.geminiApiKeyDesc": "Erforderlich für fotorealistische Renderings mit KI. Ihr Schlüssel wird nur lokal in Ihrem Browser gespeichert und nie an unsere Server gesendet.",

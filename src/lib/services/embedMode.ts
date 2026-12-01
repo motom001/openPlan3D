@@ -13,3 +13,10 @@ export const embedSession = writable<{ done: () => Promise<void> } | null>(null)
 
 /** Whether the host wants a Done button (it may have its own way back). */
 export const embedShowsDone = writable(true);
+
+/**
+ * What the host decides when it embeds the editor (#31): the language and theme it handed over are
+ * not offered again in the settings, and AI images (which send views of the plan to an outside
+ * provider) stay hidden unless the host allows them with `ai: true`.
+ */
+export const embedHostChoices = writable({ language: false, theme: false, ai: false });

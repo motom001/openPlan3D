@@ -29,6 +29,7 @@ export const ko = {
   "settings.themeDark": "다크",
   "settings.themeSystem": "시스템 설정",
   "settings.language": "언어",
+  "settings.setByHost": "이 도면을 연 앱에서 설정됩니다.",
   "settings.languageFailed": "이 언어를 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.",
   "settings.geminiApiKey": "Gemini API 키",
   "settings.geminiApiKeyDesc": "AI 기반 사실적 렌더링에 필요합니다. 키는 이 브라우저에만 저장되며 저희 서버로 전송되지 않습니다.",

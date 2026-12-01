@@ -29,6 +29,7 @@ export const en = {
   "settings.themeDark": "Dark",
   "settings.themeSystem": "System",
   "settings.language": "Language",
+  "settings.setByHost": "Set by the app this plan was opened from.",
   "settings.languageFailed": "This language could not be loaded. Check your connection and try again.",
   "settings.geminiApiKey": "Gemini API Key",
   "settings.geminiApiKeyDesc": "Required for AI-powered photorealistic rendering. Your key is stored locally in your browser only - never sent to our servers.",
