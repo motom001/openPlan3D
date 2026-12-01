@@ -27,7 +27,7 @@ const MODEL_FILES: Record<string, string> = {
   shower: 'shower',
   sink_b: 'bathroomSink',
   washer_dryer: 'washerDryerStacked',
-  desk: 'tableCross',
+  desk: 'desk',
   office_chair: 'chairDesk',
   dining_table: 'tableCross',
   dining_chair: 'chair',
