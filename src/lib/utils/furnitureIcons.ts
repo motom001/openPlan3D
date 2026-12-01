@@ -904,6 +904,25 @@ const drawSymGasLine: DrawFn = (ctx, w, d, color) => {
 };
 
 /** Registry mapping catalogId → custom draw function */
+/** L-shaped sofa seen from above: back along the top and the left, chaise on the left. */
+function drawCornerSofa(ctx: CanvasRenderingContext2D, w: number, d: number): void {
+  const back = Math.min(w, d) * 0.18, seat = d * 0.5, chaise = w * 0.35;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, -d / 2); ctx.lineTo(w / 2, -d / 2); ctx.lineTo(w / 2, -d / 2 + seat);
+  ctx.lineTo(-w / 2 + chaise, -d / 2 + seat); ctx.lineTo(-w / 2 + chaise, d / 2); ctx.lineTo(-w / 2, d / 2); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + back, d / 2); ctx.lineTo(-w / 2 + back, -d / 2 + back); ctx.lineTo(w / 2, -d / 2 + back);
+  ctx.stroke();
+}
+
+/** Round seat on a round foot ring. */
+function drawBarStool(ctx: CanvasRenderingContext2D, w: number, d: number): void {
+  const r = Math.min(w, d) / 2;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+
 const iconDrawers: Record<string, DrawFn> = {
   stairs: (ctx, w, d) => {
     ctx.fillRect(-w / 2, -d / 2, w, d);
@@ -918,6 +937,8 @@ const iconDrawers: Record<string, DrawFn> = {
     ctx.stroke();
   },
   sofa: drawSofa,
+  corner_sofa: drawCornerSofa,
+  bar_stool: drawBarStool,
   loveseat: drawLoveseat,
   chair: drawChair,
   coffee_table: drawTable,

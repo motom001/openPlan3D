@@ -1212,35 +1212,48 @@ function createCeilingLight(group: THREE.Group, w: number, d: number, h: number,
 }
 
 function createChandelier(group: THREE.Group, w: number, d: number, h: number, color: string): void {
-  const mat = createMaterial(color, 0.3, 0.5);
-  // Central body
-  const bodyGeo = new THREE.SphereGeometry(w * 0.15, 12, 12);
-  const body = new THREE.Mesh(bodyGeo, mat);
-  body.position.y = 260 - h * 0.5;
-  group.add(body);
-  // Arms with bulbs
-  const armMat = createMaterial('#888', 0.3, 0.8);
+  // A hanging candle chandelier filling its box: canopy and rod from the ceiling, a hub with six
+  // S-curved arms, candle cups and candles. Built from the ceiling (260 cm) down like the other ceiling lights.
+  const base = 260 - h;
+  const r = Math.min(w, d) / 2;
+  const metal = createMaterial(color, 0.3, 0.5);
+  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.2, h * 0.05, 16), metal);
+  canopy.position.y = base + h * 0.975;
+  group.add(canopy);
+  const hubY = h * 0.3;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.6, r * 0.025), Math.max(0.6, r * 0.025), h * 0.65, 8), metal);
+  rod.position.y = base + hubY + h * 0.325;
+  group.add(rod);
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(r * 0.14, 16, 12), metal);
+  hub.position.y = base + hubY;
+  group.add(hub);
+  const finial = new THREE.Mesh(new THREE.ConeGeometry(r * 0.08, hubY, 12), metal);
+  finial.rotation.x = Math.PI;
+  finial.position.y = base + hubY / 2;
+  group.add(finial);
+  const wax = createMaterial('#f8f4e8', 0.6, 0);
+  const flame = createMaterial('#fffde0', 0.1, 0);
+  flame.emissive = new THREE.Color(0xfff0b0);
+  flame.emissiveIntensity = 0.8;
+  const tube = Math.max(0.8, r * 0.035);
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const r = w * 0.35;
-    const armGeo = new THREE.CylinderGeometry(1.5, 1.5, r, 6);
-    armGeo.rotateZ(Math.PI / 2);
-    const arm = new THREE.Mesh(armGeo, armMat);
-    arm.position.set(Math.cos(a) * r * 0.5, 260 - h * 0.5, Math.sin(a) * r * 0.5);
-    arm.rotation.y = -a;
-    group.add(arm);
-    // Bulb
-    const bulbGeo = new THREE.SphereGeometry(4, 8, 8);
-    const bulbMat = createMaterial('#fffde0', 0.1, 0.0);
-    bulbMat.emissive = new THREE.Color(0xfff5c0);
-    bulbMat.emissiveIntensity = 0.5;
-    const bulb = new THREE.Mesh(bulbGeo, bulbMat);
-    bulb.position.set(Math.cos(a) * r, 260 - h * 0.6, Math.sin(a) * r);
-    group.add(bulb);
+    const a = (i / 6) * Math.PI * 2, cos = Math.cos(a), sin = Math.sin(a);
+    const at = (radius: number, y: number) => new THREE.Vector3(cos * radius, base + y, sin * radius);
+    const curve = new THREE.CatmullRomCurve3([at(r * 0.12, hubY), at(r * 0.5, hubY - h * 0.08), at(r * 0.82, hubY), at(r * 0.88, h * 0.48)]);
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, tube, 6, false), metal));
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.1, r * 0.05, h * 0.05, 12), metal);
+    cup.position.copy(at(r * 0.88, h * 0.5));
+    group.add(cup);
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.035, r * 0.035, h * 0.16, 8), wax);
+    candle.position.copy(at(r * 0.88, h * 0.6));
+    group.add(candle);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(r * 0.04, 8, 6), flame);
+    tip.scale.y = 1.6;
+    tip.position.copy(at(r * 0.88, h * 0.71));
+    group.add(tip);
   }
-  // Light
   const light = new THREE.PointLight(0xfff5e0, 1.2, 800);
-  light.position.y = 260 - h;
+  light.position.y = base + h * 0.6;
   light.castShadow = true;
   group.add(light);
 }
@@ -1303,13 +1316,23 @@ function createTableLamp(group: THREE.Group, w: number, d: number, h: number, co
 }
 
 function createWallSconce(group: THREE.Group, w: number, d: number, h: number, color: string): void {
-  const mat = createMaterial(color, 0.5, 0.2);
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.y = 180; // Mounted at 180cm
-  group.add(mesh);
+  // Back plate on the wall (-Z), a short arm and an open shade; centred at 180 cm like before.
+  const y0 = 180 - h / 2;
+  const metal = createMaterial('#8a8a8a', 0.3, 0.6);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(w * 0.4, h, Math.max(1, d * 0.1)), metal);
+  plate.position.set(0, y0 + h / 2, -d / 2 + Math.max(1, d * 0.1) / 2);
+  group.add(plate);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(w * 0.08, w * 0.08, d * 0.45), metal);
+  arm.position.set(0, y0 + h * 0.4, -d * 0.2);
+  group.add(arm);
+  const shadeMat = createMaterial(color, 0.5, 0.1);
+  shadeMat.side = THREE.DoubleSide;
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.22, h * 0.45, 20, 1, true), shadeMat);
+  shade.position.set(0, y0 + h * 0.62, d * 0.1);
+  shade.scale.z = Math.min(1, (d * 0.9) / w);
+  group.add(shade);
   const light = new THREE.PointLight(0xfff5e0, 0.3, 200);
-  light.position.y = 180;
+  light.position.set(0, y0 + h * 0.6, 0);
   group.add(light);
 }
 
