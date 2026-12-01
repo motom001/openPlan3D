@@ -225,6 +225,9 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'metal_fence':
       createMetalFence(group, w, d, h, color);
       break;
+    case 'bar_stool_back':
+      createBarStoolWithBack(group, w, d, h, color);
+      break;
     case 'metal_gate':
       createMetalGate(group, w, d, h, color, 1);
       break;
@@ -1563,6 +1566,44 @@ function createMetalFence(group: THREE.Group, w: number, d: number, h: number, c
     bar.position.set(xPos, h / 2, 0);
     group.add(bar);
   }
+}
+
+/** Bar stool with an upholstered shell: round foot plate, gas-lift column, footrest ring at the front. */
+function createBarStoolWithBack(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const metal = createMaterial(METAL_DARK, 0.35, 0.6);
+  const fabric = createMaterial(color, 0.9, 0);
+  const r = Math.min(w, d) / 2, seatY = h * 0.66;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.92, 2.5, 32), metal);
+  foot.position.y = 1.25;
+  group.add(foot);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, seatY - 2.5, 12), metal);
+  column.position.y = 2.5 + (seatY - 2.5) / 2;
+  group.add(column);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.62, 0.9, 6, 24, Math.PI), metal);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, seatY * 0.42, 0);
+  group.add(ring);
+  for (const side of [-1, 1]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(r * 0.62, 1.4, 1.4), metal);
+    strut.position.set(side * r * 0.31, seatY * 0.42, 0);
+    group.add(strut);
+  }
+  // Rounded seat and a curved back, like a padded shell
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.46, 7, 24), fabric);
+  seat.scale.set(w * 0.95, 1, d * 0.8);
+  seat.position.set(0, seatY + 3.5, d * 0.08);
+  group.add(seat);
+  const backH = h - seatY - 4;
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.47, w * 0.42, backH, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84), fabric);
+  back.material.side = THREE.DoubleSide;
+  back.scale.z = 0.55;
+  back.rotation.y = Math.PI;
+  back.position.set(0, seatY + 4 + backH / 2, d * 0.05);
+  group.add(back);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 10), metal);
+  lever.position.set(w * 0.25, seatY - 3, -d * 0.05);
+  lever.rotation.y = 0.6;
+  group.add(lever);
 }
 
 /** A gate for the metal fence: two posts and one leaf (pedestrian) or two leaves (driveway), same bars. */
