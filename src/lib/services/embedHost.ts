@@ -9,6 +9,7 @@ import { readProject } from '$lib/utils/projectValidation';
 import { localStore } from '$lib/services/datastore';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 import { hostCatalog, readHostCatalog } from './hostCatalog';
+import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 
 /**
  * Embed mode (`/editor?embed=1`): another app shows the editor in an iframe, hands it a plan and
@@ -16,9 +17,12 @@ import { hostCatalog, readHostCatalog } from './hostCatalog';
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project } after each completed autosave, `done` { project }
- *   host → editor: `load` { project | roomPlan, name?, language?, theme?, done?, outlines?, north?, catalog?, catalogTitle? }
+ *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, done?, outlines?, north?, catalog?, catalogTitle? }
  */
 export const EMBED_PROTOCOL = 1;
+
+/** Versions kept per plan when embedded: one a minute at most while drawing, so an hour back. */
+export const EMBED_SNAPSHOTS = 60;
 
 export type EmbedTheme = 'light' | 'dark' | 'system';
 
@@ -30,6 +34,11 @@ export type HostMessage = {
   project?: unknown;
   /** A plan in the handoff format (RoomPlan JSON with additions, docs/handoff-format-v1.md). */
   roomPlan?: unknown;
+  /**
+   * The id to keep the plan under (letters, digits, - and _). The same id every time keeps the
+   * version history (the clock) across visits, even when the host hands over a new plan.
+   */
+  id?: string;
   name?: string;
   language?: string;
   theme?: EmbedTheme;
@@ -81,15 +90,23 @@ export function readHostMessage(data: unknown): HostMessage | null {
   return message as HostMessage;
 }
 
+/** A project id the host may choose: short, plain characters only. */
+export function readProjectId(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : undefined;
+}
+
 /** The project a `load` message describes. Throws when it is not a valid plan. */
 export function projectFromHost(message: HostMessage): Project {
+  const id = readProjectId(message.id);
   if (message.project !== undefined) {
     const project = readProject(message.project);
     if (message.name) project.name = message.name;
+    if (id) project.id = id;
     return project;
   }
   if (!isRoomPlanJson(message.roomPlan)) throw new Error('The plan is neither an openPlan3D project nor a handoff plan.');
   const project = createProjectFromRoomPlan(message.roomPlan, message.name || 'Floor plan');
+  if (id) project.id = id;
   addOutlines(project, message.outlines);
   addNorth(project, message.north);
   return project;
@@ -209,10 +226,14 @@ export function startEmbedHost(
       // The host's plan is the one that counts. A copy of the same project in this browser,
       // from an earlier visit, is read first so saving over it is not taken for another
       // tab's change ("changed in another tab").
-      await localStore.load(project.id).catch(() => null);
+      const previous = await localStore.load(project.id).catch(() => null);
+      // The state before this visit stays in the version history, whatever happens next.
+      setSnapshotLimit(EMBED_SNAPSHOTS);
+      if (previous) await saveSnapshot(previous, 'Before opening', true);
       loadProject(project);
       loaded = true;
       onLoaded(project);
+      void saveSnapshot(project, 'Opened', true);
       // Kept in this browser too, so nothing is lost if the host cannot be reached for a moment.
       void autoSave();
     } catch (error) {
@@ -223,7 +244,13 @@ export function startEmbedHost(
   window.addEventListener('message', listener);
 
   // lastSavedAt changes only when a save completed for the open project and its latest edits.
-  const stopSaves = lastSavedAt.subscribe(at => { if (at && loaded) report('changed'); });
+  // Every save also keeps a version now and then, so the host's user can go back minutes later.
+  const stopSaves = lastSavedAt.subscribe(at => {
+    if (!at || !loaded) return;
+    report('changed');
+    const project = get(currentProject);
+    if (project) void snapshotAfterSave(project);
+  });
 
   send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'ready' });
 
