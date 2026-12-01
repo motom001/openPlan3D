@@ -1001,6 +1001,14 @@ const drawStringLights: DrawFn = (ctx, w, d) => {
   const n = 11, r = Math.max(1, d * 0.25);
   for (let i = 1; i < n; i++) { ctx.beginPath(); ctx.arc(-w / 2 + post + i * (w - 2 * post) / n, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
 };
+/** Security camera from above: bracket at the back, housing, and the field of view it watches. */
+const drawSecurityCamera: DrawFn = (ctx, w, d) => {
+  const hw = w * 0.35;
+  ctx.fillRect(-w / 2, -d / 2, w, d * 0.08); ctx.strokeRect(-w / 2, -d / 2, w, d * 0.08);
+  ctx.fillRect(-hw, -d * 0.35, hw * 2, d * 0.45); ctx.strokeRect(-hw, -d * 0.35, hw * 2, d * 0.45);
+  ctx.beginPath(); ctx.moveTo(-hw * 0.6, d * 0.1); ctx.lineTo(-w / 2, d / 2); ctx.moveTo(hw * 0.6, d * 0.1); ctx.lineTo(w / 2, d / 2);
+  ctx.moveTo(-w / 2, d / 2); ctx.lineTo(w / 2, d / 2); ctx.stroke();
+};
 const drawRoundedPlate: DrawFn = (ctx, w, d) => {
   const r = Math.min(w / 2, d * 0.6);
   ctx.beginPath(); ctx.moveTo(-w / 2, -d / 2); ctx.lineTo(w / 2, -d / 2); ctx.lineTo(w / 2, d / 2 - r);
@@ -1025,7 +1033,7 @@ const iconDrawers: Record<string, DrawFn> = {
   hedge_row: drawHedge, flower_bed: drawFlowers, boulder: drawBoulder, raised_garden_bed: drawBed2, sandbox: drawBed2,
   pool_ladder: drawLadder, pool_lounge: drawLounger, compost_bin: drawSlatBox, rain_barrel: drawRoundThing(2), bird_bath: drawRoundThing(3),
   statue: drawStatue, mailbox: drawMailbox, wall_sconce_outdoor: drawOutdoorLight, spot_light_outdoor: drawOutdoorLight,
-  solar_path_light: drawOutdoorLight, flood_light: drawOutdoorLight, string_lights: drawStringLights, hearth_plate: drawRoundedPlate,
+  solar_path_light: drawOutdoorLight, flood_light: drawOutdoorLight, string_lights: drawStringLights, hearth_plate: drawRoundedPlate, security_camera: drawSecurityCamera,
   sofa_chaise: drawCornerSofa, desk_corner: drawCornerSofa, ottoman: drawBed2, speaker: drawRoundThing(2), speaker_small: drawRoundThing(2),
   computer_screen: drawTelevision, kitchen_upper: drawCounter, kitchen_upper_double: drawCounter, kitchen_upper_low: drawCounter,
   kitchen_corner: drawCounter, kitchen_corner_round: drawCounter, kitchen_bar: drawCounter, kitchen_bar_end: drawCounter,

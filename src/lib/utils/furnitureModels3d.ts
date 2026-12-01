@@ -226,6 +226,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       createMetalFence(group, w, d, h, color);
       break;
     case 'hearth_plate': createHearthPlate(group, w, d, h); break;
+    case 'security_camera': createSecurityCamera(group, w, d, h, color); break;
     case 'hedge_row': createHedge(group, w, d, h, color); break;
     case 'flower_bed': createFlowerBed(group, w, d, h); break;
     case 'boulder': createBoulder(group, w, d, h, color); break;
@@ -2371,4 +2372,32 @@ function createDeckPatio(group: THREE.Group, w: number, d: number, h: number, co
     plank.position.set(xPos, h / 2, 0);
     group.add(plank);
   }
+}
+
+/**
+ * A bullet security camera on a wall bracket: the plate at the back (-Z), the
+ * housing looking forward (+Z) and a little down, with a sun shield and a dark lens.
+ * Turn the object to aim it; its elevation sets the mounting height.
+ */
+function createSecurityCamera(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const body = createMaterial(color || '#e5e7eb', 0.4, 0.1);
+  const dark = createMaterial('#111827', 0.2, 0.3);
+  const lens = createMaterial('#1e3a5f', 0.05, 0.6);
+  addBox(group, body, w * 0.8, h * 0.9, 1.5, 0, h * 0.05, -d / 2 + 0.75); // wall plate
+  addBox(group, body, w * 0.25, w * 0.25, d * 0.3, 0, h * 0.45, -d / 2 + 1.5 + d * 0.15); // arm
+  const head = new THREE.Group();
+  head.position.set(0, h * 0.55, -d / 2 + 1.5 + d * 0.3);
+  head.rotation.x = 0.3; // looks slightly down
+  group.add(head);
+  const r = Math.min(w, h) * 0.38, len = d * 0.62;
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 20), body);
+  housing.rotation.x = Math.PI / 2; housing.position.z = len / 2; head.add(housing);
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(r * 2.3, 0.8, len * 1.08), body);
+  shield.position.set(0, r + 0.6, len * 0.55); head.add(shield);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.92, r * 0.92, 0.8, 20), dark);
+  ring.rotation.x = Math.PI / 2; ring.position.z = len + 0.2; head.add(ring);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(r * 0.55, 20), lens);
+  glass.position.z = len + 0.65; head.add(glass);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), glowMaterial('#ef4444', 0.8));
+  led.position.set(r * 0.62, -r * 0.45, len + 0.6); head.add(led);
 }
