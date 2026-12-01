@@ -923,6 +923,18 @@ function drawBarStool(ctx: CanvasRenderingContext2D, w: number, d: number): void
   ctx.beginPath(); ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 }
 
+/** Gate in plan: two posts and each leaf drawn open with its swing arc toward the front. */
+function drawGate(ctx: CanvasRenderingContext2D, w: number, d: number, leaves: number): void {
+  const post = Math.max(2, Math.min(d, w * 0.08));
+  for (const x of [-w / 2, w / 2 - post]) { ctx.fillRect(x, -post / 2, post, post); ctx.strokeRect(x, -post / 2, post, post); }
+  const inner = w - 2 * post, leaf = inner / leaves;
+  for (let l = 0; l < leaves; l++) {
+    const hingeX = l === 0 ? -w / 2 + post : w / 2 - post, dir = l === 0 ? 1 : -1;
+    ctx.beginPath(); ctx.moveTo(hingeX, 0); ctx.lineTo(hingeX, leaf); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hingeX, 0, leaf, dir > 0 ? 0 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI); ctx.stroke();
+  }
+}
+
 const iconDrawers: Record<string, DrawFn> = {
   stairs: (ctx, w, d) => {
     ctx.fillRect(-w / 2, -d / 2, w, d);
@@ -937,6 +949,8 @@ const iconDrawers: Record<string, DrawFn> = {
     ctx.stroke();
   },
   sofa: drawSofa,
+  metal_gate: (ctx, w, d) => drawGate(ctx, w, d, 1),
+  metal_gate_drive: (ctx, w, d) => drawGate(ctx, w, d, 2),
   corner_sofa: drawCornerSofa,
   bar_stool: drawBarStool,
   loveseat: drawLoveseat,
@@ -963,6 +977,7 @@ const iconDrawers: Record<string, DrawFn> = {
   washer_dryer: drawWasherDryer,
   desk: drawDesk,
   office_chair: drawOfficeChair,
+  bar_stool_back: drawOfficeChair,
   dining_table: drawDiningTable,
   dining_chair: drawDiningChair,
   fireplace: drawFireplace,

@@ -225,6 +225,15 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'metal_fence':
       createMetalFence(group, w, d, h, color);
       break;
+    case 'bar_stool_back':
+      createBarStoolWithBack(group, w, d, h, color);
+      break;
+    case 'metal_gate':
+      createMetalGate(group, w, d, h, color, 1);
+      break;
+    case 'metal_gate_drive':
+      createMetalGate(group, w, d, h, color, 2);
+      break;
     case 'lounger':
       createLounger(group, w, d, h, color);
       break;
@@ -1556,6 +1565,83 @@ function createMetalFence(group: THREE.Group, w: number, d: number, h: number, c
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(barR, barR, h, 6), metal);
     bar.position.set(xPos, h / 2, 0);
     group.add(bar);
+  }
+}
+
+/** Bar stool with an upholstered shell: round foot plate, gas-lift column, footrest ring at the front. */
+function createBarStoolWithBack(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const metal = createMaterial(METAL_DARK, 0.35, 0.6);
+  const fabric = createMaterial(color, 0.9, 0);
+  const r = Math.min(w, d) / 2, seatY = h * 0.66;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.92, 2.5, 32), metal);
+  foot.position.y = 1.25;
+  group.add(foot);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, seatY - 2.5, 12), metal);
+  column.position.y = 2.5 + (seatY - 2.5) / 2;
+  group.add(column);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.62, 0.9, 6, 24, Math.PI), metal);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, seatY * 0.42, 0);
+  group.add(ring);
+  for (const side of [-1, 1]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(r * 0.62, 1.4, 1.4), metal);
+    strut.position.set(side * r * 0.31, seatY * 0.42, 0);
+    group.add(strut);
+  }
+  // Rounded seat and a curved back, like a padded shell
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.46, 7, 24), fabric);
+  seat.scale.set(w * 0.95, 1, d * 0.8);
+  seat.position.set(0, seatY + 3.5, d * 0.08);
+  group.add(seat);
+  const backH = h - seatY - 4;
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.47, w * 0.42, backH, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84), fabric);
+  back.material.side = THREE.DoubleSide;
+  back.scale.z = 0.55;
+  back.rotation.y = Math.PI;
+  back.position.set(0, seatY + 4 + backH / 2, d * 0.05);
+  group.add(back);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 10), metal);
+  lever.position.set(w * 0.25, seatY - 3, -d * 0.05);
+  lever.rotation.y = 0.6;
+  group.add(lever);
+}
+
+/** A gate for the metal fence: two posts and one leaf (pedestrian) or two leaves (driveway), same bars. */
+function createMetalGate(group: THREE.Group, w: number, d: number, h: number, color: string, leaves: number): void {
+  const metal = createMaterial(color || METAL_DARK, 0.3, 0.7);
+  const post = Math.min(8, w * 0.08), gap = 2, barGap = 8;
+  for (const side of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(post, h, Math.min(d, post)), metal);
+    p.position.set(side * (w - post) / 2, h / 2, 0);
+    group.add(p);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(post * 0.45, 10, 8), metal);
+    cap.position.set(side * (w - post) / 2, h - post * 0.45, 0);
+    group.add(cap);
+  }
+  const inner = w - 2 * post - (leaves + 1) * gap, leaf = inner / leaves, leafH = h * 0.92 - post;
+  for (let l = 0; l < leaves; l++) {
+    const cx = -w / 2 + post + gap + leaf / 2 + l * (leaf + gap);
+    for (const y of [h * 0.05, h * 0.05 + leafH]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(leaf, 3, 3), metal);
+      rail.position.set(cx, y, 0);
+      group.add(rail);
+    }
+    for (const x of [-leaf / 2 + 1.5, leaf / 2 - 1.5]) {
+      const stile = new THREE.Mesh(new THREE.BoxGeometry(3, leafH, 3), metal);
+      stile.position.set(cx + x, h * 0.05 + leafH / 2, 0);
+      group.add(stile);
+    }
+    const bars = Math.max(1, Math.floor(leaf / barGap) - 1), step = leaf / (bars + 1);
+    for (let i = 1; i <= bars; i++) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, leafH, 6), metal);
+      bar.position.set(cx - leaf / 2 + i * step, h * 0.05 + leafH / 2, 0);
+      group.add(bar);
+    }
+    // Handle on the closing edge
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 8), metal);
+    const edge = leaves === 1 ? leaf / 2 - 6 : (l === 0 ? leaf / 2 - 6 : -leaf / 2 + 6);
+    handle.position.set(cx + edge, h * 0.05 + leafH * 0.55, 0);
+    group.add(handle);
   }
 }
 
