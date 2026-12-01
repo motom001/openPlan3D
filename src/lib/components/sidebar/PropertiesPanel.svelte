@@ -202,6 +202,13 @@
   }
 
   // Furniture handlers
+  const colorSlots = $derived(selectedFurniture?.customModelId
+    ? $currentProject?.customModels?.find(model => model.id === selectedFurniture!.customModelId)?.colorSlots ?? []
+    : []);
+  function onSlotColor(slot: string, color: string) {
+    if (!selectedFurniture) return;
+    updateFurniture(selectedFurniture.id, { slotColors: { ...selectedFurniture.slotColors, [slot]: color } });
+  }
   function onFurnitureColor(color: string) {
     if (!selectedFurniture) return;
     updateFurniture(selectedFurniture.id, { color });
@@ -732,10 +739,29 @@
       <p class="mb-3 text-xs text-gray-500">{$t('furnitureProperties.stairsHelp')}</p>
     {/if}
     <div class="space-y-3">
+      <!-- Colour per part of a model that names its parts (body, fronts) -->
+      {#each colorSlots as slot (slot.slot)}
+        {@const chosen = selectedFurniture.slotColors?.[slot.slot] ?? slot.options[0]?.color}
+        <div role="radiogroup" aria-label={slot.name}>
+          <span class="block text-xs text-gray-500 mb-1">{slot.name}</span>
+          <div class="grid grid-cols-6 gap-1.5 mb-1">
+            {#each slot.options as option (option.color + option.name)}
+              <button
+                type="button" role="radio" aria-checked={chosen === option.color} aria-label={option.name} title={option.name}
+                class="w-6 h-6 rounded border-2 hover:border-gray-300 transition-colors {chosen === option.color ? 'border-blue-500 ring-1 ring-blue-200' : 'border-gray-200'}"
+                style="background-color: {option.color}"
+                onclick={() => onSlotColor(slot.slot, option.color)}
+              ></button>
+            {/each}
+          </div>
+          <span class="block text-[10px] text-gray-500">{slot.options.find(option => option.color === chosen)?.name ?? chosen}</span>
+        </div>
+      {/each}
+
       <!-- Color -->
       <div>
         <div class="flex items-center gap-1 mb-2">
-          <span class="text-xs text-gray-500">{$t('furnitureProperties.color')}</span>
+          <span class="text-xs text-gray-500">{$t(colorSlots.length ? 'furnitureProperties.tint' : 'furnitureProperties.color')}</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-gray-400">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
             <circle cx="9" cy="9" r="2"/>
