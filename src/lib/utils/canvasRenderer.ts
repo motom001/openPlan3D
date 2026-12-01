@@ -22,6 +22,7 @@ import { getWallTextureCanvas, getFloorTextureCanvas } from '$lib/utils/textureG
 import { getEntourageDef } from '$lib/utils/entourageCatalog';
 import type { EntourageItem, CustomEntourageDef } from '$lib/models/types';
 import { interiorRoomExtent } from '$lib/utils/interiorArea';
+import { openingDistances } from '$lib/utils/openingDistances';
 
 // ── Wall geometry helpers ────────────────────────────────────────────
 
@@ -814,69 +815,31 @@ export function drawWindowOnWall(cs: CanvasState, wall: Wall, win: Win): void {
 
 // ── Door/Window distance dimensions ──────────────────────────────────
 
-export function drawDoorDistanceDimensions(cs: CanvasState, wall: Wall, door: Door, dimSettings: ProjectSettings): void {
-  const { ctx, zoom } = cs;
-  const wLength = wallLength(wall);
-  if (wLength < 10) return;
-
-  const distFromA = wLength * door.position;
-  const distFromB = wLength * (1 - door.position);
-
-  const doorCenter = wallPointAt(wall, door.position);
-  const dcScreen = wts(cs, doorCenter.x, doorCenter.y);
-  const wallStartScreen = wts(cs, wall.start.x, wall.start.y);
-  const wallEndScreen = wts(cs, wall.end.x, wall.end.y);
-
-  if (dimSettings.showExtensionLines) {
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(dcScreen.x, dcScreen.y); ctx.lineTo(wallStartScreen.x, wallStartScreen.y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(dcScreen.x, dcScreen.y); ctx.lineTo(wallEndScreen.x, wallEndScreen.y); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  const fontSize = Math.max(10, 11 * zoom);
-  ctx.font = `${fontSize}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  for (const [midPoint, dist] of [
-    [{ x: (dcScreen.x + wallStartScreen.x) / 2, y: (dcScreen.y + wallStartScreen.y) / 2 }, distFromA],
-    [{ x: (dcScreen.x + wallEndScreen.x) / 2, y: (dcScreen.y + wallEndScreen.y) / 2 }, distFromB],
-  ] as [{ x: number; y: number }, number][]) {
-    const labelText = formatLength(dist, dimSettings.units);
-    const textWidth = ctx.measureText(labelText).width;
-    const pillWidth = textWidth + 12;
-    const pillHeight = fontSize + 6;
-    ctx.fillStyle = '#3b82f6';
-    ctx.beginPath();
-    ctx.roundRect(midPoint.x - pillWidth / 2, midPoint.y - pillHeight / 2, pillWidth, pillHeight, pillHeight / 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(labelText, midPoint.x, midPoint.y);
-  }
+export function drawDoorDistanceDimensions(cs: CanvasState, wall: Wall, door: Door, dimSettings: ProjectSettings, allWalls: Wall[] = []): void {
+  drawOpeningDistanceDimensions(cs, wall, door, dimSettings, allWalls);
 }
 
-export function drawWindowDistanceDimensions(cs: CanvasState, wall: Wall, window: Win, dimSettings: ProjectSettings): void {
+export function drawWindowDistanceDimensions(cs: CanvasState, wall: Wall, window: Win, dimSettings: ProjectSettings, allWalls: Wall[] = []): void {
+  drawOpeningDistanceDimensions(cs, wall, window, dimSettings, allWalls);
+}
+
+/** The distances of a door or window to what lies beside it, as blue labels on the wall (#17). */
+function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { position: number; width: number }, dimSettings: ProjectSettings, allWalls: Wall[]): void {
   const { ctx, zoom } = cs;
   const wLength = wallLength(wall);
   if (wLength < 10) return;
-
-  const distFromA = wLength * window.position;
-  const distFromB = wLength * (1 - window.position);
-
-  const windowCenter = wallPointAt(wall, window.position);
-  const wcScreen = wts(cs, windowCenter.x, windowCenter.y);
-  const wallStartScreen = wts(cs, wall.start.x, wall.start.y);
-  const wallEndScreen = wts(cs, wall.end.x, wall.end.y);
+  const d = openingDistances(wall, allWalls, opening.position, opening.width, dimSettings.wallMeasureMode);
+  const at = (cm: number) => { const p = wallPointAt(wall, cm / wLength); return wts(cs, p.x, p.y); };
+  const spans: [{ x: number; y: number }, { x: number; y: number }, number][] = [
+    [at(d.a.from), at(d.a.to), d.fromA],
+    [at(d.b.from), at(d.b.to), d.fromB],
+  ];
 
   if (dimSettings.showExtensionLines) {
     ctx.strokeStyle = '#3b82f6';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(wcScreen.x, wcScreen.y); ctx.lineTo(wallStartScreen.x, wallStartScreen.y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(wcScreen.x, wcScreen.y); ctx.lineTo(wallEndScreen.x, wallEndScreen.y); ctx.stroke();
+    for (const [from, to] of spans) { ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); }
     ctx.setLineDash([]);
   }
 
@@ -885,10 +848,8 @@ export function drawWindowDistanceDimensions(cs: CanvasState, wall: Wall, window
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  for (const [midPoint, dist] of [
-    [{ x: (wcScreen.x + wallStartScreen.x) / 2, y: (wcScreen.y + wallStartScreen.y) / 2 }, distFromA],
-    [{ x: (wcScreen.x + wallEndScreen.x) / 2, y: (wcScreen.y + wallEndScreen.y) / 2 }, distFromB],
-  ] as [{ x: number; y: number }, number][]) {
+  for (const [from, to, dist] of spans) {
+    const midPoint = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     const labelText = formatLength(dist, dimSettings.units);
     const textWidth = ctx.measureText(labelText).width;
     const pillWidth = textWidth + 12;
