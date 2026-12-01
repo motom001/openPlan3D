@@ -2,7 +2,7 @@
   import { wallMaterialLabels } from '$lib/i18n/wallMaterialLabels';
   import { entourageLabels } from '$lib/i18n/entourageLabels';
   import { wallEditingMessage } from '$lib/i18n/wallEditingMessages';
-  import { roomTypeLabels, roomColorLabels, floorGroupLabels, floorMaterialLabels } from '$lib/i18n/roomPropertyLabels';
+  import { roomColorLabels, floorGroupLabels, floorMaterialLabels } from '$lib/i18n/roomPropertyLabels';
   import { furnitureName, customModelName } from '$lib/i18n/furnitureNames';
   import { t, locale, type TranslationKey } from '$lib/i18n';
   const furnitureFinishLabels: Record<string, TranslationKey> = {"Wood": "furnitureFinish.Wood", "Metal": "furnitureFinish.Metal", "Fabric": "furnitureFinish.Fabric", "Leather": "furnitureFinish.Leather", "Glass": "furnitureFinish.Glass", "Plastic": "furnitureFinish.Plastic", "Stone": "furnitureFinish.Stone", "Ceramic": "furnitureFinish.Ceramic"};
@@ -10,11 +10,15 @@
   import { resolveRooms } from '$lib/utils/roomDetection';
   import { onDestroy } from 'svelte';
   import ItemDetailsPanel from './ItemDetailsPanel.svelte';
+  import { itemDetailLabels } from '$lib/i18n/itemDetailLabels';
+  import { ROOM_TYPES } from '$lib/utils/itemDetails';
+  import { translate, loadedLocales } from '$lib/i18n';
   import StairHeightField from './StairHeightField.svelte';
   import StairFlipControl from './StairFlipControl.svelte';
   import type { DetailTarget } from '$lib/models/types';
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
 
+  import { beginUndoGroup, endUndoGroup, updateItemDetails } from '$lib/stores/project';
   import { currentProject, activeFloor, selectedElementId, selectedRoomId, updateWall, resizeWallLength, reverseWall, updateDoor, updateWindow, updateRoom, updateFurniture, detectedRoomsStore, updateStair, updateColumn, updateBackgroundImage, setBackgroundImage, calibrationMode, calibrationPoints, doorJoinMode, updateTextAnnotation, toggleFurnitureLock, updateEntourageItem, removeElement, elevationWallId } from '$lib/stores/project';
   import { wallLength as calcWallLength, MIN_WALL_LENGTH, type WallEndpoint } from '$lib/utils/wallEditing';
   import { measuresClearSpan, planStatedWallResize, wallStatedLength } from '$lib/utils/wallClearSpan';
@@ -327,35 +331,59 @@
     updateDetectedRoom(selectedRoom.id, { color });
   }
 
-  const roomTypes = [
-    { id: 'living', label: 'Living Room', icon: '🛋️' },
-    { id: 'bedroom', label: 'Bedroom', icon: '🛏️' },
-    { id: 'kitchen', label: 'Kitchen', icon: '🍳' },
-    { id: 'bathroom', label: 'Bathroom', icon: '🚿' },
-    { id: 'dining', label: 'Dining Room', icon: '🍽️' },
-    { id: 'office', label: 'Office', icon: '💻' },
-    { id: 'hallway', label: 'Hallway', icon: '🚶' },
-    { id: 'closet', label: 'Closet', icon: '👔' },
-    { id: 'laundry', label: 'Laundry', icon: '🧺' },
-    { id: 'garage', label: 'Garage', icon: '🚗' },
-    { id: 'custom', label: 'Custom', icon: '✏️' },
-  ];
+  /**
+   * One room kind (#25): the list the iPhone export uses (details.roomType). Picking one fills an
+   * empty or default name, and a garage counts as garage area. Older plans only had a preset name.
+   */
+  const ROOM_KIND_ICONS: Record<string, string> = {
+    livingRoom: '🛋️', bedroom: '🛏️', kitchen: '🍳', bathroom: '🚿', diningRoom: '🍽️', laundryRoom: '🧺',
+    office: '💻', hallway: '🚶', garage: '🚗', closet: '👔', pantry: '🥫', entryway: '🚪',
+  };
+  /** Names the former room-type list wrote into the room name. */
+  const LEGACY_PRESET_NAMES: Record<string, string> = {
+    'Living Room': 'livingRoom', 'Bedroom': 'bedroom', 'Kitchen': 'kitchen', 'Bathroom': 'bathroom', 'Dining Room': 'diningRoom',
+    'Office': 'office', 'Hallway': 'hallway', 'Closet': 'closet', 'Laundry': 'laundryRoom', 'Garage': 'garage',
+  };
+  const ROOM_KIND_CATEGORY: Record<string, RoomCategory> = { garage: 'garage' };
+  const roomCategoryLabels: Record<RoomCategory, TranslationKey> = {
+    indoor: 'areaSummary.indoor', outdoor: 'areaSummary.outdoor', garage: 'areaSummary.garage', utility: 'areaSummary.utility',
+  };
 
-  function onRoomType(e: Event) {
-    if (!selectedRoom) return;
-    const typeId = (e.target as HTMLSelectElement).value;
-    const rt = roomTypes.find(t => t.id === typeId);
-    if (rt && rt.id !== 'custom') {
-      updateRoom(selectedRoom.id, { name: rt.label });
-      updateDetectedRoom(selectedRoom.id, { name: rt.label });
-    }
+  /** True when the name is empty or one a room kind would have written, in any language. */
+  function isDefaultRoomName(name: string): boolean {
+    const trimmed = name.trim();
+    if (!trimmed || LEGACY_PRESET_NAMES[trimmed] || /^(Room|Raum|Ambiente|Habitación|Pièce) \d+$/.test(trimmed)) return true;
+    return ROOM_TYPES.some(kind => loadedLocales().some(language => translate(language, itemDetailLabels[kind]) === trimmed));
   }
 
-  let selectedRoomType = $derived(() => {
-    if (!selectedRoom) return 'custom';
-    const match = roomTypes.find(t => t.label === selectedRoom!.name);
-    return match ? match.id : 'custom';
+  const roomKind = $derived.by(() => {
+    if (!selectedRoom) return '';
+    const stored = selectedRoom.details?.roomType;
+    if (stored) return stored;
+    return LEGACY_PRESET_NAMES[selectedRoom.name.trim()] ?? '';
   });
+
+  function onRoomKind(e: Event) {
+    const room = selectedRoom, floor = $activeFloor;
+    if (!room || !floor) return;
+    const kind = (e.currentTarget as HTMLSelectElement).value;
+    beginUndoGroup();
+    try {
+      updateItemDetails({ floorId: floor.id, kind: 'rooms', id: room.id }, { roomType: kind || null });
+      if (kind && isDefaultRoomName(room.name)) {
+        const name = $t(itemDetailLabels[kind]);
+        updateRoom(room.id, { name });
+        updateDetectedRoom(room.id, { name });
+      }
+      const category = ROOM_KIND_CATEGORY[kind] ?? (room.roomType === 'garage' ? 'indoor' : undefined);
+      if (category && category !== (room.roomType ?? 'indoor')) {
+        updateRoom(room.id, { roomType: category });
+        updateDetectedRoom(room.id, { roomType: category } as Partial<Room>);
+      }
+    } finally {
+      endUndoGroup('Changed room kind');
+    }
+  }
 
   const floorTexPaths: Record<string, string> = {
     'light-oak': catalogAssetUrl(`/textures/floor-light-oak.webp`), 'walnut': catalogAssetUrl(`/textures/floor-walnut.webp`),
@@ -885,9 +913,10 @@
     <div class="space-y-3">
       <label class="block">
         <span class="text-xs text-gray-500">{$t('roomProperties.type')}</span>
-        <select value={selectedRoomType()} onchange={onRoomType} class="w-full px-2 py-1 border border-gray-200 rounded text-sm">
-          {#each roomTypes as rt}
-            <option value={rt.id}>{rt.icon} {$t(roomTypeLabels[rt.id])}</option>
+        <select value={roomKind} onchange={onRoomKind} class="w-full px-2 py-1 border border-gray-200 rounded text-sm">
+          <option value="">{$t('itemDetails.unspecified')}</option>
+          {#each ROOM_TYPES as kind (kind)}
+            <option value={kind}>{ROOM_KIND_ICONS[kind] ?? ''} {$t(itemDetailLabels[kind])}</option>
           {/each}
         </select>
       </label>
@@ -895,7 +924,10 @@
         <span class="text-xs text-gray-500">{$t('roomProperties.name')}</span>
         <input type="text" value={selectedRoom.name} oninput={onRoomName} class="w-full px-2 py-1 border border-gray-200 rounded text-sm" />
       </label>
-      <label class="block">
+      <!-- The area category follows the room kind; it is only changed by hand where it differs (#25). -->
+      <details class="text-xs text-gray-500" open={(selectedRoom.roomType ?? 'indoor') !== (ROOM_KIND_CATEGORY[roomKind] ?? 'indoor')}>
+        <summary class="cursor-pointer select-none">{$t('roomProperties.categorySummary', { category: $t(roomCategoryLabels[selectedRoom.roomType ?? 'indoor'] ?? 'areaSummary.uncategorized') })}</summary>
+        <label class="block">
         <span class="text-xs text-gray-500">{$t('roomProperties.category')}</span>
         <select value={selectedRoom.roomType ?? 'indoor'} onchange={(e) => { if (selectedRoom) { const v = (e.target as HTMLSelectElement).value as RoomCategory; updateRoom(selectedRoom.id, { roomType: v }); updateDetectedRoom(selectedRoom.id, { roomType: v } as any); } }} class="w-full px-2 py-1 border border-gray-200 rounded text-sm">
           <option value="indoor">🏠 {$t('areaSummary.indoor')}</option>
@@ -904,6 +936,7 @@
           <option value="utility">🔧 {$t('areaSummary.utility')}</option>
         </select>
       </label>
+      </details>
       <div>
         <span class="text-xs text-gray-500">{$t('roomProperties.area')}</span>
         <p class="text-sm text-gray-700">{formatArea(selectedRoom.area, settings.units)}</p>
@@ -916,7 +949,7 @@
       </label>
       <p class="text-xs text-gray-500">{$t('roomProperties.openingHelp')}</p>
       <div>
-        <span class="text-xs text-gray-500 mb-1.5 block">{$t(selectedRoom.floorTexture === 'none' ? 'roomProperties.colorAsFloor' : 'roomProperties.color')}</span>
+        <span class="text-xs text-gray-500 mb-1.5 block">{$t('roomProperties.floorColor')}</span>
         <div class="grid grid-cols-5 gap-1.5 mb-2">
           {#each roomColorPresets as preset}
             <button
