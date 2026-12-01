@@ -1,5 +1,6 @@
 {
  "sofa": "沙发",
+ "corner_sofa": "转角沙发",
  "loveseat": "双人沙发",
  "chair": "扶手椅",
  "coffee_table": "茶几",
@@ -26,6 +27,7 @@
  "office_chair": "办公椅",
  "dining_table": "餐桌",
  "dining_chair": "餐椅",
+ "bar_stool": "吧凳",
  "fireplace": "壁炉",
  "television": "电视",
  "storage": "储物柜",

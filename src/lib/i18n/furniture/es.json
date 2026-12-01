@@ -1,5 +1,6 @@
 {
   "sofa": "Sofá",
+  "corner_sofa": "Sofá rinconera",
   "loveseat": "Sofá de dos plazas",
   "chair": "Sillón",
   "coffee_table": "Mesa de centro",
@@ -26,6 +27,7 @@
   "office_chair": "Silla de oficina",
   "dining_table": "Mesa de comedor",
   "dining_chair": "Silla de comedor",
+  "bar_stool": "Taburete de bar",
   "fireplace": "Chimenea",
   "television": "Televisor",
   "storage": "Armario de almacenaje",

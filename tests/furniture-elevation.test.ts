@@ -65,9 +65,7 @@ it('stores an edit only when it differs from the default', () => {
 it('builds every lifted procedural model from the floor and renders saved items where they were', () => {
   for (const id of ['television', 'wall_art', 'mirror', 'clock', 'wall_sconce', 'ceiling_light', 'chandelier', 'recessed_light', 'pendant_light']) {
     const model = createFurnitureModel(id, getCatalogItem(id)!), min = bounds(model).min.y;
-    // The chandelier's arms and bulbs float inside its box rather than touching its bottom.
-    if (id === 'chandelier') { expect(min).toBeGreaterThan(0); expect(min).toBeLessThan(getCatalogItem(id)!.height); }
-    else expect(min, id).toBeCloseTo(0);
+    expect(min, id).toBeCloseTo(0);
     disposeModel(model);
   }
   // Unchanged rendering for items saved before the field existed (bottom 120 + 1.5 floor offset).
