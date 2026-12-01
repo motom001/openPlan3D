@@ -1,6 +1,6 @@
 import { readHostCatalog } from '../src/lib/services/hostCatalog';
 import { describe, expect, it } from 'vitest';
-import { allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage } from '../src/lib/services/embedHost';
+import { addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines } from '../src/lib/services/embedHost';
 import { isEmbedded } from '../src/lib/services/embedMode';
 import { createDefaultProject } from '../src/lib/stores/project';
 
@@ -35,6 +35,20 @@ describe('embed mode', () => {
 
   it('refuses a plan in neither format', () => {
     expect(() => projectFromHost({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', roomPlan: { hello: 1 } })).toThrow();
+  });
+
+  it('draws outlines such as the lot as dimension lines on the ground floor', () => {
+    const project = createDefaultProject('Plan');
+    addOutlines(project, [
+      { label: 'Lot', points: [[-5, -5], [20, -5], [20, 15], [-5, 15]] },
+      { points: [[0, 0], [1, 1]] },
+      'nonsense',
+    ]);
+    const floor = project.floors[0];
+    expect(floor.annotations).toHaveLength(4);
+    expect(floor.annotations[0]).toMatchObject({ x1: -500, y1: -500, x2: 2000, y2: -500, offset: 0 });
+    expect(floor.textAnnotations.map(t => t.text)).toEqual(['Lot']);
+    expect(readOutlines([{ points: [[0, 0], [1, Number.NaN], [2, 0], [0, 2]] }])[0].points).toHaveLength(3);
   });
 });
 
