@@ -48,6 +48,7 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'office_chair', name: 'Office Chair', category: 'Office', icon: '🪑', color: '#6b7280', width: 45, depth: 45, height: 90 },
   // Dining
   { id: 'dining_table', name: 'Dining Table', category: 'Dining', icon: '🍽️', color: '#f59e0b', width: 120, depth: 80, height: 75 },
+  { id: 'bar_stool_back', name: 'Bar Stool with Back', category: 'Dining', icon: '🪑', color: '#55705a', width: 45, depth: 50, height: 105 },
   { id: 'bar_stool', name: 'Bar Stool', category: 'Dining', icon: '🪑', color: '#d97706', width: 40, depth: 40, height: 75 },
   { id: 'dining_chair', name: 'Dining Chair', category: 'Dining', icon: '🪑', color: '#d97706', width: 45, depth: 45, height: 90 },
   // Living Room extras
@@ -167,6 +168,8 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'fence_corner', name: 'Fence Corner', category: 'Fencing', icon: '🏗️', color: '#92400e', width: 100, depth: 100, height: 100 },
   { id: 'picket_fence', name: 'Picket Fence', category: 'Fencing', icon: '🏗️', color: '#fef3c7', width: 200, depth: 10, height: 90 },
   { id: 'metal_fence', name: 'Metal Fence', category: 'Fencing', icon: '🏗️', color: '#374151', width: 200, depth: 10, height: 120 },
+  { id: 'metal_gate', name: 'Metal Gate', category: 'Fencing', icon: '🚪', color: '#374151', width: 110, depth: 10, height: 120 },
+  { id: 'metal_gate_drive', name: 'Metal Driveway Gate', category: 'Fencing', icon: '🚪', color: '#374151', width: 360, depth: 10, height: 120 },
 
   // Structures
   { id: 'pergola', name: 'Pergola', category: 'Structures', icon: '🏗️', color: '#92400e', width: 300, depth: 300, height: 250 },
