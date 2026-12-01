@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, locale, translate, languageTag, type Locale } from '$lib/i18n';
+  import { t, locale, translate, languageTag, type Locale, type TranslationKey } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
   import { modalDialog } from '$lib/utils/modalDialog';
   import { onDestroy } from 'svelte';
@@ -24,6 +24,23 @@
     if (diff < 3600) return translate(language, 'versions.minutes', { count: Math.floor(diff / 60) });
     if (diff < 86400) return translate(language, 'versions.hours', { count: Math.floor(diff / 3600) });
     return d.toLocaleDateString(languageTag(language)) + ' ' + d.toLocaleTimeString(languageTag(language), { hour: '2-digit', minute: '2-digit' });
+  }
+
+  /** The kinds of versions the editor keeps itself, in the reader's language; others as written. */
+  const kinds: Record<string, TranslationKey> = {
+    'Auto-save': 'versions.autoSave',
+    'Session start': 'versions.sessionStart',
+    'Before restore': 'versions.beforeRestore',
+    'Before opening': 'versions.beforeOpening',
+    'Opened': 'versions.opened',
+  };
+  function describe(description: string, language: Locale): string {
+    const key = kinds[description];
+    return key ? translate(language, key) : description;
+  }
+  /** The clock time as well, so "a state from 7 minutes ago" can be found by the time on the wall. */
+  function clockTime(ts: number, language: Locale): string {
+    return new Date(ts).toLocaleTimeString(languageTag(language), { hour: '2-digit', minute: '2-digit' });
   }
 
   async function onRestore(index: number, snapshot: Snapshot) {
@@ -74,10 +91,10 @@
         <div class="space-y-1">
           {#each [...snapshots].reverse() as snap, i}
             {@const realIndex = snapshots.length - 1 - i}
-            <div role="group" aria-label={snap.description} class="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-gray-50 group transition-colors">
+            <div role="group" aria-label={describe(snap.description, $locale)} class="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-gray-50 group transition-colors">
               <div class="flex-1 min-w-0">
-                <div class="text-sm font-medium text-gray-700 truncate">{snap.description}</div>
-                <div class="text-xs text-gray-400">{formatTime(snap.timestamp, $locale)}</div>
+                <div class="text-sm font-medium text-gray-700 truncate">{describe(snap.description, $locale)}</div>
+                <div class="text-xs text-gray-400">{formatTime(snap.timestamp, $locale)}{#if Date.now() - snap.timestamp < 86400000} · {clockTime(snap.timestamp, $locale)}{/if}</div>
               </div>
               <button
                 onclick={() => onRestore(realIndex, snap)}

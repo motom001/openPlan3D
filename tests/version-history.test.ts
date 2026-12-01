@@ -2,7 +2,7 @@ import { mockStorage, rawRecords, putRaw, failWrites } from './fixtures/indexedd
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { currentProject, loadProject, updateWall, undo, redo, undoHistoryStore } from '$lib/stores/project';
-import { getSnapshots, saveSnapshot, restoreSnapshot, refreshSnapshots, snapshotError, snapshotsStore, initVersionHistory, stopVersionHistory } from '$lib/stores/versionHistory';
+import { getSnapshots, saveSnapshot, restoreSnapshot, refreshSnapshots, snapshotError, snapshotsStore, initVersionHistory, stopVersionHistory, snapshotAfterSave, resetSnapshotAfterSave, setSnapshotLimit, SNAPSHOT_SAVE_GAP_MS } from '$lib/stores/versionHistory';
 import { roomProject } from './fixtures/project';
 
 let data: Map<string, string>;
@@ -122,4 +122,24 @@ it('does not restore an index that shifted after the version panel opened', asyn
   await saveSnapshot(project, 'Pushed first version out');
   expect(await restoreSnapshot(project.id, 0, selected)).toBe(false);
   expect(get(currentProject)).toBe(project); expect(get(snapshotError)).toContain('This version changed');
+});
+
+describe('versions while embedded', () => {
+  afterEach(() => { setSnapshotLimit(10); resetSnapshotAfterSave(); });
+  it('keeps a version after a save at most once a minute, and only when the plan changed', async () => {
+    resetSnapshotAfterSave();
+    const t0 = 1_000_000;
+    expect(await snapshotAfterSave(get(currentProject)!, t0)).toBe(true);
+    updateWall('a-0', { thickness: 31 });
+    expect(await snapshotAfterSave(get(currentProject)!, t0 + 1000)).toBe(false);
+    expect(await snapshotAfterSave(get(currentProject)!, t0 + SNAPSHOT_SAVE_GAP_MS)).toBe(true);
+    expect(await snapshotAfterSave(get(currentProject)!, t0 + 3 * SNAPSHOT_SAVE_GAP_MS)).toBe(true);
+    expect(await descriptions()).toEqual(['Auto-save', 'Auto-save']);
+  });
+  it('keeps more versions when asked to', async () => {
+    setSnapshotLimit(12);
+    for (let i = 0; i < 14; i++) { updateWall('a-0', { thickness: 20 + i }); await saveSnapshot(get(currentProject)!, `Step ${i}`); }
+    const kept = await descriptions();
+    expect(kept).toHaveLength(12); expect(kept[0]).toBe('Step 2');
+  });
 });

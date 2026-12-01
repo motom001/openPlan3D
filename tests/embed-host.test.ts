@@ -1,6 +1,6 @@
 import { readHostCatalog } from '../src/lib/services/hostCatalog';
 import { describe, expect, it } from 'vitest';
-import { addNorth, addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines } from '../src/lib/services/embedHost';
+import { addNorth, addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines, readProjectId } from '../src/lib/services/embedHost';
 import { isEmbedded } from '../src/lib/services/embedMode';
 import { createDefaultProject } from '../src/lib/stores/project';
 
@@ -31,6 +31,15 @@ describe('embed mode', () => {
     const opened = projectFromHost({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', project: sent, name: 'Musterhaus' });
     expect(opened.name).toBe('Musterhaus');
     expect(opened.id).toBe((sent as { id: string }).id);
+  });
+
+  it('keeps the plan under the id the host chooses, so its version history stays', () => {
+    const sent = plainProject(createDefaultProject('Plan'));
+    const opened = projectFromHost({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', project: sent, id: 'domusvox-house' });
+    expect(opened.id).toBe('domusvox-house');
+    expect(readProjectId('a b')).toBeUndefined();
+    expect(readProjectId('x'.repeat(65))).toBeUndefined();
+    expect(readProjectId(42)).toBeUndefined();
   });
 
   it('refuses a plan in neither format', () => {
