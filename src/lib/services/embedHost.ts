@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import type { Project } from '$lib/models/types';
+import type { Annotation, Project, TextAnnotation } from '$lib/models/types';
 import { locale } from '$lib/i18n';
 import { isLocale } from '$lib/i18n/languages';
 import { themePreference } from '$lib/stores/theme';
@@ -15,7 +15,7 @@ import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanIm
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project } after each completed autosave, `done` { project }
- *   host → editor: `load` { project | roomPlan, name?, language?, theme? }
+ *   host → editor: `load` { project | roomPlan, name?, language?, theme?, done?, outlines? }
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -34,7 +34,15 @@ export type HostMessage = {
   theme?: EmbedTheme;
   /** false: no Done button; the host has its own way back (the plan is reported on every save anyway). */
   done?: boolean;
+  /**
+   * Outlines around the plan that are not part of the building, such as the boundary of the lot,
+   * drawn on the ground floor as dimension lines with a label. Points are metres on the plan
+   * (handoff x and z). Only with `roomPlan`: a `project` already holds its own.
+   */
+  outlines?: EmbedOutline[];
 };
+
+export type EmbedOutline = { label?: string; points: [number, number][] };
 
 export type EditorMessage =
   | { type: 'openplan3d'; version: number; kind: 'ready' }
@@ -71,7 +79,57 @@ export function projectFromHost(message: HostMessage): Project {
     return project;
   }
   if (!isRoomPlanJson(message.roomPlan)) throw new Error('The plan is neither an openPlan3D project nor a handoff plan.');
-  return createProjectFromRoomPlan(message.roomPlan, message.name || 'Floor plan');
+  const project = createProjectFromRoomPlan(message.roomPlan, message.name || 'Floor plan');
+  addOutlines(project, message.outlines);
+  return project;
+}
+
+/** Valid outlines from a host message: at least three finite points each. */
+export function readOutlines(value: unknown): EmbedOutline[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(item => {
+    const points = Array.isArray(item?.points)
+      ? item.points.filter((p: unknown) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+        .map((p: number[]) => [p[0], p[1]] as [number, number])
+      : [];
+    if (points.length < 3) return [];
+    const label = typeof item.label === 'string' ? item.label.slice(0, 80) : undefined;
+    return [label ? { label, points } : { points }];
+  });
+}
+
+/** Draws the outlines on the ground floor: each side as a dimension line on it, the label inside. */
+export function addOutlines(project: Project, value: unknown) {
+  const outlines = readOutlines(value);
+  const floor = project.floors.find(f => f.level === 0) ?? project.floors[0];
+  if (!floor || outlines.length === 0) return;
+  outlines.forEach((outline, i) => {
+    const points = outline.points.map(([x, y]) => ({ x: x * 100, y: y * 100 }));
+    const sides: Annotation[] = points.map((a, j) => {
+      const b = points[(j + 1) % points.length];
+      return { id: `outline-${i + 1}-${j + 1}`, x1: a.x, y1: a.y, x2: b.x, y2: b.y, offset: 0 };
+    }).filter(a => Math.hypot(a.x2 - a.x1, a.y2 - a.y1) >= 1);
+    floor.annotations.push(...sides);
+    const longest = sides.reduce<Annotation | undefined>((best, a) =>
+      !best || Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > Math.hypot(best.x2 - best.x1, best.y2 - best.y1) ? a : best, undefined);
+    if (outline.label && longest) {
+      // Inside the outline along its longest side, where the building seldom stands.
+      const middle = { x: (longest.x1 + longest.x2) / 2, y: (longest.y1 + longest.y2) / 2 };
+      const centre = { x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length };
+      const towards = Math.hypot(centre.x - middle.x, centre.y - middle.y) || 1;
+      const inset = Math.min(80, towards / 2);
+      const label: TextAnnotation = {
+        id: `outline-${i + 1}-label`,
+        x: middle.x + (centre.x - middle.x) / towards * inset,
+        y: middle.y + (centre.y - middle.y) / towards * inset,
+        text: outline.label,
+        fontSize: 14,
+        color: '#6366f1',
+        rotation: 0,
+      };
+      floor.textAnnotations.push(label);
+    }
+  });
 }
 
 /** The project as plain JSON (dates as strings), exactly as the JSON export writes it. */

@@ -35,7 +35,7 @@ All messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }` s
 | From | `kind` | Fields |
 | --- | --- | --- |
 | editor | `ready` | none: the editor is listening |
-| host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `name`, `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`), `done: false` (no Done button, for hosts with their own way back) |
+| host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `name`, `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`), `done: false` (no Done button, for hosts with their own way back), `outlines` (with `roomPlan` only: `[{ label?, points: [[x, y], …] }]` in metres on the plan, such as the boundary of the lot, drawn on the ground floor as dimension lines with the label inside) |
 | editor | `changed` | `project`, after every completed autosave |
 | editor | `done` | `project`, when the user taps Done |
 
