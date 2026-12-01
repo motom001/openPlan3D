@@ -126,6 +126,8 @@
   "fence_corner": "Zaunecke",
   "picket_fence": "Lattenzaun",
   "metal_fence": "Metallzaun",
+  "metal_gate": "Metalltor, Fußgänger",
+  "metal_gate_drive": "Metalltor, Einfahrt",
   "pergola": "Pergola",
   "deck_patio": "Terrasse",
   "raised_garden_bed": "Gartenhochbeet",
