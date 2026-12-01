@@ -7,6 +7,8 @@
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
+  import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
+  import { pointInPolygon as insidePolygon } from '$lib/utils/hitTesting';
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
   import { generateOpenAIRenderImage, validateOpenAIConfig, getEffectiveModel, normalizeBaseUrl } from '$lib/utils/openaiClient';
   import OpenAIModelPicker from '$lib/components/ai/OpenAIModelPicker.svelte';
@@ -1363,6 +1365,8 @@
   }
 
   function buildWalls(floor: Floor) {
+    // Doors, windows and gates a host reports open or closed (embed `states`); never saved.
+    const live = get(liveOpenings);
     wallHighlight.clear();
     clearGroup(wallGroup);
     cameraHelper = null;
@@ -1546,11 +1550,15 @@
         const secMat = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.7 });
         const sections = 4;
         const secH = (doorHeight - 6) / sections;
+        // An open garage door runs up under the ceiling: only the sections still in the opening show.
+        const lift = liftShare(live[sourceDoor.id]) * (doorHeight - 6);
         for (let si = 0; si < sections; si++) {
           if (secH <= 2) continue;
+          const bottomY = 2 + si * secH + lift;
+          if (bottomY + secH > doorHeight + 1) continue;
           const secGeo = new THREE.BoxGeometry(door.width - 2, secH - 2, 5);
           const secMesh = new THREE.Mesh(secGeo, secMat);
-          secMesh.position.set(px, secH / 2 + 2 + si * secH, py);
+          secMesh.position.set(px, bottomY + secH / 2, py);
           secMesh.rotation.y = -angle;
           secMesh.castShadow = true;
           secMesh.userData.xray = true;
@@ -1666,38 +1674,48 @@
             const cx = side * (W / 2 - leafW / 2);
             // The plan draws the end-side panel on the opening side's face.
             const z = side * trackOffset * (door.flipSide ? -1 : 1);
+            // French leaves turn about their jamb when a live sensor reports them open.
+            const pivot = new THREE.Group();
+            group.add(pivot);
+            if (!sliding) {
+              pivot.position.x = side * (W / 2);
+              pivot.rotation.y = side * doorOpeningSide(door) * leafAngle(live[sourceDoor.id], 0);
+            }
+            const ox = -pivot.position.x;
+            const leafBox = (w: number, h: number, d: number, x: number, y: number, zz: number, mat: THREE.Material, glass = false) =>
+              addBox(w, h, d, x + ox, y, zz, mat, glass, pivot);
             // Frame: two stiles, top and bottom rails
-            addBox(stile, leafH, depth, cx - leafW / 2 + stile / 2, bottom + leafH / 2, z, frameMat);
-            addBox(stile, leafH, depth, cx + leafW / 2 - stile / 2, bottom + leafH / 2, z, frameMat);
-            addBox(leafW - stile * 2, bottomRail, depth, cx, bottom + bottomRail / 2, z, frameMat);
-            addBox(leafW - stile * 2, topRail, depth, cx, top - topRail / 2, z, frameMat);
+            leafBox(stile, leafH, depth, cx - leafW / 2 + stile / 2, bottom + leafH / 2, z, frameMat);
+            leafBox(stile, leafH, depth, cx + leafW / 2 - stile / 2, bottom + leafH / 2, z, frameMat);
+            leafBox(leafW - stile * 2, bottomRail, depth, cx, bottom + bottomRail / 2, z, frameMat);
+            leafBox(leafW - stile * 2, topRail, depth, cx, top - topRail / 2, z, frameMat);
             // Glass infill
             const glassH = leafH - topRail - bottomRail;
-            addBox(leafW - stile * 2, glassH, 1, cx, bottom + bottomRail + glassH / 2, z, glassMat, true);
+            leafBox(leafW - stile * 2, glassH, 1, cx, bottom + bottomRail + glassH / 2, z, glassMat, true);
             const meetX = cx - side * (leafW / 2 - stile / 2);
             const handleY = Math.min(100, H * 0.5);
             if (sliding) {
               // Vertical pull handle on the meeting stile, on the leaf's outward face
-              addBox(1.5, 30, 2, meetX, handleY, z + Math.sign(z) * (depth / 2 + 1.5), frameMat);
+              leafBox(1.5, 30, 2, meetX, handleY, z + Math.sign(z) * (depth / 2 + 1.5), frameMat);
             } else {
               // Lever handles on both faces of the meeting stile
               for (const face of [-1, 1]) {
                 const fz = face * (depth / 2 + 1);
-                addBox(2, 6, 2, meetX, handleY, fz, hardwareMat);
-                addBox(11, 1.5, 1.5, meetX + side * 5.5, handleY + 1.5, fz + face * 1.5, hardwareMat);
+                leafBox(2, 6, 2, meetX, handleY, fz, hardwareMat);
+                leafBox(11, 1.5, 1.5, meetX + side * 5.5, handleY + 1.5, fz + face * 1.5, hardwareMat);
               }
               // Hinge knuckles on the jamb side
               const hingeX = cx + side * (leafW / 2);
               // Knuckles show on the face the leaves swing toward, as the plan arcs do
               const hingeZ = doorOpeningSide(door) * (depth / 2 + 0.5);
-              for (const y of [20, leafH / 2, leafH - 20]) addBox(1.5, 10, 1.5, hingeX, bottom + y, hingeZ, hardwareMat);
+              for (const y of [20, leafH / 2, leafH - 20]) leafBox(1.5, 10, 1.5, hingeX, bottom + y, hingeZ, hardwareMat);
             }
           }
           wallGroup.add(group);
         }
       } else {
-        // Wooden door leaves, slightly ajar (15°), opening toward the face the plan symbol
-        // draws. A single door has one leaf on the saved hinge; a double door has two
+        // Wooden door leaves, slightly ajar (15°) or as a live sensor reports them, opening
+        // toward the face the plan symbol draws. A single door has one leaf on the saved hinge; a double door has two
         // half-width leaves hinged at opposite jambs that part in the middle.
         const panelMat = new THREE.MeshStandardMaterial({ color: leafColor, roughness: 0.5 });
         const recessMat = new THREE.MeshStandardMaterial({ color: leafColor.clone().multiplyScalar(0.88), roughness: 0.55 });
@@ -1708,7 +1726,7 @@
         const leafStyle = door.leafStyle ?? 'slab';
         const handleMat = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, metalness: 0.8, roughness: 0.2 });
         const gap = door.type === 'double' ? 1 : 2;
-        for (const { width: leafW, pose } of swingLeaves(left, right, door)) {
+        for (const { width: leafW, pose } of swingLeaves(left, right, door, leafAngle(live[sourceDoor.id]))) {
           if (leafW <= gap + 2) continue;
           const handleY = Math.min(100, doorHeight * 0.5);
           const panelMesh = buildDoorLeaf(leafW - gap, doorHeight - 4, leafStyle, panelMat, recessMat, leafGlassMat, handleY - (doorHeight / 2 - 2));
@@ -1762,7 +1780,40 @@
       });
       const halfW = (win.width - mullionW) / 2;
       const halfH = (effectiveWinH - mullionW) / 2;
-      for (const qx of [-1, 1]) {
+      // A window a live sensor reports open or tilted gets a sash that turns into the room.
+      const sash = sashPose(live[sourceWindow.id]);
+      if (sash) {
+        const a = path.sample(opening.left).point, b = path.sample(opening.right).point;
+        const dir = Math.atan2(b.y - a.y, b.x - a.x);
+        const n = { x: -Math.sin(dir), y: Math.cos(dir) };
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const probe = { x: mid.x + n.x * 40, y: mid.y + n.y * 40 };
+        const inside = resolveRoomGeometry(floor).some(({ room, polygon }) => !room.floorOpening && insidePolygon(probe, polygon)) ? 1 : -1;
+        const sashW = Math.hypot(b.x - a.x, b.y - a.y), sashH = effectiveWinH;
+        const outer = new THREE.Group();
+        outer.position.set(a.x + n.x * inside * (wt / 2), win.sillHeight, a.y + n.y * inside * (wt / 2));
+        outer.rotation.y = -dir;
+        const pivot = new THREE.Group();
+        pivot.rotation.y = -inside * sash.swing;
+        pivot.rotation.x = inside * sash.tilt;
+        outer.add(pivot);
+        const bar = 5;
+        const box = (w: number, h: number, d: number, x: number, y: number, mat: THREE.Material, glass = false) => {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          mesh.position.set(x, y, 0);
+          mesh.userData.xray = true;
+          mesh.userData.renderExclude = glass;
+          mesh.castShadow = !glass;
+          pivot.add(mesh);
+        };
+        box(bar, sashH, 4, bar / 2, sashH / 2, frameMat);
+        box(bar, sashH, 4, sashW - bar / 2, sashH / 2, frameMat);
+        box(sashW - 2 * bar, bar, 4, sashW / 2, bar / 2, frameMat);
+        box(sashW - 2 * bar, bar, 4, sashW / 2, sashH - bar / 2, frameMat);
+        box(sashW - 2 * bar, sashH - 2 * bar, 1, sashW / 2, sashH / 2, glassMat, true);
+        wallGroup.add(outer);
+      }
+      for (const qx of sash ? [] : [-1, 1]) {
         for (const qy of [-1, 1]) {
           const ox = qx * (halfW / 2 + mullionW / 2);
           const centerY = winCY + qy * (halfH / 2 + mullionW / 2);
@@ -1780,7 +1831,13 @@
     const furnitureOffsets = furnitureDepthOffsets(floor.furniture);
     for (const [i, fi] of floor.furniture.entries()) {
       const model = createPlacedFurnitureModel(fi, markSceneDirty, get(currentProject) ?? undefined, furnitureOffsets[i]);
-      if (model) { model.userData.pick = { kind: 'furniture', id: fi.id } satisfies PickTag; wallGroup.add(model); }
+      if (model) {
+        model.userData.pick = { kind: 'furniture', id: fi.id } satisfies PickTag;
+        // Gate leaves (built with userData.hinge) turn as a live sensor reports them.
+        const angle = leafAngle(live[fi.id], 0);
+        if (angle) model.traverse((part) => { if (part.userData.hinge) part.rotation.y = -part.userData.hinge * angle; });
+        wallGroup.add(model);
+      }
     }
 
     // Room floors with materials + floating labels
@@ -2115,7 +2172,7 @@
   function rebuildScene(force = false) {
     const project = get(currentProject);
     if (!project || !currentFloor) return;
-    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle);
+    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings));
     if (!force && signature === renderedSignature) return;
     const walkingPosition = walkthroughMode ? camera.position.clone() : null;
     const walkingRotation = walkthroughMode ? camera.quaternion.clone() : null;
@@ -2370,6 +2427,8 @@
       currentFloor = f;
       if (f) rebuildScene();
     });
+    // Live door, window and gate states from the host redraw the scene.
+    const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
       controls.mouseButtons = orbitMouseButtons(settings.swap3dMouseButtons);
@@ -2390,6 +2449,7 @@
       resizeObs.disconnect();
       unsub();
       stopSettings();
+      stopLive();
       unsubSel();
       if (animId !== undefined) cancelAnimationFrame(animId);
       animId = undefined;

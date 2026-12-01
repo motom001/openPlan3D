@@ -36,6 +36,7 @@ All messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }` s
 | --- | --- | --- |
 | editor | `ready` | none: the editor is listening |
 | host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `id` (letters, digits, `-` and `_`: the plan is kept under this id, so the same id each time keeps its version history across visits), `name`, `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`), `done: false` (no Done button, for hosts with their own way back), `outlines` (with `roomPlan` only: `[{ label?, points: [[x, y], …] }]` in metres on the plan, such as the boundary of the lot, drawn on the ground floor as dimension lines with the label inside), `north` (with `roomPlan` only: where north is in degrees clockwise from up, for a plan the host laid straight; drawn as an arrow marked N), `catalog` and `catalogTitle` (see below) |
+| host | `states` | `openings`: `{ "<door, window or furniture id>": { open, tilted?, position? } }`, the live state of doors, windows and gates, e.g. from contact sensors. The 3D view shows doors and gates swung open (by `position`, 0–100, if given), windows with their sash open or tilted, garage doors up. Each message replaces the previous states; they are only shown and never saved with the plan. |
 | editor | `changed` | `project`, after every completed autosave |
 | editor | `done` | `project`, when the user taps Done |
 
