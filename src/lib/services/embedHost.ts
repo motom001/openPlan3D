@@ -9,6 +9,7 @@ import { readProject } from '$lib/utils/projectValidation';
 import { localStore } from '$lib/services/datastore';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 import { hostCatalog, readHostCatalog } from './hostCatalog';
+import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 
 /**
@@ -79,6 +80,14 @@ export function allowedOrigins(own: string, configured: string | undefined): str
     .map(origin => origin.trim())
     .filter(origin => /^https?:\/\/[^/\s]+$/.test(origin));
   return [own, ...extra];
+}
+
+/** Live states of doors, windows and gates (`kind: 'states'`), or null for any other message. */
+export function readStatesMessage(data: unknown): ReturnType<typeof readLiveOpenings> | null {
+  if (!data || typeof data !== 'object') return null;
+  const message = data as { type?: unknown; version?: unknown; kind?: unknown; openings?: unknown };
+  if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'states') return null;
+  return readLiveOpenings(message.openings);
 }
 
 /** A host message this editor understands, or null. */
@@ -214,6 +223,12 @@ export function startEmbedHost(
 
   const onMessage = async (event: MessageEvent) => {
     if (event.source !== window.parent || !origins.includes(event.origin)) return;
+    // Live states only change what the 3D view shows; they are never saved with the plan.
+    const states = readStatesMessage(event.data);
+    if (states) {
+      liveOpenings.set(states);
+      return;
+    }
     const message = readHostMessage(event.data);
     if (!message) return;
     hostOrigin = event.origin;

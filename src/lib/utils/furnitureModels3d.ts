@@ -2036,28 +2036,36 @@ function createMetalGate(group: THREE.Group, w: number, d: number, h: number, co
   }
   const inner = w - 2 * post - (leaves + 1) * gap, leaf = inner / leaves, leafH = h * 0.92 - post;
   for (let l = 0; l < leaves; l++) {
+    // Each leaf turns about its post: userData.hinge is +1 hinged on the left, -1 on the right.
+    // The 3D view turns it when a live sensor reports the gate open.
+    const hinge = l === 0 ? 1 : -1;
+    const leafGroup = new THREE.Group();
+    leafGroup.position.x = hinge === 1 ? -w / 2 + post + gap : w / 2 - post - gap;
+    leafGroup.userData.hinge = hinge;
+    group.add(leafGroup);
+    const add = (mesh: THREE.Mesh) => { mesh.position.x -= leafGroup.position.x; leafGroup.add(mesh); };
     const cx = -w / 2 + post + gap + leaf / 2 + l * (leaf + gap);
     for (const y of [h * 0.05, h * 0.05 + leafH]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(leaf, 3, 3), metal);
       rail.position.set(cx, y, 0);
-      group.add(rail);
+      add(rail);
     }
     for (const x of [-leaf / 2 + 1.5, leaf / 2 - 1.5]) {
       const stile = new THREE.Mesh(new THREE.BoxGeometry(3, leafH, 3), metal);
       stile.position.set(cx + x, h * 0.05 + leafH / 2, 0);
-      group.add(stile);
+      add(stile);
     }
     const bars = Math.max(1, Math.floor(leaf / barGap) - 1), step = leaf / (bars + 1);
     for (let i = 1; i <= bars; i++) {
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, leafH, 6), metal);
       bar.position.set(cx - leaf / 2 + i * step, h * 0.05 + leafH / 2, 0);
-      group.add(bar);
+      add(bar);
     }
     // Handle on the closing edge
     const handle = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 8), metal);
     const edge = leaves === 1 ? leaf / 2 - 6 : (l === 0 ? leaf / 2 - 6 : -leaf / 2 + 6);
     handle.position.set(cx + edge, h * 0.05 + leafH * 0.55, 0);
-    group.add(handle);
+    add(handle);
   }
 }
 

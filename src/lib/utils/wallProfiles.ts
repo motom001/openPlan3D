@@ -138,7 +138,7 @@ export function roomCeilingHeight(wallIds: string[], walls: Wall[]): number | un
 }
 
 /** Pose for the slightly open 3D door leaf, in world X/Z coordinates. */
-export function doorPanelPose(wall: Wall, door: Door): { x: number; z: number; yaw: number } {
+export function doorPanelPose(wall: Wall, door: Door, open = 0.26): { x: number; z: number; yaw: number } {
   const angle = Math.atan2(wall.end.y - wall.start.y, wall.end.x - wall.start.x);
   const hingeSide = door.swingDirection === 'left' ? 1 : -1;
   const face = door.flipSide ? -1 : 1;
@@ -146,6 +146,6 @@ export function doorPanelPose(wall: Wall, door: Door): { x: number; z: number; y
   return {
     x: wall.start.x + (wall.end.x - wall.start.x) * door.position + hinge * Math.cos(angle) - Math.sin(angle) * face * 2,
     z: wall.start.y + (wall.end.y - wall.start.y) * door.position + hinge * Math.sin(angle) + Math.cos(angle) * face * 2,
-    yaw: angle + (hingeSide === 1 ? Math.PI : 0) - hingeSide * face * 0.26,
+    yaw: angle + (hingeSide === 1 ? Math.PI : 0) - hingeSide * face * open,
   };
 }
