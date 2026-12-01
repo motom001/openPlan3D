@@ -1,5 +1,8 @@
 import { get } from 'svelte/store';
-import type { Annotation, Project, TextAnnotation } from '$lib/models/types';
+import type { Annotation, Point, Project, TextAnnotation } from '$lib/models/types';
+import { getRoomPolygon } from '$lib/utils/roomDetection';
+import { roomInteriorPoint } from '$lib/utils/roomNesting';
+import { getFurnitureSize } from '$lib/utils/furnitureCatalog';
 import { locale } from '$lib/i18n';
 import { isLocale } from '$lib/i18n/languages';
 import { themePreference } from '$lib/stores/theme';
@@ -18,7 +21,7 @@ import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/v
  * receives every save, so its users never download a file to upload it again. See docs/embedding.md.
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
- *   editor → host: `ready`, `changed` { project } after each completed autosave, `done` { project }
+ *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
  *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? }
  */
 export const EMBED_PROTOCOL = 1;
@@ -73,7 +76,31 @@ export type EmbedOutline = { label?: string; points: [number, number][] };
 
 export type EditorMessage =
   | { type: 'openplan3d'; version: number; kind: 'ready' }
-  | { type: 'openplan3d'; version: number; kind: 'changed' | 'done'; project: unknown };
+  | {
+      type: 'openplan3d'; version: number; kind: 'changed' | 'done'; project: unknown;
+      /** Each room's outline and a point inside it, in cm, as the editor sees them (issue #19). */
+      rooms: EmbedRoom[];
+      /** Each piece of furniture's size in cm, catalog defaults and scale applied. */
+      furniture: EmbedFurnitureSize[];
+    };
+
+export type EmbedRoom = { id: string; floorId: string; inside: Point; outline: Point[] };
+export type EmbedFurnitureSize = { id: string; width: number; depth: number; height: number };
+
+/** What the host cannot easily work out from the project alone: room outlines and furniture sizes. */
+export function hostExtras(project: Project): { rooms: EmbedRoom[]; furniture: EmbedFurnitureSize[] } {
+  const rooms: EmbedRoom[] = [];
+  const furniture: EmbedFurnitureSize[] = [];
+  for (const floor of project.floors) {
+    for (const room of floor.rooms) {
+      const outline = getRoomPolygon(room, floor.walls);
+      if (outline.length < 3) continue;
+      rooms.push({ id: room.id, floorId: floor.id, inside: roomInteriorPoint(outline), outline });
+    }
+    for (const item of floor.furniture) furniture.push({ id: item.id, ...getFurnitureSize(item) });
+  }
+  return { rooms, furniture };
+}
 
 export { isEmbedded } from './embedMode';
 
@@ -225,7 +252,7 @@ export function startEmbedHost(
   };
   const report = (kind: 'changed' | 'done') => {
     const project = get(currentProject);
-    if (project) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind, project: plainProject(project) });
+    if (project) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind, project: plainProject(project), ...hostExtras(project) });
   };
 
   const onMessage = async (event: MessageEvent) => {
