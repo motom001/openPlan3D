@@ -167,6 +167,8 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'fence_corner', name: 'Fence Corner', category: 'Fencing', icon: '🏗️', color: '#92400e', width: 100, depth: 100, height: 100 },
   { id: 'picket_fence', name: 'Picket Fence', category: 'Fencing', icon: '🏗️', color: '#fef3c7', width: 200, depth: 10, height: 90 },
   { id: 'metal_fence', name: 'Metal Fence', category: 'Fencing', icon: '🏗️', color: '#374151', width: 200, depth: 10, height: 120 },
+  { id: 'metal_gate', name: 'Metal Gate', category: 'Fencing', icon: '🚪', color: '#374151', width: 110, depth: 10, height: 120 },
+  { id: 'metal_gate_drive', name: 'Metal Driveway Gate', category: 'Fencing', icon: '🚪', color: '#374151', width: 360, depth: 10, height: 120 },
 
   // Structures
   { id: 'pergola', name: 'Pergola', category: 'Structures', icon: '🏗️', color: '#92400e', width: 300, depth: 300, height: 250 },
