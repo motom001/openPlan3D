@@ -17,6 +17,17 @@ Every change to this fork starts with an issue here:
 4. Keep `upstream` changes free of DomusVox specifics, so the same commits can later
    go to laanlabs as an issue plus a linked pull request. Nothing is offered upstream
    until the maintainer of this fork decides so.
+5. After an `upstream` change is merged into `embed-mode`, bring the same change to
+   the branch **`upstream-preview`** (a pull request against it, usually a
+   `git cherry-pick -x` without embed-only files). That branch starts from upstream
+   `main` and carries only `upstream` changes, one commit per change, so laanlabs
+   can pick them one by one. Merge its pull requests with "Rebase and merge".
+6. Every push to `upstream-preview` runs
+   [pages-preview.yml](.github/workflows/pages-preview.yml) there: type check, unit
+   tests, a static build (`OPENPLAN3D_STATIC=1`, no server) and deployment to
+   <https://motom001.github.io/openPlan3D/>, where anyone can try the changes.
+   Server-only features (assistant shares, iPhone handoffs, MCP) are not part of
+   that preview.
 
 Start with the [capability reference](FEATURES.md) and [current backlog](NEXT.md).
 This repository contains the web editor; native companion development and release
