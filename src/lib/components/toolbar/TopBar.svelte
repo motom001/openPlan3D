@@ -34,6 +34,7 @@
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
   import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
+  import FloorsDialog from './FloorsDialog.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
 
   const openingLifetime = new AbortController();
@@ -47,6 +48,7 @@
   let assistantShareProject = $state<import('$lib/models/types').Project | null>(null);
 
   let settingsOpen = $state(false);
+  let floorsOpen = $state(false);
   let areaOpen = $state(false);
   let versionHistoryOpen = $state(false);
 
@@ -532,6 +534,11 @@
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.empty') })} onclick={() => onAddFloor('empty', 'below')}>
             {$t('floorControls.empty')}
           </button>
+          <hr class="my-1 border-gray-100" />
+          <!-- Storey height, elevation and slab of every floor (#27). -->
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" title={$t('floorsDialog.hint')} onclick={() => { floorsOpen = true; floorMenuOpen = false; }}>
+            {$t('floorsDialog.title')}…
+          </button>
         </div>
       {/if}
     </div>
@@ -853,6 +860,7 @@
           {/if}
           <button class="w-full px-3 py-2 text-sm text-red-700 hover:bg-gray-100 text-left disabled:opacity-40" disabled={floors.length <= 1}
             onclick={() => { onRemoveFloor(activeFloorId); moreOpen = false; }}>{$t('floorControls.remove')}</button>
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { floorsOpen = true; moreOpen = false; }}>{$t('floorsDialog.title')}</button>
           <div class="h-px bg-gray-100 my-1"></div>
         {/if}
         {#if mode === '2d'}
@@ -890,6 +898,7 @@
 {/if}
 
 <SettingsDialog bind:open={settingsOpen} />
+<FloorsDialog bind:open={floorsOpen} />
 <VersionHistoryPanel bind:open={versionHistoryOpen} />
 
 {#if areaOpen}

@@ -235,6 +235,8 @@ export interface Floor {
   elevation?: number;
   /** Room slab depth below the floor surface in cm; defaults to 5. */
   slabThickness?: number;
+  /** Storey height in cm: the height new walls on this floor get; defaults to 280 (#27). */
+  wallHeight?: number;
   walls: Wall[];
   rooms: Room[];
   doors: Door[];
