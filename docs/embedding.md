@@ -21,7 +21,8 @@ named at build time: `PUBLIC_EMBED_ALLOWED_ORIGINS=https://home.example,https://
 
 - The editor waits for the host's plan instead of opening the project library or the welcome page.
 - Firebase is never loaded, and the iOS capture import from Firebase Storage is not used.
-- The back link becomes **Done**, which saves and hands the plan back.
+- The back link becomes **Done**, which saves and hands the plan back; a host with its own way back sends `done: false` and the button is left out.
+- The host's plan wins over a copy of the same project kept in this browser from an earlier visit; saving it never reports "changed in another tab".
 - Opening other projects, other planners, sharing with an assistant and imports are hidden; the
   host app owns its plans. Exports (PNG, SVG, DXF, PDF, JSON) stay.
 - The plan is still autosaved in the browser, so nothing is lost if the host does not answer.
@@ -34,7 +35,7 @@ All messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }` s
 | From | `kind` | Fields |
 | --- | --- | --- |
 | editor | `ready` | none: the editor is listening |
-| host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `name`, `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`) |
+| host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `name`, `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`), `done: false` (no Done button, for hosts with their own way back) |
 | editor | `changed` | `project`, after every completed autosave |
 | editor | `done` | `project`, when the user taps Done |
 
