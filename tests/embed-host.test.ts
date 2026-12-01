@@ -72,3 +72,17 @@ describe('host catalog', () => {
     expect(readHostCatalog([{ ...good, sourceUrl: 'javascript:alert(1)' }], base, origins).items[0].sourceUrl).toBeUndefined();
   });
 });
+
+describe('colour slots from the host catalog', () => {
+  const base = 'https://home.example/plan/editor?embed=1';
+  const entry = { id: 'w', name: 'Wardrobe', width: 100, depth: 58, height: 236, model: '/w.glb', sha256: 'b'.repeat(64) };
+
+  it('keeps named slots with valid colours and drops the rest', () => {
+    const [item] = readHostCatalog([{ ...entry, colors: [
+      { slot: 'body', name: 'Body', options: [{ name: 'White', color: '#f2f1ed' }, { name: 'Bad', color: 'red' }] },
+      { slot: 'Front!', name: 'Fronts', options: [{ name: 'Oak', color: '#c8a57a' }] },
+      { slot: 'front', name: 'Fronts', options: [] },
+    ] }], base, ['https://home.example']).items;
+    expect(item.colorSlots).toEqual([{ slot: 'body', name: 'Body', options: [{ name: 'White', color: '#f2f1ed' }] }]);
+  });
+});

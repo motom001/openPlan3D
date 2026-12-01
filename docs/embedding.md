@@ -53,8 +53,9 @@ language. Each entry:
 | `model` | URL of a GLB (metres, Y up, front towards +Z), relative to the editor page or on an allowed origin |
 | `sha256` | hex digest of the GLB; the editor refuses a model that does not match |
 | `license`, `attribution`, `sourceUrl` | optional, kept with the model |
+| `colors` | optional parts whose colour people choose: `[{ slot, name, options: [{ name, color }] }]`; `slot` names a material in the GLB (e.g. `body`, `front`), `color` is `#rrggbb`, the first option is the default |
 
-Entries that miss a field or point elsewhere are left out. When someone places an object, the
+Entries that miss a field or point elsewhere are left out. Versions of an object that need another model (say mirror instead of closed fronts) are separate entries. With `colors`, the properties of a placed piece offer a row of swatches per part, and the 3D view recolours only that material (`slotColors` on the furniture item). When someone places an object, the
 editor fetches the GLB, checks its digest and keeps it in the project as a custom model with its
 licence and source, so the project stays complete when it is exported or opened elsewhere.
 

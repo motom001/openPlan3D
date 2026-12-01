@@ -9,7 +9,7 @@ import { furnitureFinishes } from './furnitureFinishes';
 import { disposeModel, isModelDisposed, loadCatalogModel, releaseWithModel } from './furnitureModelResources';
 import type { DepthOffset } from './depthOrder';
 
-export interface FurnitureAppearance { color?: string; material?: string; ghost?: boolean; depthOffset?: DepthOffset }
+export interface FurnitureAppearance { color?: string; material?: string; slotColors?: Record<string, string>; ghost?: boolean; depthOffset?: DepthOffset }
 
 function applyAppearance(model: THREE.Group, appearance: FurnitureAppearance, tint: boolean) {
   const seen = new Set<THREE.Material>();
@@ -20,8 +20,11 @@ function applyAppearance(model: THREE.Group, appearance: FurnitureAppearance, ti
       seen.add(material);
       if (appearance.depthOffset) Object.assign(material, appearance.depthOffset);
       if (!(material instanceof THREE.MeshStandardMaterial)) continue;
-      // A tint keeps the source model's texture and contrasting material detail.
-      if (tint && appearance.color) material.color.multiply(new THREE.Color(appearance.color));
+      // A slot colour replaces the colour of that named part (body, fronts); a tint keeps the
+      // source model's texture and contrasting material detail.
+      const slot = tint && appearance.slotColors && Object.hasOwn(appearance.slotColors, material.name) ? appearance.slotColors[material.name] : undefined;
+      if (slot) material.color.set(slot);
+      else if (tint && appearance.color) material.color.multiply(new THREE.Color(appearance.color));
       const finish = appearance.material && Object.hasOwn(furnitureFinishes, appearance.material) ? furnitureFinishes[appearance.material] : undefined;
       if (finish) {
         material.roughness = finish.roughness; material.metalness = finish.metalness;
@@ -83,7 +86,7 @@ export function createFurnitureModelWithGLB(
 function createProjectFurniture(item: FurnitureItem, def: FurnitureDef, project?: Project, onLoaded?: (model: THREE.Group) => void, depth?: DepthOffset) {
   const container = new THREE.Group();
   container.name = `furniture_${item.customModelId}`;
-  const appearance = { color: item.color, material: item.material, depthOffset: depth };
+  const appearance = { color: item.color, material: item.material, slotColors: item.slotColors, depthOffset: depth };
   const fallback = createFurnitureModel(item.catalogId, def);
   applyAppearance(fallback, appearance, false); container.add(fallback);
   if (!project) return container;
