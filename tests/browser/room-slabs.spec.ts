@@ -73,7 +73,7 @@ test('nested rooms export one slab at each point on active and stacked floors', 
       walls:[0,1,2,3].map(i=>`${floor.id}-${ring}-${i}`),floorTexture:'tile',area:999}));
   }
   await page.goto('/editor');
-  await page.getByRole('button', {name:'Export',exact:true}).click();
+  await page.getByRole('button', {name:'Load',exact:true}).click();
   const chooser=page.waitForEvent('filechooser');
   await page.getByRole('button', {name:'Import JSON',exact:true}).click();
   await (await chooser).setFiles({name:'nested.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
@@ -157,7 +157,7 @@ test('nested rooms export one slab at each point on active and stacked floors', 
   const svg=await readFile((await (await openingSVG).path())!,'utf8');
   expect(svg).not.toContain('fill="#bbf7d0"');
   expect(svg).toContain('fill-rule="evenodd"');
-  await page.getByRole('button',{name:'Export',exact:true}).click();
+  await page.getByRole('button',{name:'Load',exact:true}).click();
   const packageFile=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download project package',exact:true}).click();
   const files=readPackageZip(new Uint8Array(await readFile((await (await packageFile).path())!)));
@@ -166,12 +166,12 @@ test('nested rooms export one slab at each point on active and stacked floors', 
   expect(nativeOpening.floorOpening).toBe(true);
   expect(nativeOpening.boundaryWallIDs).toHaveLength(4);
   expect(nativeOpening.boundaryWallIDs.every((id:string)=>native.walls.some((w:any)=>w.id===id))).toBe(true);
-  await page.getByRole('button',{name:'Export',exact:true}).click();
+  await page.getByRole('button',{name:'Load',exact:true}).click();
   const saved=page.waitForEvent('download');
   await page.getByRole('button',{name:'Download JSON',exact:true}).click();
   const savedBytes=await readFile((await (await saved).path())!);
   expect(JSON.parse(savedBytes.toString()).floors[0].rooms.find((r:any)=>r.name==='Nested room 2').floorOpening).toBe(true);
-  await page.getByRole('button',{name:'Export',exact:true}).click();
+  await page.getByRole('button',{name:'Load',exact:true}).click();
   const reload=page.waitForEvent('filechooser');
   await page.getByRole('button',{name:'Import JSON',exact:true}).click();
   await (await reload).setFiles({name:'opening.json',mimeType:'application/json',buffer:savedBytes});
@@ -204,7 +204,7 @@ test('nested rooms export one slab at each point on active and stacked floors', 
 test('room slabs preserve recesses and separate rooms across active-floor switches', async ({ page }, testInfo) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/room-slabs.openplan.json'));
@@ -215,12 +215,12 @@ test('room slabs preserve recesses and separate rooms across active-floor switch
   await thickness.fill('0'); await thickness.press('Tab');
   await expect(thickness).toHaveValue('32.5');
   await page.getByRole('button', { name: 'Close settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   const saved = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const savedPath = (await (await saved).path())!;
   expect(JSON.parse(await readFile(savedPath, 'utf8')).floors[1].slabThickness).toBe(32.5);
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   const reload = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await reload).setFiles({ name: 'slabs.json', mimeType: 'application/json', buffer: await readFile(savedPath) });

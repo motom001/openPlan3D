@@ -25,7 +25,7 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
       {id:'t',text:'Drag note',x:120,y:100,fontSize:16,rotation:0,color:'#cc22cc'}];
     if (kind==='curve') floor.walls[0].curvePoint={x:300.25,y:-100};
     await page.goto('/editor');
-    await page.getByRole('button',{name:'Export',exact:true}).click();
+    await page.getByRole('button',{name:'Load',exact:true}).click();
     const chooser=page.waitForEvent('filechooser');
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
     await (await chooser).setFiles({name:'drag.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
@@ -65,7 +65,7 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
     if (interrupt) await page.keyboard.press('ControlOrMeta+z');
     await page.mouse.up();
     async function exported() {
-      await page.getByRole('button',{name:'Export',exact:true}).click(); const pending=page.waitForEvent('download');
+      await page.getByRole('button',{name:'Load',exact:true}).click(); const pending=page.waitForEvent('download');
       await page.getByRole('button',{name:'Download JSON',exact:true}).click();
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];
     }

@@ -13,16 +13,16 @@ test('Portuguese failed restore explains the unchanged plan and preserves recove
   }, { current, history });
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`/editor?id=${current.id}`);
-  await page.getByRole('button', { name: /^(?:Export|Exportar)$/, exact: true }).click();
+  await page.getByRole('button', { name: /^(?:Load|Carregar)$/, exact: true }).click();
   const baselineDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: /^(?:Download\ JSON|Baixar\ JSON)$/, exact: true }).click();
   const baseline = JSON.parse(await readFile((await (await baselineDownload).path())!, 'utf8'));
-  await page.getByRole('button', { name: /^(?:More actions|Mais ações)$/, exact: true }).click();
+  await page.getByRole('button', { name: /^(?:Load|Carregar)$/, exact: true }).click();
   await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Histórico de versões', exact: true });
   const entry = dialog.getByRole('group', { name: 'Wrong project {original}', exact: true });
   await expect(entry).toBeVisible();
-  await expect(dialog.getByRole('group', { name: 'Session start', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('group', { name: 'Início da sessão', exact: true })).toBeVisible();
   const before = await storedRecords(page);
   const historyBefore = (await storedRecords(page, 'history'))[current.id];
   expect(JSON.parse(historyBefore)[0]).toEqual(JSON.parse(history)[0]);
@@ -37,7 +37,7 @@ test('Portuguese failed restore explains the unchanged plan and preserves recove
   expect(await readFile((await (await downloading).path())!, 'utf8')).toBe(historyBefore);
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.getByTitle(/^(?:Click\ to\ rename|Clique\ para\ renomear)$/, { exact: true })).toHaveText(current.name);
-  await page.getByRole('button', { name: /^(?:Export|Exportar)$/, exact: true }).click();
+  await page.getByRole('button', { name: /^(?:Load|Carregar)$/, exact: true }).click();
   const exporting = page.waitForEvent('download');
   await page.getByRole('button', { name: /^(?:Download\ JSON|Baixar\ JSON)$/, exact: true }).click();
   const saved = JSON.parse(await readFile((await (await exporting).path())!, 'utf8'));
@@ -55,7 +55,7 @@ test('Portuguese damaged-history guidance preserves the recovery download', asyn
   }, { current, history });
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`/editor?id=${current.id}`);
-  await page.getByRole('button', { name: /^(?:More actions|Mais ações)$/, exact: true }).click();
+  await page.getByRole('button', { name: /^(?:Load|Carregar)$/, exact: true }).click();
   await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Histórico de versões', exact: true });
   await expect(dialog.getByRole('alert')).toContainText('Não foi possível ler o histórico de versões. Baixe um backup antes de limpar as versões danificadas.');
@@ -85,7 +85,7 @@ test('Portuguese history confirmations preserve cancellation and restore the sel
   }, { current, history });
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(`/editor?id=${current.id}`);
-  await page.getByRole('button', { name: /^(?:More actions|Mais ações)$/, exact: true }).click();
+  await page.getByRole('button', { name: /^(?:Load|Carregar)$/, exact: true }).click();
   await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Histórico de versões', exact: true });
   const entry = dialog.getByRole('group', { name: 'Snapshot {original}', exact: true });
@@ -111,7 +111,7 @@ test('Portuguese history confirmations preserve cancellation and restore the sel
   await restore;
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTitle(/^(?:Click\ to\ rename|Clique\ para\ renomear)$/, { exact: true })).toHaveText(prior.name);
-  await page.getByRole('button', { name: /^(?:Export|Exportar)$/, exact: true }).click();
+  await page.getByRole('button', { name: /^(?:Load|Carregar)$/, exact: true }).click();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: /^(?:Download\ JSON|Baixar\ JSON)$/, exact: true }).click();
   const saved = JSON.parse(await readFile((await (await downloading).path())!, 'utf8'));

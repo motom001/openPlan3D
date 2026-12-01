@@ -10,7 +10,7 @@ test('PDF room schedule paginates and preserves long names', async ({ page }, te
  floor.rooms.forEach((room,i)=>{room.name=`Suite ${String(i+1).padStart(2,'0')} - Meeting and collaboration space with storage and accessible circulation`;});
  project.name='PDF schedule validation';project.floors=[floor];
  await page.goto('/editor');
- await page.getByRole('button',{name:'Export',exact:true}).click();
+ await page.getByRole('button',{name:'Load',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');
  await page.getByRole('button',{name:'Import JSON',exact:true}).click();
  await (await chooser).setFiles({name:'schedule.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
