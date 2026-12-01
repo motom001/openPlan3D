@@ -16,7 +16,7 @@ import { hostCatalog, readHostCatalog } from './hostCatalog';
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project } after each completed autosave, `done` { project }
- *   host → editor: `load` { project | roomPlan, name?, language?, theme?, done?, outlines?, catalog?, catalogTitle? }
+ *   host → editor: `load` { project | roomPlan, name?, language?, theme?, done?, outlines?, north?, catalog?, catalogTitle? }
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -45,6 +45,11 @@ export type HostMessage = {
    * (handoff x and z). Only with `roomPlan`: a `project` already holds its own.
    */
   outlines?: EmbedOutline[];
+  /**
+   * Where north is on the plan, in degrees clockwise from up (0: north is up), for a plan the
+   * host laid straight. Drawn on the ground floor as an arrow marked N. Only with `roomPlan`.
+   */
+  north?: number;
 };
 
 export type EmbedOutline = { label?: string; points: [number, number][] };
@@ -86,6 +91,7 @@ export function projectFromHost(message: HostMessage): Project {
   if (!isRoomPlanJson(message.roomPlan)) throw new Error('The plan is neither an openPlan3D project nor a handoff plan.');
   const project = createProjectFromRoomPlan(message.roomPlan, message.name || 'Floor plan');
   addOutlines(project, message.outlines);
+  addNorth(project, message.north);
   return project;
 }
 
@@ -134,6 +140,28 @@ export function addOutlines(project: Project, value: unknown) {
       };
       floor.textAnnotations.push(label);
     }
+  });
+}
+
+/** An arrow marked N beside the plan, turned to where north is (degrees clockwise from up). */
+export function addNorth(project: Project, degrees: unknown) {
+  if (typeof degrees !== 'number' || !Number.isFinite(degrees)) return;
+  const floor = project.floors.find(f => f.level === 0) ?? project.floors[0];
+  if (!floor) return;
+  // Above the right-hand end of everything drawn on the floor, outlines included.
+  const xs: number[] = [], ys: number[] = [];
+  for (const w of floor.walls) { xs.push(w.start.x, w.end.x); ys.push(w.start.y, w.end.y); }
+  for (const a of floor.annotations) { xs.push(a.x1, a.x2); ys.push(a.y1, a.y2); }
+  const x = xs.length ? Math.max(...xs) : 0;
+  const y = ys.length ? Math.min(...ys) : 0;
+  floor.textAnnotations.push({
+    id: 'north-arrow',
+    x: x + 150,
+    y: y - 150,
+    text: '↑ N',
+    fontSize: 32,
+    color: '#dc2626',
+    rotation: ((degrees % 360) + 360) % 360,
   });
 }
 
