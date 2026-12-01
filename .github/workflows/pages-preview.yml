@@ -30,6 +30,7 @@ jobs:
         env:
           NODE_ENV: production
           NPM_CONFIG_INCLUDE: dev
+      - run: npm run licenses:check
       - run: npm run check
       - run: npm test
       - name: Static build under the repository path

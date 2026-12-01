@@ -1,0 +1,17 @@
+{
+  "about": "Licences accepted without a second look (#46). For an OR expression one allowed side is enough. Anything else fails npm run licenses:check until it is added here on purpose, or its lockfile path is listed under packages with a reason.",
+  "licenses": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Zlib",
+    "MPL-2.0",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "Unlicense"
+  ],
+  "packages": {}
+}
