@@ -15,6 +15,9 @@
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
+  import { isEmbedded, embedSession } from '$lib/services/embedMode';
+  import { startEmbedHost } from '$lib/services/embedHost';
+  import * as env from '$app/env/public';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
   import TopBar from '$lib/components/toolbar/TopBar.svelte';
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
@@ -133,12 +136,24 @@
     }
   });
 
+  let stopEmbed: (() => void) | null = null;
+
   async function initializeEditor() {
     loadError = null;
     try {
       // A new plan's first floor is named in the interface language, which arrives just after the page mounts.
       await whenLocaleReady();
       const url = new URL(window.location.href);
+
+      // Embed mode: the host app sends the plan and receives every save (docs/embedding.md).
+      if (isEmbedded(url)) {
+        const session = startEmbedHost(() => { ready = true; }, env.PUBLIC_EMBED_ALLOWED_ORIGINS);
+        if (session) {
+          embedSession.set(session);
+          stopEmbed = () => { session.stop(); embedSession.set(null); };
+          return;
+        }
+      }
 
       // iOS capture handoff: ?import=CODE
       const rawCode = url.searchParams.get('import');
@@ -209,6 +224,7 @@
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      stopEmbed?.();
       stopAgentBridge();
       stopSyncProjectUrl();
       window.removeEventListener('beforeunload', onBeforeUnload);

@@ -606,6 +606,8 @@ export const en = {
   "canvasDisplay.rulersHint": "Toggle Rulers",
   "canvasDisplay.mapHint": "Toggle Mini-map",
   "projectToolbar.back": "Back to Projects",
+  "embed.done": "Done",
+  "embed.doneHint": "Save and go back",
   "projectToolbar.projects": "Projects",
   "projectToolbar.name": "Project name",
   "projectToolbar.rename": "Click to rename",

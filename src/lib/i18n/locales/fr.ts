@@ -606,6 +606,8 @@ export const fr = {
   "canvasDisplay.rulersHint": "Afficher/masquer les règles",
   "canvasDisplay.mapHint": "Afficher/masquer la mini-carte",
   "projectToolbar.back": "Retour aux projets",
+  "embed.done": "Terminé",
+  "embed.doneHint": "Enregistrer et revenir",
   "projectToolbar.projects": "Projets",
   "projectToolbar.name": "Nom du projet",
   "projectToolbar.rename": "Cliquez pour renommer",

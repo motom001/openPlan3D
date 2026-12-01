@@ -606,6 +606,8 @@ export const es = {
   "canvasDisplay.rulersHint": "Mostrar u ocultar reglas",
   "canvasDisplay.mapHint": "Mostrar u ocultar minimapa",
   "projectToolbar.back": "Volver a los proyectos",
+  "embed.done": "Listo",
+  "embed.doneHint": "Guardar y volver",
   "projectToolbar.projects": "Proyectos",
   "projectToolbar.name": "Nombre del proyecto",
   "projectToolbar.rename": "Haz clic para cambiar el nombre",

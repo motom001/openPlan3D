@@ -1,0 +1,12 @@
+import { writable } from 'svelte/store';
+
+/**
+ * Embed mode (`/editor?embed=1`), kept apart from the messaging in embedHost.ts so the layout can
+ * check it without loading the editor's stores. See docs/embedding.md.
+ */
+export function isEmbedded(url: URL | Location | undefined = typeof window === 'undefined' ? undefined : window.location): boolean {
+  return !!url && new URLSearchParams(url.search).get('embed') === '1';
+}
+
+/** The running embed session: `done` saves and hands the plan back to the host app. */
+export const embedSession = writable<{ done: () => Promise<void> } | null>(null);

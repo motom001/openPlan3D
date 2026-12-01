@@ -606,6 +606,8 @@ export const de = {
   "canvasDisplay.rulersHint": "Lineale ein-/ausblenden",
   "canvasDisplay.mapHint": "Übersichtskarte ein-/ausblenden",
   "projectToolbar.back": "Zurück zu den Projekten",
+  "embed.done": "Fertig",
+  "embed.doneHint": "Speichern und zurück",
   "projectToolbar.projects": "Projekte",
   "projectToolbar.name": "Projektname",
   "projectToolbar.rename": "Zum Umbenennen klicken",

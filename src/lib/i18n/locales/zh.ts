@@ -606,6 +606,8 @@ export const zh = {
   "canvasDisplay.rulersHint": "显示/隐藏标尺",
   "canvasDisplay.mapHint": "显示/隐藏小地图",
   "projectToolbar.back": "返回项目",
+  "embed.done": "完成",
+  "embed.doneHint": "保存并返回",
   "projectToolbar.projects": "项目",
   "projectToolbar.name": "项目名称",
   "projectToolbar.rename": "点击以重命名",

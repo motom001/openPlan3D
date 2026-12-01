@@ -606,6 +606,8 @@ export const pt = {
   "canvasDisplay.rulersHint": "Alternar réguas",
   "canvasDisplay.mapHint": "Alternar minimapa",
   "projectToolbar.back": "Voltar aos projetos",
+  "embed.done": "Concluir",
+  "embed.doneHint": "Guardar e voltar",
   "projectToolbar.projects": "Projetos",
   "projectToolbar.name": "Nome do projeto",
   "projectToolbar.rename": "Clique para renomear",
