@@ -94,7 +94,7 @@
             <div role="group" aria-label={describe(snap.description, $locale)} class="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-gray-50 group transition-colors">
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-medium text-gray-700 truncate">{describe(snap.description, $locale)}</div>
-                <div class="text-xs text-gray-400">{formatTime(snap.timestamp, $locale)}{#if Date.now() - snap.timestamp < 86400000} · {clockTime(snap.timestamp, $locale)}{/if}</div>
+                <div class="text-xs text-gray-400">{formatTime(snap.timestamp, $locale)}{#if Date.now() - snap.timestamp < 86400000}{' · '}{clockTime(snap.timestamp, $locale)}{/if}</div>
               </div>
               <button
                 onclick={() => onRestore(realIndex, snap)}

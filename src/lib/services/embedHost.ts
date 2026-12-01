@@ -233,7 +233,6 @@ export function startEmbedHost(
       loadProject(project);
       loaded = true;
       onLoaded(project);
-      void saveSnapshot(project, 'Opened', true);
       // Kept in this browser too, so nothing is lost if the host cannot be reached for a moment.
       void autoSave();
     } catch (error) {
