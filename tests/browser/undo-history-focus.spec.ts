@@ -13,12 +13,9 @@ for (const width of [1440, 390]) for (const language of ['en', 'pt'] as const) {
     const toggle = page.getByRole('button', { name: language === 'en' ? 'Toggle Undo History' : 'Alternar histórico de ações', exact: true });
     const region = page.getByRole('region', { name: language === 'en' ? 'Undo History' : 'Histórico de Ações', exact: true });
     const close = region.getByRole('button', { name: language === 'en' ? 'Close history' : 'Fechar histórico', exact: true });
-    const opener = width < 768 ? page.getByRole('button', { name: /^(More actions|Mais ações)$/ }) : toggle;
+    // The toggle sits beside undo and redo at every width (#23).
+    const opener = toggle;
     async function open(key: 'Enter' | 'Space') {
-      if (width < 768) {
-        await opener.focus();
-        await opener.press('Enter');
-      }
       await toggle.focus();
       await toggle.press(key);
     }
@@ -32,7 +29,7 @@ for (const width of [1440, 390]) for (const language of ['en', 'pt'] as const) {
     await close.press('Escape');
     await expect(region).toHaveCount(0);
     await expect(opener).toBeFocused();
-    if (width >= 768) await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await open('Space');
     await expect(close).toBeFocused();
     await close.press('Enter');
