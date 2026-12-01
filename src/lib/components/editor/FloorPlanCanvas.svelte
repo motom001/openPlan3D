@@ -620,11 +620,11 @@
   // ── Delegating wrappers to extracted modules ──────────────────────────
 
   function drawDoorDistanceDimensions(wall: Wall, door: Door) {
-    _drawDoorDistanceDimensions(getCS(), wall, door, dimSettings);
+    _drawDoorDistanceDimensions(getCS(), wall, door, dimSettings, currentFloor?.walls ?? []);
   }
 
   function drawWindowDistanceDimensions(wall: Wall, window: Win) {
-    _drawWindowDistanceDimensions(getCS(), wall, window, dimSettings);
+    _drawWindowDistanceDimensions(getCS(), wall, window, dimSettings, currentFloor?.walls ?? []);
   }
 
   function drawWall(w: Wall, selected: boolean) {
