@@ -9,7 +9,7 @@ async function open(page: Page) {
   await page.addInitScript(() => {
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function(...args: any[]) {
-      if (this.canvas.getAttribute('aria-label') === 'Floor plan editor canvas' && args[0] instanceof HTMLImageElement && args[0].src.startsWith('data:image/png')) {
+      if (this.canvas.getAttribute('aria-label') === 'Floor plan editor canvas' && args.length === 5 && args[0] instanceof HTMLImageElement && args[0].src.startsWith('data:image/png')) {
         const p = new DOMPoint(0, 0).matrixTransform(this.getTransform()), b = this.canvas.getBoundingClientRect();
         const t = this.getTransform();
         (window as any).__image = { x: b.x + p.x * b.width / this.canvas.width, y: b.y + p.y * b.height / this.canvas.height, angle: Math.atan2(t.b, t.a) * 180 / Math.PI, width: args[3] };
@@ -73,6 +73,7 @@ test('fitting by two point pairs moves, turns and scales the image onto the plan
   // The first image point (the centre) now sits on the first plan point, turned a quarter and twice as large.
   await expect.poll(async () => {
     const now = await image(page);
-    return [Math.round(now.x - start.x), Math.round(now.y - start.y), Math.round(now.angle), Math.round(now.width / start.width * 10) / 10];
-  }).toEqual([0, 50, 90, 2]);
+    // The raw widths ride along so a failure shows what was drawn.
+    return { dx: Math.round(now.x - start.x), dy: Math.round(now.y - start.y), angle: Math.round(now.angle), size: Math.round(now.width / start.width * 10) / 10, widths: [start.width, now.width] };
+  }).toMatchObject({ dx: 0, dy: 50, angle: 90, size: 2 });
 });
