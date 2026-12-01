@@ -33,6 +33,7 @@
   import { saveState, saveError, lastSavedAt, manualSave, autoSave, initAutoSave } from '$lib/stores/saveStatus';
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
+  import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
 
   const openingLifetime = new AbortController();
@@ -57,6 +58,8 @@
   let exportOpen = $state(false);
   /** The Load menu: earlier versions, a plan from a file, backups (#22). */
   let loadOpen = $state(false);
+  let layerMenuOpen = $state(false);
+  let layerMenuRef: HTMLDivElement;
   let loadRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
   // Mobile (< md) overflow menu for secondary actions
@@ -337,6 +340,9 @@
       if (loadOpen && loadRef && !loadRef.contains(e.target as Node)) {
         loadOpen = false;
       }
+      if (layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
+        layerMenuOpen = false;
+      }
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
       }
@@ -349,6 +355,7 @@
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
       if (loadOpen) loadOpen = false;
+      if (layerMenuOpen) layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
@@ -582,17 +589,23 @@
   </div>
   {/if}
 
-  <!-- Furniture visibility toggle -->
-  <button
-    onclick={() => layerVisibility.update(v => ({ ...v, furniture: !v.furniture }))}
-    class="p-1.5 rounded transition-colors max-xl:hidden {$showFurnitureStore ? 'text-white bg-white/20' : 'text-white/40 hover:text-white/70 hover:bg-white/10'}"
-    title={`${$t('toolbarView.toggleFurniture')} (${$showFurnitureStore ? $t('toolbarView.visible') : $t('toolbarView.hidden')})`}
-    aria-label={$t('toolbarView.toggleFurniture')}
-  >
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="2" y="12" width="20" height="8" rx="1"/><path d="M4 12V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/><line x1="12" y1="12" x2="12" y2="20"/>
-    </svg>
-  </button>
+  <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
+  <div class="relative" bind:this={layerMenuRef}>
+    <button
+      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; loadOpen = false; }}
+      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      title={$t('layerVisibility.title')}
+      aria-expanded={layerMenuOpen}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span class="max-xl:hidden">{$t('layers.title')}</span>
+    </button>
+    {#if layerMenuOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
+        <LayerVisibilityMenu />
+      </div>
+    {/if}
+  </div>
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
@@ -705,9 +718,8 @@
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.set(1)}>{$t('toolbarView.resetZoom')} ({$canvasZoom < 0.01 ? ($canvasZoom * 100).toPrecision(2) : Math.round($canvasZoom * 100)}%)</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('toolbarView.pan')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={$snapEnabled} onclick={() => snapEnabled.update(v => !v)}>{$snapEnabled ? '✓ ' : ''}{$t('toolbarView.snap')}</button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => layerVisibility.update(v => ({ ...v, furniture: !v.furniture }))}>{$showFurnitureStore ? '✓ ' : ''}{$t('toolbarView.showFurniture')}</button>
           {#if onToggleLayers}
-            <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('layers.title')}</button>
+            <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('elements.title')}</button>
           {/if}
           <div class="h-px bg-gray-100 my-1"></div>
         {/if}
