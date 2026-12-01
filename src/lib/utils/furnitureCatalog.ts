@@ -99,6 +99,7 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'ottoman', name: 'Ottoman', category: 'Living Room', icon: '🟪', color: '#8b5cf6', width: 80, depth: 80, height: 42 },
   { id: 'speaker', name: 'Floor Speaker', category: 'Living Room', icon: '🔊', color: '#334155', width: 25, depth: 25, height: 105 },
   { id: 'speaker_small', name: 'Bookshelf Speaker', category: 'Living Room', icon: '🔈', color: '#334155', width: 18, depth: 16, height: 35 },
+  { id: 'security_camera', name: 'Security Camera', category: 'Electrical', icon: '📹', color: '#e5e7eb', width: 12, depth: 28, height: 14 },
   { id: 'hearth_plate', name: 'Hearth Glass Plate', category: 'Living Room', icon: '⬜', color: '#cfe3ea', width: 100, depth: 80, height: 1 },
 
   // Outdoor Furniture
