@@ -1,4 +1,6 @@
 import { get, writable } from 'svelte/store';
+import type { CustomModelColorSlot } from '$lib/models/types';
+import { HEX_COLOR, SLOT_NAME } from '$lib/utils/customModelDefinitions';
 import { sha256Hex } from '$lib/utils/contentHash';
 import { LOCAL_GLB_FILE_LIMIT } from '$lib/utils/localGLB';
 import { getSnapshots } from '$lib/stores/versionHistory';
@@ -26,6 +28,8 @@ export interface HostCatalogItem {
   license?: string;
   attribution?: string;
   sourceUrl?: string;
+  /** Parts whose colour people choose; `slot` names a material in the GLB. */
+  colorSlots?: CustomModelColorSlot[];
 }
 
 export interface HostCatalog {
@@ -39,6 +43,25 @@ export const hostCatalog = writable<HostCatalog>({ items: [] });
 const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.trim() && value.length <= max ? value.trim() : undefined;
 const size = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 5000 ? value : undefined);
+
+/** Colour slots of an entry: `[{ slot, name, options: [{ name, color }] }]`; broken ones are left out. */
+function readColorSlots(value: unknown): CustomModelColorSlot[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const slots: CustomModelColorSlot[] = [];
+  for (const raw of value.slice(0, 4)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const entry = raw as Record<string, unknown>;
+    const name = text(entry.name, 80);
+    if (typeof entry.slot !== 'string' || !SLOT_NAME.test(entry.slot) || !name || slots.some(s => s.slot === entry.slot)) continue;
+    const options = (Array.isArray(entry.options) ? entry.options.slice(0, 24) : []).flatMap(option => {
+      const o = (option ?? {}) as Record<string, unknown>;
+      const label = text(o.name, 80);
+      return label && typeof o.color === 'string' && HEX_COLOR.test(o.color) ? [{ name: label, color: o.color }] : [];
+    });
+    if (options.length) slots.push({ slot: entry.slot, name, options });
+  }
+  return slots.length ? slots : undefined;
+}
 
 /**
  * The usable entries of a host's `catalog` field. Model URLs may be relative to the editor's page
@@ -65,7 +88,8 @@ export function readHostCatalog(data: unknown, base: string, origins: string[], 
     const sourceUrl = text(entry.sourceUrl, 2048);
     items.push({ id, name, width, depth, height, model, sha256,
       category: text(entry.category, 60), license: text(entry.license, 120), attribution: text(entry.attribution, 300),
-      sourceUrl: sourceUrl && /^https?:\/\//.test(sourceUrl) ? sourceUrl : undefined });
+      sourceUrl: sourceUrl && /^https?:\/\//.test(sourceUrl) ? sourceUrl : undefined,
+      colorSlots: readColorSlots(entry.colors) });
   }
   return { title: text(title, 80), items };
 }
@@ -86,7 +110,7 @@ export async function placeHostCatalogItem(item: HostCatalogItem, fetcher: typeo
     const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
     if (get(currentProject) !== project) throw new Error('The plan changed while the model was loading. Try again.');
     const result = attachCustomModel(project, prepared,
-      { name: item.name, attribution: item.attribution, license: item.license, sourceUrl: item.sourceUrl }, history, estimate);
+      { name: item.name, attribution: item.attribution, license: item.license, sourceUrl: item.sourceUrl, colorSlots: item.colorSlots }, history, estimate);
     if (!result.reused) commitItemDetails(project, result.project, 'Imported custom model');
     placeCustomModelAtViewCenter(result.model.id);
   } finally {

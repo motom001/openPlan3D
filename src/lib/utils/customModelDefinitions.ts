@@ -7,6 +7,24 @@ function text(value: unknown, limit: number, name: string) {
   if (typeof value !== 'string' || !value.trim() || value.length > limit) fail(`Invalid ${name}.`);
 }
 
+export const SLOT_NAME = /^[a-z][a-z0-9_]{0,19}$/;
+export const HEX_COLOR = /^#[0-9a-f]{6}$/;
+
+function validateColorSlots(value: unknown) {
+  if (!Array.isArray(value) || value.length > 4) fail('Use at most 4 colour slots per model.');
+  const slots = new Set<string>();
+  for (const slot of value) {
+    if (!object(slot) || typeof slot.slot !== 'string' || !SLOT_NAME.test(slot.slot) || slots.has(slot.slot)) fail('Colour slots need unique material names.');
+    slots.add(slot.slot);
+    text(slot.name, 80, 'colour slot name');
+    if (!Array.isArray(slot.options) || !slot.options.length || slot.options.length > 24) fail('A colour slot needs 1 to 24 colours.');
+    for (const option of slot.options) {
+      if (!object(option) || typeof option.color !== 'string' || !HEX_COLOR.test(option.color)) fail('Invalid slot colour.');
+      text(option.name, 80, 'colour name');
+    }
+  }
+}
+
 /** Structural project validation, not model admission or renderer permission.
  * web.json transports definitions separately from its ZIP assets, so detached
  * definitions are readable; when asset storage exists its references must resolve.
@@ -35,6 +53,7 @@ export function validateCustomModelDefinitions(value: unknown, assets?: Record<s
       try { url = new URL(model.sourceUrl); } catch { fail('Invalid source URL.'); }
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) fail('Use a public HTTP or HTTPS source URL.');
     }
+    if (model.colorSlots !== undefined) validateColorSlots(model.colorSlots);
     if (assets !== undefined) {
       const source = assets[`assets/${model.assetName}`];
       if (typeof source !== 'string') fail('The original model attachment is missing.');
