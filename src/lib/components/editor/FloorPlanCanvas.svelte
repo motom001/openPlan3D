@@ -14,7 +14,7 @@
   import { planContentBounds, hasPlanContent } from '$lib/utils/planContentBounds';
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
-  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, updateBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors } from '$lib/stores/project';
+  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, updateBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors } from '$lib/stores/project';
   import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
@@ -51,6 +51,7 @@
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
   import { marqueeSelectionIds } from '$lib/utils/marqueeSelection';
+  import { backgroundContains, fitBackground } from '$lib/utils/backgroundImage';
   import { isTracingImageType } from '$lib/utils/tracingImage';
   import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt } from '$lib/utils/hitTesting';
 
@@ -310,6 +311,10 @@
   let columnDragOffset: Point = { x: 0, y: 0 };
   let isCalibrating: boolean = $state(false);
   let calPoints: Point[] = $state([]);
+  // Moving the unlocked background image by dragging, and fitting it by two point pairs (#64).
+  let draggingBackground: { start: Point; position: Point } | null = $state(null);
+  let fittingBackground = $state(false);
+  let fitPoints: Point[] = $state([]);
   let bgImage: HTMLImageElement | null = $state(null);
   let backgroundLoading = $state(false);
 
@@ -1547,6 +1552,31 @@
       _drawEntourageGhost(getCS(), currentEntourageDefId, customEntourageDefs, mousePos, ghostW);
     }
 
+    // Background fit points: image points in blue, plan points in green, each pair joined.
+    if (fittingBackground && fitPoints.length > 0) {
+      for (const [pair, colour] of [[fitPoints.slice(0, 2), '#2563eb'], [fitPoints.slice(2, 4), '#16a34a']] as const) {
+        const screen = pair.map(p => worldToScreen(p.x, p.y));
+        ctx.fillStyle = colour;
+        ctx.strokeStyle = colour;
+        for (const [i, sp] of screen.entries()) {
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = 'bold 12px system-ui, sans-serif';
+          ctx.fillText(String(i + 1), sp.x + 8, sp.y - 8);
+        }
+        if (screen.length === 2) {
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(screen[0].x, screen[0].y);
+          ctx.lineTo(screen[1].x, screen[1].y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    }
+
     // Calibration points
     if (isCalibrating && calPoints.length > 0) {
       ctx.fillStyle = '#ef4444';
@@ -1977,6 +2007,7 @@
     const unsub_cols = placingColumnShape.subscribe((v) => { placingColShape = v; markDirty(); });
     const unsub12 = calibrationMode.subscribe((v) => { isCalibrating = v; markDirty(); });
     const unsub13 = calibrationPoints.subscribe((pts) => { calPoints = pts; markDirty(); });
+    const unsubFit = backgroundFitMode.subscribe((on) => { fittingBackground = on; fitPoints = []; backgroundFitStep.set(0); markDirty(); });
     const unsub_multi = selectedElementIds.subscribe((ids) => { currentSelectedIds = ids; markDirty(); });
     const unsub_elevopen = elevationWallId.subscribe((id) => { elevationOpen = !!id; markDirty(); });
     const unsub_elevpick = elevationPickMode.subscribe((v) => { pickingElevation = v; markDirty(); });
@@ -2040,7 +2071,7 @@
     canvas.addEventListener('touchend', onTouchEnd, { passive: false });
     canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
-    return () => { mounted = false; drawing?.stop(); stopTextures(); resizeObs.disconnect(); unsub1(); unsub2(); unsub3(); unsub4(); unsub5(); unsub6(); unsub7(); unsub8(); unsub9(); unsub10(); unsub11(); unsub12(); unsub13(); unsub_multi(); unsub_elevopen(); unsub_elevpick(); unsub_join(); unsub14(); unsub_col(); unsub_cols(); unsub_layers(); unsub_snapgrid(); unsubEnt1(); unsubEnt2(); document.removeEventListener('paste', handlePaste); canvas.removeEventListener('touchstart', onTouchStart); canvas.removeEventListener('touchmove', onTouchMove); canvas.removeEventListener('touchend', onTouchEnd); canvas.removeEventListener('touchcancel', onTouchEnd); };
+    return () => { mounted = false; drawing?.stop(); stopTextures(); resizeObs.disconnect(); unsub1(); unsub2(); unsub3(); unsub4(); unsub5(); unsub6(); unsub7(); unsub8(); unsub9(); unsub10(); unsub11(); unsub12(); unsub13(); unsub_multi(); unsub_elevopen(); unsub_elevpick(); unsub_join(); unsub14(); unsub_col(); unsub_cols(); unsub_layers(); unsub_snapgrid(); unsubEnt1(); unsubEnt2(); unsubFit(); document.removeEventListener('paste', handlePaste); canvas.removeEventListener('touchstart', onTouchStart); canvas.removeEventListener('touchmove', onTouchMove); canvas.removeEventListener('touchend', onTouchEnd); canvas.removeEventListener('touchcancel', onTouchEnd); };
   });
 
   /** Compute world bounding box of all elements */
@@ -2346,6 +2377,26 @@
     const tool = currentTool;
     if (tool === 'select' && currentFloor && e.detail === 1) {
       selectionPress = { floorId: currentFloor.id, x: e.clientX, y: e.clientY, world: wp };
+    }
+
+    // Fitting the underlay: two points on the image, then where they belong on the plan (#64).
+    if (fittingBackground) {
+      const bg = currentFloor?.backgroundImage;
+      if (!bg) { backgroundFitMode.set(false); return; }
+      const near = magneticSnap(wp);
+      const point = fitPoints.length >= 2 && near.snappedToEndpoint ? { x: near.x, y: near.y } : { x: wp.x, y: wp.y };
+      fitPoints = [...fitPoints, point];
+      if (fitPoints.length === 4) {
+        const fitted = fitBackground(bg, [fitPoints[0], fitPoints[1]], [fitPoints[2], fitPoints[3]]);
+        if (fitted) {
+          beginUndoGroup();
+          updateBackgroundImage(fitted);
+          endUndoGroup('Fitted background image');
+        }
+        backgroundFitMode.set(false);
+      }
+      backgroundFitStep.set(fittingBackground ? fitPoints.length : 0);
+      return;
     }
 
     // Elevation pick mode: the next wall clicked opens its elevation view;
@@ -2752,8 +2803,12 @@
           selectedElementIds.set(new Set());
           return;
         }
+        const bg = currentFloor?.backgroundImage;
         const room = findRoomLabelAt(wp) ?? findRoomAt(wp);
-        if (room) {
+        if (!e.shiftKey && bg && !bg.locked && bgImage && !findRoomLabelAt(wp) && backgroundContains(bg, bgImage.width, bgImage.height, wp)) {
+          // An unlocked underlay is being fitted, so a press on it moves the image (#64).
+          draggingBackground = { start: { x: wp.x, y: wp.y }, position: { ...bg.position } };
+        } else if (room) {
           selectedRoomId.set(room.id);
           selectedElementId.set(null);
           selectedElementIds.set(new Set());
@@ -2898,7 +2953,7 @@
 
     if ((draggingWallEndpoint || draggingWallParallel || draggingCurveHandle || draggingRoomId
       || draggingStairId || draggingColumnId || draggingTextAnnotationId || draggingDimension || draggingMultiSelect
-      || draggingDoorId || draggingWindowId || draggingGuideId || draggingEntourageId || resizingEntourageId) && !geometryGestureStarted) {
+      || draggingDoorId || draggingWindowId || draggingGuideId || draggingEntourageId || resizingEntourageId || draggingBackground) && !geometryGestureStarted) {
       if (Math.hypot(e.clientX - canvasPressPosition.x, e.clientY - canvasPressPosition.y) < 3) return;
       beginUndoGroup();
       geometryGestureStarted = true;
@@ -2913,6 +2968,12 @@
       const newOffset = { x: roomLabelOrigOffset.x + dx / roomLabelDragZoom, y: roomLabelOrigOffset.y + dy / roomLabelDragZoom };
       roomLabelDragOffset = newOffset;
       detectedRoomsStore.update(rooms => rooms.map(r => r.id === draggingRoomLabelId ? { ...r, labelOffset: newOffset } : r));
+      return;
+    }
+
+    if (draggingBackground) {
+      const { start, position } = draggingBackground;
+      updateBackgroundImage({ position: { x: position.x + mousePos.x - start.x, y: position.y + mousePos.y - start.y } });
       return;
     }
 
@@ -3237,9 +3298,10 @@
       furnitureGestureStarted = false;
     }
     if (geometryGestureStarted) {
-      endUndoGroup('Moved plan geometry');
+      endUndoGroup(draggingBackground ? 'Moved background image' : 'Moved plan geometry');
       geometryGestureStarted = false;
     }
+    draggingBackground = null;
     draggingTextAnnotationId = null;
     draggingDimension = null;
     draggingRoomId = null;
@@ -3546,6 +3608,7 @@
       dismissClipboardNotice();
       calibrationMode.set(false);
       calibrationPoints.set([]);
+      backgroundFitMode.set(false);
       doorJoinMode.set(null);
       finishCanvasGesture();
       clearAuxiliarySelection();
@@ -4048,6 +4111,8 @@
     spaceDown || isPanning || $panMode || (shiftDown && currentTool === 'select') ? 'grab' :
     pickingElevation ? 'crosshair' :
     draggingFurnitureId ? 'move' :
+    draggingBackground ? 'move' :
+    fittingBackground ? 'crosshair' :
     draggingRoomId ? 'move' :
     draggingMultiSelect ? 'move' :
     draggingDoorId ? 'move' :

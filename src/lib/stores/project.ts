@@ -699,6 +699,10 @@ export function addCustomEntourage(name: string, dataUrl: string, aspect: number
 /** Scale calibration mode */
 export const calibrationMode = writable<boolean>(false);
 export const calibrationPoints = writable<Point[]>([]);
+/** Fit the background image to the plan: two image points, then the two plan points they belong on. */
+export const backgroundFitMode = writable<boolean>(false);
+/** How many of the four fit points are placed, so the panel can say what to click next. */
+export const backgroundFitStep = writable<number>(0);
 
 /** Delete a room's exclusive boundary and metadata, preserving neighboring rooms. */
 export function removeRoom(id: string) {
@@ -1637,4 +1641,5 @@ placingFurnitureId.subscribe(id => { if (id) panMode.set(false); });
 placingEntourageId.subscribe(id => { if (id) panMode.set(false); });
 placingStair.subscribe(on => { if (on) panMode.set(false); });
 placingColumn.subscribe(on => { if (on) panMode.set(false); });
-calibrationMode.subscribe(on => { if (on) panMode.set(false); });
+calibrationMode.subscribe(on => { if (on) { panMode.set(false); backgroundFitMode.set(false); } });
+backgroundFitMode.subscribe(on => { if (on) { panMode.set(false); calibrationMode.set(false); } });

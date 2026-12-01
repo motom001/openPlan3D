@@ -15,7 +15,7 @@
   import type { DetailTarget } from '$lib/models/types';
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
 
-  import { currentProject, activeFloor, selectedElementId, selectedRoomId, updateWall, resizeWallLength, reverseWall, updateDoor, updateWindow, updateRoom, updateFurniture, detectedRoomsStore, updateStair, updateColumn, updateBackgroundImage, setBackgroundImage, calibrationMode, calibrationPoints, doorJoinMode, updateTextAnnotation, toggleFurnitureLock, updateEntourageItem, removeElement, elevationWallId } from '$lib/stores/project';
+  import { currentProject, activeFloor, selectedElementId, selectedRoomId, updateWall, resizeWallLength, reverseWall, updateDoor, updateWindow, updateRoom, updateFurniture, detectedRoomsStore, updateStair, updateColumn, updateBackgroundImage, setBackgroundImage, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, doorJoinMode, updateTextAnnotation, toggleFurnitureLock, updateEntourageItem, removeElement, elevationWallId } from '$lib/stores/project';
   import { wallLength as calcWallLength, MIN_WALL_LENGTH, type WallEndpoint } from '$lib/utils/wallEditing';
   import { measuresClearSpan, planStatedWallResize, wallStatedLength } from '$lib/utils/wallClearSpan';
   import { openingOnWall } from '$lib/utils/wallProfiles';
@@ -1156,6 +1156,23 @@
             class="flex-1 px-2 py-1.5 border rounded text-sm border-gray-200 hover:bg-gray-50"
           >📏 {$t('backgroundProperties.calibrate')}</button>
         </div>
+        {#if $backgroundFitMode}
+          <div class="rounded border border-blue-200 bg-blue-50 px-2 py-1.5 text-xs text-blue-800" role="status" data-background-fit-step>
+            {$t(`backgroundProperties.fitStep${Math.min($backgroundFitStep, 3)}` as 'backgroundProperties.fitStep0')}
+          </div>
+          <button
+            onclick={() => backgroundFitMode.set(false)}
+            class="w-full px-2 py-1.5 border rounded text-sm border-gray-200 hover:bg-gray-50"
+          >{$t('backgroundProperties.fitCancel')}</button>
+        {:else}
+          <button
+            onclick={() => backgroundFitMode.set(true)}
+            class="w-full px-2 py-1.5 border rounded text-sm border-gray-200 hover:bg-gray-50"
+          >📐 {$t('backgroundProperties.fit')}</button>
+        {/if}
+        {#if !floor.backgroundImage.locked}
+          <p class="text-xs text-gray-500" data-background-move-hint>{$t('backgroundProperties.moveHint')}</p>
+        {/if}
         <button
           onclick={() => setBackgroundImage(undefined)}
           class="w-full px-2 py-1.5 border border-red-300 rounded text-sm text-red-600 hover:bg-red-50"
