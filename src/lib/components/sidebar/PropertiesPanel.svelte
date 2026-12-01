@@ -26,6 +26,7 @@
   import { MAX_FURNITURE_ELEVATION, furnitureElevation } from '$lib/utils/furnitureElevation';
   import { typedFurnitureElevation } from '$lib/utils/furnitureStacking';
   import { projectSettings, formatLength, formatArea, parseLengthInput } from '$lib/stores/settings';
+  import { openingDistances, positionForDistance } from '$lib/utils/openingDistances';
     import type { Floor, Wall, Door, Window as Win, Room, FurnitureItem, Stair, Column, RoomCategory, TextAnnotation } from '$lib/models/types';
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
@@ -81,13 +82,13 @@
   let invalidWallLength = $state(false);
   $effect(() => { void selId; fixedEndpoint = 'start'; wallLengthError = null; invalidWallLength = false; });
 
-  // Calculate door distances
-  let doorDistFromA = $derived(selectedDoor && selectedDoorWall ? calcWallLength(selectedDoorWall) * selectedDoor.position : 0);
-  let doorDistFromB = $derived(selectedDoor && selectedDoorWall ? calcWallLength(selectedDoorWall) * (1 - selectedDoor.position) : 0);
-
-  // Calculate window distances  
-  let windowDistFromA = $derived(selectedWindow && selectedWindowWall ? calcWallLength(selectedWindowWall) * selectedWindow.position : 0);
-  let windowDistFromB = $derived(selectedWindow && selectedWindowWall ? calcWallLength(selectedWindowWall) * (1 - selectedWindow.position) : 0);
+  // Distances to what lies beside the opening: clear (edge to wall face) in Clear span mode (#17).
+  const openingDist = (wall: Wall | null, item: { position: number; width: number } | null) =>
+    wall && item ? openingDistances(wall, floor?.walls ?? [], item.position, item.width, settings.wallMeasureMode) : { fromA: 0, fromB: 0 };
+  let doorDistFromA = $derived(openingDist(selectedDoorWall, selectedDoor).fromA);
+  let doorDistFromB = $derived(openingDist(selectedDoorWall, selectedDoor).fromB);
+  let windowDistFromA = $derived(openingDist(selectedWindowWall, selectedWindow).fromA);
+  let windowDistFromB = $derived(openingDist(selectedWindowWall, selectedWindow).fromB);
 
   function onWallLength(e: Event) {
     if (!selectedWall) return;
@@ -257,35 +258,19 @@
     });
   }
 
-  // Door distance handlers
-  function onDoorDistFromA(e: Event) {
-    if (!selectedDoor || !selectedDoorWall) return;
-    const length = calcWallLength(selectedDoorWall);
+  // Door and window distance handlers: the typed distance moves the opening along its wall.
+  function onOpeningDistance(e: Event, wall: Wall | null, item: { position: number; width: number } | null, side: 'A' | 'B', save: (position: number) => void) {
+    if (!wall || !item) return;
+    const length = calcWallLength(wall);
     if (!Number.isFinite(length) || length <= 0) return;
-    dimensionInput(e, length * selectedDoor.position, value => updateDoor(selectedDoor!.id, { position: value / length }), true, length);
+    const now = openingDist(wall, item);
+    dimensionInput(e, side === 'A' ? now.fromA : now.fromB,
+      value => save(positionForDistance(wall, floor?.walls ?? [], item.position, item.width, settings.wallMeasureMode, side, value)), true, length);
   }
-  
-  function onDoorDistFromB(e: Event) {
-    if (!selectedDoor || !selectedDoorWall) return;
-    const length = calcWallLength(selectedDoorWall);
-    if (!Number.isFinite(length) || length <= 0) return;
-    dimensionInput(e, length * (1 - selectedDoor.position), value => updateDoor(selectedDoor!.id, { position: 1 - value / length }), true, length);
-  }
-
-  // Window distance handlers
-  function onWindowDistFromA(e: Event) {
-    if (!selectedWindow || !selectedWindowWall) return;
-    const length = calcWallLength(selectedWindowWall);
-    if (!Number.isFinite(length) || length <= 0) return;
-    dimensionInput(e, length * selectedWindow.position, value => updateWindow(selectedWindow!.id, { position: value / length }), true, length);
-  }
-  
-  function onWindowDistFromB(e: Event) {
-    if (!selectedWindow || !selectedWindowWall) return;
-    const length = calcWallLength(selectedWindowWall);
-    if (!Number.isFinite(length) || length <= 0) return;
-    dimensionInput(e, length * (1 - selectedWindow.position), value => updateWindow(selectedWindow!.id, { position: 1 - value / length }), true, length);
-  }
+  const onDoorDistFromA = (e: Event) => onOpeningDistance(e, selectedDoorWall, selectedDoor, 'A', position => updateDoor(selectedDoor!.id, { position }));
+  const onDoorDistFromB = (e: Event) => onOpeningDistance(e, selectedDoorWall, selectedDoor, 'B', position => updateDoor(selectedDoor!.id, { position }));
+  const onWindowDistFromA = (e: Event) => onOpeningDistance(e, selectedWindowWall, selectedWindow, 'A', position => updateWindow(selectedWindow!.id, { position }));
+  const onWindowDistFromB = (e: Event) => onOpeningDistance(e, selectedWindowWall, selectedWindow, 'B', position => updateWindow(selectedWindow!.id, { position }));
   let detailTarget = $derived.by((): DetailTarget | null => {
     if (!floor) return null;
     for (const [kind, item] of [['walls', selectedWall], ['doors', selectedDoor], ['windows', selectedWindow], ['furniture', selectedFurniture], ['rooms', selectedRoom]] as const) {
