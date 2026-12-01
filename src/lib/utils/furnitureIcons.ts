@@ -935,6 +935,15 @@ function drawGate(ctx: CanvasRenderingContext2D, w: number, d: number, leaves: n
   }
 }
 
+/** Bicycle or motorcycle from above, front at the bottom: two wheels in line, a body between and the handlebar across. */
+function drawTwoWheeler(ctx: CanvasRenderingContext2D, w: number, d: number, body: number): void {
+  const wheel = d * 0.32, tyre = Math.max(2, w * 0.12);
+  for (const y of [-d / 2, d / 2 - wheel]) { roundRect(ctx, -tyre / 2, y, tyre, wheel, tyre / 2); ctx.fill(); ctx.stroke(); }
+  const bw = Math.max(tyre, w * body * 2);
+  roundRect(ctx, -bw / 2, -d / 2 + wheel * 0.7, bw, d - wheel * 1.6, bw / 3); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-w / 2, d / 2 - wheel * 1.05); ctx.lineTo(w / 2, d / 2 - wheel * 1.05); ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+}
+
 const iconDrawers: Record<string, DrawFn> = {
   stairs: (ctx, w, d) => {
     ctx.fillRect(-w / 2, -d / 2, w, d);
@@ -949,6 +958,8 @@ const iconDrawers: Record<string, DrawFn> = {
     ctx.stroke();
   },
   sofa: drawSofa,
+  bike: (ctx, w, d) => drawTwoWheeler(ctx, w, d, 0.06),
+  motorcycle: (ctx, w, d) => drawTwoWheeler(ctx, w, d, 0.18),
   metal_gate: (ctx, w, d) => drawGate(ctx, w, d, 1),
   metal_gate_drive: (ctx, w, d) => drawGate(ctx, w, d, 2),
   corner_sofa: drawCornerSofa,
