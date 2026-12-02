@@ -51,7 +51,8 @@
   import { gpuName, rememberShadowsLost, shadowsSupported } from '$lib/utils/viewerShadows';
   import { createFurnitureModelWithGLB, createPlacedFurnitureModel } from '$lib/utils/furnitureModelLoader';
   import { placedFurnitureY } from '$lib/utils/furnitureElevation';
-  import { addFurniture } from '$lib/stores/project';
+  import { addFurniture, serviceLineLayers } from '$lib/stores/project';
+  import { buildServiceLineGroup, disposeServiceLineGroup } from '$lib/utils/serviceLines3d';
   import { detectRooms, resolveRoomGeometry, getRoomPolygon, roomCentroid, roomLabelPosition } from '$lib/utils/roomDetection';
   import { getMaterial } from '$lib/utils/materials';
   import { doorFrameBoxes, windowOuterBars } from '$lib/utils/openingFrames';
@@ -2196,6 +2197,20 @@
     }
   }
 
+  /** Service lines of the active floor (#83), only the kinds switched on in the layer menu. */
+  let serviceLineGroup: THREE.Group | null = null;
+  function rebuildServiceLines() {
+    if (!scene) return;
+    if (serviceLineGroup) {
+      scene.remove(serviceLineGroup);
+      disposeServiceLineGroup(serviceLineGroup);
+    }
+    serviceLineGroup = buildServiceLineGroup(currentFloor?.serviceLines, get(serviceLineLayers));
+    serviceLineGroup.position.y = activeFloorElevation;
+    scene.add(serviceLineGroup);
+    markSceneDirty();
+  }
+
   function rebuildScene(force = false) {
     const project = get(currentProject);
     if (!project || !currentFloor) return;
@@ -2236,6 +2251,7 @@
       updateCameraMarkerFromState();
       cameraPreviewDirty = true;
     }
+    rebuildServiceLines();
     markSceneDirty();
     renderedSignature = signature;
   }
@@ -2458,6 +2474,7 @@
     });
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
+    const stopServiceLines = serviceLineLayers.subscribe(() => rebuildServiceLines());
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
       controls.mouseButtons = orbitMouseButtons(settings.swap3dMouseButtons);
@@ -2479,6 +2496,7 @@
       unsub();
       stopSettings();
       stopLive();
+      stopServiceLines();
       unsubSel();
       if (animId !== undefined) cancelAnimationFrame(animId);
       animId = undefined;
