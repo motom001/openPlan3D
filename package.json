@@ -39,6 +39,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/three": "^0.182.0",
+		"@types/web-bluetooth": "0.0.21",
 		"esbuild": "^0.28.2",
 		"fake-indexeddb": "^6.2.5",
 		"firebase": "^12.18.0",
