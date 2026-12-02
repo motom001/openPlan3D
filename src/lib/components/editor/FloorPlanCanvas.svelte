@@ -1,6 +1,6 @@
 <script lang="ts">
   import { byElevation, onTopOfColumn } from '$lib/utils/furnitureStacking';
-  import { t, locale, translate } from '$lib/i18n';
+  import { t, locale, translate, type TranslationKey } from '$lib/i18n';
   import { isDefaultNoteText } from '$lib/i18n/defaultTexts';
   import { decimalPoint } from '$lib/utils/decimalComma';
   import { connectedWallGroup } from '$lib/utils/scanAlignment';
@@ -14,6 +14,9 @@
   import { planContentBounds, hasPlanContent } from '$lib/utils/planContentBounds';
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
+  import { serviceLineLayers, serviceLineKind, addServiceLine, updateServiceLine, removeServiceLine } from '$lib/stores/project';
+  import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS, SERVICE_LINE_COLORS, defaultServiceLineHeight, drawServiceLines, drawServiceLinePreview, hitTestServiceLine, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
+  import type { ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
   import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, nudgeSelection, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, transformStairDuringDrag, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, updateBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, resizeWallLength } from '$lib/stores/project';
   import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
   import type { Floor, Room } from '$lib/models/types';
@@ -178,6 +181,30 @@
   let annotating = $derived(currentTool === 'annotate');
   let annotationStart: Point | null = $state(null);
   let selectedAnnotationId: string | null = $state(null);
+
+  // Service line tool (#83): click point after point, double-click, Enter or Escape to finish
+  let drawingLine = $derived(currentTool === 'line');
+  let linePoints: Point[] = $state([]);
+  let lineRun: ServiceLineRun = $state('wall');
+  let selectedServiceLineId: string | null = $state(null);
+  $effect(() => { if (!drawingLine) linePoints = []; });
+
+  function finishServiceLine() {
+    const points = linePoints.filter((p, i) => i === 0 || Math.hypot(p.x - linePoints[i - 1].x, p.y - linePoints[i - 1].y) > 0.5);
+    linePoints = [];
+    if (points.length < 2) return;
+    const storey = currentFloor?.wallHeight ?? 280;
+    const id = addServiceLine({ kind: $serviceLineKind, points, height: defaultServiceLineHeight(lineRun, storey), run: lineRun });
+    selectedServiceLineId = id;
+  }
+
+  const kindLabel = (kind: ServiceLineKind) => $t(`serviceLines.kind.${kind}` as TranslationKey);
+  const runLabel = (run: ServiceLineRun) => $t(`serviceLines.run.${run}` as TranslationKey);
+  $effect(() => { void $serviceLineLayers; void selectedServiceLineId; void linePoints; markDirty(); });
+
+  function setServiceLineRun(line: ServiceLine, run: ServiceLineRun) {
+    updateServiceLine(line.id, { run, height: defaultServiceLineHeight(run, currentFloor?.wallHeight ?? 280) });
+  }
   let editingDimensionId: string | null = $state(null);
   let dimensionLabel = $state('');
   type DimensionLine = { x1: number; y1: number; x2: number; y2: number };
@@ -303,6 +330,11 @@
   const MAGNETIC_SNAP = 15;
   // Store subscriptions
   let currentFloor: Floor | null = $state(null);
+  const selectedServiceLine: ServiceLine | null = $derived.by(() => {
+    const floor = currentFloor as Floor | null;
+    if (!selectedServiceLineId || !floor) return null;
+    return floor.serviceLines?.find(line => line.id === selectedServiceLineId && $serviceLineLayers[line.kind]) ?? null;
+  });
   let currentSelectedId: string | null = $state(null);
   let currentSelectedRoomId: string | null = $state(null);
   let currentPlacingId: string | null = $state(null);
@@ -1911,6 +1943,9 @@
     if (layerVis.annotations && floor) drawAnnotations(floor);
     // Annotation preview
     if (annotating && annotationStart) drawAnnotationPreview();
+    // Service lines (#83), each kind only while its layer is on
+    if (floor) drawServiceLines({ ctx, zoom, toScreen: worldToScreen }, floor.serviceLines, $serviceLineLayers, selectedServiceLineId);
+    if (drawingLine && linePoints.length) drawServiceLinePreview({ ctx, zoom, toScreen: worldToScreen }, $serviceLineKind, linePoints, mousePos ? magneticSnap(mousePos) : null);
     // Text annotations
     if (layerVis.textAnnotations && floor) drawTextAnnotations(floor);
     // The host's marks for this floor, above everything drawn on it
@@ -2269,6 +2304,7 @@
     selectedMeasurementId = null;
     selectedAnnotationId = null;
     selectedTextAnnotationId = null;
+    selectedServiceLineId = null;
   }
 
   function selectAuxiliary(kind: 'guide' | 'measurement' | 'annotation' | 'text', id: string) {
@@ -2621,6 +2657,18 @@
       return;
     }
 
+    // Service line tool: each click adds a point; a double-click or a click on the last point finishes
+    if (drawingLine && currentFloor) {
+      const snapped = magneticSnap(wp);
+      const last = linePoints[linePoints.length - 1];
+      if (e.detail >= 2 || (last && Math.hypot(last.x - snapped.x, last.y - snapped.y) < 6 / zoom)) {
+        finishServiceLine();
+      } else {
+        linePoints = [...linePoints, { x: snapped.x, y: snapped.y }];
+      }
+      return;
+    }
+
     // Column placement: a select-tool mode (before select-mode handlers to avoid interception)
     if (isPlacingColumn && tool === 'select') {
       const pos = { x: snap(wp.x), y: snap(wp.y) };
@@ -2648,6 +2696,19 @@
     }
 
     // Guide line click detection (select / start drag)
+    // Service lines lie above the building, so a click on one selects it first
+    if (tool === 'select' && currentFloor && !e.shiftKey) {
+      const lineId = hitTestServiceLine(wp, currentFloor.serviceLines, $serviceLineLayers, zoom);
+      if (lineId) {
+        clearAuxiliarySelection();
+        selectedElementIds.set(new Set());
+        selectedElementId.set(null);
+        selectedRoomId.set(null);
+        selectedServiceLineId = lineId;
+        return;
+      }
+      selectedServiceLineId = null;
+    }
     if (tool === 'select' && currentFloor?.guides) {
       const GUIDE_HIT = 6 / zoom; // 6px tolerance in world units
       for (const g of currentFloor.guides) {
@@ -3808,6 +3869,19 @@
       return;
     }
 
+    // Service line tool: Enter finishes, Backspace takes back the last point
+    if (drawingLine && linePoints.length) {
+      if (e.key === 'Enter') { finishServiceLine(); e.preventDefault(); return; }
+      if (e.key === 'Backspace') { linePoints = linePoints.slice(0, -1); e.preventDefault(); return; }
+    }
+    // Delete selected service line
+    if ((e.key === 'Delete' || e.key === 'Backspace') && currentSelectedIds.size < 2 && selectedServiceLine) {
+      removeServiceLine(selectedServiceLine.id);
+      selectedServiceLineId = null;
+      e.preventDefault();
+      return;
+    }
+
     // Delete selected annotation
     if ((e.key === 'Delete' || e.key === 'Backspace') && currentSelectedIds.size < 2 && selectedAnnotationId) {
       removeAnnotation(selectedAnnotationId);
@@ -3840,6 +3914,7 @@
       measureStart = null;
       measureEnd = null;
       annotationStart = null;
+      if (drawingLine && linePoints.length >= 2) finishServiceLine(); else linePoints = [];
       marqueeStart = null;
       marqueeEnd = null;
     }
@@ -4721,6 +4796,73 @@
   {#if textAnnotationMode}
     <div class="absolute top-2 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-3 py-1 rounded-full text-xs shadow">
       {$t('canvasHints.text')}
+    </div>
+  {/if}
+  {#if drawingLine}
+    <div class="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-white text-gray-700 px-2 py-1 rounded-full text-xs shadow border border-gray-200">
+      <span class="w-3 h-3 rounded-full" style="background: {SERVICE_LINE_COLORS[$serviceLineKind]}" aria-hidden="true"></span>
+      <select class="bg-transparent text-xs" aria-label={$t('serviceLines.kind')} bind:value={$serviceLineKind}>
+        {#each SERVICE_LINE_KINDS as kind (kind)}<option value={kind}>{kindLabel(kind)}</option>{/each}
+      </select>
+      <select class="bg-transparent text-xs" aria-label={$t('serviceLines.run')} bind:value={lineRun}>
+        {#each SERVICE_LINE_RUNS as run (run)}<option value={run}>{runLabel(run)}</option>{/each}
+      </select>
+      <span>{$t(linePoints.length ? 'serviceLines.hintNext' : 'serviceLines.hintStart')}</span>
+    </div>
+  {/if}
+  {#if currentTool === 'select' && selectedServiceLine}
+    {@const line = selectedServiceLine}
+    {@const anchor = worldToScreen(line.points[0].x, line.points[0].y)}
+    <div
+      class="absolute z-40 w-64 bg-white rounded-lg shadow-lg border border-gray-200 p-2 text-xs text-gray-700 space-y-1.5"
+      style="left: {Math.min(Math.max(8, anchor.x + 12), width - 270)}px; top: {Math.min(Math.max(8, anchor.y + 12), height - 300)}px;"
+      role="dialog"
+      aria-label={$t('serviceLines.properties')}
+    >
+      <div class="flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full shrink-0" style="background: {SERVICE_LINE_COLORS[line.kind]}" aria-hidden="true"></span>
+        <select class="flex-1 border border-gray-200 rounded px-1 py-0.5" aria-label={$t('serviceLines.kind')} value={line.kind}
+          onchange={(ev) => updateServiceLine(line.id, { kind: (ev.currentTarget as HTMLSelectElement).value as ServiceLineKind })}>
+          {#each SERVICE_LINE_KINDS as kind (kind)}<option value={kind}>{kindLabel(kind)}</option>{/each}
+        </select>
+        <button class="w-6 h-6 flex items-center justify-center rounded hover:bg-red-50 text-gray-400 hover:text-red-600" title={$t('contextMenu.delete')} aria-label={$t('contextMenu.delete')}
+          onclick={() => { removeServiceLine(line.id); selectedServiceLineId = null; }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14"/></svg>
+        </button>
+      </div>
+      <label class="flex items-center gap-2">
+        <span class="w-20 shrink-0">{$t('serviceLines.run')}</span>
+        <select class="flex-1 border border-gray-200 rounded px-1 py-0.5" value={line.run ?? 'wall'}
+          onchange={(ev) => setServiceLineRun(line, (ev.currentTarget as HTMLSelectElement).value as ServiceLineRun)}>
+          {#each SERVICE_LINE_RUNS as run (run)}<option value={run}>{runLabel(run)}</option>{/each}
+        </select>
+      </label>
+      <label class="flex items-center gap-2">
+        <span class="w-20 shrink-0">{$t('serviceLines.height')}</span>
+        <input type="number" step="1" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.height}
+          onchange={(ev) => { const v = Number((ev.currentTarget as HTMLInputElement).value); if (Number.isFinite(v)) updateServiceLine(line.id, { height: v }); }} />
+        <span>cm</span>
+      </label>
+      <label class="flex items-center gap-2">
+        <span class="w-20 shrink-0">{$t('serviceLines.content')}</span>
+        <input type="text" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.content ?? ''} placeholder={$t('serviceLines.contentPlaceholder')}
+          onchange={(ev) => updateServiceLine(line.id, { content: (ev.currentTarget as HTMLInputElement).value.trim() })} />
+      </label>
+      <div class="text-gray-500">{$t('serviceLines.length')}: {formatLength(serviceLineLength(line.points), dimSettings.units)}</div>
+      <div class="border-t border-gray-100 pt-1">
+        <div class="text-gray-500 mb-0.5">{$t('serviceLines.points')}</div>
+        <div class="max-h-28 overflow-y-auto space-y-0.5">
+          {#each line.points as _, i (i)}
+            <div class="flex items-center gap-1">
+              <span class="w-6 text-gray-400">{i + 1}</span>
+              <label class="flex items-center gap-1 flex-1"><input type="checkbox" class="accent-blue-500" checked={line.junctions?.includes(i) ?? false}
+                onchange={() => updateServiceLine(line.id, { junctions: toggleMark(line.junctions, i) })} />{$t('serviceLines.junction')}</label>
+              <label class="flex items-center gap-1 flex-1"><input type="checkbox" class="accent-blue-500" checked={line.breaks?.includes(i) ?? false}
+                onchange={() => updateServiceLine(line.id, { breaks: toggleMark(line.breaks, i) })} />{$t('serviceLines.break')}</label>
+            </div>
+          {/each}
+        </div>
+      </div>
     </div>
   {/if}
   {#if annotating}
