@@ -69,7 +69,7 @@ for (const kind of ['parallel', 'room', 'selection'] as const) {
   test(`with Snap to Grid off, a ${kind} drag moves by the pointer's travel instead of 25 cm steps`, async ({ page }) => {
     test.setTimeout(90_000);
     await openPlanWithSnappingOff(page);
-    const save = page.getByRole('button', { name: 'Save', exact: true });
+    const save = page.locator('[data-save-button]');
     // The parallel move drags Wall 1's middle handle; the room and the selection are dragged from
     // inside the room, clear of its label and of the status bar and mini-map in the lower corner.
     const from = kind === 'parallel' ? { x: 300.25, y: 0 } : { x: 100, y: 100 };
@@ -104,7 +104,7 @@ test('with Snap to Grid off, a new wall starts where it is clicked, not on a nea
   const { zoom, at } = await fitAndMap(page);
   // About 8 px from the wall ends at (0, 0): inside the magnet's 15 px reach.
   const offset = 6 / zoom, target = { x: offset, y: offset };
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   const first = at(target.x, target.y), second = at(200, 150);
   await page.mouse.click(first.x, first.y);
   await page.mouse.click(second.x, second.y);

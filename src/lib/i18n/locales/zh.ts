@@ -547,6 +547,8 @@ export const zh = {
   "saveControls.save": "保存",
   "saveControls.saving": "正在保存…",
   "saveControls.saved": "已保存 ✓",
+  "saveControls.savedAt": "已于 {time} 保存",
+  "saveControls.keepVersion": "将此状态保留为版本",
   "saveControls.unsaved": "未保存 •",
   "saveControls.never": "尚未保存",
   "saveControls.now": "上次保存：刚刚",

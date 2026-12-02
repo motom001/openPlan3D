@@ -6,7 +6,7 @@ test('Portuguese shortcut help copies localized labels and supports keyboard dis
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { (window as any).__copiedShortcuts = text; } } });
   });
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('?');
+  await page.locator('[data-save-button]').press('?');
   const dialog = page.getByRole('dialog', { name: 'Atalhos de teclado', exact: true });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Ferramenta de parede', { exact: true })).toBeVisible();

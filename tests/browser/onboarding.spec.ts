@@ -13,7 +13,7 @@ async function exportSvg(page: Page) {
 async function openEditorWithClock(page: Page) {
   await page.clock.install({ time: new Date('2026-09-07T12:00:00Z') });
   await page.goto('/editor');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   await page.clock.pauseAt(new Date('2026-09-07T12:01:00Z'));
 }
 

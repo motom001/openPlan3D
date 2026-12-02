@@ -100,7 +100,7 @@ test('a Draco model with WebP textures is imported, shown in 2D and 3D, saved, r
   expect(network.decoder()).toHaveLength(2);
 
   // Saved: the stored model is the compressed file itself.
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   const stored = async () => Object.values(await savedProjects(page)).filter((project: any) => project.customModels?.length) as any[];
   await expect.poll(async () => (await stored()).length).toBe(1);
   const [saved] = await stored(), model = saved.customModels[0], asset = `assets/${model.assetName}`;
@@ -191,7 +191,7 @@ test('a damaged compressed model and an unreachable decoder are explained, the i
   await dialog.getByLabel('Model name', { exact: true }).fill('Draco stool');
   await dialog.getByRole('button', { name: 'Add to project', exact: true }).click();
   await panel.getByRole('button', { name: 'Place at view center', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page)).some((project: any) => project.customModels?.length)).toBe(true);
   const errors: string[] = [], warnings: string[] = [];
   page.on('pageerror', error => errors.push(error.message));

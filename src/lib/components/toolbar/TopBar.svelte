@@ -190,25 +190,10 @@
     removeFloor(id);
   }
 
-  /** "Saved" shows briefly after each save and then fades; problems stay in the red bar (#22). */
-  let savedNoticeVisible = $state(false);
-  let savedNoticeTimer: ReturnType<typeof setTimeout> | undefined;
-  function showSavedNotice() {
-    savedNoticeVisible = true;
-    clearTimeout(savedNoticeTimer);
-    savedNoticeTimer = setTimeout(() => { savedNoticeVisible = false; }, SAVED_NOTICE_MS);
-  }
-  const SAVED_NOTICE_MS = 2000;
-  let previousSaveState: string | undefined;
-  onDestroy(saveState.subscribe(state => {
-    if (state === 'saved' && previousSaveState && previousSaveState !== 'saved') showSavedNotice();
-    previousSaveState = state;
-  }));
-  onDestroy(() => clearTimeout(savedNoticeTimer));
-
+  /** Changes save themselves a second later, so the bar shows that and when instead of a Save button
+   *  (#98). Saving by hand (the status or Ctrl+S) still keeps the state as a version. */
   async function save() {
     await manualSave();
-    if (get(saveState) === 'saved' && !get(saveError)) showSavedNotice();
   }
 
   // Relative time for tooltip
@@ -220,6 +205,11 @@
     : secondsSinceSave < 60 ? $t('saveControls.seconds', { count: secondsSinceSave })
     : secondsSinceSave < 3600 ? $t('saveControls.minutes', { count: Math.floor(secondsSinceSave / 60) })
     : $t('saveControls.hours', { count: Math.floor(secondsSinceSave / 3600) }));
+
+  /** "11:28" in the editor's language. */
+  const savedClock = $derived(lastSavedTime
+    ? new Intl.DateTimeFormat($locale, { hour: '2-digit', minute: '2-digit' }).format(lastSavedTime)
+    : null);
 
   function updateLastSavedText() {
     secondsSinceSave = lastSavedTime ? Math.floor((Date.now() - lastSavedTime.getTime()) / 1000) : null;
@@ -688,26 +678,26 @@
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  <!-- File: saving, loading and export (#21, #22) -->
+  <!-- File: saving, loading and export (#21, #22). Saving is automatic, so this is its status (#98). -->
   <div class="relative shrink-0">
-    <!-- On a phone the label gives way to an icon, so the top bar fits 390 px in every language. -->
-    <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 max-sm:px-1.5 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors" title={`${lastSavedText} · Ctrl+S`}>
-      <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-      <span class="max-sm:sr-only">{$t('saveControls.save')}</span>
-    </button>
-    <!-- "Saved" appears under the button after each save and fades, so it takes no room in the bar;
-         the red bar below speaks up when saving fails (#22). -->
-    <span class="absolute right-0 top-full mt-1.5 z-40 pointer-events-none text-[11px] font-medium max-xl:hidden" aria-live="polite">
-      <span data-save-status={$saveState} class="block whitespace-nowrap rounded-full bg-slate-800/90 px-2 py-0.5 shadow transition-opacity duration-700 {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/80'} {$saveState === 'saved' && !savedNoticeVisible ? 'opacity-0' : 'opacity-100'}" title={lastSavedText}>
-      {#if $saveState === 'saving'}
-        {$t('saveControls.saving')}
-      {:else if $saveState === 'saved'}
-        {$t('saveControls.saved')}
-      {:else}
-        {$t('saveControls.unsaved')}
-      {/if}
+    <button data-save-button data-save-status={$saveState} onclick={save}
+      class="w-44 max-sm:w-auto px-2.5 py-1.5 max-sm:px-1.5 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors flex items-center justify-end gap-1.5 whitespace-nowrap overflow-hidden {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/80'}"
+      title={`${lastSavedText} · ${$t('saveControls.keepVersion')} (Ctrl+S)`}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {#if $saveState === 'saved'}<polyline points="20 6 9 17 4 12"/>{:else}<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/>{/if}
+      </svg>
+      <span class="max-sm:sr-only">
+        {#if $saveState === 'saving'}
+          {$t('saveControls.saving')}
+        {:else if $saveState === 'saved'}
+          {savedClock ? $t('saveControls.savedAt', { time: savedClock }) : $t('saveControls.saved')}
+        {:else}
+          {$t('saveControls.unsaved')}
+        {/if}
       </span>
-    </span>
+    </button>
+    <!-- Screen readers hear when a save lands, without the clock on every change. -->
+    <span class="sr-only" aria-live="polite">{$saveState === 'saved' ? $t('saveControls.saved') : ''}</span>
   </div>
 
   <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->

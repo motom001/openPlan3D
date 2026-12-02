@@ -51,7 +51,7 @@ test('a stair height can be set, drives 3D and the saved file, and returns to au
   const stair = { id: 'stair', position: { x: 300, y: 400 }, rotation: 0, width: 100, depth: 300, riserCount: 15, direction: 'up', stairType: 'straight' };
   await page.goto('/editor');
   await importPlan(page, project('Stair height', [floor('ground', 0, 0, { stairs: [stair] }), floor('upper', 1, 300)]));
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   const panel = page.locator('[data-plan-properties]:not(.hidden)');
   // A trip to 3D and back clears the selection; the Layers list stays open.
   const select = async (direction = 'up') => {
@@ -126,7 +126,7 @@ test('a custom stair height opens from a file and shows in inches', async ({ pag
   await page.addInitScript(() => localStorage.setItem('o3d_settings', JSON.stringify({ units: 'imperial' })));
   await page.goto('/editor');
   await importPlan(page, project('Imperial stair', [floor('ground', 0, 0, { stairs: [stair] })]));
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '🪜 Stair 1 (up)', exact: true }).click();
   const panel = page.locator('[data-plan-properties]:not(.hidden)');
   await expect(panel.getByLabel('Height (in)', { exact: true })).toHaveValue('100');
@@ -254,7 +254,7 @@ test('an L stair flips on the plan, in 3D and in exports, and stays flipped in t
   // Reopen the saved file in a fresh editor: still flipped.
   await page.goto('/editor');
   await importPlan(page, { ...JSON.parse(saved), id: 'reopened', name: 'Reopened stair' });
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '🪜 Stair 1 (up)', exact: true }).click();
   await expect(flip).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
@@ -273,7 +273,7 @@ test('PNG and PDF exports draw a flipped stair without error, and U and spiral s
     await page.getByRole('button', { name: button, exact: true }).click();
     expect((await readFile((await (await pending).path())!)).length).toBeGreaterThan(1000);
   }
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   const panel = page.locator('[data-plan-properties]:not(.hidden)');
   for (const [index, help] of ['Mirrors the stair so it turns the other way.', 'Mirrors the stair so the return flight is on the other side.', 'Mirrors the stair so it winds the other way.'].entries()) {
     await page.getByRole('button', { name: `🪜 Stair ${index + 1} (up)`, exact: true }).click();
@@ -305,7 +305,7 @@ test('an imported (scanned) stair says where its height is, and 3D follows it', 
   const scanned = { id: 'scan', catalogId: 'stairs', position: { x: 300, y: 400 }, rotation: 0, scale: { x: 1, y: 1, z: 1 }, width: 90, depth: 300, height: 200 };
   await page.goto('/editor');
   await importPlan(page, project('Scanned stair', [floor('ground', 0, 0, { furniture: [scanned] })]));
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   const select = () => page.getByRole('button', { name: /Imported stairs/ }).first().click();
   await select();
   const panel = page.locator('[data-plan-properties]:not(.hidden)');

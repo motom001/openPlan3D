@@ -51,8 +51,8 @@ for (const width of [1440, 390]) test(`modal focus and keys preserve the selecte
   const check = observe(page); await seed(page);
   const before = await exported(page), stored = await storedRecords(page);
   for (const name of ['Settings', 'Version History', 'Area Summary', 'Keyboard Shortcuts', 'Print Preview']) {
-    if (name === 'Print Preview') await page.getByRole('button', { name: 'Save', exact: true }).press('ControlOrMeta+p');
-    else if (name === 'Keyboard Shortcuts' && width < 768) await page.getByRole('button', { name: 'Save', exact: true }).press('?');
+    if (name === 'Print Preview') await page.locator('[data-save-button]').press('ControlOrMeta+p');
+    else if (name === 'Keyboard Shortcuts' && width < 768) await page.locator('[data-save-button]').press('?');
     else await toolbar(page, name);
     const dialog = await focusInside(page, name);
     if (name === 'Area Summary') {
@@ -83,7 +83,7 @@ for (const width of [1440, 390]) test(`modal focus and keys preserve the selecte
     expect(await storedRecords(page)).toEqual(stored);
   }
   // Editor deletion and undo resume after the dialog has gone away.
-  await page.getByRole('button', { name: 'Save', exact: true }).press('Backspace');
+  await page.locator('[data-save-button]').press('Backspace');
   await expect(page).toHaveURL(new RegExp(`/editor\\?id=${id}$`));
   await expect(page.getByRole('application')).toContainText('3 walls');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -93,7 +93,7 @@ for (const width of [1440, 390]) test(`modal focus and keys preserve the selecte
 
 for (const width of [1440, 390]) test(`command palette and modal field editing remain usable at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); const check = observe(page); await seed(page);
-  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const save = page.locator('[data-save-button]');
   await save.press('ControlOrMeta+k');
   await focusInside(page, 'Command Palette');
   const search = page.getByRole('combobox', { name: 'Search commands', exact: true });
@@ -141,7 +141,7 @@ test('closing a dialog preserves elevation and 3D edit modes and print remains u
   await toolbar(page, 'Settings'); await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Exit Edit Mode', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '2D', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('ControlOrMeta+p');
+  await page.locator('[data-save-button]').press('ControlOrMeta+p');
   const print = await focusInside(page, 'Print Preview');
   await print.getByRole('combobox', { name: 'Scale:', exact: true }).selectOption('fit');
   await expect(print.getByRole('button', { name: 'Download PDF', exact: true })).toBeEnabled();

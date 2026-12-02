@@ -17,7 +17,7 @@ async function seed(page: Page) {
     }
   }, { id, raw, history });
   await page.goto(`/editor?id=${id}`);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await expect(page.getByRole('button', { name: '🛏️ Double Bed', exact: true })).toBeVisible();
   // The existing editor appends a Session start snapshot. Its pooling may change
   // the history wrapper, but the archived original project bytes must survive.
@@ -67,7 +67,7 @@ for (const width of [1440, 390]) test(`saved legacy furniture refreshes without 
   expect((await storedRecords(page, 'history'))[id]).toBe(history);
   expect(models).toEqual([]);
   await field.fill('148.90625'); await field.press('Tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => (await savedProjects(page))[id].floors[0].furniture[2].width).toBe(119.125);
   await page.reload();
   await page.getByRole('button', { name: 'Load', exact: true }).click();
@@ -94,7 +94,7 @@ test('quota recovery keeps old saved bytes and exports a refreshed draft', async
   await failProjectWrites(page);
   const notes = page.getByRole('textbox', { name: 'Item notes', exact: true });
   await notes.fill('Keep this refreshed draft'); await notes.press('Tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByRole('alert')).toContainText('Browser storage is full');
   expect((await storedRecords(page))[id]).toBe(raw);
   expect((await storedRecords(page, 'history'))[id]).toBe(history);
@@ -105,7 +105,7 @@ test('quota recovery keeps old saved bytes and exports a refreshed draft', async
   await page.getByRole('button', { name: 'Retry save', exact: true }).click();
   await expect.poll(async () => (await savedProjects(page))[id].floors[0].furniture[2].details.note).toBe('Keep this refreshed draft');
   await page.reload();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await expect(page.getByRole('button', { name: '🛏️ Double Bed', exact: true })).toBeVisible();
   check();
 });

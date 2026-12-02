@@ -22,7 +22,7 @@ for(const curved of [false,true]) for(const width of [1440,390]) test(`opening-o
  floor.groups=[{id:'group',elementIds:['door','window']}];
  await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();const chooser=page.waitForEvent('filechooser');
  await page.getByRole('button',{name:'Import JSON',exact:true}).click();await(await chooser).setFiles({name:'opening-group.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
- await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();const save=page.getByRole('button',{name:'Save',exact:true});
+ await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();const save=page.locator('[data-save-button]');
  async function exported(){await page.getByRole('button',{name:'Load',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
  const before=await exported();await save.press('Escape');await save.press('f');await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
  const refs=await page.evaluate(()=>(window as any).__refs),a=refs['Reference A'],scale=(refs['Reference B'].x-a.x)/100;

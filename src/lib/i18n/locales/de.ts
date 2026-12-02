@@ -547,6 +547,8 @@ export const de = {
   "saveControls.save": "Speichern",
   "saveControls.saving": "Wird gespeichert …",
   "saveControls.saved": "Gespeichert ✓",
+  "saveControls.savedAt": "Gespeichert {time}",
+  "saveControls.keepVersion": "Diesen Stand als Version merken",
   "saveControls.unsaved": "Ungespeichert •",
   "saveControls.never": "Noch nicht gespeichert",
   "saveControls.now": "Zuletzt gespeichert: gerade eben",

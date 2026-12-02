@@ -547,6 +547,8 @@ export const ko = {
   "saveControls.save": "저장",
   "saveControls.saving": "저장 중…",
   "saveControls.saved": "저장됨 ✓",
+  "saveControls.savedAt": "{time}에 저장됨",
+  "saveControls.keepVersion": "이 상태를 버전으로 보관",
   "saveControls.unsaved": "저장 안 됨 •",
   "saveControls.never": "아직 저장 안 됨",
   "saveControls.now": "마지막 저장: 방금 전",

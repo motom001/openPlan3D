@@ -36,7 +36,7 @@ for (const width of [1440, 390]) test(`furniture category previews and original 
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('Project imported.');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('link', { name: 'QA Furniture Categories (Imported copy)', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   for (const name of ['🛏️ Double Bed', '🧊 Fridge', '🪥 Sink', '🪜 Imported stairs', '📦 Unrecognized item']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   }
@@ -46,7 +46,7 @@ for (const width of [1440, 390]) test(`furniture category previews and original 
   const field = page.getByRole('spinbutton', { name: 'Width (cm)', exact: true });
   await expect(field).toHaveValue('160.125');
   await field.fill('137.875'); await field.press('Tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page))[0].floors[0].furniture[2].width).toBe(137.875);
   expect(models).toEqual([]);
   await page.reload();
@@ -93,12 +93,12 @@ for (const width of [1440, 390]) test(`native package preview/import/edit/reload
   await expect(dialog.getByRole('status')).toContainText('Project imported.');
   await dialog.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('link', { name: 'QA Project Package (Imported copy)', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true })).toHaveValue('27.5');
   await page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true }).fill('33.75');
   await page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true }).press('Tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page))[0].floors[0].walls[0].thickness).toBe(33.75);
   await page.reload();
   const files = await packageDownload(page), native = packageJSON(files['plan.json']);
@@ -132,7 +132,7 @@ test('package cancellation, invalid file and quota retry preserve the existing l
   const check = observe(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'New Project', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await page.getByRole('link', { name: 'Projects', exact: true }).click();
   const before = await storedRecords(page);
   await page.getByRole('button', { name: 'Import project package', exact: true }).click();
@@ -165,7 +165,7 @@ test('package cancellation, invalid file and quota retry preserve the existing l
 test('the editor imports a project package from the Export menu and opens the copy', async ({ page }) => {
   const check = observe(page);
   await page.goto('/editor');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   await page.getByRole('button', { name: 'Load', exact: true }).click();
   await page.getByRole('button', { name: 'Import project package', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Import project package', exact: true });

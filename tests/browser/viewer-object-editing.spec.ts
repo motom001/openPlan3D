@@ -90,7 +90,7 @@ test('furniture is selected, moved and raised in the 3D view, undone and redone,
   expect(await exportedItem(page)).toEqual(raised);
 
   // The saved plan holds the move and the height, and the selection is the plan's own.
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page)).map(project => project.floors[0].furniture[0]))
     .toContainEqual(raised);
   await page.getByRole('button', { name: '2D', exact: true }).click();
