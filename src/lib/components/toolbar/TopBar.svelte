@@ -436,7 +436,7 @@
   }
 </script>
 
-<div class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-xl:px-2 max-xl:gap-1 shrink-0 shadow-sm">
+<div class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-xl:px-2 max-xl:gap-1 max-sm:gap-0.5 shrink-0 shadow-sm">
   {#if embedded}
     <!-- Embedded: the host app owns the plan; "Done" saves and hands it back (docs/embedding.md). -->
     {#if $embedShowsDone}
