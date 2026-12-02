@@ -63,7 +63,7 @@ for (const width of [1440, 390]) {
     await expect(await edit('Rotation (degrees)', '')).toHaveValue('30.125');
     // Observe the actual painted text anchor so selection follows responsive canvas layout.
     await page.locator('[data-save-button]').press('l');
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const point = await page.evaluate(() => (window as any).__notePoint);
     if (width < 768) {

@@ -22,12 +22,12 @@ for(const width of [1440,390]) {
     await page.goto('/editor');await page.getByRole('button',{name:'File',exact:true}).click();
     const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();await(await chooser).setFiles({name:'selection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
-    await expect(page.getByRole('button',{name:'Fit selection',exact:true})).toBeDisabled();
+    await expect(page.getByRole('button',{name:'Show selection',exact:true})).toHaveCount(0);
     await page.locator('[data-save-button]').press('ControlOrMeta+a');
     await page.locator('[data-save-button]').press('l');
     await page.getByRole('button',{name:/Stair 1 \(up\)/}).click();
     await page.locator('[data-save-button]').press('l');
-    await page.getByRole('button',{name:'Fit selection',exact:true}).click();
+    await page.getByRole('button',{name:'Show selection',exact:true}).click();
     async function fitted(){
       await expect.poll(()=>page.evaluate(()=>{
         const points=(window as any).__stairs,b=document.querySelector('[aria-label="Floor plan editor canvas"]')!.getBoundingClientRect(),sheet=document.querySelector('[data-plan-properties]')?.getBoundingClientRect();
@@ -37,7 +37,7 @@ for(const width of [1440,390]) {
       expect(parseFloat(await page.getByRole('button',{name:'Zoom to 100%',exact:true}).innerText())).toBeGreaterThan(5);
     }
     await fitted();
-    await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     await page.locator('[data-save-button]').press('Shift+F');await fitted();
     await testInfo.attach(`fit-selection-${width}`,{body:await page.screenshot(),contentType:'image/png'});
     await page.getByRole('button',{name:'File',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();

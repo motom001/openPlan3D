@@ -53,7 +53,7 @@
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
-  import { hostMarks, markBounds, type HostMarks } from '$lib/stores/hostMarks';
+  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -2409,12 +2409,34 @@
       camX = (minX + maxX) / 2;
       camY = (minY + maxY) / 2 + (height - visibleCanvasHeight()) / (2 * zoom);
       initialFitDone = true;
+      // A problem points at a room: select it, so it can be changed or deleted at once.
+      if (mark.tone === 'problem') selectMarkedRoom(mark);
       markDirty();
     };
     if (project.activeFloorId !== floor.id) {
       setActiveFloor(floor.id);
       requestAnimationFrame(() => requestAnimationFrame(show));
     } else show();
+  }
+
+  /** The room under a mark: the one holding its middle, else the one whose middle is nearest. */
+  function selectMarkedRoom(mark: HostMark) {
+    const { minX, minY, maxX, maxY } = markBounds(mark);
+    const middle = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+    let best: { id: string; distance: number } | null = null;
+    for (const room of detectedRooms) {
+      const polygon = roomPolygons.get(room.id) ?? [];
+      if (polygon.length < 3) continue;
+      if (pointInPolygon(middle, polygon)) { best = { id: room.id, distance: -1 }; break; }
+      const c = polygon.reduce((sum, p) => ({ x: sum.x + p.x / polygon.length, y: sum.y + p.y / polygon.length }), { x: 0, y: 0 });
+      const distance = Math.hypot(c.x - middle.x, c.y - middle.y);
+      if (!best || distance < best.distance) best = { id: room.id, distance };
+    }
+    // Only a room the mark really covers: a mark far from every room selects nothing.
+    if (!best || best.distance > Math.max(maxX - minX, maxY - minY)) return;
+    selectedElementId.set(null);
+    selectedElementIds.set(new Set());
+    selectedRoomId.set(best.id);
   }
 
   function zoomToFit(selectionOnly = false) {
@@ -4842,8 +4864,7 @@
       <span class="text-blue-600 font-medium">{$t('canvasStatus.selected', { count: currentSelectedIds.size })}</span>
       <span class="text-gray-300">|</span>
     {/if}
-    <span>{$t('canvasStatus.zoom', { value: Math.round(zoom * 100) })}</span>
-    <button class="hover:text-gray-700" onclick={() => zoomToFit()} title={$t('canvasZoom.fitHint')}>⊞ {$t('canvasDisplay.fit')}</button>
+    <!-- Zoom and "Show whole plan" live once, in the zoom control bottom left (#125). -->
     <button class="hover:text-gray-700" onclick={() => showGrid = !showGrid} title={$t('canvasDisplay.gridHint')} aria-pressed={showGrid}>
       {showGrid ? '▦' : '▢'} {$t('canvasDisplay.grid')}
     </button>
@@ -5138,19 +5159,21 @@
       }}
     >+</button>
     <div class="w-px h-5 bg-gray-200"></div>
+    <!-- Buttons that say what they do (#125): the whole plan always, the selection only while there is one. -->
     <button
-      class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 text-sm"
+      class="h-7 px-1.5 flex items-center justify-center gap-1 rounded hover:bg-gray-100 text-gray-600 hover:text-gray-800 text-xs whitespace-nowrap"
       title={$t('canvasZoom.fitHint')}
       aria-label={$t('canvasZoom.fit')}
       onclick={() => zoomToFit()}
-    >⊞</button>
+    ><span aria-hidden="true" class="text-sm">⊞</span><span class="max-md:hidden">{$t('canvasZoom.fitShort')}</span></button>
+    {#if fitSelectionIds().size > 0}
     <button
-      class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 text-sm disabled:opacity-30 disabled:cursor-not-allowed"
+      class="h-7 px-1.5 flex items-center justify-center gap-1 rounded hover:bg-gray-100 text-gray-600 hover:text-gray-800 text-xs whitespace-nowrap"
       title={$t('canvasZoom.selectionHint')}
       aria-label={$t('canvasZoom.selection')}
-      disabled={fitSelectionIds().size === 0}
       onclick={() => zoomToFit(true)}
-    >⊡</button>
+    ><span aria-hidden="true" class="text-sm">⊡</span><span class="max-md:hidden">{$t('canvasZoom.selectionShort')}</span></button>
+    {/if}
   </div>
 
   {#if splitBlocked}

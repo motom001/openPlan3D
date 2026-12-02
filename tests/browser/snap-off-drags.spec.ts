@@ -43,7 +43,7 @@ async function openPlanWithSnappingOff(page: Page) {
 /** Fit the plan, then map plan centimetres to screen pixels from where the reference notes are painted. */
 async function fitAndMap(page: Page) {
   const frame = await page.evaluate(() => (window as any).__mapFrame ?? 0);
-  await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+  await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
   await expect.poll(() => page.evaluate(() => (window as any).__mapFrame ?? 0)).toBeGreaterThan(frame);
   // Panel changes can queue a resize after the first fit frame; use the settled transform.
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));

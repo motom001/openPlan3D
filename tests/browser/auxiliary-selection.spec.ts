@@ -20,7 +20,7 @@ for(const [key,label] of [['guides','horizontal guide 1'],['measurements','Measu
     const escaped=await exported();expect(escaped).toEqual(before);
     await select();
     if(key==='textAnnotations') {
-      await page.getByRole('button',{name:'Fit selection',exact:true}).click();
+      await page.getByRole('button',{name:'Show selection',exact:true}).click();
       await expect.poll(async()=>parseFloat(await page.getByRole('button',{name:'Zoom to 100%',exact:true}).innerText())).toBeGreaterThan(50);
     }
     await save.press('Delete');const deleted=await exported();expect(deleted[key]).toEqual([]);

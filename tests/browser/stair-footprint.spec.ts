@@ -41,7 +41,7 @@ for (const width of [1440, 390]) for (const kind of ['l-shaped', 'u-shaped']) {
     });
     await page.mouse.click(target.x,target.y);
     await expect(page.getByRole('spinbutton', { name: 'Width (cm)', exact: true })).toHaveValue('100');
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await testInfo.attach(`stair-footprint-${kind}-${width}`, { body: await page.screenshot(), contentType: 'image/png' });
   });
 }

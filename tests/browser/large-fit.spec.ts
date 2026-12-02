@@ -46,7 +46,7 @@ for (const locale of ['en', 'pt']) for (const width of [1440, 390]) {
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     await page.mouse.wheel(0, 100);
     await expect.poll(async () => (await span()) / initial).toBeCloseTo(.9, 2);
-    await page.getByTitle(locale === 'pt' ? 'Ajustar à tela (F)' : 'Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.getByTitle(locale === 'pt' ? 'Mostrar a planta inteira (F)' : 'Show whole plan (F)', { exact: true }).first().press('Enter');
     await expect.poll(async () => (await span()) / initial).toBeCloseTo(1, 2);
     if (width < 768) {
       await page.getByRole('button', { name: locale === 'pt' ? 'Mais ações' : 'More actions', exact: true }).click();

@@ -47,7 +47,7 @@ for (const kind of ['straight','l-shaped','u-shaped','spiral']) {
     const tip = page.getByRole('button', { name: 'Got it',exact: true });
     await expect(tip).toBeHidden({ timeout: 15_000 });
     await page.locator('[data-save-button]').press('l');
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await testInfo.attach(`stair-down-${kind}`, { body: await page.screenshot(),contentType: 'image/png' });
     await page.getByRole('button', { name: 'File',exact: true }).click();
     const pending = page.waitForEvent('download');

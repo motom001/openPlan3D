@@ -25,7 +25,7 @@ for (const kind of ['mixed','entourage']) {
     }
     const original = await exported();
     await page.locator('[data-save-button]').press('ControlOrMeta+a');
-    await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     const keys = ['walls','doors','windows','furniture','stairs','columns','entourage','groups'];
     await page.locator('[data-save-button]').press('ControlOrMeta+c');
     await page.getByRole('button',{name:'Delete',exact:true}).and(page.getByTitle('Delete',{exact:true})).click();

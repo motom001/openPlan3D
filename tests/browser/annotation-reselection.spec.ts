@@ -35,7 +35,7 @@ for(const width of [1440,390]) {
     await save.press('ControlOrMeta+a');await save.press('ControlOrMeta+g');
     const before=await exported();expect(before.groups).toHaveLength(1);
     async function clickTarget(name:string,modifier?:'Shift'|'ControlOrMeta') {
-      await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+      await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
       await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       const target=await page.evaluate(name=>(window as any).__targets[name],name);
       if(modifier)await page.keyboard.down(modifier);
@@ -48,7 +48,7 @@ for(const width of [1440,390]) {
       expect(await exported()).toEqual(before);
     }
     await save.press('Escape');
-    await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     const start=await page.evaluate(()=>(window as any).__targets['Group note']);
     await page.mouse.move(start.x,start.y);await page.mouse.down();await page.mouse.move(start.x+20,start.y+20,{steps:5});await page.mouse.up();
@@ -67,7 +67,7 @@ for(const width of [1440,390]) {
     await clickTarget('Group note','Shift');
     await expect(page.getByText('2 selected',{exact:true})).toHaveCount(0);
     expect(await exported()).toEqual(before);
-    await save.press('Delete');await expect(page.getByRole('button',{name:'Fit selection',exact:true})).toBeDisabled();const deleted=await exported();
+    await save.press('Delete');await expect(page.getByRole('button',{name:'Show selection',exact:true})).toHaveCount(0);const deleted=await exported();
     expect(deleted.measurements).toEqual([]);expect(deleted.textAnnotations).toEqual(before.textAnnotations);expect(deleted.annotations).toEqual(before.annotations);
     await page.getByRole('button',{name:'Undo',exact:true}).click();expect(await exported()).toEqual(before);
   });

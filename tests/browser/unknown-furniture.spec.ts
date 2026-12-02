@@ -30,7 +30,7 @@ for(const kind of ['saved','defaults']) {
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
     const save=page.locator('[data-save-button]');
     async function exported(){await page.getByRole('button',{name:'File',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
-    async function fitted(){await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));}
+    async function fitted(){await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));}
     const before=await exported();await fitted();
     await expect.poll(()=>page.evaluate(()=>!!(window as any).__unknownCenter)).toBe(true);
     expect(await page.evaluate(()=>(window as any).__captionDeterminant)).toBeGreaterThan(0);
