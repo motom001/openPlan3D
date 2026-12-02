@@ -989,6 +989,8 @@ export const ja = {
   "stairProperties.heightAutoNoBelow": "下に階がないため、自動の高さは{length}になります。",
   "stairProperties.heightRange": "{min}～{max}の範囲で高さを入力してください。",
   "stairProperties.riserHeight": "1段の高さ：{length}（{count}段）",
+  "stairProperties.riserUnusual": "歩きにくい高さです。1段あたり約18 cmが快適です。",
+  "stairProperties.riserSuggest": "{count}段にする（{length}）",
   "stairProperties.flip": "階段を反転",
   "stairProperties.flipL": "階段を左右反転して、曲がる向きを逆にします。",
   "stairProperties.flipU": "階段を左右反転して、折り返す側を反対にします。",

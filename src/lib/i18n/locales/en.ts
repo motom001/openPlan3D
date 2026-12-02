@@ -989,6 +989,8 @@ export const en = {
   "stairProperties.heightAutoNoBelow": "There is no floor below, so the automatic height is {length}.",
   "stairProperties.heightRange": "Enter a height from {min} to {max}.",
   "stairProperties.riserHeight": "Riser height: {length} ({count} risers)",
+  "stairProperties.riserUnusual": "Unusual for walking: about 18 cm per riser is comfortable.",
+  "stairProperties.riserSuggest": "Use {count} risers ({length})",
   "stairProperties.flip": "Flip stair",
   "stairProperties.flipL": "Mirrors the stair so it turns the other way.",
   "stairProperties.flipU": "Mirrors the stair so the return flight is on the other side.",

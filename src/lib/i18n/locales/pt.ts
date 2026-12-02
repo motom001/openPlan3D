@@ -989,6 +989,8 @@ export const pt = {
   "stairProperties.heightAutoNoBelow": "Não há piso abaixo, por isso a altura automática é {length}.",
   "stairProperties.heightRange": "Informe uma altura de {min} a {max}.",
   "stairProperties.riserHeight": "Altura do espelho: {length} ({count} espelhos)",
+  "stairProperties.riserUnusual": "Pouco comum para andar: cerca de 18 cm por espelho é confortável.",
+  "stairProperties.riserSuggest": "Usar {count} espelhos ({length})",
   "stairProperties.flip": "Inverter escada",
   "stairProperties.flipL": "Espelha a escada para que ela vire para o outro lado.",
   "stairProperties.flipU": "Espelha a escada para que o lance de retorno fique do outro lado.",

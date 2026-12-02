@@ -168,7 +168,9 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   const controlsBefore = await canvas.evaluate(e => e.style.cursor);
   const wide = (await canvas.boundingBox())!;
   // Paced like a hand: on a slow machine a drag fired within one frame did not always reach the orbit controls.
-  const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.3 };
+  // The 3D view starts straight from above. Dragging down would push the camera against that pole, where only a
+  // sliver of turning shows (#74), so the drag goes up and to the right and tilts the camera clearly away from it.
+  const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.7 };
   // What the drag lands on, which pointer events reach the 3D canvas and whether frames are asked for and drawn, for the failure message (#74).
   await page.evaluate(() => {
     const seen: Record<string, number> = {};
@@ -196,7 +198,7 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   for (let step = 1; step <= 8; step++) {
-    await page.mouse.move(from.x + 20 * step, from.y + 11 * step);
+    await page.mouse.move(from.x + 20 * step, from.y - 11 * step);
     await page.waitForTimeout(40);
   }
   await page.mouse.up();
@@ -208,6 +210,9 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
     cursor: document.querySelector<HTMLElement>('[data-plan3d-canvas]')?.style.cursor,
   }));
   const canvases = await page.locator('canvas').count();
+  await expect.poll(async () => await canvas.getAttribute('data-camera'), {
+    message: `orbit drag left the camera where it was; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}`,
+  }).not.toBe(poseBefore);
   await expect.poll(async () => (await canvas.screenshot()).equals(view), {
     message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}; camera and target before: ${poseBefore}, after: ${await canvas.getAttribute('data-camera')}; cursor before: ${controlsBefore}`,
   }).toBe(false);

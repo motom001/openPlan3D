@@ -989,6 +989,8 @@ export const de = {
   "stairProperties.heightAutoNoBelow": "Es gibt kein Geschoss darunter, daher beträgt die automatische Höhe {length}.",
   "stairProperties.heightRange": "Geben Sie eine Höhe von {min} bis {max} ein.",
   "stairProperties.riserHeight": "Steigungshöhe: {length} ({count} Steigungen)",
+  "stairProperties.riserUnusual": "Ungewöhnlich zum Gehen: bequem sind etwa 18 cm pro Steigung.",
+  "stairProperties.riserSuggest": "{count} Steigungen nehmen ({length})",
   "stairProperties.flip": "Treppe spiegeln",
   "stairProperties.flipL": "Spiegelt die Treppe, sodass sie in die andere Richtung abbiegt.",
   "stairProperties.flipU": "Spiegelt die Treppe, sodass der zurückführende Lauf auf der anderen Seite liegt.",
