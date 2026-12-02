@@ -113,6 +113,8 @@
    *  In 3D this switches back to 2D first. */
   function enterElevation() {
     if (mode === '3d') viewMode.set('2d');
+    // The first time, say what the wall view is good for (#128).
+    triggerTip('first-elevation', 320, 60);
     const floor = get(activeFloor);
     const selId = get(selectedElementId);
     const wall = selId ? floor?.walls.find((w) => w.id === selId) : undefined;
