@@ -25,6 +25,8 @@
   import type { FloorPosition, FloorSeed } from '$lib/stores/project';
   import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, snapEnabled, canvasZoom, canvasMinimumZoom, panMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { get } from 'svelte/store';
+  import { laserMeter, laserMeterSupported, connect as connectLaser, disconnect as disconnectLaser } from '$lib/stores/laserMeter';
+  import { projectSettings, formatLength } from '$lib/stores/settings';
   import type { Floor } from '$lib/models/types';
   import { exportAsJSON } from '$lib/utils/export';
   import { createProjectFromRoomPlan, extractRoomJsonFromZip, isRoomPlanJson } from '$lib/utils/roomplanImport';
@@ -33,6 +35,8 @@
   import { saveState, saveError, lastSavedAt, manualSave, autoSave, initAutoSave } from '$lib/stores/saveStatus';
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
+  import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
+  import { triggerTip } from '$lib/stores/onboarding.svelte';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -54,7 +58,11 @@
   let activeFloorId = $state('');
   let editingName = $state(false);
   let exportOpen = $state(false);
-  import { triggerTip } from '$lib/stores/onboarding.svelte';
+  /** The Load menu: earlier versions, a plan from a file, backups (#22). */
+  let loadOpen = $state(false);
+  let layerMenuOpen = $state(false);
+  let layerMenuRef: HTMLDivElement;
+  let loadRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
   // Mobile (< md) overflow menu for secondary actions
   let moreOpen = $state(false);
@@ -75,6 +83,23 @@
     }
   }));
   onDestroy(viewMode.subscribe((m) => { mode = m; }));
+
+  // Laser meter: connect, show the state and the last reading.
+  const laserActive = ['requesting', 'connecting', 'connected', 'reconnecting'];
+  let laserBusy = $derived(laserActive.includes($laserMeter.status));
+  let laserReadingText = $derived($laserMeter.lastReading ? formatLength($laserMeter.lastReading.cm, $projectSettings.units) : '');
+  let laserTitle = $derived.by(() => {
+    const s = $laserMeter;
+    if (s.status === 'connected') return $t('laserMeter.connected', { name: s.deviceName ?? $t('laserMeter.label') }) + (laserReadingText ? ' ' + $t('laserMeter.last', { value: laserReadingText }) : '');
+    if (s.status === 'requesting' || s.status === 'connecting') return $t('laserMeter.connecting');
+    if (s.status === 'reconnecting') return $t('laserMeter.reconnecting');
+    if (s.status === 'error') return $t('laserMeter.error', { error: s.error ?? '' });
+    return $t('laserMeter.connect');
+  });
+  function toggleLaser() {
+    if (laserBusy) void disconnectLaser();
+    else void connectLaser();
+  }
 
   function setMode(m: '2d' | '3d') {
     viewMode.set(m);
@@ -163,8 +188,25 @@
     removeFloor(id);
   }
 
+  /** "Saved" shows briefly after each save and then fades; problems stay in the red bar (#22). */
+  let savedNoticeVisible = $state(false);
+  let savedNoticeTimer: ReturnType<typeof setTimeout> | undefined;
+  function showSavedNotice() {
+    savedNoticeVisible = true;
+    clearTimeout(savedNoticeTimer);
+    savedNoticeTimer = setTimeout(() => { savedNoticeVisible = false; }, SAVED_NOTICE_MS);
+  }
+  const SAVED_NOTICE_MS = 2000;
+  let previousSaveState: string | undefined;
+  onDestroy(saveState.subscribe(state => {
+    if (state === 'saved' && previousSaveState && previousSaveState !== 'saved') showSavedNotice();
+    previousSaveState = state;
+  }));
+  onDestroy(() => clearTimeout(savedNoticeTimer));
+
   async function save() {
     await manualSave();
+    if (get(saveState) === 'saved' && !get(saveError)) showSavedNotice();
   }
 
   // Relative time for tooltip
@@ -181,10 +223,16 @@
     secondsSinceSave = lastSavedTime ? Math.floor((Date.now() - lastSavedTime.getTime()) / 1000) : null;
   }
 
+  /** The export hint shows after the first export, not over the plan when the menu opens (#22). */
+  function afterExport() {
+    triggerTip('first-export', 300, 60);
+  }
+
   function onExport2DPNG() {
     const p = get(currentProject);
     if (p) void exportPNGWithFeedback(p);
     exportOpen = false;
+    afterExport();
   }
 
   let exporting3D = $state(false);
@@ -214,12 +262,12 @@
   function onExportJSON() {
     const p = get(currentProject);
     if (p) exportAsJSON(p);
-    exportOpen = false;
+    exportOpen = false; loadOpen = false;
   }
 
   async function onExportPackage() {
     const project = get(currentProject);
-    exportOpen = false; packageError = null;
+    exportOpen = false; loadOpen = false; packageError = null;
     if (!project) return;
     const snapshot = structuredClone(project);
     try {
@@ -251,17 +299,20 @@
     const p = get(currentProject);
     if (p) exportSVGWithFeedback(p, get(locale));
     exportOpen = false;
+    afterExport();
   }
 
   function onExportDXF() {
     const p = get(currentProject);
     if (p) exportDXFWithFeedback(p, get(locale));
     exportOpen = false;
+    afterExport();
   }
 
   function onExportDWG() {
     const p = get(currentProject);
     exportOpen = false;
+    afterExport();
     if (p) exportDWGWithFeedback(p, get(locale));
   }
 
@@ -269,6 +320,7 @@
     const p = get(currentProject);
     if (p) exportPDF(p, get(locale));
     exportOpen = false;
+    afterExport();
   }
 
   function onShareProject() {
@@ -286,7 +338,7 @@
 
   async function newProject() {
     importError = null;
-    exportOpen = false;
+    exportOpen = false; loadOpen = false;
     try { await openProject(() => createDefaultProject(), 'new', openingLifetime.signal); }
     catch (error) { importError = error instanceof Error ? error.message : 'Could not open a new project.'; }
   }
@@ -304,6 +356,12 @@
       if (exportOpen && exportRef && !exportRef.contains(e.target as Node)) {
         exportOpen = false;
       }
+      if (loadOpen && loadRef && !loadRef.contains(e.target as Node)) {
+        loadOpen = false;
+      }
+      if (layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
+        layerMenuOpen = false;
+      }
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
       }
@@ -315,6 +373,8 @@
       if (hasOpenModal()) return;
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
+      if (loadOpen) loadOpen = false;
+      if (layerMenuOpen) layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
@@ -334,7 +394,7 @@
   });
 
   function onImportJSON() {
-    importError = null;
+    importError = null; loadOpen = false;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,.zip';
@@ -362,7 +422,7 @@
   }
 
   function onImportPackage() {
-    exportOpen = false; importError = null; packageOpen = true;
+    exportOpen = false; loadOpen = false; importError = null; packageOpen = true;
   }
 
   /** The imported copy is already in the library; switch the editor to it (the current plan is saved first). */
@@ -376,7 +436,7 @@
   }
 </script>
 
-<div class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-xl:px-2 max-xl:gap-1 shrink-0 shadow-sm">
+<div class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-xl:px-2 max-xl:gap-1 max-sm:gap-0.5 shrink-0 shadow-sm">
   {#if embedded}
     <!-- Embedded: the host app owns the plan; "Done" saves and hands it back (docs/embedding.md). -->
     {#if $embedShowsDone}
@@ -498,6 +558,18 @@
   <button onclick={redo} class="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors" title={$t('projectToolbar.redoHint')} aria-label={$t('projectToolbar.redo')}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10"/></svg>
   </button>
+  <!-- The list of last steps opens where undo and redo are (#23). -->
+  {#if onToggleHistory}
+    <button
+      onclick={(event) => onToggleHistory?.(event.currentTarget)}
+      class="p-1 -ml-1 rounded transition-colors {historyOpen ? 'bg-white/20 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      title={$t('undoHistory.title')}
+      aria-label={$t('editorPanels.history')}
+      aria-expanded={historyOpen}
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  {/if}
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
@@ -536,17 +608,23 @@
   </div>
   {/if}
 
-  <!-- Furniture visibility toggle -->
-  <button
-    onclick={() => layerVisibility.update(v => ({ ...v, furniture: !v.furniture }))}
-    class="p-1.5 rounded transition-colors max-xl:hidden {$showFurnitureStore ? 'text-white bg-white/20' : 'text-white/40 hover:text-white/70 hover:bg-white/10'}"
-    title={`${$t('toolbarView.toggleFurniture')} (${$showFurnitureStore ? $t('toolbarView.visible') : $t('toolbarView.hidden')})`}
-    aria-label={$t('toolbarView.toggleFurniture')}
-  >
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="2" y="12" width="20" height="8" rx="1"/><path d="M4 12V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/><line x1="12" y1="12" x2="12" y2="20"/>
-    </svg>
-  </button>
+  <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
+  <div class="relative" bind:this={layerMenuRef}>
+    <button
+      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; loadOpen = false; }}
+      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      title={$t('layerVisibility.title')}
+      aria-expanded={layerMenuOpen}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span class="max-xl:hidden">{$t('layers.title')}</span>
+    </button>
+    {#if layerMenuOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
+        <LayerVisibilityMenu />
+      </div>
+    {/if}
+  </div>
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
@@ -589,15 +667,21 @@
 
   <!-- Zoom remains available on the canvas and in the compact toolbar menu. -->
 
-  <!-- Version History button -->
-  <button
-    onclick={() => versionHistoryOpen = true}
-    class="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors max-xl:hidden"
-    title={$t('versions.title')}
-    aria-label={$t('versions.title')}
-  >
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-  </button>
+  <!-- Laser meter (Web Bluetooth); hidden where the browser has none, such as Safari on iOS. -->
+  {#if laserMeterSupported}
+    <button
+      onclick={toggleLaser}
+      class="p-1.5 rounded transition-colors flex items-center gap-1 max-xl:hidden {$laserMeter.status === 'connected' ? 'text-emerald-300 bg-white/15' : $laserMeter.status === 'error' ? 'text-rose-300 hover:bg-white/10' : laserBusy ? 'text-amber-300 bg-white/10 animate-pulse' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      title={laserTitle}
+      aria-label={$t('laserMeter.label')}
+      data-testid="laser-meter"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="12" height="8" rx="1.5"/><path d="M15 12h6"/><path d="M19 10l2 2-2 2"/></svg>
+      {#if $laserMeter.status === 'connected' && laserReadingText}
+        <span class="text-[11px] font-medium tabular-nums max-md:hidden">{laserReadingText}</span>
+      {/if}
+    </button>
+  {/if}
 
   <!-- Area summary button -->
   <button
@@ -669,17 +753,12 @@
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.set(1)}>{$t('toolbarView.resetZoom')} ({$canvasZoom < 0.01 ? ($canvasZoom * 100).toPrecision(2) : Math.round($canvasZoom * 100)}%)</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('toolbarView.pan')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={$snapEnabled} onclick={() => snapEnabled.update(v => !v)}>{$snapEnabled ? '✓ ' : ''}{$t('toolbarView.snap')}</button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => layerVisibility.update(v => ({ ...v, furniture: !v.furniture }))}>{$showFurnitureStore ? '✓ ' : ''}{$t('toolbarView.showFurniture')}</button>
           {#if onToggleLayers}
-            <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('layers.title')}</button>
+            <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('elements.title')}</button>
           {/if}
           <div class="h-px bg-gray-100 my-1"></div>
         {/if}
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={toggleElevationView}>{$elevationWallId ? '✓ ' : ''}{$t('toolbarView.elevationView')}</button>
-        {#if onToggleHistory}
-          <button class="md:hidden w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-expanded={historyOpen} aria-label={$t('editorPanels.history')} onclick={() => { onToggleHistory?.(moreButton); moreOpen = false; }}>{$t('undoHistory.title')}</button>
-        {/if}
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { versionHistoryOpen = true; moreOpen = false; }}>{$t('versions.title')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaOpen = true; moreOpen = false; }}>{$t('areaSummary.title')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { settingsOpen = true; moreOpen = false; }}>{$t('settings.title')}</button>
         <a href={USER_GUIDE_URL} target="_blank" rel="noopener" class="block w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { moreOpen = false; }}>{$t('help.userGuide')}</a>
@@ -692,7 +771,7 @@
   <!-- Export dropdown -->
   <div class="relative" bind:this={exportRef}>
     <button
-      onclick={() => { exportOpen = !exportOpen; if (exportOpen) triggerTip('first-export', 300, 60); }}
+      onclick={() => { exportOpen = !exportOpen; loadOpen = false; }}
       class="px-3 py-1.5 max-xl:px-2 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
       title={$t('exportMenu.title')}
       aria-label={$t('exportMenu.title')}
@@ -732,12 +811,6 @@
           {$t('exportMenu.pdf')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.planHelp')}</p>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-          {$t('exportMenu.json')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
         <!-- Opening other projects, other planners and uploads belong to the host app when embedded. -->
         {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
@@ -749,6 +822,53 @@
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.interchangeHelp')}</p>
         <div class="h-px bg-gray-100 my-1"></div>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onShareWithAssistant}>{$t('exportMenu.assistant')}</button>
+        {/if}
+      </div>
+    {/if}
+  </div>
+
+  <!-- "Saved" appears after each save and fades; the red bar below speaks up when saving fails (#22). -->
+  <span class="inline-grid shrink-0 text-[11px] font-medium max-xl:hidden" aria-live="polite">
+    {#each (['saveControls.saving', 'saveControls.saved', 'saveControls.unsaved'] as const) as key}
+      <span aria-hidden="true" data-save-label={$t(key)} class="invisible col-start-1 row-start-1 whitespace-nowrap before:content-[attr(data-save-label)]"></span>
+    {/each}
+    <span data-save-status={$saveState} class="col-start-1 row-start-1 whitespace-nowrap transition-opacity duration-700 hover:opacity-100 {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/50'} {$saveState === 'saved' && !savedNoticeVisible ? 'opacity-0' : 'opacity-100'}" title={lastSavedText}>
+    {#if $saveState === 'saving'}
+      {$t('saveControls.saving')}
+    {:else if $saveState === 'saved'}
+      {$t('saveControls.saved')}
+    {:else}
+      {$t('saveControls.unsaved')}
+    {/if}
+    </span>
+  </span>
+  <!-- On a phone the label gives way to an icon, so the top bar fits 390 px in every language. -->
+  <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 max-sm:px-2 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors shrink-0" title="Ctrl+S">
+    <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    <span class="max-sm:sr-only">{$t('saveControls.save')}</span>
+  </button>
+
+  <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->
+  <div class="relative" bind:this={loadRef}>
+    <button
+      onclick={() => { loadOpen = !loadOpen; exportOpen = false; }}
+      class="px-3 py-1.5 max-xl:px-2 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
+      title={$t('loadMenu.title')}
+      aria-label={$t('loadMenu.title')}
+      aria-expanded={loadOpen}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span class="max-xl:hidden">{$t('loadMenu.title')}</span>
+    </button>
+    {#if loadOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-60 z-50 max-h-[70vh] overflow-y-auto">
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { versionHistoryOpen = true; loadOpen = false; }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          {$t('versions.title')}
+        </button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('loadMenu.versionsHelp')}</p>
+        <!-- Opening another plan belongs to the host app when embedded. -->
+        {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onImportJSON}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -763,28 +883,17 @@
           {$t('library.new')}
         </button>
         {/if}
+        <div class="h-px bg-gray-100 my-1"></div>
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('loadMenu.backupTitle')}</p>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          {$t('exportMenu.json')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
       </div>
     {/if}
   </div>
-
-  <!-- Reserve the widest translated status so autosave cannot move toolbar targets. -->
-  <span class="inline-grid shrink-0 text-[11px] font-medium max-xl:hidden">
-    {#each (['saveControls.saving', 'saveControls.saved', 'saveControls.unsaved'] as const) as key}
-      <span aria-hidden="true" data-save-label={$t(key)} class="invisible col-start-1 row-start-1 whitespace-nowrap before:content-[attr(data-save-label)]"></span>
-    {/each}
-    <span class="col-start-1 row-start-1 whitespace-nowrap transition-colors duration-300 {$saveState === 'saved' ? 'text-emerald-400' : $saveState === 'saving' ? 'text-amber-300 animate-pulse' : 'text-white/50'}" title={lastSavedText}>
-    {#if $saveState === 'saving'}
-      {$t('saveControls.saving')}
-    {:else if $saveState === 'saved'}
-      {$t('saveControls.saved')}
-    {:else}
-      {$t('saveControls.unsaved')}
-    {/if}
-    </span>
-  </span>
-  <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 text-sm bg-white text-slate-800 font-semibold rounded-lg hover:bg-blue-50 transition-colors shadow-sm">
-    {$t('saveControls.save')}
-  </button>
 </div>
 
 {#if $saveError}

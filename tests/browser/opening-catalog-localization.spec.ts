@@ -23,7 +23,7 @@ test('Portuguese opening catalog places original door and window types', async (
   await page.getByRole('button', { name: 'Fixa 100×100cm', exact: true }).click();
   await canvas.click({ position: { x: bounds.width * .65, y: bounds.height / 2 } });
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+  await page.getByRole('button', { name: 'Carregar', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
   const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
@@ -33,7 +33,7 @@ test('Portuguese opening catalog places original door and window types', async (
   expect(saved.windows[0]).toMatchObject({ type: 'fixed', width: 100 });
   expect(saved.doors[0].wallId).toBe(saved.walls[0].id);
   expect(saved.windows[0].wallId).toBe(saved.walls[0].id);
-  await page.getByRole('button', { name: 'Alternar painel de camadas', exact: true }).click();
+  await page.getByRole('button', { name: 'Alternar painel de elementos', exact: true }).click();
   await page.getByRole('button', { name: '🚪 Porta simples 1', exact: true }).click();
   const width = page.getByRole('spinbutton', { name: 'Largura (cm)', exact: true });
   await width.fill('95.25'); await width.press('Tab');
@@ -48,7 +48,7 @@ test('Portuguese opening catalog places original door and window types', async (
   const sill = page.getByRole('spinbutton', { name: 'Altura do peitoril (cm)', exact: true });
   await sill.fill('85.5'); await sill.press('Tab');
   await page.getByRole('combobox', { name: 'Tipo', exact: true }).selectOption('casement');
-  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+  await page.getByRole('button', { name: 'Carregar', exact: true }).click();
   const editedDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
   const edited = JSON.parse(await readFile((await (await editedDownload).path())!, 'utf8')).floors[0];

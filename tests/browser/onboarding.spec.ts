@@ -4,6 +4,12 @@ const exportMessage = 'Your plan is ready! Try SVG for vector graphics or PDF fo
 const viewerMessage = 'Orbit with mouse, scroll to zoom, double-click to orbit around a point. Try walkthrough mode!';
 const tip = (page: Page) => page.getByRole('region', { name: 'Getting started tip', exact: true });
 
+/** The export hint follows the first export (#22). */
+async function exportSvg(page: Page) {
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Export as SVG', exact: true }).click();
+}
+
 async function openEditorWithClock(page: Page) {
   await page.clock.install({ time: new Date('2026-09-07T12:00:00Z') });
   await page.goto('/editor');
@@ -15,9 +21,7 @@ test('an open onboarding hint stays readable and dismissible through resizing', 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await openEditorWithClock(page);
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  // Close the menu while leaving its introductory hint open.
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await exportSvg(page);
 
   for (const viewport of [
     { width: 1440, height: 900 },
@@ -55,7 +59,7 @@ test('an open onboarding hint stays readable and dismissible through resizing', 
   await tip(page).getByRole('button', { name: 'Got it', exact: true }).click();
   await expect(tip(page)).not.toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await exportSvg(page);
   await page.clock.runFor(400);
   await expect(tip(page)).not.toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('o3d_tips_seen')!))).toContain('first-export');
@@ -66,10 +70,9 @@ test('replacement hints get their own timer and resizing does not delay auto-dis
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await openEditorWithClock(page);
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await exportSvg(page);
   await page.clock.runFor(6000);
   await expect(tip(page)).toContainText(exportMessage);
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: '3D', exact: true }).click();
   // The 3D hint replaces it once the viewer has started; the paused clock keeps the old timer waiting.
   await expect(tip(page)).toContainText(viewerMessage, { timeout: 30_000 });
@@ -91,7 +94,8 @@ test('replacement hints get their own timer and resizing does not delay auto-dis
   await page.clock.runFor(400);
   await expect(tip(page)).not.toBeVisible();
   // Replacing a tip must not mark that unfinished tip as seen.
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: '2D', exact: true }).click();
+  await exportSvg(page);
   await page.clock.runFor(400);
   await expect(tip(page)).toContainText(exportMessage);
   await tip(page).getByRole('button', { name: 'Got it', exact: true }).click();
@@ -111,17 +115,15 @@ test('hints close and stay closed for the session when storage cannot record the
     };
   });
   await openEditorWithClock(page);
-  const exportButton = page.getByRole('button', { name: 'Export', exact: true });
-  await exportButton.click();
+  await exportSvg(page);
   await page.clock.runFor(400);
   await expect(tip(page)).toContainText(exportMessage);
   await tip(page).getByRole('button', { name: 'Got it', exact: true }).click();
   await expect(tip(page)).not.toBeVisible();
-  // "Got it" also closed the menu; opening it again must not bring the hint back.
-  await exportButton.click();
+  // Exporting again must not bring the hint back.
+  await exportSvg(page);
   await page.clock.runFor(400);
   await expect(tip(page)).not.toBeVisible();
-  await exportButton.click();
 
   // Automatic dismissal takes the same path.
   await page.getByRole('button', { name: '3D', exact: true }).click();

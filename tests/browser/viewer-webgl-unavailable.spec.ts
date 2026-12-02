@@ -23,7 +23,7 @@ test('3D view explains missing WebGL, offers no dead controls and leaves 2D edit
   let downloads = 0;
   page.on('download', () => downloads++);
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/connected-dimensions.openplan.json'));
@@ -45,7 +45,7 @@ test('3D view explains missing WebGL, offers no dead controls and leaves 2D edit
     await expect(page.getByRole('application')).toContainText('4 walls');
   }
 
-  await page.getByRole('button', { name: 'Toggle Layers Panel', exact: true }).click();
+  await page.getByRole('button', { name: 'Toggle Elements Panel', exact: true }).click();
   await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
   const thickness = page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true });
   await expect(thickness).toHaveValue('20');

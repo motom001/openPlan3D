@@ -12,14 +12,14 @@ test('self-hosted sharing fails closed without cloud configuration', async ({ re
 });
 
 async function importJSON(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
-  await page.getByRole('button', { name: 'Export', exact: true }).press('Enter');
+  await page.getByRole('button', { name: 'Load', exact: true }).press('Enter');
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).press('Enter');
   await (await chooser).setFiles(file);
 }
 
 async function exportJSON(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const path = await (await download).path();
@@ -46,7 +46,7 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
   await page.getByTitle('Click to rename', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Project name' }).fill('Browser regression home');
   await page.getByRole('textbox', { name: 'Project name' }).press('Enter');
-  await page.getByRole('button', { name: 'Toggle Layers Panel', exact: true }).click();
+  await page.getByRole('button', { name: 'Toggle Elements Panel', exact: true }).click();
   await page.getByRole('button', { name: /Wall 1$/ }).click();
   const thickness = page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true });
   await expect(thickness).toHaveValue('27.5');
@@ -200,7 +200,7 @@ test('sloped walls preserve heights and openings through edits, reversal, elevat
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
   await importJSON(page, resolve('tests/fixtures/sloped-walls.openplan.json'));
   await expect(page.getByRole('application')).toContainText('4 walls');
-  await page.getByRole('button', { name: 'Toggle Layers Panel', exact: true }).click();
+  await page.getByRole('button', { name: 'Toggle Elements Panel', exact: true }).click();
   await page.getByRole('button', { name: /Wall 1$/ }).click();
   const start = page.getByRole('spinbutton', { name: 'Start Height (cm)', exact: true });
   const end = page.getByRole('spinbutton', { name: 'End Height (cm)', exact: true });

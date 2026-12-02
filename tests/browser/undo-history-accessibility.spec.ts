@@ -12,7 +12,7 @@ for (const width of [1440, 390]) for (const language of ['en', 'pt'] as const) t
   }, { project, language });
   await page.goto(`/editor?id=${project.id}`);
   async function exported() {
-    await page.getByRole('button', { name: /^(?:Export|Exportar)$/, exact: true }).click();
+    await page.getByRole('button', { name: /^(?:Load|Carregar)$/, exact: true }).click();
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: /^(?:Download JSON|Baixar JSON)$/, exact: true }).click();
     return JSON.parse(await readFile((await (await downloading).path())!, 'utf8'));
@@ -28,9 +28,8 @@ for (const width of [1440, 390]) for (const language of ['en', 'pt'] as const) t
   }
   expect((await exported()).floors).toHaveLength(before.floors.length + 1);
   const toggle = page.getByRole('button', { name: language === 'en' ? 'Toggle Undo History' : 'Alternar histórico de ações', exact: true });
-  if (width < 768) await more.click();
   await toggle.click();
-  if (width >= 768) await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const history = page.getByRole('region', { name: language === 'en' ? 'Undo History' : 'Histórico de Ações', exact: true });
   await expect(history).toBeVisible();
   const bounds = await history.boundingBox();
@@ -80,7 +79,7 @@ for (const width of [1440, 390]) for (const language of ['en', 'pt'] as const) t
   await expect(close).toBeFocused();
   await close.press('Escape');
   await expect(history).toHaveCount(0);
-  await expect(width < 768 ? more : toggle).toBeFocused();
+  await expect(toggle).toBeFocused();
   expect((await exported()).floors).toEqual(before.floors);
-  if (width >= 768) await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
