@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isEmbedded, embedSession, embedShowsDone } from '$lib/services/embedMode';
+  import { isEmbedded, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
   const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
@@ -455,7 +455,10 @@
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  {#if editingName}
+  {#if embedded && $embedHostChoices.name}
+    <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). -->
+    <span class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem]" title={projectName}>{projectName}</span>
+  {:else if editingName}
     <input
       use:focusInlineEditor={{ select: true }}
       type="text"
