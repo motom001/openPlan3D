@@ -8,6 +8,7 @@ import { settleStacks } from '$lib/utils/furnitureStacking';
 import { writable, derived, get, type Writable } from 'svelte/store';
 import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState } from '$lib/models/types';
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
+import { planRoomResize, type RoomRect } from '$lib/utils/roomResize';
 import { getOuterWalls } from '$lib/utils/outerWalls';
 import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, DEFAULT_FLOOR_SPACING, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight } from '$lib/models/types';
@@ -847,6 +848,27 @@ export function resizeWallLength(id: string, length: number, fixed: WallEndpoint
       if (updates) Object.assign(wall, updates);
     }
   }, 'Resized connected wall', `wall-length:${id}:${fixed}`);
+  return null;
+}
+
+/**
+ * Make a rectangular room `size` cm wide (axis x) or deep (axis y) by moving its right or bottom
+ * side with every wall end on it (#111). Returns an error message, or null when done.
+ */
+export function resizeRoomRect(rect: RoomRect, axis: 'x' | 'y', size: number): string | null {
+  const floor = get(activeFloor);
+  if (!floor) return 'Select a floor first.';
+  let changes: Map<string, Partial<Wall>>;
+  try { changes = planRoomResize(floor.walls, rect, axis, size); }
+  catch (error) { return error instanceof Error ? error.message : 'The room could not be resized.'; }
+  if (!changes.size) return null;
+  if (floor.walls.some(wall => wall.locked && changes.has(wall.id))) return 'This wall or a wall joined to it is locked. Unlock it first.';
+  mutate(f => {
+    for (const wall of f.walls) {
+      const updates = changes.get(wall.id);
+      if (updates) Object.assign(wall, updates);
+    }
+  }, 'Resized room', `room-size:${axis}:${rect.minX}:${rect.minY}`);
   return null;
 }
 
