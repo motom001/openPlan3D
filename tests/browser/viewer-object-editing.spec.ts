@@ -167,10 +167,19 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   const wide = (await canvas.boundingBox())!;
   // Paced like a hand: on a slow machine a drag fired within one frame did not always reach the orbit controls.
   const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.3 };
-  // What the drag lands on and which pointer events reach the 3D canvas, for the failure message (#74).
+  // What the drag lands on, which pointer events reach the 3D canvas and whether frames are asked for and drawn, for the failure message (#74).
   await page.evaluate(() => {
     const seen: Record<string, number> = {};
     (window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen = seen;
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => {
+      seen.frameRequested = (seen.frameRequested ?? 0) + 1;
+      return request(time => { seen.frameRun = (seen.frameRun ?? 0) + 1; callback(time); });
+    };
+    for (const context of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
+      const draw = context.drawElements;
+      context.drawElements = function (...args: Parameters<typeof draw>) { seen.draws = (seen.draws ?? 0) + 1; return draw.apply(this, args); };
+    }
     const target = document.querySelector('[data-plan3d-canvas]');
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
       target?.addEventListener(type, () => { seen[type] = (seen[type] ?? 0) + 1; });
@@ -186,7 +195,12 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
     await page.waitForTimeout(40);
   }
   await page.mouse.up();
-  const reached = await page.evaluate(() => JSON.stringify((window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen));
+  await page.waitForTimeout(500);
+  const reached = await page.evaluate(() => JSON.stringify({
+    ...(window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen,
+    visibility: document.visibilityState,
+    cursor: document.querySelector<HTMLElement>('[data-plan3d-canvas]')?.style.cursor,
+  }));
   const canvases = await page.locator('canvas').count();
   await expect.poll(async () => (await canvas.screenshot()).equals(view), {
     message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}`,
