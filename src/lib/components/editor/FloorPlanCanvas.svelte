@@ -49,14 +49,14 @@
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
-  import { hostMarks, markBounds, type HostMarks } from '$lib/stores/hostMarks';
+  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
   import { marqueeSelectionIds } from '$lib/utils/marqueeSelection';
   import { backgroundContains, fitBackground } from '$lib/utils/backgroundImage';
   import { isTracingImageType } from '$lib/utils/tracingImage';
-  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt, findBoxHandleAt } from '$lib/utils/hitTesting';
+  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt, findBoxHandleAt, pointInPolygon } from '$lib/utils/hitTesting';
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
@@ -2348,12 +2348,34 @@
       camX = (minX + maxX) / 2;
       camY = (minY + maxY) / 2 + (height - visibleCanvasHeight()) / (2 * zoom);
       initialFitDone = true;
+      // A problem points at a room: select it, so it can be changed or deleted at once.
+      if (mark.tone === 'problem') selectMarkedRoom(mark);
       markDirty();
     };
     if (project.activeFloorId !== floor.id) {
       setActiveFloor(floor.id);
       requestAnimationFrame(() => requestAnimationFrame(show));
     } else show();
+  }
+
+  /** The room under a mark: the one holding its middle, else the one whose middle is nearest. */
+  function selectMarkedRoom(mark: HostMark) {
+    const { minX, minY, maxX, maxY } = markBounds(mark);
+    const middle = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+    let best: { id: string; distance: number } | null = null;
+    for (const room of detectedRooms) {
+      const polygon = roomPolygons.get(room.id) ?? [];
+      if (polygon.length < 3) continue;
+      if (pointInPolygon(middle, polygon)) { best = { id: room.id, distance: -1 }; break; }
+      const c = polygon.reduce((sum, p) => ({ x: sum.x + p.x / polygon.length, y: sum.y + p.y / polygon.length }), { x: 0, y: 0 });
+      const distance = Math.hypot(c.x - middle.x, c.y - middle.y);
+      if (!best || distance < best.distance) best = { id: room.id, distance };
+    }
+    // Only a room the mark really covers: a mark far from every room selects nothing.
+    if (!best || best.distance > Math.max(maxX - minX, maxY - minY)) return;
+    selectedElementId.set(null);
+    selectedElementIds.set(new Set());
+    selectedRoomId.set(best.id);
   }
 
   function zoomToFit(selectionOnly = false) {
