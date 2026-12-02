@@ -53,7 +53,7 @@ test('with site storage blocked a new plan still opens, downloads as JSON and ta
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
   await settings.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await settings.getByRole('button', { name: 'Dark' }).click();
+  await settings.getByRole('button', { name: '🌙 Dark', exact: true }).click();
   await expect(html).toHaveClass(/\bdark\b/);
   check();
 });
