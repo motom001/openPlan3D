@@ -41,11 +41,13 @@ jobs:
   browser:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Room for the suite's 20 minutes and a slow browser install (#103).
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # WebKit runs in its own job below, inside the Playwright image.
+        browser: [chromium, firefox]
         # Each engine has hundreds of cases; keep the complete suite within
         # the existing per-job limit without dropping tests or assertions.
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
@@ -79,6 +81,49 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: browser-checks-${{ matrix.browser }}-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # WebKit needs many system packages that the runner lacks; fetching them from a
+  # slow Ubuntu mirror took up to 25 minutes (#70). The Playwright image for the
+  # pinned version already carries them, so nothing is installed here.
+  browser-webkit:
+    needs: build
+    runs-on: ubuntu-latest
+    # Room for the suite's 20 minutes (#103).
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_ENV: production
+          NPM_CONFIG_INCLUDE: dev
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: browser-build
+          path: build/
+      - name: WebKit regressions
+        run: npm run test:browser -- --project=webkit --shard=${{ matrix.shard }}/8
+      - name: Browser report and failure traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-checks-webkit-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -122,7 +167,7 @@ jobs:
   # engine, and a failed/skipped dependency must not silently pass this job.
   check:
     if: ${{ always() }}
-    needs: [build, browser, benchmark]
+    needs: [build, browser, browser-webkit, benchmark]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
@@ -130,5 +175,6 @@ jobs:
         env:
           BUILD_RESULT: ${{ needs.build.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
+          WEBKIT_RESULT: ${{ needs.browser-webkit.result }}
           BENCHMARK_RESULT: ${{ needs.benchmark.result }}
-        run: test "$BUILD_RESULT" = success && test "$BROWSER_RESULT" = success && test "$BENCHMARK_RESULT" = success
+        run: test "$BUILD_RESULT" = success && test "$BROWSER_RESULT" = success && test "$WEBKIT_RESULT" = success && test "$BENCHMARK_RESULT" = success
