@@ -123,3 +123,11 @@ describe('walls collapsed by corner merging', () => {
     expect(() => projectPackageBytes(createProjectFromRoomPlan(data, 'Jog'))).not.toThrow();
   });
 });
+
+describe('room types (#112)', () => {
+  it('a section label that is a room type becomes the room type; others leave it open', () => {
+    const floor = importRoomPlan(capture(openPlan, [section('laundryRoom', 2, 2), section('room', 9, 1)]), RAW);
+    const types = Object.fromEntries(floor.rooms.map(r => [r.name, r.details?.roomType ?? null]));
+    expect(types).toEqual({ Laundry: 'laundryRoom', room: null });
+  });
+});
