@@ -20,6 +20,7 @@
   import { wallColors, type WallColor } from '$lib/utils/materials';
   import { projectSettings, formatArea } from '$lib/stores/settings';
   import * as THREE from 'three';
+  import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
   import { createRoomSlabGeometry } from '$lib/utils/roomSlabGeometry';
   import { roomHoles } from '$lib/utils/roomNesting';
   import { createSlopedBoxGeometry, mapWallUVs } from '$lib/utils/slopedWallGeometry';
@@ -33,7 +34,7 @@
   import { portableRenderSceneJSON } from '$lib/utils/portableRenderScene';
   import { sceneSignature } from '$lib/utils/sceneSignature';
   import { stairRises, stairSpan } from '$lib/utils/stairLevels';
-  import { groundWithOpenings, stairwellView } from '$lib/utils/stairwell';
+  import { ceilingOpenings, groundWithOpenings, holesInside, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
   import { spiralRiserAngle, stairFlights } from '$lib/utils/stairPlanGeometry';
   import { framingContext, shouldFrameScene, type FramingContext } from '$lib/utils/sceneFraming';
   import { keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
@@ -1849,12 +1850,16 @@
     // Resolve labels and materials from this floor, including after a 3D floor switch.
     const rooms = resolveRoomGeometry(floor);
     const holes = roomHoles(rooms.map(r => r.polygon));
+    // Stairs between floors open the slab above them and the ceiling below (#93).
+    const allFloors = get(currentProject)?.floors ?? [floor];
+    const slabOpenings = stairOpenings(allFloors, floor.id), overhead = ceilingOpenings(allFloors, floor.id);
     for (let ri = 0; ri < rooms.length; ri++) {
       const { room, polygon: poly } = rooms[ri];
       if (poly.length < 3) continue;
 
-      const slabGeometry = room.floorOpening ? null : createRoomSlabGeometry(poly, floor.slabThickness, holes[ri]);
-      if (slabGeometry) {
+      for (const piece of room.floorOpening ? [] : slabPieces(poly, slabOpenings)) {
+        const slabGeometry = createRoomSlabGeometry(piece, floor.slabThickness, piece === poly ? holes[ri] : holesInside(holes[ri], piece));
+        if (!slabGeometry) continue;
         const slab = new THREE.Mesh(slabGeometry, new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.9, ...depthOffset(DEPTH_ORDER.slab) }));
         slab.userData.renderMaterial = 'floor';
         slab.userData.pick = { kind: 'room', id: roomPickId(room.walls) } satisfies PickTag;
@@ -1877,7 +1882,16 @@
         shape.holes.push(path);
       }
 
-      const geo = new THREE.ShapeGeometry(shape);
+      // A stair opening cuts the floor surface into pieces like the slab (#93).
+      const surfacePieces = room.floorOpening ? [poly] : slabPieces(poly, slabOpenings);
+      const geo = surfacePieces.length === 1 && surfacePieces[0] === poly
+        ? new THREE.ShapeGeometry(shape)
+        : !surfacePieces.length ? new THREE.ShapeGeometry(new THREE.Shape())
+        : mergeGeometries(surfacePieces.map(piece => {
+          const part = new THREE.Shape(piece.map(p => new THREE.Vector2(p.x, -p.y)));
+          for (const hole of holesInside(holes[ri], piece)) part.holes.push(new THREE.Path(hole.map(p => new THREE.Vector2(p.x, -p.y))));
+          return new THREE.ShapeGeometry(part);
+        })) ?? new THREE.ShapeGeometry(shape);
 
       // Compute room bounds for UV normalization (using negated Y to match shape coords)
       const bounds = poly.reduce((b, p) => ({
@@ -1982,14 +1996,16 @@
           roughness: 0.95,
           side: THREE.BackSide // visible from below
         });
-        const ceilGeo = new THREE.ShapeGeometry(shape);
-        const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
-        ceilMesh.userData.renderExclude = true;
-        ceilMesh.userData.xray = true;
-        ceilMesh.rotation.x = -Math.PI / 2;
-        ceilMesh.position.y = ceilingHeight;
-        ceilMesh.receiveShadow = true;
-        wallGroup.add(ceilMesh);
+        for (const piece of slabPieces(poly, overhead)) {
+          const ceilGeo = new THREE.ShapeGeometry(piece === poly ? shape : new THREE.Shape(piece.map(p => new THREE.Vector2(p.x, -p.y))));
+          const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
+          ceilMesh.userData.renderExclude = true;
+          ceilMesh.userData.xray = true;
+          ceilMesh.rotation.x = -Math.PI / 2;
+          ceilMesh.position.y = ceilingHeight;
+          ceilMesh.receiveShadow = true;
+          wallGroup.add(ceilMesh);
+        }
       }
     }
 
@@ -2145,15 +2161,18 @@
     // Match active-floor footprints instead of bridging recesses and separate rooms.
     const rooms = resolveRoomGeometry(floor);
     const holes = roomHoles(rooms.map(r => r.polygon));
+    const slabOpenings = stairOpenings(get(currentProject)?.floors ?? [floor], floor.id);
     for (const [index, { room, polygon }] of rooms.entries()) {
       if (room.floorOpening) continue;
-      const geometry = createRoomSlabGeometry(polygon, floor.slabThickness, holes[index]);
-      if (!geometry) continue;
-      const slab = new THREE.Mesh(geometry, stackedMat(0xcccccc, 0.95));
-      slab.userData.renderMaterial = 'floor';
-      slab.position.y = yOffset;
-      slab.receiveShadow = true;
-      group.add(slab);
+      for (const piece of slabPieces(polygon, slabOpenings)) {
+        const geometry = createRoomSlabGeometry(piece, floor.slabThickness, piece === polygon ? holes[index] : holesInside(holes[index], piece));
+        if (!geometry) continue;
+        const slab = new THREE.Mesh(geometry, stackedMat(0xcccccc, 0.95));
+        slab.userData.renderMaterial = 'floor';
+        slab.position.y = yOffset;
+        slab.receiveShadow = true;
+        group.add(slab);
+      }
     }
 
     // Stairs, drawn like the rest of a reference floor (translucent or solid)

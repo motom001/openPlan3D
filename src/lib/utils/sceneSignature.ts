@@ -1,6 +1,7 @@
 import type { Floor, Project } from '$lib/models/types';
 import type { ProjectSettings } from '$lib/stores/settings';
 import { floorBelow, stairRises } from './stairLevels';
+import { ceilingOpenings, stairOpenings } from './stairwell';
 import type { StackedFloorsStyle } from './floorStack';
 
 function renderedFloor(floor: Floor) {
@@ -29,6 +30,8 @@ export function sceneSignature(project: Project, floor: Floor, stacked: boolean,
     floors: (stacked ? project.floors : [floor]).map(renderedFloor),
     // Stairs reach the neighbouring floors, so their elevations matter even on the active floor alone.
     ...(!stacked && floor.stairs?.length ? { stairRises: stairRises(project.floors, floor.id) } : {}),
+    // Stairs on neighbouring floors open slabs and ceilings (#93).
+    stairOpenings: (stacked ? project.floors : [floor]).map(f => [stairOpenings(project.floors, f.id), ceilingOpenings(project.floors, f.id)]),
     // An opening on the active floor alone shows the stairs below it, down to that floor.
     ...(!stacked && floor.rooms.some(room => room.floorOpening)
       ? { stairwell: { rises: stairRises(project.floors, floor.id), stairs: floorBelow(project.floors, floor.id)?.stairs ?? [] } } : {}) });
