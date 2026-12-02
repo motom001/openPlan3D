@@ -14,7 +14,7 @@
     compact?: boolean;
     armed: boolean;
     favorite: boolean;
-    onplace: () => void;
+    onplace: (event: MouseEvent) => void;
     onfavorite: () => void;
     /** A drag from this card ended on the plan. */
     onplaced: () => void;

@@ -1771,6 +1771,12 @@ export const elevationWallId = writable<string | null>(null);
  *  clicked in the plan canvas opens its elevation; empty click / Esc cancels */
 export const elevationPickMode = writable<boolean>(false);
 
+/**
+ * Bumped when the armed door, window or furniture is chosen again from the keyboard: the plan
+ * puts it on the selected wall or in the selected room right away (#108).
+ */
+export const keyboardPlacement = writable(0);
+
 // Zoom store for 2D canvas — shared between FloorPlanCanvas and TopBar
 export const canvasZoom = writable<number>(1);
 export const canvasMinimumZoom = writable<number>(0.1);
