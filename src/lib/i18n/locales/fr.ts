@@ -526,7 +526,7 @@ export const fr = {
   "floorControls.below": "Ajouter un niveau en dessous",
   "floorControls.rename": "Renommer le niveau",
   "floorControls.count": "{count} niveaux",
-  "floorControls.countShort": "{count} niv.",
+  "floorControls.countOne": "{count} niveau",
   "floorControls.name": "Nom du niveau",
   "floorMove.label": "Déplacer vers le niveau",
   "floorMove.to": "Déplacer vers {name}",

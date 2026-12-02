@@ -491,7 +491,10 @@
     {:else}
       <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
         class="w-32 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('floorControls.switch')}>
-        {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
+        <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
+        <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
+          {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
+        </optgroup>
       </select>
       <button
         onclick={startFloorRename}
@@ -551,7 +554,6 @@
         </div>
       {/if}
     </div>
-    <span class="text-white/40 text-[10px] ml-1 max-2xl:hidden" title={$t('floorControls.count', { count: floors.length })}>{$t('floorControls.countShort', { count: floors.length })}</span>
   </div>
 
   <div class="flex-1"></div>

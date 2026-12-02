@@ -526,7 +526,7 @@ export const de = {
   "floorControls.below": "Geschoss unten hinzufügen",
   "floorControls.rename": "Geschoss umbenennen",
   "floorControls.count": "{count} Geschosse",
-  "floorControls.countShort": "{count} G.",
+  "floorControls.countOne": "{count} Geschoss",
   "floorControls.name": "Geschossname",
   "floorMove.label": "In anderes Geschoss verschieben",
   "floorMove.to": "Verschieben nach: {name}",

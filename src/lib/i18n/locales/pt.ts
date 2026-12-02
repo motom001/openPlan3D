@@ -526,7 +526,7 @@ export const pt = {
   "floorControls.below": "Adicionar pavimento abaixo",
   "floorControls.rename": "Renomear pavimento",
   "floorControls.count": "{count} pavimentos",
-  "floorControls.countShort": "{count} pav.",
+  "floorControls.countOne": "{count} pavimento",
   "floorControls.name": "Nome do pavimento",
   "floorMove.label": "Mover para pavimento",
   "floorMove.to": "Mover para {name}",

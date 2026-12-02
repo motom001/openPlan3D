@@ -526,7 +526,7 @@ export const en = {
   "floorControls.below": "Add Floor Below",
   "floorControls.rename": "Rename floor",
   "floorControls.count": "{count} floors",
-  "floorControls.countShort": "{count}F",
+  "floorControls.countOne": "{count} floor",
   "floorControls.name": "Floor name",
   "floorMove.label": "Move to floor",
   "floorMove.to": "Move to {name}",
