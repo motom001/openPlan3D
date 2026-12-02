@@ -5,7 +5,7 @@ import { benchmarkProject } from '../fixtures/render-benchmark';
 test('PDF captures only the main 3D canvas and skips unrelated canvases', async ({ page }, testInfo) => {
  test.slow(); // Lazy 3D startup plus multiple PDF exports on software renderers.
  await page.goto('/editor');
- await page.getByRole('button',{name:'Export',exact:true}).click();
+ await page.getByRole('button',{name:'Load',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');
  await page.getByRole('button',{name:'Import JSON',exact:true}).click();
  const project=benchmarkProject('small');project.floors[0].furniture=[];

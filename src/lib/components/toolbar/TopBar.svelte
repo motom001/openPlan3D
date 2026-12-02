@@ -35,6 +35,7 @@
   import { saveState, saveError, lastSavedAt, manualSave, autoSave, initAutoSave } from '$lib/stores/saveStatus';
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
+  import { triggerTip } from '$lib/stores/onboarding.svelte';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -56,7 +57,9 @@
   let activeFloorId = $state('');
   let editingName = $state(false);
   let exportOpen = $state(false);
-  import { triggerTip } from '$lib/stores/onboarding.svelte';
+  /** The Load menu: earlier versions, a plan from a file, backups (#22). */
+  let loadOpen = $state(false);
+  let loadRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
   // Mobile (< md) overflow menu for secondary actions
   let moreOpen = $state(false);
@@ -182,8 +185,25 @@
     removeFloor(id);
   }
 
+  /** "Saved" shows briefly after each save and then fades; problems stay in the red bar (#22). */
+  let savedNoticeVisible = $state(false);
+  let savedNoticeTimer: ReturnType<typeof setTimeout> | undefined;
+  function showSavedNotice() {
+    savedNoticeVisible = true;
+    clearTimeout(savedNoticeTimer);
+    savedNoticeTimer = setTimeout(() => { savedNoticeVisible = false; }, SAVED_NOTICE_MS);
+  }
+  const SAVED_NOTICE_MS = 2000;
+  let previousSaveState: string | undefined;
+  onDestroy(saveState.subscribe(state => {
+    if (state === 'saved' && previousSaveState && previousSaveState !== 'saved') showSavedNotice();
+    previousSaveState = state;
+  }));
+  onDestroy(() => clearTimeout(savedNoticeTimer));
+
   async function save() {
     await manualSave();
+    if (get(saveState) === 'saved' && !get(saveError)) showSavedNotice();
   }
 
   // Relative time for tooltip
@@ -200,10 +220,16 @@
     secondsSinceSave = lastSavedTime ? Math.floor((Date.now() - lastSavedTime.getTime()) / 1000) : null;
   }
 
+  /** The export hint shows after the first export, not over the plan when the menu opens (#22). */
+  function afterExport() {
+    triggerTip('first-export', 300, 60);
+  }
+
   function onExport2DPNG() {
     const p = get(currentProject);
     if (p) void exportPNGWithFeedback(p);
     exportOpen = false;
+    afterExport();
   }
 
   let exporting3D = $state(false);
@@ -233,12 +259,12 @@
   function onExportJSON() {
     const p = get(currentProject);
     if (p) exportAsJSON(p);
-    exportOpen = false;
+    exportOpen = false; loadOpen = false;
   }
 
   async function onExportPackage() {
     const project = get(currentProject);
-    exportOpen = false; packageError = null;
+    exportOpen = false; loadOpen = false; packageError = null;
     if (!project) return;
     const snapshot = structuredClone(project);
     try {
@@ -270,17 +296,20 @@
     const p = get(currentProject);
     if (p) exportSVGWithFeedback(p, get(locale));
     exportOpen = false;
+    afterExport();
   }
 
   function onExportDXF() {
     const p = get(currentProject);
     if (p) exportDXFWithFeedback(p, get(locale));
     exportOpen = false;
+    afterExport();
   }
 
   function onExportDWG() {
     const p = get(currentProject);
     exportOpen = false;
+    afterExport();
     if (p) exportDWGWithFeedback(p, get(locale));
   }
 
@@ -288,6 +317,7 @@
     const p = get(currentProject);
     if (p) exportPDF(p, get(locale));
     exportOpen = false;
+    afterExport();
   }
 
   function onShareProject() {
@@ -305,7 +335,7 @@
 
   async function newProject() {
     importError = null;
-    exportOpen = false;
+    exportOpen = false; loadOpen = false;
     try { await openProject(() => createDefaultProject(), 'new', openingLifetime.signal); }
     catch (error) { importError = error instanceof Error ? error.message : 'Could not open a new project.'; }
   }
@@ -323,6 +353,9 @@
       if (exportOpen && exportRef && !exportRef.contains(e.target as Node)) {
         exportOpen = false;
       }
+      if (loadOpen && loadRef && !loadRef.contains(e.target as Node)) {
+        loadOpen = false;
+      }
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
       }
@@ -334,6 +367,7 @@
       if (hasOpenModal()) return;
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
+      if (loadOpen) loadOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
@@ -353,7 +387,7 @@
   });
 
   function onImportJSON() {
-    importError = null;
+    importError = null; loadOpen = false;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,.zip';
@@ -381,7 +415,7 @@
   }
 
   function onImportPackage() {
-    exportOpen = false; importError = null; packageOpen = true;
+    exportOpen = false; loadOpen = false; importError = null; packageOpen = true;
   }
 
   /** The imported copy is already in the library; switch the editor to it (the current plan is saved first). */
@@ -624,16 +658,6 @@
     </button>
   {/if}
 
-  <!-- Version History button -->
-  <button
-    onclick={() => versionHistoryOpen = true}
-    class="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors max-xl:hidden"
-    title={$t('versions.title')}
-    aria-label={$t('versions.title')}
-  >
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-  </button>
-
   <!-- Area summary button -->
   <button
     onclick={() => areaOpen = true}
@@ -714,7 +738,6 @@
         {#if onToggleHistory}
           <button class="md:hidden w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-expanded={historyOpen} aria-label={$t('editorPanels.history')} onclick={() => { onToggleHistory?.(moreButton); moreOpen = false; }}>{$t('undoHistory.title')}</button>
         {/if}
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { versionHistoryOpen = true; moreOpen = false; }}>{$t('versions.title')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaOpen = true; moreOpen = false; }}>{$t('areaSummary.title')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { settingsOpen = true; moreOpen = false; }}>{$t('settings.title')}</button>
         <a href={USER_GUIDE_URL} target="_blank" rel="noopener" class="block w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { moreOpen = false; }}>{$t('help.userGuide')}</a>
@@ -727,7 +750,7 @@
   <!-- Export dropdown -->
   <div class="relative" bind:this={exportRef}>
     <button
-      onclick={() => { exportOpen = !exportOpen; if (exportOpen) triggerTip('first-export', 300, 60); }}
+      onclick={() => { exportOpen = !exportOpen; loadOpen = false; }}
       class="px-3 py-1.5 max-xl:px-2 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
       title={$t('exportMenu.title')}
       aria-label={$t('exportMenu.title')}
@@ -767,12 +790,6 @@
           {$t('exportMenu.pdf')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.planHelp')}</p>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-          {$t('exportMenu.json')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
         <!-- Opening other projects, other planners and uploads belong to the host app when embedded. -->
         {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
@@ -784,6 +801,51 @@
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.interchangeHelp')}</p>
         <div class="h-px bg-gray-100 my-1"></div>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onShareWithAssistant}>{$t('exportMenu.assistant')}</button>
+        {/if}
+      </div>
+    {/if}
+  </div>
+
+  <!-- "Saved" appears after each save and fades; the red bar below speaks up when saving fails (#22). -->
+  <span class="inline-grid shrink-0 text-[11px] font-medium max-xl:hidden" aria-live="polite">
+    {#each (['saveControls.saving', 'saveControls.saved', 'saveControls.unsaved'] as const) as key}
+      <span aria-hidden="true" data-save-label={$t(key)} class="invisible col-start-1 row-start-1 whitespace-nowrap before:content-[attr(data-save-label)]"></span>
+    {/each}
+    <span data-save-status={$saveState} class="col-start-1 row-start-1 whitespace-nowrap transition-opacity duration-700 hover:opacity-100 {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/50'} {$saveState === 'saved' && !savedNoticeVisible ? 'opacity-0' : 'opacity-100'}" title={lastSavedText}>
+    {#if $saveState === 'saving'}
+      {$t('saveControls.saving')}
+    {:else if $saveState === 'saved'}
+      {$t('saveControls.saved')}
+    {:else}
+      {$t('saveControls.unsaved')}
+    {/if}
+    </span>
+  </span>
+  <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors" title="Ctrl+S">
+    {$t('saveControls.save')}
+  </button>
+
+  <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->
+  <div class="relative" bind:this={loadRef}>
+    <button
+      onclick={() => { loadOpen = !loadOpen; exportOpen = false; }}
+      class="px-3 py-1.5 max-xl:px-2 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
+      title={$t('loadMenu.title')}
+      aria-label={$t('loadMenu.title')}
+      aria-expanded={loadOpen}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span class="max-xl:hidden">{$t('loadMenu.title')}</span>
+    </button>
+    {#if loadOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-60 z-50 max-h-[70vh] overflow-y-auto">
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { versionHistoryOpen = true; loadOpen = false; }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          {$t('versions.title')}
+        </button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('loadMenu.versionsHelp')}</p>
+        <!-- Opening another plan belongs to the host app when embedded. -->
+        {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onImportJSON}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -798,28 +860,17 @@
           {$t('library.new')}
         </button>
         {/if}
+        <div class="h-px bg-gray-100 my-1"></div>
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('loadMenu.backupTitle')}</p>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          {$t('exportMenu.json')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
       </div>
     {/if}
   </div>
-
-  <!-- Reserve the widest translated status so autosave cannot move toolbar targets. -->
-  <span class="inline-grid shrink-0 text-[11px] font-medium max-xl:hidden">
-    {#each (['saveControls.saving', 'saveControls.saved', 'saveControls.unsaved'] as const) as key}
-      <span aria-hidden="true" data-save-label={$t(key)} class="invisible col-start-1 row-start-1 whitespace-nowrap before:content-[attr(data-save-label)]"></span>
-    {/each}
-    <span class="col-start-1 row-start-1 whitespace-nowrap transition-colors duration-300 {$saveState === 'saved' ? 'text-emerald-400' : $saveState === 'saving' ? 'text-amber-300 animate-pulse' : 'text-white/50'}" title={lastSavedText}>
-    {#if $saveState === 'saving'}
-      {$t('saveControls.saving')}
-    {:else if $saveState === 'saved'}
-      {$t('saveControls.saved')}
-    {:else}
-      {$t('saveControls.unsaved')}
-    {/if}
-    </span>
-  </span>
-  <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 text-sm bg-white text-slate-800 font-semibold rounded-lg hover:bg-blue-50 transition-colors shadow-sm">
-    {$t('saveControls.save')}
-  </button>
 </div>
 
 {#if $saveError}

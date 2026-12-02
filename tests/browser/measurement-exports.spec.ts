@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { benchmarkProject } from '../fixtures/render-benchmark';
 test('standalone measurements export outside wall bounds',async({page},testInfo)=>{
- await page.goto('/editor');await page.getByRole('button',{name:'Export',exact:true}).click();
+ await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();
  const project=benchmarkProject('small'),floor=project.floors[0];floor.furniture=[];floor.doors=[];floor.windows=[];
  floor.measurements=[{id:'measurement',x1:-1000,y1:-600,x2:-600,y2:-600}];

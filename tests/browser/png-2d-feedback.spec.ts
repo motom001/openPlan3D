@@ -5,7 +5,7 @@ import { benchmarkProject } from '../fixtures/render-benchmark';
 for (const locale of ['en', 'pt']) test(`${locale}: 2D PNG uses the plan renderer in 3D mode and reports failures from both entry points`,async({page},testInfo)=>{
  test.setTimeout(90000);
  await page.addInitScript(locale => localStorage.setItem('o3d_locale', locale), locale);
- await page.goto('/editor');await page.getByRole('button',{name: /^(?:Export|Exportar)$/,exact:true}).click();
+ await page.goto('/editor');await page.getByRole('button',{name: /^(?:Load|Carregar)$/,exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name: /^(?:Import\ JSON|Importar\ JSON)$/,exact:true}).click();
  const project=benchmarkProject('small');project.floors[0].furniture=[];
  await(await chooser).setFiles({name:'png-plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
