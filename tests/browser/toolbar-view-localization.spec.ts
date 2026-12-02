@@ -20,7 +20,7 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
     await expect(page.getByRole('button', { name: /Redefinir zoom/ })).toContainText('125%');
     await page.getByRole('button', { name: /Redefinir zoom/ }).click();
     await expect(page.getByRole('button', { name: /Redefinir zoom/ })).toContainText('100%');
-    await expect(page.getByRole('button', { name: /Mostrar móveis/ })).toBeVisible();
+    await expect(page.getByTitle('Visibilidade das camadas', { exact: true })).toBeVisible();
   } else {
     const snap = page.getByRole('button', { name: 'Ajustar à grade', exact: true });
     const before = await snap.getAttribute('title');
@@ -28,10 +28,13 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
     await expect(snap).not.toHaveAttribute('title', before!);
     await snap.click();
     await expect(snap).toHaveAttribute('title', before!);
-    const furniture = page.getByRole('button', { name: 'Alternar móveis', exact: true });
-    const furnitureBefore = await furniture.getAttribute('title');
+    // Furniture is one of the layers in the top bar's Layers menu (#24).
+    await page.getByTitle('Visibilidade das camadas', { exact: true }).click();
+    const furniture = page.getByRole('checkbox', { name: 'Móveis', exact: true });
+    const furnitureBefore = await furniture.isChecked();
     await furniture.click();
-    await expect(furniture).not.toHaveAttribute('title', furnitureBefore!);
+    await expect(furniture).toBeChecked({ checked: !furnitureBefore });
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Planta', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Modo de seleção', exact: true })).toBeVisible();
   }

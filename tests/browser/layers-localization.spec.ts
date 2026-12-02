@@ -34,7 +34,7 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
       })).toBe(true);
       await control.click();
     }
-    for (const title of ['Alternar grade (G)', 'Alternar passo do ajuste: grade de 25 cm ou 10 cm (S)', 'Alternar móveis', 'Alternar réguas', 'Alternar minimapa']) {
+    for (const title of ['Alternar grade (G)', 'Alternar passo do ajuste: grade de 25 cm ou 10 cm (S)', 'Alternar réguas', 'Alternar minimapa']) {
       const toggle = page.getByTitle(title, { exact: true });
       const before = await toggle.getAttribute('aria-pressed');
       await clickStatusControl(toggle);
@@ -47,8 +47,11 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
         await testInfo.attach('phone-status-controls', { path, contentType: 'image/png' });
       }
     }
-    const visibility = page.getByRole('button', { name: '🗂 Camadas', exact: true });
-    await clickStatusControl(visibility);
+  }
+  // One Layers menu in the top bar at every width (#24).
+  const visibility = page.getByTitle('Visibilidade das camadas', { exact: true });
+  {
+    await visibility.click();
     const walls = page.getByRole('checkbox', { name: 'Paredes', exact: true });
     await expect(walls).toBeChecked();
     await walls.click();
@@ -60,18 +63,26 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
     await labels.click();
     await expect(labels).toBeChecked({ checked: !wasChecked });
     await labels.click();
-    await clickStatusControl(visibility);
+    const furniture = page.getByRole('checkbox', { name: 'Móveis', exact: true });
+    await page.getByRole('button', { name: 'Só a planta', exact: true }).click();
+    await expect(furniture).not.toBeChecked();
+    await expect(walls).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Só a planta', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Tudo', exact: true }).click();
+    await expect(furniture).toBeChecked();
+    await page.keyboard.press('Escape');
     await expect(walls).toHaveCount(0);
-
+  }
+  if (width < 768) {
     await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
-    await page.getByRole('button', { name: 'Camadas', exact: true }).click();
+    await page.getByRole('button', { name: 'Elementos', exact: true }).click();
   } else {
-    const layers = page.getByRole('button', { name: 'Alternar painel de camadas', exact: true });
+    const layers = page.getByRole('button', { name: 'Alternar painel de elementos', exact: true });
     await expect(layers).toHaveAttribute('aria-expanded', 'false');
     await layers.click();
     await expect(layers).toHaveAttribute('aria-expanded', 'true');
   }
-  await expect(page.locator('div').filter({ hasText: /^🗂 Camadas$/ })).toBeVisible();
+  await expect(page.locator('div').filter({ hasText: /^🗂 Elementos$/ })).toBeVisible();
   const hide = page.getByTitle('Ocultar Paredes', { exact: true });
   await hide.focus();
   await page.keyboard.press('Space');
