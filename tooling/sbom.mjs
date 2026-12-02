@@ -42,7 +42,7 @@ if (option('--sbom')) {
     components: components.map(c => ({
       type: 'library', 'bom-ref': `${c.name}@${c.version}`, name: c.name, version: c.version,
       scope: c.dev ? 'optional' : 'required',
-      purl: `pkg:npm/${c.name.replace('@', '%40')}@${c.version}`,
+      purl: `pkg:npm/${c.name.replaceAll('@', '%40')}@${c.version}`,
       licenses: c.license.includes(' ') ? [{ expression: c.license }] : [{ license: { id: c.license } }],
       hashes: hash(c.integrity),
     })),
