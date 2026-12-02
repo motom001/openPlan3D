@@ -15,6 +15,23 @@
     return () => { cancelled = true; };
   });
 
+  /** The list opens right below the arrow that opened it, kept on screen (#127). */
+  const PANEL_WIDTH = 256, MARGIN = 8;
+  let place = $state<{ top: number; left: number } | null>(null);
+  function placeUnderTrigger() {
+    const rect = returnFocusTo?.isConnected ? returnFocusTo.getBoundingClientRect() : null;
+    if (!rect || (rect.width === 0 && rect.height === 0)) { place = null; return; }
+    const width = Math.min(PANEL_WIDTH, window.innerWidth - 2 * MARGIN);
+    const left = Math.min(Math.max(MARGIN, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - MARGIN);
+    place = { top: rect.bottom + 4, left };
+  }
+  $effect(() => {
+    if (!visible) return;
+    placeUnderTrigger();
+    window.addEventListener('resize', placeUnderTrigger);
+    return () => window.removeEventListener('resize', placeUnderTrigger);
+  });
+
   function close() {
     visible = false;
     if (returnFocusTo?.isConnected) returnFocusTo.focus();
@@ -50,7 +67,7 @@
 </script>
 
 {#if visible}
-  <div bind:this={panel} role="region" aria-label={$t('undoHistory.title')} data-popup="panel" class="undo-history fixed top-14 right-4 w-64 max-w-[calc(100vw-2rem)] max-h-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 flex flex-col overflow-hidden">
+  <div bind:this={panel} role="region" aria-label={$t('undoHistory.title')} data-popup="panel" style:top={place ? `${place.top}px` : null} style:left={place ? `${place.left}px` : null} style:right={place ? 'auto' : null} class="undo-history fixed top-14 right-4 w-64 max-w-[calc(100vw-2rem)] max-h-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 flex flex-col overflow-hidden">
     <!-- Header -->
     <div class="flex items-center justify-between px-3 py-2 border-b border-gray-100 bg-gray-50">
       <div class="flex items-center gap-1.5">
