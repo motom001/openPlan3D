@@ -38,6 +38,8 @@ interface RPWall {
   parentIdentifier?: string | null;
   /** Storey index; absent means ground floor. */
   story?: number;
+  /** True: the wall arrives locked against moving, e.g. an outline the host measured (#33). */
+  locked?: boolean;
 }
 
 interface RPStory {
@@ -655,6 +657,7 @@ export function importRoomPlan(jsonData: any, options: RoomPlanImportOptions = r
       startHeight: height,
       endHeight: height,
       color: '#444444',
+      ...(rw.locked === true ? { locked: true } : {}),
     });
   }
 
