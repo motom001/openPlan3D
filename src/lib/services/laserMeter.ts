@@ -119,7 +119,9 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     characteristic.addEventListener('characteristicvaluechanged', onValueChanged);
     for (const frame of adapter.initFrames()) {
       // Cast bridges the generic Uint8Array<ArrayBufferLike> to the DOM BufferSource type.
-      await characteristic.writeValue(frame as BufferSource);
+      // The Universal Distance 50C only accepts writes without response.
+      if (characteristic.properties.write) await characteristic.writeValueWithResponse(frame as BufferSource);
+      else await characteristic.writeValueWithoutResponse(frame as BufferSource);
     }
   }
 

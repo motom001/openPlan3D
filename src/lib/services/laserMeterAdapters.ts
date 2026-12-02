@@ -38,9 +38,8 @@ export interface LaserMeterAdapter {
 // ---------------------------------------------------------------------------
 // Bosch MT connectivity protocol (shared core)
 //
-// All Bosch BLE laser meters (PLR 30c/50c, GLM 50-27 C/CG) speak the same
-// application-layer protocol; only the GATT UUIDs differ. Reference:
-// docs/ble-protocol.md.
+// All Bosch BLE laser meters (PLR 30c/50c, GLM 50-27 C/CG, Universal Distance 50C) speak the same
+// application-layer protocol; only the GATT UUIDs differ.
 // ---------------------------------------------------------------------------
 
 /** Request mode byte for a LONG-format request frame. */
@@ -139,11 +138,11 @@ export function parseBoschDistanceMeters(value: DataView): number | null {
   return null;
 }
 
-/** Bosch PLR / GLM family. Both variants share the protocol; only the UUIDs differ. */
+/** Bosch PLR / GLM / Universal Distance family. All variants share the protocol; only the UUIDs differ. */
 export const boschLaserMeterAdapter: LaserMeterAdapter = {
   id: 'bosch',
-  name: 'Bosch PLR / GLM',
-  namePrefixes: ['Bosch PLR', 'Bosch GLM', 'GLM'],
+  name: 'Bosch PLR / GLM / UD',
+  namePrefixes: ['Bosch PLR', 'Bosch GLM', 'GLM', 'UD'],
   gattProfiles: [
     // PLR 30c / 50c
     {
@@ -154,6 +153,12 @@ export const boschLaserMeterAdapter: LaserMeterAdapter = {
     {
       service: '02a6c0d0-0451-4000-b000-fb3210111989',
       characteristic: '02a6c0d1-0451-4000-b000-fb3210111989',
+    },
+    // Universal Distance 50C (advertises as "UD 50C …"): 16-bit service 0xFDE8,
+    // characteristic "PTM 2.0 Generic", write without response + notify.
+    {
+      service: '0000fde8-0000-1000-8000-00805f9b34fb',
+      characteristic: '02a6c0d2-0451-4000-b000-fb3210111989',
     },
   ],
   initFrames: () => [BOSCH_AUTOSYNC_ENABLE],
