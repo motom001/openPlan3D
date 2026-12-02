@@ -9,7 +9,7 @@ const categoryKey = (category: any) => typeof category === 'string' ? category :
 
 async function importFixture(page: Page) {
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(fixturePath);

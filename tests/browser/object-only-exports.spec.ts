@@ -12,7 +12,7 @@ for (const kind of ['furniture', 'text', 'measurement', 'dimension', 'column-rou
     if (kind === 'measurement') floor.measurements = [{ id: 'm', x1: 9000, y1: -8000, x2: 9200, y2: -7950 }];
     if (kind === 'dimension') floor.annotations = [{ id: 'a', x1: 9000, y1: -8000, x2: 9200, y2: -8000, offset: -80, label: 'Standalone dimension' }];
     await page.goto('/editor');
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'Load', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'standalone.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
