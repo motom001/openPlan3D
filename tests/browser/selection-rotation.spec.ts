@@ -28,7 +28,7 @@ for (const kind of ['mixed','entourage']) {
     }
     const original = await exported();
     await page.locator('[data-save-button]').press('ControlOrMeta+a');
-    await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     await page.locator('[data-save-button]').press('r');
     const rotated=await exported();
     const keys=['furniture','stairs','columns','entourage'];

@@ -40,7 +40,7 @@ for (const width of [1440, 390]) {
     await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
     await page.getByRole('checkbox', { name: 'Measurements', exact: true }).uncheck();
     await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await expect(zoomButton).not.toHaveText(bothZoom!);
     await page.getByRole('button', { name: 'Load', exact: true }).click();
     const pending = page.waitForEvent('download');

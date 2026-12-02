@@ -27,7 +27,7 @@ for(const width of [1440,390]) for(const kind of ['pocket','bay']) {
     await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
     const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();await(await chooser).setFiles({name:'opening.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
-    await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     await expect.poll(()=>page.evaluate(()=>{const pts=(window as any).__opening,b=document.querySelector('[aria-label="Floor plan editor canvas"]')!.getBoundingClientRect();return !!pts?.length && pts.every(([x,y]:number[])=>x>b.left+20&&x<b.right-20&&y>b.top+20&&y<b.bottom-20);})).toBe(true);
     await testInfo.attach(`opening-${kind}-${width}`,{body:await page.screenshot(),contentType:'image/png'});
   });
