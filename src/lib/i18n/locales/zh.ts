@@ -564,6 +564,7 @@ export const zh = {
   "saveControls.backup": "下载JSON备份",
   "layers.title": "图层",
   "elements.title": "元素",
+  "elements.close": "关闭元素面板",
   "layerPresets.title": "快速选择",
   "layerPresets.planOnly": "仅平面",
   "layerPresets.withFurniture": "含家具",

@@ -564,6 +564,7 @@ export const ko = {
   "saveControls.backup": "JSON 백업 다운로드",
   "layers.title": "레이어",
   "elements.title": "요소",
+  "elements.close": "요소 패널 닫기",
   "layerPresets.title": "빠른 선택",
   "layerPresets.planOnly": "평면만",
   "layerPresets.withFurniture": "가구 포함",

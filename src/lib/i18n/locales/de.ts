@@ -564,6 +564,7 @@ export const de = {
   "saveControls.backup": "JSON-Sicherung herunterladen",
   "layers.title": "Ebenen",
   "elements.title": "Elemente",
+  "elements.close": "Elemente-Bereich schließen",
   "layerPresets.title": "Schnellauswahl",
   "layerPresets.planOnly": "Nur Grundriss",
   "layerPresets.withFurniture": "Mit Möbeln",

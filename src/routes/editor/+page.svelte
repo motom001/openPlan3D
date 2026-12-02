@@ -289,7 +289,7 @@
         <PropertiesTab />
       </div>
       {#if showLayers && mode === '2d'}
-        <LayersPanel />
+        <LayersPanel onclose={() => showLayers = false} />
       {/if}
       <PropertiesPanel is3D={mode === '3d'} />
       <PropertiesEmpty is3D={mode === '3d'} />
