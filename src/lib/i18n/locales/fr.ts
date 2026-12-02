@@ -990,6 +990,8 @@ export const fr = {
   "stairProperties.heightAutoNoBelow": "Il n’y a pas de niveau en dessous ; la hauteur automatique est donc de {length}.",
   "stairProperties.heightRange": "Saisissez une hauteur comprise entre {min} et {max}.",
   "stairProperties.riserHeight": "Hauteur des contremarches : {length} ({count} contremarches)",
+  "stairProperties.riserUnusual": "Inhabituel pour marcher : environ 18 cm par contremarche est confortable.",
+  "stairProperties.riserSuggest": "Utiliser {count} contremarches ({length})",
   "stairProperties.flip": "Retourner l’escalier",
   "stairProperties.flipL": "Retourne l’escalier en miroir pour qu’il tourne dans l’autre sens.",
   "stairProperties.flipU": "Retourne l’escalier en miroir pour que la volée de retour soit de l’autre côté.",

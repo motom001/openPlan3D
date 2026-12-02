@@ -990,6 +990,8 @@ export const zh = {
   "stairProperties.heightAutoNoBelow": "下方没有楼层，因此自动高度为{length}。",
   "stairProperties.heightRange": "请输入{min}到{max}之间的高度。",
   "stairProperties.riserHeight": "踏步高度：{length}（{count}级）",
+  "stairProperties.riserUnusual": "不便行走：每级约 18 cm 较舒适。",
+  "stairProperties.riserSuggest": "改为 {count} 级（{length}）",
   "stairProperties.flip": "翻转楼梯",
   "stairProperties.flipL": "镜像楼梯，使其转向另一侧。",
   "stairProperties.flipU": "镜像楼梯，使折返梯段位于另一侧。",
