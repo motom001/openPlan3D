@@ -15,6 +15,7 @@ import { COLLAPSED_WALL_LENGTH, validateRoomPlan } from './roomplanValidation';
 import { importedFurnitureCategory } from './furnitureCategories';
 import { isValidFurnitureElevation } from './furnitureElevation';
 import { openingDropTarget } from './openingDrop';
+import { ROOM_TYPES } from './itemDetails';
 export { validateRoomPlan, isRoomPlanJson } from './roomplanValidation';
 
 function uid(): string {
@@ -818,6 +819,8 @@ export function importRoomPlan(jsonData: any, options: RoomPlanImportOptions = r
         floorTexture: 'hardwood',
         area: source?.area ?? 0,
         ...(rs.color ? { color: rs.color } : {}),
+        // A label that is a room type is the room's type, so it is shown and exported as such.
+        ...(ROOM_TYPES.includes(rs.label) ? { details: { roomType: rs.label } } : {}),
       });
     });
   }
