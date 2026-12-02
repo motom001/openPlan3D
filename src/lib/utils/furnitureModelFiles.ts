@@ -37,6 +37,9 @@ const MODEL_FILES: Record<string, string> = {
 
   // Bundled Kenney models added to the catalog
   computer_screen: 'computerScreen',
+  washer: 'washer',
+  dryer: 'dryer',
+  laptop: 'laptop',
   desk_corner: 'deskCorner',
   range_hood: 'hoodLarge',
   kitchen_upper: 'kitchenCabinetUpper',
