@@ -545,7 +545,7 @@ export const de = {
   "floorNames.basement": "Untergeschoss",
   "floorNames.basementNumber": "{number}. Untergeschoss",
   "saveControls.save": "Speichern",
-  "saveControls.saving": "Wird gespeichert …",
+  "saveControls.saving": "Speichert …",
   "saveControls.saved": "Gespeichert ✓",
   "saveControls.savedAt": "Gespeichert {time}",
   "saveControls.keepVersion": "Diesen Stand als Version merken",
