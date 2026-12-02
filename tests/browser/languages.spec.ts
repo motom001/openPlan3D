@@ -219,13 +219,13 @@ test('a PDF exported from the Japanese interface with Japanese names carries the
   plan.name = '山田邸 リフォーム';
   plan.floors[0].name = '1階';
   plan.floors[0].rooms[0].name = '居間とダイニング';
-  await page.getByRole('button', { name: '読み込み', exact: true }).click();
+  await page.getByRole('button', { name: 'ファイル', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'JSONを読み込む', exact: true }).click();
   await (await chooser).setFiles({ name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByRole('button', { name: '山田邸 リフォーム', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: '書き出し', exact: true }).click();
+  await page.getByRole('button', { name: 'ファイル', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'PDFで書き出す', exact: true }).click();
   const download = await pending;
