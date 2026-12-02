@@ -1362,10 +1362,11 @@ export function nudgeSelection(ids: ReadonlySet<string>, dx: number, dy: number)
   let moved = false;
   mutate((f) => {
     const shift = (p: Point): Point => ({ x: p.x + dx, y: p.y + dy });
-    const movingWalls = new Set(f.walls.filter((w) => ids.has(w.id)).map((w) => w.id));
+    const movingWalls = new Set(f.walls.filter((w) => ids.has(w.id) && !w.locked).map((w) => w.id));
     for (const id of ids) {
       const wall = f.walls.find((w) => w.id === id);
       if (wall) {
+        if (wall.locked) continue;
         wall.start = shift(wall.start);
         wall.end = shift(wall.end);
         if (wall.curvePoint) wall.curvePoint = shift(wall.curvePoint);
