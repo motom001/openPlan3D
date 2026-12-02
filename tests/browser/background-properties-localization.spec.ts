@@ -20,7 +20,7 @@ test('Portuguese background controls preserve image bytes and restore removed im
   await expect(panel.getByRole('heading', { name: /Imagem de fundo/ })).toBeVisible();
   await expect(panel.getByRole('button', { name: '📏 Definir escala', exact: true })).toBeVisible();
   async function exported(floorIndex = 0) {
-    await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[floorIndex];

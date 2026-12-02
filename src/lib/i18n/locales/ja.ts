@@ -452,7 +452,7 @@ export const ja = {
   "exportMenu.title": "書き出し",
   "loadMenu.title": "読み込み",
   "loadMenu.versionsHelp": "この間取り図の以前の状態に戻します。作業中は自動で保存されます。",
-  "loadMenu.backupTitle": "バックアップ",
+  "exportMenu.backupTitle": "バックアップ",
   "exportMenu.png2d": "2DをPNGで書き出す",
   "exportMenu.png3d": "3DをPNGで書き出す",
   "exportMenu.svg": "SVGで書き出す",

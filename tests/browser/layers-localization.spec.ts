@@ -13,7 +13,7 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
   await (await chooser).setFiles({ name: 'layers.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   for (const text of ['4 paredes', '1 porta', '1 janela', '1 ambiente']) await expect(page.getByText(text, { exact: true })).toBeVisible();
   async function exported() {
-    await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));

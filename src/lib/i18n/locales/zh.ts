@@ -452,7 +452,7 @@ export const zh = {
   "exportMenu.title": "导出",
   "loadMenu.title": "加载",
   "loadMenu.versionsHelp": "回到此平面图之前的状态。工作时会自动保存。",
-  "loadMenu.backupTitle": "备份",
+  "exportMenu.backupTitle": "备份",
   "exportMenu.png2d": "将2D导出为PNG",
   "exportMenu.png3d": "将3D导出为PNG",
   "exportMenu.svg": "导出为SVG",

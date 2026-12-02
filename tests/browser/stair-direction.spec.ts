@@ -49,7 +49,7 @@ for (const kind of ['straight','l-shaped','u-shaped','spiral']) {
     await page.locator('[data-save-button]').press('l');
     await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
     await testInfo.attach(`stair-down-${kind}`, { body: await page.screenshot(),contentType: 'image/png' });
-    await page.getByRole('button', { name: 'Load',exact: true }).click();
+    await page.getByRole('button', { name: 'Export',exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON',exact: true }).click();
     const saved = JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];

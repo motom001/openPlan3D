@@ -9,7 +9,7 @@ test('furniture context actions preserve size and undo stacking order', async ({
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/furniture-fidelity.openplan.json'));
   async function exported() {
-    await page.getByRole('button', { name: 'Load', exact: true }).click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];

@@ -20,7 +20,7 @@ for (const locale of ['en', 'pt']) for (const kind of ['mixed','entourage']) {
     await (await chooser).setFiles({name:'copy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
     async function exported() {
-      await page.getByRole('button',{name:locale === 'pt' ? 'Carregar' : 'Load',exact:true}).click(); const pending=page.waitForEvent('download');
+      await page.getByRole('button',{name:locale === 'pt' ? 'Exportar' : 'Export',exact:true}).click(); const pending=page.waitForEvent('download');
       await page.getByRole('button',{name:locale === 'pt' ? 'Baixar JSON' : 'Download JSON',exact:true}).click();
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];
     }

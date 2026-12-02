@@ -21,7 +21,7 @@ async function importPlan(page: Page, plan: { name: string }) {
   await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
 }
 async function download(page: Page, button: string) {
-  await page.getByRole('button', { name: /^Download (JSON|project package)$/.test(button) ? 'Load' : 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: button, exact: true }).click();
   return readFile((await (await pending).path())!, 'utf8');
@@ -268,7 +268,7 @@ test('PNG and PDF exports draw a flipped stair without error, and U and spiral s
   await page.goto('/editor');
   await importPlan(page, project('Flipped stairs', [floor('ground', 0, 0, { stairs })]));
   for (const button of ['Export 2D as PNG', 'Export as PDF']) {
-    await page.getByRole('button', { name: /^Download (JSON|project package)$/.test(button) ? 'Load' : 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: button, exact: true }).click();
     expect((await readFile((await (await pending).path())!)).length).toBeGreaterThan(1000);

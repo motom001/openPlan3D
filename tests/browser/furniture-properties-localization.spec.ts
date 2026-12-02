@@ -11,7 +11,7 @@ test('Portuguese furniture properties preserve finish IDs and reset original app
   await (await chooser).setFiles(resolve('tests/fixtures/furniture-fidelity.openplan.json'));
   await expect(page.getByRole('button', { name: 'QA Furniture Fidelity', exact: true })).toBeVisible();
   async function exported() {
-    await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];

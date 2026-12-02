@@ -700,7 +700,7 @@
     <span class="sr-only" aria-live="polite">{$saveState === 'saved' ? $t('saveControls.saved') : ''}</span>
   </div>
 
-  <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->
+  <!-- Load: what comes in: earlier versions of this plan, a plan from a file, a new project (#22, #121). -->
   <div class="relative" bind:this={loadRef}>
     <button
       onclick={() => { loadOpen = !loadOpen; exportOpen = false; }}
@@ -735,18 +735,10 @@
           {$t('library.new')}
         </button>
         {/if}
-        <div class="h-px bg-gray-100 my-1"></div>
-        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('loadMenu.backupTitle')}</p>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-          {$t('exportMenu.json')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
       </div>
     {/if}
   </div>
-  <!-- Export dropdown -->
+  <!-- Export: everything that leaves the editor, backups included (#121). -->
   <div class="relative" bind:this={exportRef}>
     <button
       onclick={() => { exportOpen = !exportOpen; loadOpen = false; }}
@@ -789,6 +781,15 @@
           {$t('exportMenu.pdf')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.planHelp')}</p>
+        <!-- Backups leave the editor, so they sit under Export, not Load (#121). -->
+        <div class="h-px bg-gray-100 my-1"></div>
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.backupTitle')}</p>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          {$t('exportMenu.json')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
         <!-- Opening other projects, other planners and uploads belong to the host app when embedded. -->
         {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>

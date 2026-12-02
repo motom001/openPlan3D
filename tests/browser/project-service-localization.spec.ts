@@ -26,7 +26,7 @@ for (const width of [1440, 390]) {
     }, source);
     await page.goto(`/editor?id=${source.id}`);
     await expect(page.getByRole('application')).toContainText('1 ambiente');
-    await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
     const baselineDownload = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     const baseline = JSON.parse(await readFile((await (await baselineDownload).path())!, 'utf8'));

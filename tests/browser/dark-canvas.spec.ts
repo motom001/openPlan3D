@@ -163,7 +163,7 @@ test('exports, the print sheet and the library thumbnail are the same in dark mo
   await expectLight(page);
 
   async function exported(item: string) {
-    await page.getByRole('button', { name: /^Download (JSON|project package)$/.test(item) ? 'Load' : 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: item, exact: true }).click();
     return readFile((await (await pending).path())!);

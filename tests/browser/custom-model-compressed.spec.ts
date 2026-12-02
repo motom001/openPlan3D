@@ -116,7 +116,7 @@ test('a Draco model with WebP textures is imported, shown in 2D and 3D, saved, r
   await page.getByRole('button', { name: '2D', exact: true }).click();
 
   // Exported in a project package, byte for byte, with its definition.
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download project package', exact: true }).click();
   const zip = (await (await pending).path())!, files = readPackageZip(new Uint8Array(await readFile(zip)));

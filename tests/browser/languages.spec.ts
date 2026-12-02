@@ -151,7 +151,7 @@ test('a new floor is named in the interface language when it is created and keep
   await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
   await page.getByRole('button', { name: 'Empty floor', exact: true }).click();
   await expect(floors.locator('option')).toHaveText(['Untergeschoss', 'Erdgeschoss', '1. Obergeschoss', 'Floor 2']);
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));

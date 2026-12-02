@@ -19,7 +19,7 @@ async function importJSON(page: Page, file: string | { name: string; mimeType: s
 }
 
 async function exportJSON(page: Page) {
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const path = await (await download).path();

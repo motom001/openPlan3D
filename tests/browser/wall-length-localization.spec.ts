@@ -14,7 +14,7 @@ test('Portuguese wall length controls preserve connections and reject invalid dr
   const length = page.getByRole('textbox', { name: 'Comprimento (cm)', exact: true });
   await expect(length).toHaveValue('600.5');
   async function exported() {
-    await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];

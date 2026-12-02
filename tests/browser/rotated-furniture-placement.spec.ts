@@ -16,7 +16,7 @@ for (const placement of [0, 30, 'wall'] as const) test(`furniture placement at $
   }
   let projectId = '';
   async function exported() {
-    await page.getByRole('button', { name: 'Load', exact: true }).click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
     const project = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));

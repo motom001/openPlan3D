@@ -67,7 +67,7 @@ for (const locale of ['en', 'pt']) for (const width of [1440, 390]) {
     await expect.poll(async () => (await point()).x).toBeCloseTo(panned.x, 1);
     expect((await point()).y).toBeCloseTo(panned.y, 1);
     await selectFloor(1); await expectFramed('QA floor 2');
-    await page.getByRole('button', { name: locale === 'pt' ? 'Carregar' : 'Load', exact: true }).click();
+    await page.getByRole('button', { name: locale === 'pt' ? 'Exportar' : 'Export', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: locale === 'pt' ? 'Baixar JSON' : 'Download JSON', exact: true }).click();
     const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));

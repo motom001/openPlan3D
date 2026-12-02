@@ -42,7 +42,7 @@ for (const width of [1440, 390]) {
     await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
     await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
     await expect(page.getByRole('button', { name: 'Zoom to 100%', exact: true })).not.toHaveText(hiddenZoom!);
-    await page.getByRole('button', { name: 'Load', exact: true }).click();
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
     const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));

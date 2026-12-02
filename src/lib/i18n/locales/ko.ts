@@ -452,7 +452,7 @@ export const ko = {
   "exportMenu.title": "내보내기",
   "loadMenu.title": "불러오기",
   "loadMenu.versionsHelp": "이 평면도의 이전 상태로 돌아갑니다. 작업하는 동안 자동으로 저장됩니다.",
-  "loadMenu.backupTitle": "백업",
+  "exportMenu.backupTitle": "백업",
   "exportMenu.png2d": "2D를 PNG로 내보내기",
   "exportMenu.png3d": "3D를 PNG로 내보내기",
   "exportMenu.svg": "SVG로 내보내기",

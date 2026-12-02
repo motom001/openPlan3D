@@ -8,7 +8,7 @@ for (const scaled of [false, true]) test(`exports ${scaled ? 'scaled' : 'unscale
  floor.furniture=[{id:'large',catalogId:'unknown',position:{x:-600,y:-600},rotation:45,width:800,depth:300,color:'#e00000',scale:{x:scaled ? -2 : 1,y:scaled ? 0.5 : 1,z:1}}];
  await(await chooser).setFiles({name:'large-furniture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
  await page.waitForLoadState('networkidle');
- async function download(name:string){await page.getByRole('button',{name:/^Download (JSON|project package)$/.test(name) ? 'Load' : 'Export',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name,exact:true}).click();return readFile((await(await pending).path())!);}
+ async function download(name:string){await page.getByRole('button',{name:'Export',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name,exact:true}).click();return readFile((await(await pending).path())!);}
  const svg=(await download('Export as SVG')).toString();
  expect(svg).toContain('Unknown furniture');
  const size=await page.evaluate(({svg,scaled})=>{

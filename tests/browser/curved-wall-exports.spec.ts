@@ -55,7 +55,7 @@ test('curved door and window exports clear their wall intervals', async ({ page 
  await (await chooser).setFiles({name:'openings.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
  await page.waitForLoadState('networkidle');
  async function download(name:string) {
-  await page.getByRole('button',{name:/^Download (JSON|project package)$/.test(name) ? 'Load' : 'Export',exact:true}).click();
+  await page.getByRole('button',{name:'Export',exact:true}).click();
   const pending=page.waitForEvent('download'); await page.getByRole('button',{name,exact:true}).click();
   return readFile((await (await pending).path())!);
  }

@@ -22,7 +22,7 @@ test('Portuguese item photo controls preserve downloads and retained bytes', asy
   const bytes = await readFile((await (await photoDownload).path())!);
   expect(bytes).toEqual(await readFile('tests/fixtures/item-photo.png'));
   async function exported() {
-    await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));

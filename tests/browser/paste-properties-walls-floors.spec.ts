@@ -54,7 +54,7 @@ async function openPlan(page: Page) {
   await expect(page.getByRole('button', { name: 'Paste', exact: true })).toBeVisible();
 }
 async function exported(page: Page) {
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors as any[];

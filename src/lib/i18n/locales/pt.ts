@@ -452,7 +452,7 @@ export const pt = {
   "exportMenu.title": "Exportar",
   "loadMenu.title": "Carregar",
   "loadMenu.versionsHelp": "Volte a um estado anterior deste plano. Ele se salva sozinho enquanto você trabalha.",
-  "loadMenu.backupTitle": "Cópia de segurança",
+  "exportMenu.backupTitle": "Cópia de segurança",
   "exportMenu.png2d": "Exportar 2D como PNG",
   "exportMenu.png3d": "Exportar 3D como PNG",
   "exportMenu.svg": "Exportar como SVG",

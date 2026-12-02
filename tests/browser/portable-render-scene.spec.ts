@@ -42,7 +42,7 @@ for (const locale of ['en', 'pt']) for (const width of [1440, 390]) test(`${loca
   expect(Math.max(...stacked.meshes.flatMap((m: any) => m.vertices.map((v: number[]) => v[1])))).toBeGreaterThan(3.4);
   await testInfo.attach('portable-stacked-scene.json', { body: JSON.stringify(stacked), contentType: 'application/json' });
   // The ordinary project backup remains a project, with the same editable dimensions.
-  await page.getByRole('button', { name: locale === 'pt' ? 'Carregar' : 'Load', exact: true }).click();
+  await page.getByRole('button', { name: locale === 'pt' ? 'Exportar' : 'Export', exact: true }).click();
   const backupDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: locale === 'pt' ? 'Baixar JSON' : 'Download JSON', exact: true }).click();
   const backup = JSON.parse(await readFile((await (await backupDownload).path())!, 'utf8'));

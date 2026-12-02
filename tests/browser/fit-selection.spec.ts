@@ -40,7 +40,7 @@ for(const width of [1440,390]) {
     await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
     await page.locator('[data-save-button]').press('Shift+F');await fitted();
     await testInfo.attach(`fit-selection-${width}`,{body:await page.screenshot(),contentType:'image/png'});
-    await page.getByRole('button',{name:'Load',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();
+    await page.getByRole('button',{name:'Export',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();
     const saved=JSON.parse(await readFile((await(await download).path())!,'utf8')).floors[0];expect(saved.walls).toEqual(floor.walls);expect(saved.stairs).toEqual(floor.stairs);
   });
 }

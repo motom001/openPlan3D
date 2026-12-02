@@ -23,7 +23,7 @@ test('Portuguese opening catalog places original door and window types', async (
   await page.getByRole('button', { name: 'Fixa 100×100cm', exact: true }).click();
   await canvas.click({ position: { x: bounds.width * .65, y: bounds.height / 2 } });
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
   const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
@@ -48,7 +48,7 @@ test('Portuguese opening catalog places original door and window types', async (
   const sill = page.getByRole('spinbutton', { name: 'Altura do peitoril (cm)', exact: true });
   await sill.fill('85.5'); await sill.press('Tab');
   await page.getByRole('combobox', { name: 'Tipo', exact: true }).selectOption('casement');
-  await page.getByRole('button', { name: 'Carregar', exact: true }).click();
+  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
   const editedDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
   const edited = JSON.parse(await readFile((await (await editedDownload).path())!, 'utf8')).floors[0];

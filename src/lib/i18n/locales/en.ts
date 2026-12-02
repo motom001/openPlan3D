@@ -452,7 +452,7 @@ export const en = {
   "exportMenu.title": "Export",
   "loadMenu.title": "Load",
   "loadMenu.versionsHelp": "Go back to an earlier state of this plan. It saves itself as you work.",
-  "loadMenu.backupTitle": "Backup",
+  "exportMenu.backupTitle": "Backup",
   "exportMenu.png2d": "Export 2D as PNG",
   "exportMenu.png3d": "Export 3D as PNG",
   "exportMenu.svg": "Export as SVG",

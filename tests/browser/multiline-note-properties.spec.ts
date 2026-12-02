@@ -10,7 +10,7 @@ for (const width of [1440,390]) test(`multiline note properties preserve line br
   await(await chooser).setFiles({name:'multiline.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
   await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
   const save=page.locator('[data-save-button]');
-  async function exported(){await page.getByRole('button',{name:'Load',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
+  async function exported(){await page.getByRole('button',{name:'Export',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
   const before=await exported();
   await save.press('l');await page.getByRole('button',{name:/Note 1 \(Original Third line\)/}).click();await save.press('l');
   const field=page.locator('[data-plan-properties]').getByRole('textbox',{name:'Text',exact:true});
