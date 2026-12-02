@@ -6,7 +6,7 @@ const tip = (page: Page) => page.getByRole('region', { name: 'Getting started ti
 
 /** The export hint follows the first export (#22). */
 async function exportSvg(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await page.getByRole('button', { name: 'Export as SVG', exact: true }).click();
 }
 

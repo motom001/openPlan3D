@@ -40,7 +40,7 @@ for (const width of [1440, 390]) {
     floor.entourage = [{id:'person',defId:'person',position:{x:8600,y:-7800},width:100,rotation:35},
       {id:'locked',defId:'person',position:{x:8500,y:-7900},width:100,rotation:0,locked:true}];
     await page.goto('/editor');
-    await page.getByRole('button', { name: 'Load', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'stairs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
@@ -73,7 +73,7 @@ for (const width of [1440, 390]) {
     await page.mouse.move(target.x,target.y); await page.mouse.down();
     await page.mouse.move(target.x+40,target.y+30,{steps:5}); await page.mouse.up();
     async function exported() {
-      await page.getByRole('button', { name:'Export',exact:true }).click();
+      await page.getByRole('button', { name:'File',exact:true }).click();
       const pending = page.waitForEvent('download');
       await page.getByRole('button', { name:'Download JSON',exact:true }).click();
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];

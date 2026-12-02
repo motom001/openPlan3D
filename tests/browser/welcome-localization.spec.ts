@@ -19,12 +19,11 @@ test('Portuguese welcome recovers from invalid JSON and creates the selected tem
   await expect(page.getByRole('button', { name: /Casa em L/ })).toBeVisible();
   await page.getByRole('button', { name: /Apartamento estúdio/ }).click();
   await expect(page.getByRole('application')).toContainText('paredes');
-  // Opening files lives in the Load menu (#22); backups leave the editor, so they sit under Export (#121).
-  await page.getByRole('button', { name: 'Carregar', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Importar JSON', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Baixar JSON', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
-  for (const name of ['Exportar 2D como PNG', 'Exportar 3D como PNG', 'Exportar como SVG', 'Exportar como DXF', 'Exportar como DWG', 'Exportar como PDF', 'Baixar pacote de projeto']) {
+  // Opening, backups and exports share one File menu, each under its own heading (#121).
+  await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
+  const menu = page.locator('[data-popup="menu"]');
+  for (const heading of ['Abrir', 'Cópia de segurança', 'Exportar']) await expect(menu.getByText(heading, { exact: true })).toBeVisible();
+  for (const name of ['Importar JSON', 'Baixar pacote de projeto', 'Exportar 2D como PNG', 'Exportar 3D como PNG', 'Exportar como SVG', 'Exportar como DXF', 'Exportar como DWG', 'Exportar como PDF']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   }
   const pending = page.waitForEvent('download');

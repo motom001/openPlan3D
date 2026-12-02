@@ -61,10 +61,8 @@
   let editingName = $state(false);
   let exportOpen = $state(false);
   /** The Load menu: earlier versions, a plan from a file, backups (#22). */
-  let loadOpen = $state(false);
   let layerMenuOpen = $state(false);
   let layerMenuRef: HTMLDivElement;
-  let loadRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
   // Mobile (< md) overflow menu for secondary actions
   let moreOpen = $state(false);
@@ -254,12 +252,12 @@
   function onExportJSON() {
     const p = get(currentProject);
     if (p) exportAsJSON(p);
-    exportOpen = false; loadOpen = false;
+    exportOpen = false;
   }
 
   async function onExportPackage() {
     const project = get(currentProject);
-    exportOpen = false; loadOpen = false; packageError = null;
+    exportOpen = false; packageError = null;
     if (!project) return;
     const snapshot = structuredClone(project);
     try {
@@ -330,7 +328,7 @@
 
   async function newProject() {
     importError = null;
-    exportOpen = false; loadOpen = false;
+    exportOpen = false;
     try { await openProject(() => createDefaultProject(), 'new', openingLifetime.signal); }
     catch (error) { importError = error instanceof Error ? error.message : 'Could not open a new project.'; }
   }
@@ -348,9 +346,6 @@
       if (exportOpen && exportRef && !exportRef.contains(e.target as Node)) {
         exportOpen = false;
       }
-      if (loadOpen && loadRef && !loadRef.contains(e.target as Node)) {
-        loadOpen = false;
-      }
       if (layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
         layerMenuOpen = false;
       }
@@ -365,7 +360,6 @@
       if (hasOpenModal()) return;
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
-      if (loadOpen) loadOpen = false;
       if (layerMenuOpen) layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
@@ -386,7 +380,7 @@
   });
 
   function onImportJSON() {
-    importError = null; loadOpen = false;
+    importError = null;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,.zip';
@@ -414,7 +408,7 @@
   }
 
   function onImportPackage() {
-    exportOpen = false; loadOpen = false; importError = null; packageOpen = true;
+    exportOpen = false; importError = null; packageOpen = true;
   }
 
   /** The imported copy is already in the library; switch the editor to it (the current plan is saved first). */
@@ -625,7 +619,7 @@
   <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
   <div class="relative" bind:this={layerMenuRef}>
     <button
-      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; loadOpen = false; }}
+      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; }}
       class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
       title={$t('layerVisibility.title')}
       aria-expanded={layerMenuOpen}
@@ -700,21 +694,22 @@
     <span class="sr-only" aria-live="polite">{$saveState === 'saved' ? $t('saveControls.saved') : ''}</span>
   </div>
 
-  <!-- Load: what comes in: earlier versions of this plan, a plan from a file, a new project (#22, #121). -->
-  <div class="relative" bind:this={loadRef}>
+  <!-- File: open, back up and export in one menu (#22, #121). -->
+  <div class="relative" bind:this={exportRef}>
     <button
-      onclick={() => { loadOpen = !loadOpen; exportOpen = false; }}
+      onclick={() => { exportOpen = !exportOpen; }}
+      aria-expanded={exportOpen}
       class="px-3 py-1.5 max-xl:px-2 max-sm:px-1.5 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
-      title={$t('loadMenu.title')}
-      aria-label={$t('loadMenu.title')}
-      aria-expanded={loadOpen}
+      title={$t('fileMenu.title')}
+      aria-label={$t('fileMenu.title')}
     >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-      <span class="max-xl:hidden">{$t('loadMenu.title')}</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span class="max-xl:hidden">{$t('fileMenu.title')}</span>
     </button>
-    {#if loadOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-60 z-50 max-h-[70vh] overflow-y-auto">
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { versionHistoryOpen = true; loadOpen = false; }}>
+    {#if exportOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-64 z-50 max-h-[70vh] overflow-y-auto">
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('fileMenu.openTitle')}</p>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { versionHistoryOpen = true; exportOpen = false; }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           {$t('versions.title')}
         </button>
@@ -735,22 +730,16 @@
           {$t('library.new')}
         </button>
         {/if}
-      </div>
-    {/if}
-  </div>
-  <!-- Export: everything that leaves the editor, backups included (#121). -->
-  <div class="relative" bind:this={exportRef}>
-    <button
-      onclick={() => { exportOpen = !exportOpen; loadOpen = false; }}
-      class="px-3 py-1.5 max-xl:px-2 max-sm:px-1.5 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
-      title={$t('exportMenu.title')}
-      aria-label={$t('exportMenu.title')}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span class="max-xl:hidden">{$t('exportMenu.title')}</span>
-    </button>
-    {#if exportOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-56 z-50 max-h-[70vh] overflow-y-auto">
+        <div class="h-px bg-gray-100 my-1"></div>
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.backupTitle')}</p>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          {$t('exportMenu.json')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
+        <div class="h-px bg-gray-100 my-1"></div>
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.title')}</p>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { exportOpen = false; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true })); }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           {$t('print.entry')}
@@ -781,15 +770,6 @@
           {$t('exportMenu.pdf')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.planHelp')}</p>
-        <!-- Backups leave the editor, so they sit under Export, not Load (#121). -->
-        <div class="h-px bg-gray-100 my-1"></div>
-        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.backupTitle')}</p>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-          {$t('exportMenu.json')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
         <!-- Opening other projects, other planners and uploads belong to the host app when embedded. -->
         {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
