@@ -37,6 +37,7 @@ An unknown handoff version is rejected before replacing the current project.
 | Payload | Web result |
 | --- | --- |
 | Wall `dimensions: [length, height, thickness]` and transform | Independent start/end coordinates, height and thickness; zero/missing raw-scan thickness falls back to 15 cm |
+| Wall `locked: true` | The wall arrives locked against moving, stretching, splitting and deleting (an outline the host measured); the person can unlock it. Export writes it back for locked walls |
 | Door `style: single/double/sliding/patio` | Single/double/sliding; patio uses the existing sliding-door representation |
 | Door `hingeLeft` | True places the hinge at the wall-start jamb, web `swingDirection: right`; false uses the wall-end jamb |
 | Door `opensInward` | True opens toward the left-hand wall normal `(-dy, dx)`; web `flipSide: false` |

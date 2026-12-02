@@ -167,6 +167,30 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   const wide = (await canvas.boundingBox())!;
   // Paced like a hand: on a slow machine a drag fired within one frame did not always reach the orbit controls.
   const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.3 };
+  // What the drag lands on, which pointer events reach the 3D canvas and whether frames are asked for and drawn, for the failure message (#74).
+  await page.evaluate(() => {
+    const seen: Record<string, number> = {};
+    (window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen = seen;
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => {
+      seen.frameRequested = (seen.frameRequested ?? 0) + 1;
+      return request(time => { seen.frameRun = (seen.frameRun ?? 0) + 1; callback(time); });
+    };
+    for (const context of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
+      const draw = context.drawElements;
+      context.drawElements = function (...args: Parameters<typeof draw>) { seen.draws = (seen.draws ?? 0) + 1; return draw.apply(this, args); };
+    }
+    const target = document.querySelector('[data-plan3d-canvas]');
+    const gl = (target as HTMLCanvasElement | null)?.getContext('webgl2') ?? (target as HTMLCanvasElement | null)?.getContext('webgl');
+    seen.contextLostBefore = gl?.isContextLost() ? 1 : 0;
+    (window as unknown as { orbitDragGl: WebGLRenderingContext | null }).orbitDragGl = gl ?? null;
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'webglcontextlost', 'webglcontextrestored'])
+      target?.addEventListener(type, () => { seen[type] = (seen[type] ?? 0) + 1; });
+  });
+  const underMouse = await page.evaluate(({ x, y }) => {
+    const element = document.elementFromPoint(x, y);
+    return `${element?.tagName.toLowerCase()}${element?.id ? '#' + element.id : ''} ${element?.getAttribute('class') ?? ''} ${element?.getAttribute('aria-label') ?? ''}`.trim();
+  }, from);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   for (let step = 1; step <= 8; step++) {
@@ -174,7 +198,17 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
     await page.waitForTimeout(40);
   }
   await page.mouse.up();
-  await expect.poll(async () => (await canvas.screenshot()).equals(view)).toBe(false);
+  await page.waitForTimeout(500);
+  const reached = await page.evaluate(() => JSON.stringify({
+    ...(window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen,
+    contextLostAfter: (window as unknown as { orbitDragGl: WebGLRenderingContext | null }).orbitDragGl?.isContextLost() ?? null,
+    visibility: document.visibilityState,
+    cursor: document.querySelector<HTMLElement>('[data-plan3d-canvas]')?.style.cursor,
+  }));
+  const canvases = await page.locator('canvas').count();
+  await expect.poll(async () => (await canvas.screenshot()).equals(view), {
+    message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}`,
+  }).toBe(false);
   expect(await exportedItem(page)).toEqual(moved);
 });
 
