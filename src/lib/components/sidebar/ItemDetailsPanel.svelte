@@ -8,7 +8,7 @@
   import { currentProject, detectedRoomsStore, updateItemDetails, commitItemDetails } from '$lib/stores/project';
   import { projectSettings } from '$lib/stores/settings';
   import { getSnapshots } from '$lib/stores/versionHistory';
-  import { itemDetails, ROOM_TYPES, WALL_MATERIALS } from '$lib/utils/itemDetails';
+  import { itemDetails, WALL_MATERIALS } from '$lib/utils/itemDetails';
   import { attachItemPhoto, checkPhotoStorage, deleteUnusedPhoto, downloadPhoto, photoPreview, prepareItemPhoto, usedPhotoNames } from '$lib/services/itemPhotos';
 
   let { target }: { target: DetailTarget } = $props();
@@ -123,12 +123,7 @@
     <p class="text-xs text-gray-500">{$t('itemDetails.materialHelp')}</p>
   {/if}
   {#if target.kind === 'rooms'}
-    <label class="block text-xs text-gray-600">{$t('itemDetails.use')}
-      <select value={details.roomType ?? ''} onchange={e => save({ roomType: e.currentTarget.value || null })} class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
-        <option value="">{$t('itemDetails.unspecified')}</option>
-        {#each ROOM_TYPES as value}<option {value}>{$t(itemDetailLabels[value])}</option>{/each}
-      </select>
-    </label>
+    <!-- The room kind is chosen once, at the top of the room properties (#25). -->
     <label class="block text-xs text-gray-600">{$t('itemDetails.ceiling')} ({imperial ? 'in' : 'cm'})
       <input type="number" min="0" step="any" placeholder={$t('itemDetails.default')} value={details.ceilingHeight == null ? '' : details.ceilingHeight / (imperial ? 2.54 : 1)} oninput={e => optionalNumber(e, 'ceilingHeight')} onblur={e => optionalNumber(e, 'ceilingHeight')} class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" />
     </label>

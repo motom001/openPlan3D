@@ -25,8 +25,12 @@ test('Portuguese room properties retain names, geometry and material IDs', async
   const name = panel.getByRole('textbox', { name: 'Nome do ambiente', exact: true });
   await expect(name).toHaveValue('Original {name}');
   await panel.getByRole('combobox', { name: 'Tipo de ambiente', exact: true }).selectOption('bedroom');
-  await expect(name).toHaveValue('Bedroom'); // Existing stored preset name stays stable.
+  await expect(name).toHaveValue('Original {name}'); // A name of one's own stays; only empty or default names follow the kind (#25).
   await name.fill('Meu {name} ambiente'); await name.press('Tab');
+  // The area category follows the room kind and opens only to change it by hand (#25).
+  // It is already open here: the plan's own category ("kitchen") is not one of the four.
+  const category = panel.locator('details');
+  if (!(await category.evaluate(element => (element as HTMLDetailsElement).open))) await category.locator('summary').click();
   await panel.getByRole('combobox', { name: 'Categoria', exact: true }).selectOption('outdoor');
   await panel.getByRole('button', { name: 'Carvalho claro', exact: true }).click();
   await panel.getByRole('button', { name: 'Verde sálvia', exact: true }).click();
@@ -41,7 +45,7 @@ test('Portuguese room properties retain names, geometry and material IDs', async
   expect(restored.rooms.find((candidate: any) => candidate.id === room.id)?.floorOpening).toBe(false);
 
   const details = page.getByRole('region', { name: 'Detalhes do item', exact: true });
-  await details.getByRole('combobox', { name: 'Uso do ambiente', exact: true }).selectOption({ label: 'Despensa' });
+  await panel.getByRole('combobox', { name: 'Tipo de ambiente', exact: true }).selectOption('pantry');
   const ceiling = details.getByRole('spinbutton', { name: 'Pé-direito do ambiente (cm)', exact: true });
   await ceiling.fill('275.5'); await ceiling.press('Tab');
   const metadata = await exported();
