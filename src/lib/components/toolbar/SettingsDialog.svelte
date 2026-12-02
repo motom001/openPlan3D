@@ -251,11 +251,11 @@
             <p class="mt-0.5 mb-3 text-xs text-gray-500 dark:text-gray-400">{$t('settings.planDimensionsHelp')}</p>
             <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl divide-y divide-gray-200 dark:divide-gray-600">
               <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
-                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.dimensions')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.dimensionsHelp')}</span></span>
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.dimensions')}</span><span id="settings-help-dimensions" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.dimensionsHelp')}</span></span>
                 <input
                   type="checkbox"
                   aria-label={$t('settings.dimensions')}
-                  aria-description={$t('settings.dimensionsHelp')}
+                  aria-describedby="settings-help-dimensions"
                   checked={settings.showDimensions}
                   onchange={(e) => updateSetting('showDimensions', (e.target as HTMLInputElement).checked)}
                   class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
@@ -263,11 +263,11 @@
                 />
               </label>
               <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
-                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.externalDimensions')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.externalDimensionsHelp')}</span></span>
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.externalDimensions')}</span><span id="settings-help-externalDimensions" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.externalDimensionsHelp')}</span></span>
                 <input
                   type="checkbox"
                   aria-label={$t('settings.externalDimensions')}
-                  aria-description={$t('settings.externalDimensionsHelp')}
+                  aria-describedby="settings-help-externalDimensions"
                   checked={settings.showExternalDimensions}
                   onchange={(e) => updateSetting('showExternalDimensions', (e.target as HTMLInputElement).checked)}
                   class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
@@ -275,11 +275,11 @@
                 />
               </label>
               <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
-                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.internalDimensions')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.internalDimensionsHelp')}</span></span>
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.internalDimensions')}</span><span id="settings-help-internalDimensions" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.internalDimensionsHelp')}</span></span>
                 <input
                   type="checkbox"
                   aria-label={$t('settings.internalDimensions')}
-                  aria-description={$t('settings.internalDimensionsHelp')}
+                  aria-describedby="settings-help-internalDimensions"
                   checked={settings.showInternalDimensions}
                   onchange={(e) => updateSetting('showInternalDimensions', (e.target as HTMLInputElement).checked)}
                   class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
@@ -287,11 +287,11 @@
                 />
               </label>
               <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
-                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.extensionLines')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.extensionLinesHelp')}</span></span>
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.extensionLines')}</span><span id="settings-help-extensionLines" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.extensionLinesHelp')}</span></span>
                 <input
                   type="checkbox"
                   aria-label={$t('settings.extensionLines')}
-                  aria-description={$t('settings.extensionLinesHelp')}
+                  aria-describedby="settings-help-extensionLines"
                   checked={settings.showExtensionLines}
                   onchange={(e) => updateSetting('showExtensionLines', (e.target as HTMLInputElement).checked)}
                   class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
@@ -299,11 +299,11 @@
                 />
               </label>
               <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
-                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.objectDistance')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.objectDistanceHelp')}</span></span>
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.objectDistance')}</span><span id="settings-help-objectDistance" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.objectDistanceHelp')}</span></span>
                 <input
                   type="checkbox"
                   aria-label={$t('settings.objectDistance')}
-                  aria-description={$t('settings.objectDistanceHelp')}
+                  aria-describedby="settings-help-objectDistance"
                   checked={settings.showObjectDistance}
                   onchange={(e) => updateSetting('showObjectDistance', (e.target as HTMLInputElement).checked)}
                   class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
@@ -311,7 +311,7 @@
                 />
               </label>
               <div class="flex items-center justify-between gap-3 px-4 py-3.5">
-                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.lineColor')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.lineColorHelp')}</span></span>
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.lineColor')}</span><span id="settings-help-lineColor" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.lineColorHelp')}</span></span>
                 <div class="flex items-center gap-2">
                   <button
                     class="w-8 h-8 rounded border-2 transition-colors {settings.dimensionLineColor === '#ffffff' ? 'border-slate-600' : 'border-gray-200'}"
