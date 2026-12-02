@@ -81,7 +81,8 @@ test('Portuguese wall length controls preserve connections and reject invalid dr
   const panel = page.locator('[data-plan-properties]');
   // Texture choices have visible text; color swatches use the same name as a title.
   await panel.getByRole('button', { name: 'Tijolo vermelho', exact: true }).filter({ hasText: 'Tijolo vermelho' }).click();
-  await panel.getByRole('button', { name: 'Exterior', exact: true }).click();
+  // The sides are named after what they face: the room on one side, outside on the other (#26).
+  await panel.getByRole('button', { name: 'Lado Kitchen & Dining', exact: true }).click();
   await panel.getByRole('button', { name: 'Painel de madeira', exact: true }).filter({ hasText: 'Painel de madeira' }).click();
   const materials = await exported();
   expect(materials.walls[0]).toEqual({ ...equalized.walls[0], interiorTexture: 'red-brick', interiorColor: '#8B4513', exteriorTexture: 'wood-panel', exteriorColor: '#8B6914' });
