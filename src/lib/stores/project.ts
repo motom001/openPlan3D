@@ -6,7 +6,8 @@ import { duplicatePlanSelection, pasteClipboardSelection, shiftedOpeningPosition
 import { applyCopiedProperties, type PropertyPaste } from '$lib/utils/pasteProperties';
 import { settleStacks } from '$lib/utils/furnitureStacking';
 import { writable, derived, get, type Writable } from 'svelte/store';
-import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState } from '$lib/models/types';
+import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState, ServiceLine, ServiceLineKind } from '$lib/models/types';
+import { hiddenServiceLineLayers, type ServiceLineLayers } from '$lib/utils/serviceLines';
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
 import { planRoomResize, type RoomRect } from '$lib/utils/roomResize';
 import { getOuterWalls } from '$lib/utils/outerWalls';
@@ -48,7 +49,7 @@ export const activeFloor = derived(currentProject, ($p) => {
   return $p.floors.find((f) => f.id === $p.activeFloorId) ?? $p.floors[0] ?? null;
 });
 
-export type Tool = 'select' | 'wall' | 'door' | 'window' | 'furniture' | 'text' | 'measure' | 'annotate';
+export type Tool = 'select' | 'wall' | 'door' | 'window' | 'furniture' | 'text' | 'measure' | 'annotate' | 'line';
 export const selectedTool = writable<Tool>('select');
 
 /** Shared activation for the sidebar and keyboard measurement tools. */
@@ -260,7 +261,7 @@ function pruneFloorContext(project: Project) {
   const floor = project.floors.find(f => f.id === project.activeFloorId) ?? project.floors[0];
   if (!floor) return;
   const ids = new Set([floor.walls, floor.doors, floor.windows, floor.furniture, floor.stairs ?? [], floor.columns ?? [], floor.guides ?? [],
-    floor.measurements ?? [], floor.annotations ?? [], floor.textAnnotations ?? [], floor.entourage ?? []].flat().map(item => item.id));
+    floor.measurements ?? [], floor.annotations ?? [], floor.textAnnotations ?? [], floor.entourage ?? [], floor.serviceLines ?? []].flat().map(item => item.id));
   const prune = (store: Writable<string | null>, known: Set<string>) => {
     const id = get(store);
     if (id !== null && !known.has(id)) store.set(null);
@@ -780,6 +781,7 @@ export function removeElement(id: string) {
     if (f.measurements) f.measurements = f.measurements.filter(item => item.id !== id);
     if (f.annotations) f.annotations = f.annotations.filter(item => item.id !== id);
     if (f.entourage) f.entourage = f.entourage.filter((e) => e.id !== id);
+    if (f.serviceLines) { f.serviceLines = f.serviceLines.filter(line => line.id !== id); if (!f.serviceLines.length) delete f.serviceLines; }
     if (f.groups) f.groups = f.groups.map(group => ({ ...group, elementIds: group.elementIds.filter(itemId => !removedIds.has(itemId)) })).filter(group => group.elementIds.length >= 2);
   }, 'Deleted element');
 }
@@ -1669,6 +1671,40 @@ export function updateAnnotation(id: string, updates: Partial<{ x1: number; y1: 
     if (!a) return;
     Object.assign(a, updates);
   }, undefined, coalesceKeyFor('annotation', id, updates));
+}
+
+// --- Service lines (#83) ---
+/** Which kinds of line the plan and the 3D view show; all hidden until switched on. */
+export const serviceLineLayers = writable<ServiceLineLayers>(hiddenServiceLineLayers());
+/** The kind the line tool draws next. */
+export const serviceLineKind = writable<ServiceLineKind>('electrical');
+
+export function addServiceLine(line: Omit<ServiceLine, 'id'>): string {
+  const id = uid();
+  mutate(f => {
+    if (!f.serviceLines) f.serviceLines = [];
+    f.serviceLines.push({ ...line, id, points: line.points.map(p => ({ x: p.x, y: p.y })) });
+  }, 'Added line');
+  // A new line shows at once, even when its kind was hidden.
+  serviceLineLayers.update(layers => layers[line.kind] ? layers : { ...layers, [line.kind]: true });
+  return id;
+}
+
+export function updateServiceLine(id: string, updates: Partial<Omit<ServiceLine, 'id'>>) {
+  mutate(f => {
+    const line = f.serviceLines?.find(item => item.id === id);
+    if (!line) return;
+    Object.assign(line, updates);
+    for (const key of ['junctions', 'breaks', 'content', 'note', 'diameter'] as const) {
+      const value = line[key];
+      if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) delete line[key];
+    }
+  }, undefined, coalesceKeyFor('serviceLine', id, updates));
+  if (updates.kind) serviceLineLayers.update(layers => layers[updates.kind!] ? layers : { ...layers, [updates.kind!]: true });
+}
+
+export function removeServiceLine(id: string) {
+  removeElement(id);
 }
 
 // --- Text Annotations ---

@@ -3,7 +3,10 @@
    * One place to switch what the plan shows (#24): every layer as a checkbox, plus quick presets.
    * The same switches apply to 2D, 3D and exports.
    */
-  import { currentProject, layerVisibility } from '$lib/stores/project';
+  import { currentProject, layerVisibility, serviceLineLayers } from '$lib/stores/project';
+  import { SERVICE_LINE_KINDS, SERVICE_LINE_COLORS } from '$lib/utils/serviceLines';
+  import type { ServiceLineKind } from '$lib/models/types';
+  import type { TranslationKey } from '$lib/i18n';
   import { projectSettings } from '$lib/stores/settings';
   import { getFloorBelow } from '$lib/utils/floors';
   import { t } from '$lib/i18n';
@@ -30,6 +33,8 @@
   ] as const;
 
   const floorBelow = $derived(getFloorBelow($currentProject));
+  const toggleLine = (kind: ServiceLineKind) => serviceLineLayers.update(v => ({ ...v, [kind]: !v[kind] }));
+  const lineKinds = $derived(new Set(($currentProject?.floors ?? []).flatMap(floor => floor.serviceLines ?? []).map(line => line.kind)));
   const toggle = (key: LayerKey) => layerVisibility.update(v => ({ ...v, [key]: !v[key] }));
   const apply = (layers: Partial<Layers>) => layerVisibility.update(v => ({ ...v, ...layers }));
   const active = (layers: Partial<Layers>) => Object.entries(layers).every(([key, value]) => $layerVisibility[key as LayerKey] === value);
@@ -51,6 +56,15 @@
     <label class="flex items-center gap-2 py-0.5 cursor-pointer hover:bg-gray-50 rounded px-1">
       <input type="checkbox" checked={$layerVisibility[key]} onchange={() => toggle(key)} class="accent-blue-500" />
       <span>{$t(label)}</span>
+    </label>
+  {/each}
+  <!-- Service lines (#83): one layer per kind, hidden until switched on -->
+  <div class="font-semibold mt-2 mb-1">{$t('serviceLines.layers')}</div>
+  {#each SERVICE_LINE_KINDS as kind (kind)}
+    <label class="flex items-center gap-2 py-0.5 cursor-pointer hover:bg-gray-50 rounded px-1" class:text-gray-400={!lineKinds.has(kind)}>
+      <input type="checkbox" checked={$serviceLineLayers[kind]} onchange={() => toggleLine(kind)} class="accent-blue-500" />
+      <span class="w-2.5 h-2.5 rounded-full" style="background: {SERVICE_LINE_COLORS[kind]}" aria-hidden="true"></span>
+      <span>{$t(`serviceLines.kind.${kind}` as TranslationKey)}</span>
     </label>
   {/each}
   <hr class="my-1 border-gray-100" />
