@@ -32,7 +32,7 @@ for(const width of [1440,390]) {
     const save=page.locator('[data-save-button]');
     async function exported(){await page.getByRole('button',{name:'Load',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
     const before=await exported();
-    await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     const canvas=(await page.getByLabel('Floor plan editor canvas',{exact:true}).boundingBox())!;
     await page.mouse.move(canvas.x+20,canvas.y+20);await page.mouse.down();await page.mouse.move(canvas.x+canvas.width-20,canvas.y+canvas.height-20,{steps:5});await page.mouse.up();
@@ -41,7 +41,7 @@ for(const width of [1440,390]) {
     await expect(page.getByText('3 selected',{exact:true}).first()).toBeVisible();
     await save.press('ControlOrMeta+d');await save.press('Delete');expect(await exported()).toEqual(before);
     await save.press('ControlOrMeta+a');
-    await page.getByRole('button',{name:'Fit selection',exact:true}).click();
+    await page.getByRole('button',{name:'Show selection',exact:true}).click();
     await expect.poll(()=>page.evaluate(()=>{
       const n=(window as any).__note,g=(window as any).__group;
       return !!n&&!!g&&n.x>g.left&&n.x<g.right&&n.y>g.top&&n.y<g.bottom;

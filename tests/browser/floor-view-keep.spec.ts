@@ -74,7 +74,7 @@ test('the plan keeps its pan and zoom across floors only with the option on', as
   const shown = async (floor: number) => {
     await expect.poll(() => page.evaluate(() => Object.keys((window as any).__notes ?? {}))).toEqual([`QA floor ${floor}`]);
   };
-  const zoom = () => page.getByText(/^Zoom: \d+%$/).textContent();
+  const zoom = () => page.getByRole('button', { name: 'Zoom to 100%', exact: true }).textContent();
   async function pan(dx: number, dy: number) {
     const before = (await note())!;
     await page.mouse.move(720, 300); await page.mouse.down({ button: 'middle' });

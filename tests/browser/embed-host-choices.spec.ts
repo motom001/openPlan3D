@@ -25,12 +25,16 @@ test('an embedded editor leaves language, theme and AI images to the host', asyn
   // The editor listens once it has started; the host sends until the plan shows.
   await expect.poll(async () => {
     await load(page, { language: 'de', theme: 'dark' });
-    return editor.getByRole('button', { name: 'Haus', exact: true }).isVisible();
+    return editor.getByText('Haus', { exact: true }).isVisible();
   }, { timeout: 30_000 }).toBe(true);
 
+  // The host named the plan, so the name is shown but renamed only in the host (#137).
+  await expect(editor.getByRole('button', { name: 'Haus', exact: true })).toHaveCount(0);
   await editor.getByRole('button', { name: 'Einstellungen', exact: true }).click();
   const settings = editor.getByRole('dialog');
   await expect(settings.getByRole('button', { name: 'KI-Bilder', exact: true })).toHaveCount(0);
+  await expect(settings.getByRole('button', { name: 'Projekt', exact: true })).toHaveCount(0);
+  await expect(settings.getByRole('textbox')).toHaveCount(0);
   await settings.getByRole('button', { name: 'Darstellung', exact: true }).click();
   await expect(settings.locator('[data-host-language]')).toContainText('Deutsch');
   await expect(settings.locator('[data-host-theme]')).toContainText('Wird von der App festgelegt');
@@ -44,4 +48,16 @@ test('an embedded editor leaves language, theme and AI images to the host', asyn
   await settings.getByRole('button', { name: 'Darstellung', exact: true }).click();
   // The theme was not handed over this time, so it can be chosen here.
   await expect(settings.locator('[data-host-theme]')).toHaveCount(0);
+});
+
+test('without a name from the host, the plan keeps its own name and description fields', async ({ page }) => {
+  const editor = await host(page);
+  await expect.poll(async () => {
+    await load(page, { language: 'de', name: undefined });
+    return editor.getByRole('button', { name: 'Einstellungen', exact: true }).isVisible();
+  }, { timeout: 30_000 }).toBe(true);
+  await editor.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  const settings = editor.getByRole('dialog');
+  await expect(settings.getByRole('button', { name: 'Projekt', exact: true })).toBeVisible();
+  await expect(settings.getByRole('textbox').first()).toBeVisible();
 });
