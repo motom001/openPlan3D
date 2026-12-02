@@ -1,7 +1,7 @@
 // Onboarding tooltips — track which tips have been shown
 const STORAGE_KEY = 'o3d_tips_seen';
 
-export type TipId = 'first-wall' | 'first-furniture' | 'first-3d' | 'first-export' | 'first-door';
+export type TipId = 'first-wall' | 'first-furniture' | 'first-3d' | 'first-export' | 'first-door' | 'first-elevation';
 
 export const TIP_MESSAGES: Record<TipId, string> = {
   'first-wall': 'Nice! Connect walls to create rooms. Press Escape when done.',
@@ -9,6 +9,7 @@ export const TIP_MESSAGES: Record<TipId, string> = {
   'first-3d': 'Orbit with mouse, scroll to zoom, double-click to orbit around a point. Try walkthrough mode!',
   'first-export': 'Your plan is ready! Try SVG for vector graphics or PDF for printing.',
   'first-door': 'Click on a wall to place doors and windows.',
+  'first-elevation': 'The wall view shows one wall from the front. Use it to place sockets, switches and pictures at the right height and to check windows and doors. Pick a wall on the plan; Floor plan takes you back.',
 };
 
 // Seen this session, even if storage could not record it.
@@ -53,7 +54,7 @@ export function triggerTip(tipId: TipId, x: number, y: number) {
 
 /** The view a tip is about; it closes when the person switches to the other one (#30). */
 const TIP_VIEW: Partial<Record<TipId, '2d' | '3d'>> = {
-  'first-wall': '2d', 'first-furniture': '2d', 'first-door': '2d', 'first-3d': '3d',
+  'first-wall': '2d', 'first-furniture': '2d', 'first-door': '2d', 'first-3d': '3d', 'first-elevation': '2d',
 };
 
 /** Close the current tip when it is about another view than the one now shown. */
