@@ -39,7 +39,7 @@ for (const locale of ['en', 'pt'] as const) test(`${locale}: empty-floor PNG, SV
   }
   // The command palette's SVG and DXF commands report the same outcome.
   for (const format of ['SVG', 'DXF']) {
-    await page.getByRole('button', { name: pt ? 'Salvar' : 'Save', exact: true }).press('ControlOrMeta+k');
+    await page.locator('[data-save-button]').press('ControlOrMeta+k');
     await page.getByRole('combobox', { name: pt ? 'Pesquisar comandos' : 'Search commands', exact: true }).fill(`${pt ? 'Exportar' : 'Export'} ${format}`);
     await page.keyboard.press('Enter');
     await expectEmptyNotice(pt ? `Não foi possível exportar o ${format}` : `Couldn't export ${format}`, format);

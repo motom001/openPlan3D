@@ -14,6 +14,7 @@ import { localStore } from '$lib/services/datastore';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 import { hostCatalog, readHostCatalog } from './hostCatalog';
 import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
+import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 
 /**
@@ -22,7 +23,8 @@ import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/v
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
- *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? }
+ *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? },
+ *                  `states` { openings }, `marks` { marks, focus? } (drawn over the plan, never saved)
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -130,6 +132,16 @@ export function readStatesMessage(data: unknown): ReturnType<typeof readLiveOpen
   const message = data as { type?: unknown; version?: unknown; kind?: unknown; openings?: unknown };
   if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'states') return null;
   return readLiveOpenings(message.openings);
+}
+
+/** Marks to draw over the plan (`kind: 'marks'`), or null for any other message. */
+export function readMarksMessage(data: unknown): { marks: HostMark[]; focus: string | null } | null {
+  if (!data || typeof data !== 'object') return null;
+  const message = data as { type?: unknown; version?: unknown; kind?: unknown; marks?: unknown; focus?: unknown };
+  if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'marks') return null;
+  const marks = readHostMarks(message.marks);
+  const focus = typeof message.focus === 'string' && marks.some(m => m.id === message.focus) ? message.focus : null;
+  return { marks, focus };
 }
 
 /** A host message this editor understands, or null. */
@@ -269,6 +281,12 @@ export function startEmbedHost(
     const states = readStatesMessage(event.data);
     if (states) {
       liveOpenings.set(states);
+      return;
+    }
+    // Marks point at something in the plan; like live states they are only drawn.
+    const marks = readMarksMessage(event.data);
+    if (marks) {
+      hostMarks.update(current => ({ ...marks, seq: current.seq + 1 }));
       return;
     }
     const message = readHostMessage(event.data);

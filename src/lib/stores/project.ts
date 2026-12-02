@@ -585,6 +585,19 @@ export function removeStair(id: string) {
   });
 }
 
+/** Live stair change while a plan handle is dragged; the gesture's undo group records it once. */
+export function transformStairDuringDrag(id: string, updates: Partial<Pick<Stair, 'position' | 'rotation' | 'width' | 'depth'>>) {
+  const p = get(currentProject);
+  const floor = p?.floors.find((f) => f.id === p.activeFloorId);
+  const stair = floor?.stairs?.find((s) => s.id === id);
+  if (!p || !stair) return;
+  if ((!updates.position || samePoint(stair.position, updates.position)) && (updates.rotation === undefined || updates.rotation === stair.rotation)
+    && (updates.width === undefined || updates.width === stair.width) && (updates.depth === undefined || updates.depth === stair.depth)) return;
+  Object.assign(stair, updates);
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+}
+
 export function moveStair(id: string, position: Point) {
   const p = get(currentProject);
   if (!p) return;

@@ -7,7 +7,7 @@ for (const locale of ['en', 'pt', 'de']) {
     await page.addInitScript(l => localStorage.setItem('o3d_locale', l), locale);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/editor');
-    const save = page.getByRole('button', { name: { en: 'Save', pt: 'Salvar', de: 'Speichern' }[locale], exact: true });
+    const save = page.locator('[data-save-button]');
     await expect(save).toBeVisible();
     const bar = page.locator('div.h-12').filter({ has: save });
     const [client, scroll] = await bar.evaluate(e => [e.clientWidth, e.scrollWidth]);

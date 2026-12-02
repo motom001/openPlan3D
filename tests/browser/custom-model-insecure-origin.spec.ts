@@ -65,7 +65,7 @@ async function importPlaceSaveReload(page: Page, testInfo: { attach: (name: stri
   await expect.poll(async () => (await counts(page)).uploads, { timeout: 60_000 }).toBeGreaterThan(before.uploads);
   await testInfo.attach('plain-http-3d', { body: await viewer.screenshot(), contentType: 'image/png' });
   await page.getByRole('button', { name: '2D', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   const stored = async () => Object.values(await savedProjects(page)).find((project: any) => project.customModels?.length) as any;
   await expect.poll(stored).toBeTruthy();
   const saved = await stored(), model = saved.customModels[0];

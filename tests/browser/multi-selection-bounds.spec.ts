@@ -56,7 +56,7 @@ for (const width of [1440, 390]) {
     await page.mouse.move(canvas!.x+25,canvas!.y+25); await page.mouse.down();
     await page.mouse.move(canvas!.x+canvas!.width-25,canvas!.y+canvas!.height-25,{steps:5}); await page.mouse.up();
     await expect(page.getByText('5 selected',{exact:true}).first()).toBeVisible();
-    await page.getByRole('button', { name:'Save',exact:true }).press('ControlOrMeta+a');
+    await page.locator('[data-save-button]').press('ControlOrMeta+a');
     await expect.poll(() => page.evaluate(() => !!(window as any).__groupBox)).toBe(true);
     // Selecting an item can open the phone Properties sheet over the old view.
     // Fit the group into the remaining canvas before driving its visible handle.

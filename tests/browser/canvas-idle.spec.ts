@@ -95,7 +95,7 @@ test('2D sleeps between display, camera, tool, geometry and history changes', as
   await canvas(page).press('Escape'); await idle(page);
   await changed(page, () => page.getByRole('button', { name: 'Undo', exact: true }).press('Enter'));
   await changed(page, () => page.getByRole('button', { name: 'Redo', exact: true }).press('Enter'));
-  await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
+  await page.locator('[data-save-button]').press('Enter');
   await expect.poll(async () => Object.values(await savedProjects(page)).find(p => p.name === 'Rendering benchmark — medium')?.floors[0].columns.length).toBe(1);
   await changed(page, () => page.getByRole('combobox', { name: 'Current floor' }).selectOption({ label: 'Level 2' }));
   await changed(page, () => page.setViewportSize({ width: 1100, height: 650 }));

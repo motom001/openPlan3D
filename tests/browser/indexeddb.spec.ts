@@ -90,7 +90,7 @@ test('late writes from an older release produce a visible recovery copy', async 
   await page.getByTitle('Click to rename', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Project name' }).fill('Current release edit');
   await page.getByRole('textbox', { name: 'Project name' }).press('Enter');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
   const older = await context.newPage(); await older.goto('/');
   await older.evaluate(source => localStorage.setItem('floorplan_projects', JSON.stringify({ [source.id]: JSON.stringify({ ...source, name: 'Older release edit' }) })), source);

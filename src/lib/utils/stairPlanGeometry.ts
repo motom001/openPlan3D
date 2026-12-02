@@ -115,3 +115,18 @@ function unflippedFlights(stair: Stair): { runs: StairRun[]; landings: StairLand
     default: return { runs: [{ start: { x: 0, y: d / 2 }, dir: up, width: w, length: d, risers: n, firstRiser: 0 }], landings: [] };
   }
 }
+
+/** Whether the plan handles can resize the stair. A straight stair fills the box its width and depth
+ *  span around its position; an L, a U or a spiral does not, so those keep their fields for size. */
+export function stairResizable(stair: Pick<Stair, 'stairType'>): boolean {
+  return (stair.stairType || 'straight') === 'straight';
+}
+
+/** The box, centred on the stair's position and turned with it, that carries its plan handles: its
+ *  footprint where the stair can be resized, otherwise one that reaches every side of the footprint. */
+export function stairHandleBox(stair: Stair): { position: Stair['position']; rotation: number; width: number; depth: number } {
+  if (stairResizable(stair)) return { position: stair.position, rotation: stair.rotation, width: stair.width, depth: stair.depth };
+  const b = stairLocalBounds(stair);
+  return { position: stair.position, rotation: stair.rotation,
+    width: 2 * Math.max(-b.minX, b.maxX), depth: 2 * Math.max(-b.minY, b.maxY) };
+}

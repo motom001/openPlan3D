@@ -27,9 +27,9 @@ for (const kind of ['mixed','entourage']) {
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];
     }
     const original = await exported();
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+a');
+    await page.locator('[data-save-button]').press('ControlOrMeta+a');
     await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
-    await page.getByRole('button',{name:'Save',exact:true}).press('r');
+    await page.locator('[data-save-button]').press('r');
     const rotated=await exported();
     const keys=['furniture','stairs','columns','entourage'];
     const originals=keys.flatMap(key=>original[key]), results=keys.flatMap(key=>rotated[key]);

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** The Command Palette's "Toggle Snap" flips the same switch as the top-bar Snap to Grid button. */
 async function toggleSnapFromPalette(page: Page) {
-  await page.getByRole('button', { name: 'Save', exact: true }).press('ControlOrMeta+k');
+  await page.locator('[data-save-button]').press('ControlOrMeta+k');
   const search = page.getByRole('combobox', { name: 'Search commands', exact: true });
   await search.fill('Toggle Snap');
   await expect(page.getByRole('option', { name: /Toggle Snap/ })).toHaveAttribute('aria-selected', 'true');
@@ -49,7 +49,7 @@ test('S and the status-bar Snap button switch the snap step and leave Snap to Gr
   const step = page.getByTitle('Switch snap step: 25 cm grid or 10 cm (S)', { exact: true });
   await expect(step).toHaveText('🧲 Snap 25 cm');
   await expect(step).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Save', exact: true }).press('s');
+  await page.locator('[data-save-button]').press('s');
   await expect(step).toHaveText('🧲 Snap 10 cm');
   await expect(step).toHaveAttribute('aria-pressed', 'false');
   await expect(snapping).toHaveAttribute('aria-pressed', 'true');
@@ -70,7 +70,7 @@ test('the status-bar Snap button reads Snap off while Snap to Grid is off, and S
   await expect(off).toHaveAttribute('aria-pressed', 'false');
   await expect(step).toHaveCount(0);
   // S still switches the step, which applies once Snap to Grid is back on.
-  await page.getByRole('button', { name: 'Save', exact: true }).press('s');
+  await page.locator('[data-save-button]').press('s');
   await expect(page.getByTitle(offTitle('10 cm'), { exact: true })).toHaveText('🧲 Snap off');
   await expect(snapping).toHaveAttribute('aria-pressed', 'false');
   await snapping.click();
@@ -83,6 +83,6 @@ test('the snap step reads in inches when the plan uses feet and inches', async (
   await page.goto('/editor');
   const step = page.getByTitle('Switch snap step: 9.8" grid or 3.9" (S)', { exact: true });
   await expect(step).toHaveText('🧲 Snap 9.8"');
-  await page.getByRole('button', { name: 'Save', exact: true }).press('s');
+  await page.locator('[data-save-button]').press('s');
   await expect(step).toHaveText('🧲 Snap 3.9"');
 });

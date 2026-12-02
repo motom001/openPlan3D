@@ -9,7 +9,7 @@ test('Portuguese item photo controls preserve downloads and retained bytes', asy
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/furniture-fidelity.openplan.json'));
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '💺 Poltrona', exact: true }).first().click();
   const panel = page.getByRole('region', { name: 'Detalhes do item', exact: true });
   const photoChooser = page.waitForEvent('filechooser');
