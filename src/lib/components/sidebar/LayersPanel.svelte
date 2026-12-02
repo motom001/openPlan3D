@@ -11,6 +11,7 @@
   import { getRoomPolygon } from '$lib/utils/roomDetection';
   import { planPlaces } from '$lib/utils/layerPlaces';
   import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
+  import { layerMenuOpen } from '$lib/stores/panelState';
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
 
   let floor: Floor | null = $state(null);
@@ -41,10 +42,6 @@
   function toggle(key: string) {
     open[key] = !isOpen(key);
     try { localStorage.setItem(OPEN_KEY, JSON.stringify(open)); } catch { /* the choice still holds for this session */ }
-  }
-
-  function toggleVisibility(cat: Category['key']) {
-    layerVisibility.update(v => ({ ...v, [cat]: !v[cat] }));
   }
 
   function select(id: string, category: Category['key']) {
@@ -214,7 +211,7 @@
   </div>
   <div class="flex-1 min-h-0 overflow-y-auto">
     {#each categories as cat}
-      <div class="border-b border-gray-50 relative">
+      <div class="border-b border-gray-50">
         <!-- Category header -->
         <button
           class="w-full flex items-center gap-1.5 px-2 py-1.5 hover:bg-gray-50 text-left"
@@ -224,18 +221,9 @@
           <span aria-hidden="true" class="text-[10px] text-gray-400 w-3">{isOpen(cat.key) ? '▾' : '▸'}</span>
           <span>{cat.icon}</span>
           <span class="font-medium text-gray-700 flex-1">{cat.label}</span>
-          <span class="text-gray-400 mr-1">{cat.items.length}</span>
+          {#if !vis[cat.key]}<span class="text-gray-400 italic">{$t('elements.hidden')}</span>{/if}
+          <span class="text-gray-400">{cat.items.length}</span>
         </button>
-        <!-- Visibility toggle (outside button to avoid nesting) -->
-        <span
-          role="button"
-          tabindex="0"
-          class="inline-flex p-0.5 rounded hover:bg-gray-200 text-sm leading-none cursor-pointer absolute right-2 top-1.5"
-          class:opacity-30={!vis[cat.key]}
-          onclick={(e) => { e.stopPropagation(); toggleVisibility(cat.key); }}
-          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleVisibility(cat.key); } }}
-          title={vis[cat.key] ? $t('layers.hide', { category: cat.label }) : $t('layers.show', { category: cat.label })}
-        >👁</span>
         <!-- Items -->
         {#if isOpen(cat.key)}
           {#snippet itemButton(item: Category['items'][number], indent: string)}
@@ -291,5 +279,10 @@
     {#if categories.length === 0}
       <div class="p-4 text-gray-400 text-center">{$t('layers.none')}</div>
     {/if}
+  </div>
+  <!-- Showing and hiding lives in one place, the Layers menu in the top bar (#130). -->
+  <div class="shrink-0 px-3 py-2 border-t border-gray-100 text-[11px] leading-snug text-gray-500">
+    <p>{$t('elements.visibilityHint')}</p>
+    <button type="button" class="mt-1 px-2 py-1 rounded border border-gray-300 text-gray-700 hover:bg-gray-50" aria-expanded={$layerMenuOpen} onclick={() => layerMenuOpen.set(true)}>{$t('elements.openLayers')}</button>
   </div>
 </div>

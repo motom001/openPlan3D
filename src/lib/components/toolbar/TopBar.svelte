@@ -38,6 +38,7 @@
   import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
+  import { layerMenuOpen } from '$lib/stores/panelState';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -62,7 +63,6 @@
   let exportOpen = $state(false);
   /** The Load menu: earlier versions, a plan from a file, backups (#22). */
   let loadOpen = $state(false);
-  let layerMenuOpen = $state(false);
   let layerMenuRef: HTMLDivElement;
   let loadRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
@@ -351,8 +351,8 @@
       if (loadOpen && loadRef && !loadRef.contains(e.target as Node)) {
         loadOpen = false;
       }
-      if (layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
-        layerMenuOpen = false;
+      if ($layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
+        $layerMenuOpen = false;
       }
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
@@ -366,7 +366,7 @@
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
       if (loadOpen) loadOpen = false;
-      if (layerMenuOpen) layerMenuOpen = false;
+      if ($layerMenuOpen) $layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
@@ -625,15 +625,15 @@
   <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
   <div class="relative" bind:this={layerMenuRef}>
     <button
-      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; loadOpen = false; }}
-      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      onclick={() => { $layerMenuOpen = !$layerMenuOpen; exportOpen = false; loadOpen = false; }}
+      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {$layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
       title={$t('layerVisibility.title')}
-      aria-expanded={layerMenuOpen}
+      aria-expanded={$layerMenuOpen}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
       <span class="max-2xl:hidden">{$t('layers.title')}</span>
     </button>
-    {#if layerMenuOpen}
+    {#if $layerMenuOpen}
       <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
         <LayerVisibilityMenu />
       </div>
