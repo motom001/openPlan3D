@@ -204,7 +204,7 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'pergola', name: 'Pergola', category: 'Structures', icon: '🏗️', color: '#92400e', width: 300, depth: 300, height: 250 },
   { id: 'deck_patio', name: 'Deck/Patio', category: 'Structures', icon: '🏗️', color: '#a16207', width: 400, depth: 300, height: 15 },
   { id: 'raised_garden_bed', name: 'Raised Garden Bed', category: 'Structures', icon: '🌱', color: '#78350f', width: 120, depth: 60, height: 40 },
-  { id: 'shed', name: 'Garden Shed', category: 'Structures', icon: '🏠', color: '#78716c', width: 200, depth: 250, height: 230 },
+  { id: 'shed', name: 'Garden Shed', category: 'Structures', icon: '🏠', color: '#5a3b26', width: 200, depth: 250, height: 230 },
   { id: 'gazebo', name: 'Gazebo', category: 'Structures', icon: '🏗️', color: '#e5e7eb', width: 300, depth: 300, height: 280 },
   { id: 'planter_box', name: 'Planter Box', category: 'Structures', icon: '🌱', color: '#92400e', width: 80, depth: 30, height: 30 },
   { id: 'raised_bed', name: 'Raised Bed', category: 'Structures', icon: '🌱', color: '#7B5B3A', width: 180, depth: 90, height: 40 },
