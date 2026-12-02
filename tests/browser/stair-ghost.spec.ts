@@ -49,7 +49,7 @@ for (const width of [1440,390]) {
     await page.getByRole('checkbox', { name: 'Floor Below (Ground Floor)',exact: true }).uncheck();
     await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
     await expect.poll(async () => (await labels())?.length).toBe(0);
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await expect(page.getByRole('button', { name: 'Zoom to 100%',exact: true })).toHaveText('100%');
     await page.getByRole('button', { name: 'Load',exact: true }).click();
     const pending = page.waitForEvent('download');
