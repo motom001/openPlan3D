@@ -1,6 +1,6 @@
 import { getEntourageImage } from './entourageImages';
 import { roomHoles, traceRoomRings } from './roomNesting';
-import { SPIRAL_START_ANGLE, SPIRAL_SWEEP, stairIsFlipped, stairLocalBounds } from './stairPlanGeometry';
+import { SPIRAL_START_ANGLE, SPIRAL_SWEEP, stairHandleBox, stairIsFlipped, stairLocalBounds, stairResizable } from './stairPlanGeometry';
 import { mirroredContext } from './mirroredCanvas';
 import { dimensionPlanGeometry } from './dimensionPlanGeometry';
 import { bifoldPoints } from './doorSymbol';
@@ -913,57 +913,65 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
     ctx.restore();
   }
 
-  if (selected) {
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 1;
+  if (selected) drawTransformHandles(ctx, w, d);
+
+  ctx.restore();
+}
+
+/** The dashed selection frame, the resize handles and the rotation handle of a selected `w` × `d`
+ *  rectangle, in screen pixels around the context's origin (already translated and rotated). */
+export function drawTransformHandles(ctx: CanvasRenderingContext2D, w: number, d: number, rotateOnly = false): void {
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 1;
+  if (!rotateOnly) {
     ctx.setLineDash([4, 3]);
     ctx.strokeRect(-w / 2 - 2, -d / 2 - 2, w + 4, d + 4);
     ctx.setLineDash([]);
-
-    const hs = 5;
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 1.5;
-    // Corner handles
-    for (const [hx, hy] of [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]]) {
-      ctx.fillRect(hx - hs, hy - hs, hs * 2, hs * 2);
-      ctx.strokeRect(hx - hs, hy - hs, hs * 2, hs * 2);
-    }
-
-    // Edge midpoint handles
-    const ehs = 4; // slightly smaller
-    for (const [hx, hy] of [[0, -d/2], [0, d/2], [-w/2, 0], [w/2, 0]]) {
-      ctx.fillRect(hx - ehs, hy - ehs, ehs * 2, ehs * 2);
-      ctx.strokeRect(hx - ehs, hy - ehs, ehs * 2, ehs * 2);
-    }
-
-    const rotY = -d / 2 - 18;
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, -d / 2 - 2);
-    ctx.lineTo(0, rotY + 5);
-    ctx.stroke();
-    ctx.fillStyle = '#3b82f6';
-    ctx.beginPath();
-    ctx.arc(0, rotY, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(0, rotY, 3, -Math.PI * 0.8, Math.PI * 0.4);
-    ctx.stroke();
-    const arrowAngle2 = Math.PI * 0.4;
-    const ax = Math.cos(arrowAngle2) * 3;
-    const ay = Math.sin(arrowAngle2) * 3;
-    ctx.beginPath();
-    ctx.moveTo(ax + 1.5, rotY + ay - 1);
-    ctx.lineTo(ax, rotY + ay);
-    ctx.lineTo(ax - 1, rotY + ay - 2);
-    ctx.stroke();
   }
 
-  ctx.restore();
+  const hs = 5;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 1.5;
+  if (!rotateOnly) {
+  // Corner handles
+  for (const [hx, hy] of [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]]) {
+    ctx.fillRect(hx - hs, hy - hs, hs * 2, hs * 2);
+    ctx.strokeRect(hx - hs, hy - hs, hs * 2, hs * 2);
+  }
+
+  // Edge midpoint handles
+  const ehs = 4; // slightly smaller
+  for (const [hx, hy] of [[0, -d/2], [0, d/2], [-w/2, 0], [w/2, 0]]) {
+    ctx.fillRect(hx - ehs, hy - ehs, ehs * 2, ehs * 2);
+    ctx.strokeRect(hx - ehs, hy - ehs, ehs * 2, ehs * 2);
+  }
+  }
+
+  const rotY = -d / 2 - 18;
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, -d / 2 - 2);
+  ctx.lineTo(0, rotY + 5);
+  ctx.stroke();
+  ctx.fillStyle = '#3b82f6';
+  ctx.beginPath();
+  ctx.arc(0, rotY, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, rotY, 3, -Math.PI * 0.8, Math.PI * 0.4);
+  ctx.stroke();
+  const arrowAngle2 = Math.PI * 0.4;
+  const ax = Math.cos(arrowAngle2) * 3;
+  const ay = Math.sin(arrowAngle2) * 3;
+  ctx.beginPath();
+  ctx.moveTo(ax + 1.5, rotY + ay - 1);
+  ctx.lineTo(ax, rotY + ay);
+  ctx.lineTo(ax - 1, rotY + ay - 2);
+  ctx.stroke();
 }
 
 // ── Stair drawing ────────────────────────────────────────────────────
@@ -1118,6 +1126,8 @@ export function drawStair(cs: CanvasState, stair: Stair, selected: boolean): voi
     const b = stairLocalBounds(flipped ? { ...stair, flipped: false } : stair); // ctx mirrors it
     ctx.strokeRect(b.minX * zoom - 2, b.minY * zoom - 2, (b.maxX - b.minX) * zoom + 4, (b.maxY - b.minY) * zoom + 4);
     ctx.setLineDash([]);
+    const box = stairHandleBox(stair);
+    drawTransformHandles(cs.ctx, box.width * zoom, box.depth * zoom, !stairResizable(stair));
   }
 
   ctx.restore();
