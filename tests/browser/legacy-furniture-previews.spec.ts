@@ -82,7 +82,7 @@ for (const width of [1440, 390]) test(`saved legacy furniture refreshes without 
   await page.getByRole('button', { name: '3D', exact: true }).click();
   await expect(page.getByRole('region', { name: '3D floor plan viewer' }).locator('canvas').first()).toBeVisible({ timeout: 60_000 });
   await page.waitForLoadState('networkidle');
-  for (const file of ['loungeDesignSofa', 'bedDouble', 'tableCross', 'bathroomSink', 'washerDryerStacked']) expect(models.filter(url => url.includes(`/${file}.`))).toHaveLength(1);
+  for (const file of ['loungeDesignSofa', 'bedDouble', 'desk', 'bathroomSink', 'washerDryerStacked']) expect(models.filter(url => url.includes(`/${file}.`))).toHaveLength(1);
   expect(models).toHaveLength(5);
   await testInfo.attach(`legacy-previews-${width}`, { body: await page.screenshot(), contentType: 'image/png' });
   check();
