@@ -539,6 +539,7 @@ export const ja = {
   "floorNames.floor": "{number}階",
   "floorNames.basement": "地下1階",
   "floorNames.basementNumber": "地下{number}階",
+  "roomNames.numbered": "部屋 {number}",
   "saveControls.save": "保存",
   "saveControls.saving": "保存中…",
   "saveControls.saved": "保存済み ✓",
