@@ -37,9 +37,11 @@ for (const locale of ['en', 'pt']) for (const width of [1440, 390]) {
         await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
       } else {
         await page.getByRole('button', { name: 'Adicionar pavimento', exact: true }).click();
-        for (const label of ['Paredes externas — contorno atual', 'Todas as paredes — inclui divisórias', 'Pavimento vazio', 'Remover pavimento atual']) {
+        for (const label of ['Paredes externas — contorno atual', 'Todas as paredes — inclui divisórias', 'Pavimento vazio']) {
           await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
         }
+        // Removing has its own button beside the floor (#21).
+        await expect(page.getByRole('button', { name: 'Remover pavimento atual', exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Adicionar pavimento', exact: true }).click();
       }
     }
