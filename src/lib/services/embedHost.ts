@@ -82,7 +82,7 @@ export type HostMessage = {
 export type EmbedOutline = { label?: string; points: [number, number][] };
 
 /** What the host chose on load: a Done button, AI images, and whether it set language and theme. */
-export type EmbedOptions = { done: boolean; ai: boolean; language: boolean; theme: boolean };
+export type EmbedOptions = { done: boolean; ai: boolean; language: boolean; theme: boolean; name: boolean };
 
 export type EditorMessage =
   | { type: 'openplan3d'; version: number; kind: 'ready' }
@@ -304,6 +304,7 @@ export function startEmbedHost(
       ai: message.ai === true,
       language: !!message.language && isLocale(message.language),
       theme: !!message.theme,
+      name: typeof message.name === 'string' && message.name.trim() !== '',
     });
     try {
       const project = projectFromHost(message);
