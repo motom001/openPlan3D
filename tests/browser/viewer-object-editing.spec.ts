@@ -164,19 +164,64 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
 
   // A drag anywhere else still orbits.
   const view = await canvas.screenshot();
+  const poseBefore = await canvas.getAttribute('data-camera');
+  const controlsBefore = await canvas.evaluate(e => e.style.cursor);
   const wide = (await canvas.boundingBox())!;
   // Paced like a hand: on a slow machine a drag fired within one frame did not always reach the orbit controls.
   // The 3D view starts straight from above. Dragging down would push the camera against that pole, where only a
-  // sliver of turning shows, so the drag goes up and to the right and tilts the camera clearly away from it.
+  // sliver of turning shows (#74), so the drag goes up and to the right and tilts the camera clearly away from it.
   const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.7 };
+  // What the drag lands on, which pointer events reach the 3D canvas and whether frames are asked for and drawn, for the failure message (#74).
+  await page.evaluate(() => {
+    const seen: Record<string, number> = {};
+    (window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen = seen;
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => {
+      seen.frameRequested = (seen.frameRequested ?? 0) + 1;
+      return request(time => { seen.frameRun = (seen.frameRun ?? 0) + 1; callback(time); });
+    };
+    for (const context of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
+      const draw = context.drawElements;
+      context.drawElements = function (...args: Parameters<typeof draw>) { seen.draws = (seen.draws ?? 0) + 1; return draw.apply(this, args); };
+    }
+    const target = document.querySelector('[data-plan3d-canvas]');
+    const gl = (target as HTMLCanvasElement | null)?.getContext('webgl2') ?? (target as HTMLCanvasElement | null)?.getContext('webgl');
+    seen.contextLostBefore = gl?.isContextLost() ? 1 : 0;
+    (window as unknown as { orbitDragGl: WebGLRenderingContext | null }).orbitDragGl = gl ?? null;
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'webglcontextlost', 'webglcontextrestored'])
+      target?.addEventListener(type, () => { seen[type] = (seen[type] ?? 0) + 1; });
+  });
+  const underMouse = await page.evaluate(({ x, y }) => {
+    const element = document.elementFromPoint(x, y);
+    return `${element?.tagName.toLowerCase()}${element?.id ? '#' + element.id : ''} ${element?.getAttribute('class') ?? ''} ${element?.getAttribute('aria-label') ?? ''}`.trim();
+  }, from);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
+  // The camera after each step and after the release: a camera that never moves differs from one put back afterwards (#74).
+  const poses: (string | null)[] = [];
   for (let step = 1; step <= 8; step++) {
     await page.mouse.move(from.x + 20 * step, from.y - 11 * step);
     await page.waitForTimeout(40);
+    poses.push(await canvas.getAttribute('data-camera'));
   }
   await page.mouse.up();
-  await expect.poll(async () => (await canvas.screenshot()).equals(view)).toBe(false);
+  await page.waitForTimeout(500);
+  poses.push(await canvas.getAttribute('data-camera'));
+  const reached = await page.evaluate(() => JSON.stringify({
+    ...(window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen,
+    contextLostAfter: (window as unknown as { orbitDragGl: WebGLRenderingContext | null }).orbitDragGl?.isContextLost() ?? null,
+    visibility: document.visibilityState,
+    cursor: document.querySelector<HTMLElement>('[data-plan3d-canvas]')?.style.cursor,
+  }));
+  const canvases = await page.locator('canvas').count();
+  await expect.poll(async () => await canvas.getAttribute('data-camera'), {
+    message: `orbit drag left the camera where it was; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}; camera before: ${poseBefore}; during and after: ${poses.join(' | ')}`,
+  }).not.toBe(poseBefore);
+  // A blank capture is a few kilobytes; a drawn plan is far more. The sizes tell an empty picture from a stale one (#74).
+  const after = await canvas.screenshot();
+  await expect.poll(async () => (await canvas.screenshot()).equals(view), {
+    message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}; camera and target before: ${poseBefore}, after: ${await canvas.getAttribute('data-camera')}; cursor before: ${controlsBefore}; picture bytes before: ${view.length}, after: ${after.length}; canvas size: ${await canvas.evaluate(e => `${(e as HTMLCanvasElement).width}x${(e as HTMLCanvasElement).height}`)}`,
+  }).toBe(false);
   expect(await exportedItem(page)).toEqual(moved);
 });
 
