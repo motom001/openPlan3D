@@ -24,3 +24,6 @@ export const propertiesInUse = writable(false);
  * and saying what to select.
  */
 export const propertiesKeptOpen = rememberedFlag('o3d_properties_open');
+
+/** The area summary dialog: opened from the top bar, the More menu or the area in the status bar (#132). */
+export const areaSummaryOpen = writable(false);

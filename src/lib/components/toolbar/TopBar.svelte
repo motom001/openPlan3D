@@ -38,6 +38,7 @@
   import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
+  import { areaSummaryOpen } from '$lib/stores/panelState';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -51,7 +52,6 @@
 
   let settingsOpen = $state(false);
   let floorsOpen = $state(false);
-  let areaOpen = $state(false);
   let versionHistoryOpen = $state(false);
 
   let projectName = $state('');
@@ -370,7 +370,7 @@
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
-      if (e.key === 'Escape' && areaOpen) areaOpen = false;
+      if (e.key === 'Escape' && $areaSummaryOpen) areaSummaryOpen.set(false);
     }
     document.addEventListener('click', handleClickOutside, true);
     document.addEventListener('keydown', handleKeydown, true);
@@ -814,10 +814,8 @@
   {/if}
 
   <!-- Area summary button -->
-
-  <!-- Area summary button -->
   <button
-    onclick={() => areaOpen = true}
+    onclick={() => areaSummaryOpen.set(true)}
     class="px-2 py-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors max-xl:hidden"
     title={$t('areaSummary.title')}
     aria-label={$t('areaSummary.title')}
@@ -891,7 +889,7 @@
           <div class="h-px bg-gray-100 my-1"></div>
         {/if}
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={toggleElevationView}>{$elevationWallId ? '✓ ' : ''}{$t('toolbarView.elevationView')}</button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaOpen = true; moreOpen = false; }}>{$t('areaSummary.title')}</button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaSummaryOpen.set(true); moreOpen = false; }}>{$t('areaSummary.title')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { settingsOpen = true; moreOpen = false; }}>{$t('settings.title')}</button>
         <a href={USER_GUIDE_URL} target="_blank" rel="noopener" class="block w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { moreOpen = false; }}>{$t('help.userGuide')}</a>
       </div>
@@ -916,12 +914,12 @@
 <FloorsDialog bind:open={floorsOpen} />
 <VersionHistoryPanel bind:open={versionHistoryOpen} />
 
-{#if areaOpen}
-<dialog use:modalDialog class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40" aria-label={$t('areaSummary.title')} onclick={(e) => { if (e.target === e.currentTarget) areaOpen = false; }} oncancel={(e) => { e.preventDefault(); areaOpen = false; }}>
+{#if $areaSummaryOpen}
+<dialog use:modalDialog class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40" aria-label={$t('areaSummary.title')} onclick={(e) => { if (e.target === e.currentTarget) areaSummaryOpen.set(false); }} oncancel={(e) => { e.preventDefault(); areaSummaryOpen.set(false); }}>
   <div class="bg-white rounded-xl shadow-2xl w-[420px] max-w-[calc(100vw-2rem)] max-h-[80vh] overflow-hidden">
     <div class="flex items-center justify-between px-5 py-3 border-b border-gray-200">
       <h2 class="text-base font-semibold text-gray-800">📐 {$t('areaSummary.title')}</h2>
-      <button aria-label={$t('areaSummary.close')} onclick={() => areaOpen = false} class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+      <button aria-label={$t('areaSummary.close')} onclick={() => areaSummaryOpen.set(false)} class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
     </div>
     <div class="overflow-y-auto max-h-[calc(80vh-52px)] p-1">
       <AreaSummaryPanel />
