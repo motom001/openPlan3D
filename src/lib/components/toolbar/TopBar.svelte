@@ -434,7 +434,7 @@
   }
 </script>
 
-<div class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-xl:px-2 max-xl:gap-1 max-sm:gap-0.5 shrink-0 shadow-sm">
+<div data-top-bar class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-2xl:px-2 max-2xl:gap-1 max-sm:gap-0.5 shrink-0 shadow-sm">
   <!-- Back to Projects -->
   <a
     href={resolve('/')}
@@ -493,6 +493,16 @@
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
       </button>
+      <!-- Removing a floor is its own button, not hidden in the add menu (#21). -->
+      <button
+        onclick={() => onRemoveFloor(activeFloorId)}
+        disabled={floors.length <= 1}
+        class="p-1 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
+        title={$t('floorControls.remove')}
+        aria-label={$t('floorControls.remove')}
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </button>
     {/if}
     <div class="relative" bind:this={floorMenuRef}>
       <button
@@ -525,21 +535,19 @@
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.empty') })} onclick={() => onAddFloor('empty', 'below')}>
             {$t('floorControls.empty')}
           </button>
-          <hr class="my-1 border-gray-100" />
-          <button class="w-full px-3 py-2 text-sm text-red-700 hover:bg-gray-100 text-left disabled:opacity-40" disabled={floors.length <= 1}
-            onclick={() => { onRemoveFloor(activeFloorId); floorMenuOpen = false; }}>{$t('floorControls.remove')}</button>
         </div>
       {/if}
     </div>
-    <span class="text-white/40 text-[10px] ml-1">{floors.length}F</span>
+    <span class="text-white/40 text-[10px] ml-1 max-2xl:hidden" title={$t('floorControls.count', { count: floors.length })}>{$t('floorControls.countShort', { count: floors.length })}</span>
   </div>
 
   <div class="flex-1"></div>
 
-  <button onclick={undo} class="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors" title={$t('projectToolbar.undoHint')} aria-label={$t('projectToolbar.undo')}>
+  <!-- Edit -->
+  <button onclick={undo} class="p-1.5 max-sm:p-1 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors" title={$t('projectToolbar.undoHint')} aria-label={$t('projectToolbar.undo')}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
   </button>
-  <button onclick={redo} class="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors" title={$t('projectToolbar.redoHint')} aria-label={$t('projectToolbar.redo')}>
+  <button onclick={redo} class="p-1.5 max-sm:p-1 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors" title={$t('projectToolbar.redoHint')} aria-label={$t('projectToolbar.redo')}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10"/></svg>
   </button>
   <!-- The list of last steps opens where undo and redo are (#23). -->
@@ -557,6 +565,69 @@
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
+  <!-- View: plan or wall elevation, 2D or 3D, and what the plan shows (#21, #24) -->
+  <!-- Plan / Elevation sub-toggle (2D only) — sits left of the 2D/3D pill so the
+       two switches read as a family; mobile (<md) uses the overflow menu instead -->
+  {#if mode === '2d'}
+    <div class="flex bg-white/15 rounded-full p-0.5 max-xl:hidden">
+      <button
+        onclick={exitElevation}
+        class="px-3 max-2xl:px-2 py-1 text-xs font-semibold rounded-full transition-colors flex items-center gap-1.5 {!$elevationWallId ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
+        title={$t('toolbarView.planHint')}
+        aria-label={$t('toolbarView.plan')}
+        aria-pressed={!$elevationWallId}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 12h8"/><path d="M11 12v9"/><path d="M15 3v6"/></svg>
+        <span class="max-2xl:hidden">{$t('toolbarView.plan')}</span>
+      </button>
+      <button
+        onclick={enterElevation}
+        class="px-3 max-2xl:px-2 py-1 text-xs font-semibold rounded-full transition-colors flex items-center gap-1.5 {$elevationWallId ? 'bg-white text-slate-800' : $elevationPickMode ? 'bg-blue-500 text-white' : 'text-white/80 hover:text-white'}"
+        title={$elevationPickMode ? $t('toolbarView.pickHint') : $t('toolbarView.elevationHint')}
+        aria-label={$t('toolbarView.elevation')}
+        aria-pressed={!!$elevationWallId || $elevationPickMode}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><rect x="10" y="14" width="4" height="6"/><rect x="5.5" y="13" width="3" height="3"/></svg>
+        <span class="max-2xl:hidden">{$t('toolbarView.elevation')}</span>
+      </button>
+    </div>
+  {/if}
+
+  <!-- 2D/3D pill toggle -->
+  <div class="flex bg-white/15 rounded-full p-0.5">
+    <button
+      onclick={() => setMode('2d')}
+      class="px-3 max-xl:px-2 max-sm:px-1.5 py-1 text-xs font-semibold rounded-full transition-colors {mode === '2d' ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
+      title={$t('toolbarView.mode2dHint')}
+      aria-pressed={mode === '2d'}
+    >2D</button>
+    <button
+      onclick={() => setMode('3d')}
+      class="px-3 max-xl:px-2 max-sm:px-1.5 py-1 text-xs font-semibold rounded-full transition-colors {mode === '3d' ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
+      title={$t('toolbarView.mode3dHint')}
+      aria-pressed={mode === '3d'}
+    >3D</button>
+  </div>
+
+  <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
+  <div class="relative" bind:this={layerMenuRef}>
+    <button
+      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; loadOpen = false; }}
+      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      title={$t('layerVisibility.title')}
+      aria-expanded={layerMenuOpen}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span class="max-2xl:hidden">{$t('layers.title')}</span>
+    </button>
+    {#if layerMenuOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
+        <LayerVisibilityMenu />
+      </div>
+    {/if}
+  </div>
+
+
   <!-- Snap to grid toggle: drawn from the store, which the Command Palette also toggles -->
   <button
     onclick={() => snapEnabled.update(v => !v)}
@@ -572,7 +643,7 @@
 
   <!-- Select / Pan toggle (mobile pans with two fingers; toggle lives in overflow menu) -->
   {#if mode === '2d'}
-  <div class="flex bg-white/15 rounded-full p-0.5 max-xl:hidden">
+  <div data-pan-switch class="flex bg-white/15 rounded-full p-0.5 max-xl:hidden">
     <button
       onclick={() => panMode.set(false)}
       class="px-2 py-1 text-xs font-semibold rounded-full transition-colors {!$panMode ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
@@ -592,63 +663,132 @@
   </div>
   {/if}
 
-  <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
-  <div class="relative" bind:this={layerMenuRef}>
-    <button
-      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; loadOpen = false; }}
-      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
-      title={$t('layerVisibility.title')}
-      aria-expanded={layerMenuOpen}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-      <span class="max-xl:hidden">{$t('layers.title')}</span>
+  <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
+
+  <!-- File: saving, loading and export (#21, #22) -->
+  <div class="relative shrink-0">
+    <!-- On a phone the label gives way to an icon, so the top bar fits 390 px in every language. -->
+    <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 max-sm:px-1.5 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors" title={`${lastSavedText} · Ctrl+S`}>
+      <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span class="max-sm:sr-only">{$t('saveControls.save')}</span>
     </button>
-    {#if layerMenuOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
-        <LayerVisibilityMenu />
+    <!-- "Saved" appears under the button after each save and fades, so it takes no room in the bar;
+         the red bar below speaks up when saving fails (#22). -->
+    <span class="absolute right-0 top-full mt-1.5 z-40 pointer-events-none text-[11px] font-medium max-xl:hidden" aria-live="polite">
+      <span data-save-status={$saveState} class="block whitespace-nowrap rounded-full bg-slate-800/90 px-2 py-0.5 shadow transition-opacity duration-700 {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/80'} {$saveState === 'saved' && !savedNoticeVisible ? 'opacity-0' : 'opacity-100'}" title={lastSavedText}>
+      {#if $saveState === 'saving'}
+        {$t('saveControls.saving')}
+      {:else if $saveState === 'saved'}
+        {$t('saveControls.saved')}
+      {:else}
+        {$t('saveControls.unsaved')}
+      {/if}
+      </span>
+    </span>
+  </div>
+
+  <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->
+  <div class="relative" bind:this={loadRef}>
+    <button
+      onclick={() => { loadOpen = !loadOpen; exportOpen = false; }}
+      class="px-3 py-1.5 max-xl:px-2 max-sm:px-1.5 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
+      title={$t('loadMenu.title')}
+      aria-label={$t('loadMenu.title')}
+      aria-expanded={loadOpen}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span class="max-xl:hidden">{$t('loadMenu.title')}</span>
+    </button>
+    {#if loadOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-60 z-50 max-h-[70vh] overflow-y-auto">
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { versionHistoryOpen = true; loadOpen = false; }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          {$t('versions.title')}
+        </button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('loadMenu.versionsHelp')}</p>
+        <div class="h-px bg-gray-100 my-1"></div>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onImportJSON}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          {$t('exportMenu.import')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onImportPackage}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          {$t('exportMenu.importPackage')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={newProject}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          {$t('library.new')}
+        </button>
+        <div class="h-px bg-gray-100 my-1"></div>
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('loadMenu.backupTitle')}</p>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          {$t('exportMenu.json')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
+      </div>
+    {/if}
+  </div>
+  <!-- Export dropdown -->
+  <div class="relative" bind:this={exportRef}>
+    <button
+      onclick={() => { exportOpen = !exportOpen; loadOpen = false; }}
+      class="px-3 py-1.5 max-xl:px-2 max-sm:px-1.5 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
+      title={$t('exportMenu.title')}
+      aria-label={$t('exportMenu.title')}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span class="max-xl:hidden">{$t('exportMenu.title')}</span>
+    </button>
+    {#if exportOpen}
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-56 z-50 max-h-[70vh] overflow-y-auto">
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { exportOpen = false; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true })); }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          {$t('print.entry')}
+        </button>
+        <div class="h-px bg-gray-100 my-1"></div>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExport2DPNG}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          {$t('exportMenu.png2d')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExport3DPNG} disabled={exporting3D}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          {$t('exportMenu.png3d')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportSVG}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          {$t('exportMenu.svg')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportDXF}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 16h2"/><path d="M14 16h2"/></svg>
+          {$t('exportMenu.dxf')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportDWG}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 16h6"/></svg>
+          {$t('exportMenu.dwg')}
+        </button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportPDF}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 11v6"/><path d="M8 11v6"/><path d="M12 11v6"/></svg>
+          {$t('exportMenu.pdf')}
+        </button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.planHelp')}</p>
+        <div class="h-px bg-gray-100 my-1"></div>
+        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.plannersTitle')}</p>
+        {#each SIBLING_PLANNERS as planner (planner.id)}
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onOpenInPlanner(planner.id)}>{$t('exportMenu.openIn', { name: planner.name })}</button>
+        {/each}
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportInterchange}>{$t('exportMenu.interchange')}</button>
+        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.interchangeHelp')}</p>
+        <div class="h-px bg-gray-100 my-1"></div>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onShareWithAssistant}>{$t('exportMenu.assistant')}</button>
       </div>
     {/if}
   </div>
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  <!-- Plan / Elevation sub-toggle (2D only) — sits left of the 2D/3D pill so the
-       two switches read as a family; mobile (<md) uses the overflow menu instead -->
-  {#if mode === '2d'}
-    <div class="flex bg-white/15 rounded-full p-0.5 max-xl:hidden">
-      <button
-        onclick={exitElevation}
-        class="px-3 py-1 text-xs font-semibold rounded-full transition-colors flex items-center gap-1.5 {!$elevationWallId ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
-        title={$t('toolbarView.planHint')}
-        aria-pressed={!$elevationWallId}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 12h8"/><path d="M11 12v9"/><path d="M15 3v6"/></svg>
-        <span>{$t('toolbarView.plan')}</span>
-      </button>
-      <button
-        onclick={enterElevation}
-        class="px-3 py-1 text-xs font-semibold rounded-full transition-colors flex items-center gap-1.5 {$elevationWallId ? 'bg-white text-slate-800' : $elevationPickMode ? 'bg-blue-500 text-white' : 'text-white/80 hover:text-white'}"
-        title={$elevationPickMode ? $t('toolbarView.pickHint') : $t('toolbarView.elevationHint')}
-        aria-pressed={!!$elevationWallId || $elevationPickMode}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><rect x="10" y="14" width="4" height="6"/><rect x="5.5" y="13" width="3" height="3"/></svg>
-        <span>{$t('toolbarView.elevation')}</span>
-      </button>
-    </div>
-  {/if}
-
-  <!-- 2D/3D pill toggle -->
-  <div class="flex bg-white/15 rounded-full p-0.5">
-    <button
-      onclick={() => setMode('2d')}
-      class="px-3 max-xl:px-2 py-1 text-xs font-semibold rounded-full transition-colors {mode === '2d' ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
-    >2D</button>
-    <button
-      onclick={() => setMode('3d')}
-      class="px-3 max-xl:px-2 py-1 text-xs font-semibold rounded-full transition-colors {mode === '3d' ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
-    >3D</button>
-  </div>
-
+  <!-- More -->
   <!-- Zoom remains available on the canvas and in the compact toolbar menu. -->
 
   <!-- Laser meter (Web Bluetooth); hidden where the browser has none, such as Safari on iOS. -->
@@ -666,6 +806,8 @@
       {/if}
     </button>
   {/if}
+
+  <!-- Area summary button -->
 
   <!-- Area summary button -->
   <button
@@ -750,128 +892,6 @@
     {/if}
   </div>
 
-  <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
-
-  <!-- Export dropdown -->
-  <div class="relative" bind:this={exportRef}>
-    <button
-      onclick={() => { exportOpen = !exportOpen; loadOpen = false; }}
-      class="px-3 py-1.5 max-xl:px-2 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
-      title={$t('exportMenu.title')}
-      aria-label={$t('exportMenu.title')}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span class="max-xl:hidden">{$t('exportMenu.title')}</span>
-    </button>
-    {#if exportOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-56 z-50 max-h-[70vh] overflow-y-auto">
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { exportOpen = false; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true })); }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-          {$t('print.entry')}
-        </button>
-        <div class="h-px bg-gray-100 my-1"></div>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExport2DPNG}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-          {$t('exportMenu.png2d')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExport3DPNG} disabled={exporting3D}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          {$t('exportMenu.png3d')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportSVG}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
-          {$t('exportMenu.svg')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportDXF}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 16h2"/><path d="M14 16h2"/></svg>
-          {$t('exportMenu.dxf')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportDWG}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 16h6"/></svg>
-          {$t('exportMenu.dwg')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportPDF}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 11v6"/><path d="M8 11v6"/><path d="M12 11v6"/></svg>
-          {$t('exportMenu.pdf')}
-        </button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.planHelp')}</p>
-        <div class="h-px bg-gray-100 my-1"></div>
-        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.plannersTitle')}</p>
-        {#each SIBLING_PLANNERS as planner (planner.id)}
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onOpenInPlanner(planner.id)}>{$t('exportMenu.openIn', { name: planner.name })}</button>
-        {/each}
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportInterchange}>{$t('exportMenu.interchange')}</button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.interchangeHelp')}</p>
-        <div class="h-px bg-gray-100 my-1"></div>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onShareWithAssistant}>{$t('exportMenu.assistant')}</button>
-      </div>
-    {/if}
-  </div>
-
-  <!-- "Saved" appears after each save and fades; the red bar below speaks up when saving fails (#22). -->
-  <span class="inline-grid shrink-0 text-[11px] font-medium max-xl:hidden" aria-live="polite">
-    {#each (['saveControls.saving', 'saveControls.saved', 'saveControls.unsaved'] as const) as key}
-      <span aria-hidden="true" data-save-label={$t(key)} class="invisible col-start-1 row-start-1 whitespace-nowrap before:content-[attr(data-save-label)]"></span>
-    {/each}
-    <span data-save-status={$saveState} class="col-start-1 row-start-1 whitespace-nowrap transition-opacity duration-700 hover:opacity-100 {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/50'} {$saveState === 'saved' && !savedNoticeVisible ? 'opacity-0' : 'opacity-100'}" title={lastSavedText}>
-    {#if $saveState === 'saving'}
-      {$t('saveControls.saving')}
-    {:else if $saveState === 'saved'}
-      {$t('saveControls.saved')}
-    {:else}
-      {$t('saveControls.unsaved')}
-    {/if}
-    </span>
-  </span>
-  <!-- On a phone the label gives way to an icon, so the top bar fits 390 px in every language. -->
-  <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 max-sm:px-2 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors shrink-0" title="Ctrl+S">
-    <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-    <span class="max-sm:sr-only">{$t('saveControls.save')}</span>
-  </button>
-
-  <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->
-  <div class="relative" bind:this={loadRef}>
-    <button
-      onclick={() => { loadOpen = !loadOpen; exportOpen = false; }}
-      class="px-3 py-1.5 max-xl:px-2 text-sm text-white/90 hover:text-white hover:bg-white/10 rounded transition-colors flex items-center gap-1.5"
-      title={$t('loadMenu.title')}
-      aria-label={$t('loadMenu.title')}
-      aria-expanded={loadOpen}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-      <span class="max-xl:hidden">{$t('loadMenu.title')}</span>
-    </button>
-    {#if loadOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-60 z-50 max-h-[70vh] overflow-y-auto">
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={() => { versionHistoryOpen = true; loadOpen = false; }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          {$t('versions.title')}
-        </button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('loadMenu.versionsHelp')}</p>
-        <div class="h-px bg-gray-100 my-1"></div>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onImportJSON}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          {$t('exportMenu.import')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onImportPackage}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          {$t('exportMenu.importPackage')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={newProject}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          {$t('library.new')}
-        </button>
-        <div class="h-px bg-gray-100 my-1"></div>
-        <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('loadMenu.backupTitle')}</p>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-          {$t('exportMenu.json')}
-        </button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportPackage}>{$t('exportMenu.package')}</button>
-        <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.packageHelp')}</p>
-      </div>
-    {/if}
-  </div>
 </div>
 
 {#if $saveError}
@@ -912,3 +932,30 @@
 {#if assistantShareProject}<AssistantShareDialog project={assistantShareProject} onclose={() => assistantShareProject = null} />{/if}
 
 <ExportNotice />
+
+<style>
+  /* Fingers need bigger targets than a mouse (#21): at least 44 px on touch screens. */
+  @media (pointer: coarse) {
+    [data-top-bar] {
+      height: 3.5rem;
+    }
+    [data-top-bar] > button,
+    [data-top-bar] > div > button {
+      min-height: 44px;
+    }
+  }
+  /* Wider touch targets where the bar has room; a phone keeps every control in one row. */
+  @media (pointer: coarse) and (min-width: 640px) {
+    [data-top-bar] > button,
+    [data-top-bar] > div > button {
+      min-width: 40px;
+    }
+  }
+  /* The wall tablet (1280 px, touch) pans with two fingers, so the select/pan switch
+     gives its room to Save, Load and Export there (#21). */
+  @media (pointer: coarse) and (max-width: 1535px) {
+    [data-top-bar] [data-pan-switch] {
+      display: none;
+    }
+  }
+</style>
