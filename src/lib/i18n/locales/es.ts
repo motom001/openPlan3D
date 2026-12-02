@@ -989,6 +989,8 @@ export const es = {
   "stairProperties.heightAutoNoBelow": "No hay ninguna planta debajo, así que la altura automática es {length}.",
   "stairProperties.heightRange": "Introduce una altura entre {min} y {max}.",
   "stairProperties.riserHeight": "Altura de peldaño: {length} ({count} peldaños)",
+  "stairProperties.riserUnusual": "Poco habitual para caminar: unos 18 cm por peldaño resultan cómodos.",
+  "stairProperties.riserSuggest": "Usar {count} peldaños ({length})",
   "stairProperties.flip": "Voltear escalera",
   "stairProperties.flipL": "Refleja la escalera para que gire hacia el otro lado.",
   "stairProperties.flipU": "Refleja la escalera para que el tramo de vuelta quede al otro lado.",
