@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { byElevation } from '$lib/utils/furnitureStacking';
+  import { byElevation, onTopOfColumn } from '$lib/utils/furnitureStacking';
   import { t, locale, translate } from '$lib/i18n';
   import { isDefaultNoteText } from '$lib/i18n/defaultTexts';
   import { decimalPoint } from '$lib/utils/decimalComma';
@@ -1364,8 +1364,12 @@
     }
 
     // Furniture
+    // What stands on top of a column (a lamp on a pillar) waits until the columns are drawn.
+    const onColumns = new Set(layerVis.columns && floor.columns?.length
+      ? floor.furniture.filter(fi => onTopOfColumn(fi, floor.columns ?? [])).map(fi => fi.id) : []);
     if (showFurniture) {
       for (const fi of byElevation(floor.furniture)) {
+        if (onColumns.has(fi.id)) continue;
         const selected = isSelected(fi.id);
         if (selected && draggingFurnitureId === fi.id) drawAlignmentGuides(fi);
         drawFurniture(fi, selected);
@@ -1576,6 +1580,11 @@
     if (layerVis.columns && floor.columns) {
       for (const col of floor.columns) {
         drawColumn(col, isSelected(col.id));
+      }
+    }
+    if (showFurniture) {
+      for (const fi of byElevation(floor.furniture)) {
+        if (onColumns.has(fi.id)) drawFurniture(fi, isSelected(fi.id));
       }
     }
 
@@ -2814,8 +2823,9 @@
         return false;
       }
 
-      // Check columns
-      const col = findColumnAt(wp);
+      // Check columns, unless something stands on top of the column right there (a lamp on a pillar)
+      const onTop = findFurnitureAt(wp);
+      const col = onTop && currentFloor && onTopOfColumn(onTop, currentFloor.columns ?? []) ? null : findColumnAt(wp);
       if (col) {
         if (selectElement(col.id, e.shiftKey)) return;
         if (!e.shiftKey) {
