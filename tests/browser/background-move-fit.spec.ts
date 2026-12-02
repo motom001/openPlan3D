@@ -26,7 +26,15 @@ async function open(page: Page) {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'background.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-  await expect.poll(() => page.evaluate(() => !!(window as any).__image)).toBe(true);
+  // Opening frames the plan, so wait until the image is drawn at one size twice in a row.
+  let last = '';
+  await expect.poll(async () => {
+    const now = JSON.stringify(await page.evaluate(() => (window as any).__image ?? null));
+    const settled = now !== 'null' && now === last && JSON.parse(now).width > 0;
+    last = now;
+    if (!settled) await page.waitForTimeout(250);
+    return settled;
+  }, { timeout: 15_000 }).toBe(true);
 }
 
 const image = (page: Page) => page.evaluate(() => (window as any).__image as { x: number; y: number; angle: number; width: number });
