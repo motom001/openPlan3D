@@ -57,7 +57,7 @@ test('PDF captures only the main 3D canvas and skips unrelated canvases', async 
  await page.getByRole('button',{name:'Export as PDF',exact:true}).click();
  await expect(page.getByRole('alert')).toContainText("Couldn't export PDF");
  await page.getByRole('button',{name:'Dismiss export notice'}).click();
- await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+k');
+ await page.locator('[data-save-button]').press('ControlOrMeta+k');
  await page.getByRole('combobox',{name:'Search commands',exact:true}).fill('Export PDF');
  await page.keyboard.press('Enter');
  await expect(page.getByRole('alert')).toContainText("Couldn't export PDF");

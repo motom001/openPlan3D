@@ -42,7 +42,7 @@ for (const placement of [0, 30, 'wall'] as const) test(`furniture placement at $
   expect(await exported()).toEqual(before);
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   expect(await exported()).toEqual(placed);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
   await page.goto(`/editor?id=${projectId}`);
   expect(await exported()).toEqual(placed);

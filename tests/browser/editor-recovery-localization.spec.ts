@@ -24,7 +24,7 @@ test('Portuguese editor recovery preserves legacy bytes and retries migration', 
   expect(await readFile((await (await pending).path())!, 'utf8')).toBe(legacy);
   await page.evaluate(() => { (window as any).failMigration = false; });
   await page.getByRole('button', { name: 'Tentar carregar novamente', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(Object.keys(await savedProjects(page))).toEqual([source.id]);
   expect((await savedProjects(page))[source.id]).toEqual(source);

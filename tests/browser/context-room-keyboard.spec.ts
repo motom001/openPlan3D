@@ -23,7 +23,7 @@ for (const width of [1440, 390]) test(`keyboard room rename and floor materials 
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
   }
   const before = await exported();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: /Original \{name\}/ }).click();
   const canvas = page.getByLabel(/^(?:Floor plan editor canvas|Área de edição da planta baixa)$/, { exact: true });
   const editor = page.locator('input.absolute[aria-label="Nome do ambiente"]');
@@ -59,7 +59,7 @@ for (const width of [1440, 390]) test(`keyboard room rename and floor materials 
   expect(await exported()).toEqual(before);
   await page.getByRole('button', { name: /Original \{name\}/ }).click();
   await rename();
-  const save = page.getByRole('button', { name: 'Salvar', exact: true });
+  const save = page.locator('[data-save-button]');
   await save.focus();
   await expect(editor).toHaveCount(0); await expect(save).toBeFocused();
   await rename();

@@ -29,7 +29,7 @@ for (const width of [1440, 390]) {
     await (await chooser).setFiles(resolve('tests/fixtures/connected-dimensions.openplan.json'));
     await expect(page.getByRole('application')).toContainText('1 room');
     // L is the existing layers shortcut, available on desktop and compact layouts.
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+    await page.locator('[data-save-button]').press('l');
     await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
     const length = page.getByLabel('Length (cm)', { exact: true });
     await expect(length).toHaveValue('600.5');
@@ -117,7 +117,7 @@ for (const width of [1440, 390]) {
       expect((await exportPlan(page)).floors).toEqual(beforeFocus);
     }
     await edit(page, 'Length (in)', '300.25');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     const saved = await exportPlan(page); walls = saved.floors[0].walls;
     expect(Math.hypot(walls[0].end.x - walls[0].start.x, walls[0].end.y - walls[0].start.y)).toBeCloseTo(300.25 * 2.54);
     expect(walls[1].start).toEqual(walls[0].end);

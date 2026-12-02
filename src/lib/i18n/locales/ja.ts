@@ -547,6 +547,8 @@ export const ja = {
   "saveControls.save": "保存",
   "saveControls.saving": "保存中…",
   "saveControls.saved": "保存済み ✓",
+  "saveControls.savedAt": "{time} に保存済み",
+  "saveControls.keepVersion": "この状態をバージョンとして残す",
   "saveControls.unsaved": "未保存 •",
   "saveControls.never": "まだ保存されていません",
   "saveControls.now": "最終保存：たった今",

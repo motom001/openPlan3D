@@ -58,7 +58,7 @@ test('the Length field shows and sets the clear span in Edge to edge mode', asyn
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
 
   // Centreline, the default: nothing changes.
@@ -115,7 +115,7 @@ test('the readout and a typed length while drawing mean the clear span in Edge t
   const at = (dx: number, dy: number) => ({ x: box.x + box.width / 2 + dx, y: box.y + box.height / 2 + dy });
   const a = at(-150, -100), b = at(150, -100), c = at(150, 60);
 
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   await page.mouse.click(a.x, a.y);
   await page.mouse.click(b.x, b.y);
   // The second wall turns the corner: its readout already leaves out half of the first wall.
@@ -144,7 +144,7 @@ test('the readout and a typed length while drawing mean the clear span in Edge t
 
   // The wall drawn last shows the typed number on its dimension line and in its Length field.
   await expect.poll(() => drawnTexts(page, 'dimension')).toContain('2.5 m');
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: `─ Wall ${start + 3}`, exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Length, edge to edge (cm)', exact: true })).toHaveValue('250');
 });
@@ -155,7 +155,7 @@ test('typed lengths while drawing still mean the centreline by default', async (
   const box = (await page.getByLabel('Floor plan editor canvas').boundingBox())!;
   const at = (dx: number, dy: number) => ({ x: box.x + box.width / 2 + dx, y: box.y + box.height / 2 + dy });
   const a = at(-150, -100), b = at(150, -100);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   await page.mouse.click(a.x, a.y);
   await page.mouse.click(b.x, b.y);
   await page.mouse.move(b.x, b.y + 160, { steps: 4 });

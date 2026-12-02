@@ -44,7 +44,7 @@ test('imports, previews, places and retains a local custom model through undo an
   expect(undone.customModels).toEqual(imported.customModels);
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   expect((await exported()).floors).toEqual(placed.floors);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => (await savedProjects(page))[placed.id]?.customModels).toEqual(placed.customModels);
   await page.reload();
   const retained = await exported();

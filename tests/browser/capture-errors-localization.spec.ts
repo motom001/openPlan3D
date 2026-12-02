@@ -23,7 +23,7 @@ test('Portuguese capture import failures keep the editor available', async ({ pa
     expect(requests).toBe(entry.kind === 'invalid' ? 0 : 1);
     await page.getByRole('button', { name: 'Dispensar erro', exact: true }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeVisible();
+    await expect(page.locator('[data-save-button]')).toBeVisible();
     await page.unroute('https://firebasestorage.googleapis.com/**');
   }
 });
