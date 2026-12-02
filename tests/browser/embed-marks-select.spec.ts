@@ -17,7 +17,7 @@ test('showing a problem mark selects the room under it', async ({ page }) => {
   }, message);
   await expect.poll(async () => {
     await send({ kind: 'load', project, id: 'marks-select', name: 'Haus', language: 'en' });
-    return editor.getByText('Haus', { exact: true }).first().isVisible();
+    return editor.getByText('Haus', { exact: true }).isVisible();
   }, { timeout: 30_000 }).toBe(true);
   await expect(editor.getByText('Room Properties')).toHaveCount(0);
 
