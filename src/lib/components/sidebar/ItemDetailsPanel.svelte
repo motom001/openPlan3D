@@ -30,6 +30,15 @@
     try { downloadPhoto(photoName(name), assets[`assets/${name}`]); }
     catch { error = 'This attachment could not be downloaded. Export a JSON backup to retain the original saved data.'; }
   }
+  /** A room's height is its walls' height unless it has its own (a sloped ceiling, #27). */
+  const roomWallHeight = $derived.by(() => {
+    if (target.kind !== 'rooms') return null;
+    const floor = $currentProject?.floors.find(f => f.id === target.floorId);
+    const room = floor?.rooms.find(r => r.id === target.id) ?? $detectedRoomsStore.find(r => r.id === target.id);
+    const ids = new Set(room?.walls ?? []);
+    const heights = floor?.walls.filter(w => ids.has(w.id)).map(w => Math.max(w.height, w.startHeight ?? 0, w.endHeight ?? 0)) ?? [];
+    return heights.length ? Math.max(...heights) : null;
+  });
   function save(patch: ItemDetails) {
     error = ''; status = '';
     if (Object.entries(patch).every(([key, value]) => JSON.stringify(details[key as keyof ItemDetails]) === JSON.stringify(value))) return;
@@ -125,7 +134,7 @@
   {#if target.kind === 'rooms'}
     <!-- The room kind is chosen once, at the top of the room properties (#25). -->
     <label class="block text-xs text-gray-600">{$t('itemDetails.ceiling')} ({imperial ? 'in' : 'cm'})
-      <input type="number" min="0" step="any" placeholder={$t('itemDetails.default')} value={details.ceilingHeight == null ? '' : details.ceilingHeight / (imperial ? 2.54 : 1)} oninput={e => optionalNumber(e, 'ceilingHeight')} onblur={e => optionalNumber(e, 'ceilingHeight')} class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" />
+      <input type="number" min="0" step="any" placeholder={roomWallHeight === null ? $t('itemDetails.default') : String(Math.round(roomWallHeight / (imperial ? 2.54 : 1) * 10) / 10)} value={details.ceilingHeight == null ? '' : details.ceilingHeight / (imperial ? 2.54 : 1)} oninput={e => optionalNumber(e, 'ceilingHeight')} onblur={e => optionalNumber(e, 'ceilingHeight')} class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" />
     </label>
     <p class="text-xs text-gray-500">{$t('itemDetails.ceilingHelp')}</p>
   {/if}

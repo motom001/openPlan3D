@@ -366,12 +366,16 @@ function mutate(fn: (floor: Floor) => void, description?: string, coalesceKey?: 
 
 const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 
+/** Height of new walls on a floor without its own storey height, in cm. */
+export const DEFAULT_WALL_HEIGHT = 280;
+
 export function addWall(start: Point, end: Point): string {
   const id = uid();
   mutate((f) => {
     // Copy the coordinates: the canvas passes magnet-snap results (with snappedTo* flags) and
     // reuses one point for the next wall's start; the model keeps plain, independent points.
-    f.walls.push({ id, start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y }, thickness: 15, height: 280, startHeight: 280, endHeight: 280, color: '#444444' });
+    const height = f.wallHeight ?? DEFAULT_WALL_HEIGHT;
+    f.walls.push({ id, start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y }, thickness: 15, height, startHeight: height, endHeight: height, color: '#444444' });
   }, 'Added wall');
   if (typeof window !== 'undefined') {
     import('$lib/stores/onboarding.svelte').then(m => m.triggerTip('first-wall', end.x > 400 ? 300 : end.x + 20, 120)).catch(() => {});
@@ -1108,6 +1112,26 @@ export function updateFloorSlabThickness(floorId: string, thickness?: number) {
   snapshot('Changed slab thickness', `floor-slab:${floorId}`);
   if (thickness === undefined) delete floor.slabThickness;
   else floor.slabThickness = thickness;
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+}
+
+/**
+ * The storey height of a floor (#27): new walls get it, and with `applyToWalls` every wall of the
+ * floor is set to it (sloped walls too). Undefined goes back to the default.
+ */
+export function updateFloorWallHeight(floorId: string, height?: number, applyToWalls = false) {
+  const p = get(currentProject);
+  if (!p || (height !== undefined && (typeof height !== 'number' || !Number.isFinite(height) || height <= 0))) return;
+  const floor = p.floors.find(f => f.id === floorId);
+  if (!floor) return;
+  const target = height ?? DEFAULT_WALL_HEIGHT;
+  const wallsChange = applyToWalls && floor.walls.some(w => w.height !== target || (w.startHeight ?? target) !== target || (w.endHeight ?? target) !== target);
+  if (!wallsChange && (height === undefined ? floor.wallHeight === undefined : floor.wallHeight === height)) return;
+  snapshot(applyToWalls ? 'Changed wall heights' : 'Changed storey height', applyToWalls ? undefined : `floor-wall-height:${floorId}`);
+  if (height === undefined) delete floor.wallHeight;
+  else floor.wallHeight = height;
+  if (applyToWalls) floor.walls = floor.walls.map(w => ({ ...w, height: target, startHeight: target, endHeight: target }));
   p.updatedAt = new Date();
   currentProject.set({ ...p });
 }

@@ -257,10 +257,16 @@ for (const width of [1440, 390]) {
     page.on('request', request => {
       if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== 'http://127.0.0.1:4188') externalRequests.push(request.url());
     });
+    // Floor heights live in the Floors dialog, opened from the floor menu (#27).
     const settings = async () => {
-      if (width < 768) await page.getByRole('button', { name: 'More actions', exact: true }).click();
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
+      if (width < 1280) {
+        await page.getByRole('button', { name: 'More actions', exact: true }).click();
+        await page.getByRole('button', { name: 'Floors', exact: true }).click();
+      } else {
+        await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+        await page.getByRole('button', { name: 'Floors…', exact: true }).click();
+      }
+      await expect(page.getByRole('dialog', { name: 'Floors', exact: true })).toBeVisible();
     };
     const selectFloor = async (name: string) => {
       if (width < 768) {
@@ -282,19 +288,19 @@ for (const width of [1440, 390]) {
     await upper.fill(''); await upper.press('Tab');
     await expect(upper).toHaveValue('425.5');
     await testInfo.attach(`floor-settings-${width}`, { body: await page.screenshot(), contentType: 'image/png' });
-    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Close floors', exact: true }).click();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await settings();
     await expect(upper).toHaveValue('300');
     await expect(ground).toHaveValue('-50.5');
-    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Close floors', exact: true }).click();
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     await settings();
     await expect(upper).toHaveValue('425.5');
     await page.getByRole('button', { name: 'Use default elevation for Curved Upper', exact: true }).click();
     await expect(upper).toHaveValue('300');
     await upper.fill('425.5'); await upper.press('Tab');
-    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Close floors', exact: true }).click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     // The completed-save text remains in the DOM but is hidden on narrow screens.
     await expect(page.getByText('Saved ✓', { exact: true })).toHaveCount(1);
