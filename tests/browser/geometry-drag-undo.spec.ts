@@ -33,7 +33,7 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
     const tip=page.getByRole('button',{name:'Got it',exact:true}); await expect(tip).toBeHidden({ timeout: 15_000 });
     async function fit() {
       const frame = await page.evaluate(() => (window as any).__mapFrame ?? 0);
-      await page.getByTitle('Zoom to Fit (F)', { exact:true }).first().press('Enter');
+      await page.getByTitle('Show whole plan (F)', { exact:true }).first().press('Enter');
       await expect.poll(() => page.evaluate(() => (window as any).__mapFrame ?? 0)).toBeGreaterThan(frame);
       // Panel changes can queue a resize after the first fit frame. Use the
       // settled canvas transform before converting world coordinates to pixels.

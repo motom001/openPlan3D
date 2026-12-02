@@ -34,7 +34,7 @@ for (const kind of ['door','window','guide','entourage','entourage-resize']) {
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
     async function fit() {
       const frame = await page.evaluate(() => (window as any).__mapFrame ?? 0);
-      await page.getByTitle('Zoom to Fit (F)', { exact:true }).first().press('Enter');
+      await page.getByTitle('Show whole plan (F)', { exact:true }).first().press('Enter');
       await expect.poll(() => page.evaluate(() => (window as any).__mapFrame ?? 0)).toBeGreaterThan(frame);
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     }
