@@ -16,7 +16,7 @@
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import type { CustomEntourageDef } from '$lib/models/types';
   import { favoriteFurnitureIds, noteRecentFurniture, recentFurnitureIds, toggleFavoriteFurniture } from '$lib/stores/objectShelf';
-  import { currentProject, placingEntourageId, placingFurnitureId, selectedTool } from '$lib/stores/project';
+  import { currentProject, keyboardPlacement, placingEntourageId, placingFurnitureId, selectedTool } from '$lib/stores/project';
   import { placeCustomModelAtViewCenter } from '$lib/utils/customModelPlacement';
   import { hostCatalog, placeHostCatalogItem, type HostCatalogItem } from '$lib/services/hostCatalog';
   import { entourageCatalog, entourageCategories, type EntourageDef } from '$lib/utils/entourageCatalog';
@@ -54,7 +54,9 @@
   const heading = $derived(grouping ? session.heading[grouping] : null);
   const shownHeadings = $derived(heading ? headings.filter(entry => entry.id === heading) : headings);
 
-  function place(item: FurnitureDef) {
+  function place(item: FurnitureDef, event?: MouseEvent) {
+    // Chosen again with Enter or Space while armed: put it down in the selected room or the middle of the view (#108).
+    if (event?.detail === 0 && $placingFurnitureId === item.id) { keyboardPlacement.update(n => n + 1); return; }
     selectedTool.set('furniture');
     placingFurnitureId.set(item.id);
     noteRecentFurniture(item.id);
@@ -227,7 +229,7 @@
   <ObjectCard
     {item} {compact} query={marked} name={furnitureName(item.id, $locale)}
     armed={$placingFurnitureId === item.id} favorite={favorites.has(item.id)}
-    onplace={() => place(item)} onfavorite={() => toggleFavorite(item.id)}
+    onplace={(e) => place(item, e)} onfavorite={() => toggleFavorite(item.id)}
     onplaced={() => noteRecentFurniture(item.id)} onpreview={(e) => preview(e, item)}
   />
 {/snippet}

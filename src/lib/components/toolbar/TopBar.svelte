@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isEmbedded, embedSession, embedShowsDone } from '$lib/services/embedMode';
+  import { isEmbedded, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
   const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
@@ -113,6 +113,8 @@
    *  In 3D this switches back to 2D first. */
   function enterElevation() {
     if (mode === '3d') viewMode.set('2d');
+    // The first time, say what the wall view is good for (#128).
+    triggerTip('first-elevation', 320, 60);
     const floor = get(activeFloor);
     const selId = get(selectedElementId);
     const wall = selId ? floor?.walls.find((w) => w.id === selId) : undefined;
@@ -455,7 +457,10 @@
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  {#if editingName}
+  {#if embedded && $embedHostChoices.name}
+    <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). -->
+    <span class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem]" title={projectName}>{projectName}</span>
+  {:else if editingName}
     <input
       use:focusInlineEditor={{ select: true }}
       type="text"
@@ -491,7 +496,10 @@
     {:else}
       <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
         class="w-32 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('floorControls.switch')}>
-        {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
+        <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
+        <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
+          {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
+        </optgroup>
       </select>
       <button
         onclick={startFloorRename}
@@ -551,7 +559,6 @@
         </div>
       {/if}
     </div>
-    <span class="text-white/40 text-[10px] ml-1 max-2xl:hidden" title={$t('floorControls.count', { count: floors.length })}>{$t('floorControls.countShort', { count: floors.length })}</span>
   </div>
 
   <div class="flex-1"></div>
