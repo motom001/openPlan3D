@@ -164,6 +164,8 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
 
   // A drag anywhere else still orbits.
   const view = await canvas.screenshot();
+  const poseBefore = await canvas.getAttribute('data-camera');
+  const controlsBefore = await canvas.evaluate(e => e.style.cursor);
   const wide = (await canvas.boundingBox())!;
   // Paced like a hand: on a slow machine a drag fired within one frame did not always reach the orbit controls.
   const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.3 };
@@ -207,7 +209,7 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   }));
   const canvases = await page.locator('canvas').count();
   await expect.poll(async () => (await canvas.screenshot()).equals(view), {
-    message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}`,
+    message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}; camera and target before: ${poseBefore}, after: ${await canvas.getAttribute('data-camera')}; cursor before: ${controlsBefore}`,
   }).toBe(false);
   expect(await exportedItem(page)).toEqual(moved);
 });
