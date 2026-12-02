@@ -82,7 +82,7 @@ test('nested rooms export one slab at each point on active and stacked floors', 
   for (const value of ['36.0 m²','20.0 m²','12.0 m²','4.0 m²','Nested room 0']) await expect(summary).toContainText(value);
   await expect(summary).not.toContainText('999');
   await page.getByRole('button',{name:'Close area summary',exact:true}).click();
-  await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().click();
+  await page.getByTitle('Show whole plan (F)',{exact:true}).first().click();
   await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   const anchors=()=>page.evaluate(()=>(window as any).__nestedAnchors as Record<string,{x:number;y:number}>);
   let positions=await anchors();

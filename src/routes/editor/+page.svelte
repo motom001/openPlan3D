@@ -151,7 +151,7 @@
       if (isEmbedded(url)) {
         const session = startEmbedHost(() => { ready = true; }, env.PUBLIC_EMBED_ALLOWED_ORIGINS, options => {
           embedShowsDone.set(options.done);
-          embedHostChoices.set({ language: options.language, theme: options.theme, ai: options.ai });
+          embedHostChoices.set({ language: options.language, theme: options.theme, ai: options.ai, name: options.name });
         });
         if (session) {
           embedSession.set(session);

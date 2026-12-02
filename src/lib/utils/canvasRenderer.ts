@@ -1927,15 +1927,19 @@ export function drawHostMarks(cs: CanvasState, marks: HostMark[]): void {
 
 function drawMarkLabel(cs: CanvasState, mark: HostMark, pts: { x: number; y: number }[], tone: HostMark['tone']): void {
   const { ctx } = cs;
-  // Above the topmost point, where it covers the least of the plan.
-  const top = pts.reduce((best, p) => (p.y < best.y ? p : best), pts[0]);
-  const xs = pts.map(p => p.x);
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const top = Math.min(...ys), bottom = Math.max(...ys);
+  // A problem names a room, so its label sits inside that room: near its lower edge, clear of the
+  // room's own name in the middle, or in the middle of a room too small for that. A frame's label
+  // goes above its topmost point, where it covers the least of the plan.
+  const y = tone === 'problem' && mark.closed
+    ? (bottom - top > 90 ? bottom - 20 : (top + bottom) / 2 + 1)
+    : top - 12;
   ctx.save();
   ctx.font = '600 13px system-ui, sans-serif';
   const text = mark.label ?? '';
   const w = ctx.measureText(text).width + 12;
-  const y = top.y - 12;
   ctx.fillStyle = tone === 'problem' ? 'rgba(185, 28, 28, 0.95)' : 'rgba(79, 70, 229, 0.92)';
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - 11, w, 20, 4);
