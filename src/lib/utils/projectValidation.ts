@@ -5,6 +5,7 @@ import { validateCustomModelDefinitions } from './customModelDefinitions';
 import { MAX_FURNITURE_ELEVATION } from './furnitureElevation';
 import { isDoorFrameColor } from './doorStyle';
 import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT } from './stairLevels';
+import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS } from './serviceLines';
 
 /** Read untrusted native files without mutating their input or the active editor. */
 export function readProject(value: unknown): Project {
@@ -185,6 +186,23 @@ export function readProject(value: unknown): Project {
       text(item.defId, `${path}.defId`, true); positioned(item, path); positive(item.width, `${path}.width`);
       if (item.opacity !== undefined) number(item.opacity, `${path}.opacity`, 0, 1);
       booleans(item, ['locked'], path);
+    });
+    // Service lines (#83) stay out of files that have none.
+    if (floor.serviceLines !== undefined) elements('serviceLines', (item, path) => {
+      choice(item.kind, [...SERVICE_LINE_KINDS], `${path}.kind`);
+      const points = list(item, 'points', path, false);
+      if (points.length < 2) fail(`${path}.points`, 'must hold at least two points');
+      points.forEach((p, i) => point(p, `${path}.points[${i}]`));
+      number(item.height, `${path}.height`);
+      if (item.run !== undefined) choice(item.run, [...SERVICE_LINE_RUNS], `${path}.run`);
+      if (item.diameter !== undefined) positive(item.diameter, `${path}.diameter`);
+      strings(item, ['content', 'note'], path);
+      for (const key of ['junctions', 'breaks']) if (item[key] !== undefined) {
+        for (const [i, index] of list(item, key, path, false).entries()) {
+          number(index, `${path}.${key}[${i}]`, 0, points.length - 1);
+          if (!Number.isInteger(index)) fail(`${path}.${key}[${i}]`, 'must be a point index');
+        }
+      }
     });
     if (floor.backgroundImage !== undefined) {
       const bg = record(floor.backgroundImage, `${path}.backgroundImage`), bgPath = `${path}.backgroundImage`;

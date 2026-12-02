@@ -14,7 +14,7 @@
   import { roomTemplates, placeRoomTemplate } from '$lib/utils/roomTemplates';
   import ObjectsPanel from './objects/ObjectsPanel.svelte';
   import { createProjectFromRoomPlan, extractRoomJsonFromZip, importRoomPlanFloors, interchangeStateFromRoomPlan, roomPlanImportOptions, roomPlanStoryIndices, validateRoomPlan, ORTHO_VERSION } from '$lib/utils/roomplanImport';
-  import { addRoomPlanFloorToFloor, addRoomPlanFloorsToProject, currentProject, selectImportedElements } from '$lib/stores/project';
+  import { addRoomPlanFloorToFloor, addRoomPlanFloorsToProject, currentProject, selectImportedElements, keyboardPlacement } from '$lib/stores/project';
   import { orderedFloors } from '$lib/utils/floors';
   import { selectableContentIds, type AddedContent } from '$lib/utils/roomplanMerge';
   import { interchangeProjectName } from '$lib/utils/interchange';
@@ -355,6 +355,18 @@
           </div>
         </button>
         <button
+          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'line' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
+          onclick={() => setTool('line')}
+        >
+          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'line' ? 'bg-blue-100' : ''}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h6V8h8v10h4"/><rect x="7" y="6" width="4" height="4"/></svg>
+          </div>
+          <div class="text-left">
+            <div class="font-medium">{$t('buildTools.line')}</div>
+            <div class="text-xs text-gray-400">{$t('buildTools.lineHelp')}</div>
+          </div>
+        </button>
+        <button
           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'measure' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
           onclick={() => setTool('measure')}
         >
@@ -418,7 +430,7 @@
             {#each doorCatalog as dc}
               <button
                 class="flex flex-col items-center gap-1 p-2.5 rounded-lg border-2 transition-colors cursor-grab active:cursor-grabbing {currentTool === 'door' && selectedDoorType === dc.type ? 'border-blue-400 bg-blue-50' : 'border-gray-100 hover:border-gray-200'}"
-                onclick={() => setDoorType(dc.type)}
+                onclick={(e) => { if (e.detail === 0 && currentTool === 'door' && selectedDoorType === dc.type) keyboardPlacement.update(n => n + 1); else setDoorType(dc.type); }}
                 draggable="true"
                 ondragstart={(e) => { e.dataTransfer?.setData('application/o3d-type', 'door'); e.dataTransfer?.setData('application/o3d-id', dc.type); }}
               >
@@ -436,7 +448,7 @@
             {#each windowCatalog as wc}
               <button
                 class="flex flex-col items-center gap-1 p-2.5 rounded-lg border-2 transition-colors cursor-grab active:cursor-grabbing {currentTool === 'window' && selectedWindowType === wc.type ? 'border-blue-400 bg-blue-50' : 'border-gray-100 hover:border-gray-200'}"
-                onclick={() => setWindowType(wc.type)}
+                onclick={(e) => { if (e.detail === 0 && currentTool === 'window' && selectedWindowType === wc.type) keyboardPlacement.update(n => n + 1); else setWindowType(wc.type); }}
                 draggable="true"
                 ondragstart={(e) => { e.dataTransfer?.setData('application/o3d-type', 'window'); e.dataTransfer?.setData('application/o3d-id', wc.type); }}
               >
