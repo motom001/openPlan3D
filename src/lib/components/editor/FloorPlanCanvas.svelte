@@ -9,7 +9,7 @@
   import { multiSelectionBounds } from '$lib/utils/multiSelectionBounds';
   import { onMount, onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
-  import { removeRoom, reorderFurniture } from '$lib/stores/project';
+  import { removeRoom, reorderFurniture, setActiveFloor } from '$lib/stores/project';
   import { selectionContentBounds } from '$lib/utils/selectionContentBounds';
   import { planContentBounds, hasPlanContent } from '$lib/utils/planContentBounds';
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
@@ -47,7 +47,8 @@
   import { angleSnapWithin, resizeFurnitureFromHandle, snap as _snap, type CanvasState } from '$lib/utils/canvasInteraction';
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
-  import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { hostMarks, markBounds, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -84,6 +85,17 @@
   function getCS(): CanvasState { return { ctx, width, height, zoom, camX, camY, palette }; }
   // Sync zoom with shared store
   onDestroy(canvasZoom.subscribe(v => { zoom = v; }));
+  // What an embedding host points at (embed message `marks`): drawn on top, never saved.
+  let marks: HostMarks = { marks: [], focus: null, seq: 0 };
+  let focusedSeq = 0;
+  onDestroy(hostMarks.subscribe(v => {
+    marks = v;
+    if (v.focus && v.seq !== focusedSeq) {
+      focusedSeq = v.seq;
+      focusMark(v.focus);
+    }
+    markDirty();
+  }));
   $effect(() => { canvasZoom.set(zoom); });
   $effect(() => { canvasMinimumZoom.set(minimumZoom); });
   $effect(() => { canvasCamX.set(camX); });
@@ -510,6 +522,34 @@
         if (d < bestWallDist) {
           bestWallDist = d;
           best = { x: projX, y: projY, snappedToWall: true, snappedWallId: w.id };
+        }
+      }
+    }
+    // Last: the host's frames (a lot boundary, the house outline) catch a wall drawn along them.
+    if (!best.snappedToEndpoint && !best.snappedToWall) {
+      const level = currentFloor.level;
+      const frames = marks.marks.filter(m => m.level === level && m.tone === 'frame');
+      let bestFrameDist = MAGNETIC_SNAP / zoom;
+      let corner = false;
+      for (const m of frames) {
+        for (const c of m.points) {
+          const d = Math.hypot(p.x - c.x, p.y - c.y);
+          if (d < bestFrameDist) { bestFrameDist = d; best = { x: c.x, y: c.y }; corner = true; }
+        }
+      }
+      if (!corner) {
+        let bestLineDist = (MAGNETIC_SNAP + 10) / zoom;
+        for (const m of frames) {
+          const n = m.points.length;
+          for (let i = 0; i < (m.closed ? n : n - 1); i++) {
+            const a = m.points[i], b = m.points[(i + 1) % n];
+            const lx = b.x - a.x, ly = b.y - a.y, len2 = lx * lx + ly * ly;
+            if (len2 < 1) continue;
+            const t = Math.max(0, Math.min(1, ((p.x - a.x) * lx + (p.y - a.y) * ly) / len2));
+            const q = { x: a.x + lx * t, y: a.y + ly * t };
+            const d = Math.hypot(p.x - q.x, p.y - q.y);
+            if (d < bestLineDist) { bestLineDist = d; best = q; }
+          }
         }
       }
     }
@@ -1833,6 +1873,8 @@
     if (annotating && annotationStart) drawAnnotationPreview();
     // Text annotations
     if (layerVis.textAnnotations && floor) drawTextAnnotations(floor);
+    // The host's marks for this floor, above everything drawn on it
+    if (floor && marks.marks.length) drawHostMarks(getCS(), marks.marks.filter(m => m.level === floor.level));
 
     // Rotation angle tooltip while dragging rotation handle
     if (draggingHandle === 'rotate' && currentSelectedId && currentFloor) {
@@ -2231,6 +2273,32 @@
     const ids = new Set(currentSelectedIds);
     for (const id of [currentSelectedId,selectedMeasurementId,selectedAnnotationId,selectedTextAnnotationId,currentSelectedRoomId]) if (id) ids.add(id);
     return ids;
+  }
+
+  /**
+   * Shows a host mark: its floor, centred, near enough to see the walls around it. Switching the
+   * floor first resets the view, so the view is set once the new floor is in place.
+   */
+  function focusMark(id: string) {
+    const mark = marks.marks.find(m => m.id === id);
+    const project = get(currentProject);
+    const floor = mark && project?.floors.find(f => f.level === mark.level);
+    if (!mark || !project || !floor) return;
+    const show = () => {
+      const { minX, minY, maxX, maxY } = markBounds(mark);
+      const margin = 300; // 3 m of plan around the mark
+      const fit = Math.min(Math.max(1, width - 80) / (maxX - minX + margin * 2),
+        Math.max(1, visibleCanvasHeight() - 80) / (maxY - minY + margin * 2), 3);
+      zoom = Math.max(minimumZoom, fit);
+      camX = (minX + maxX) / 2;
+      camY = (minY + maxY) / 2 + (height - visibleCanvasHeight()) / (2 * zoom);
+      initialFitDone = true;
+      markDirty();
+    };
+    if (project.activeFloorId !== floor.id) {
+      setActiveFloor(floor.id);
+      requestAnimationFrame(() => requestAnimationFrame(show));
+    } else show();
   }
 
   function zoomToFit(selectionOnly = false) {
