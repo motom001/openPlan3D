@@ -2530,11 +2530,12 @@
     </div>
   {/if}
   <!-- 3D Toolbar Row -->
+<!-- Each button says what it does in a word, so it needs no hovering, on touch too (#30). -->
   <div class="absolute top-4 right-4 z-50 flex gap-1.5">
     <!-- Multi-Floor Stacking Toggle -->
     <button
       onclick={() => { showAllFloors = !showAllFloors; rebuildScene(); }}
-      class="p-2 rounded-lg transition-colors {showAllFloors ? 'bg-purple-600 text-white ring-2 ring-purple-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {showAllFloors ? 'bg-purple-600 text-white ring-2 ring-purple-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={showAllFloors ? $t('viewerNav.activeFloor') : $t('viewerNav.allFloors')}
       aria-label={showAllFloors ? $t('viewerNav.activeFloor') : $t('viewerNav.allFloors')}
     >
@@ -2543,12 +2544,13 @@
         <rect x="4" y="8" width="16" height="4" rx="1" opacity="0.6"/>
         <rect x="4" y="2" width="16" height="4" rx="1" opacity="0.3"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.floors')}</span>
     </button>
 
     <!-- Top-Down View Button -->
     <button
       onclick={viewTopDown}
-      class="p-2 rounded-lg bg-black/70 text-white hover:bg-black/80 transition-colors"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
       title={$t('viewerNav.top')}
       aria-label={$t('viewerNav.top')}
     >
@@ -2559,12 +2561,13 @@
         <line x1="2" y1="12" x2="6" y2="12"/>
         <line x1="18" y1="12" x2="22" y2="12"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.top')}</span>
     </button>
 
     <!-- Wall Transparency Toggle -->
     <button
       onclick={toggleWallTransparency}
-      class="p-2 rounded-lg transition-colors {wallsTransparent ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {wallsTransparent ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={wallsTransparent ? $t('viewerNav.solid') : $t('viewerNav.transparent')}
       aria-label={wallsTransparent ? $t('viewerNav.solid') : $t('viewerNav.transparent')}
     >
@@ -2573,12 +2576,13 @@
         <line x1="3" y1="12" x2="21" y2="12"/>
         <line x1="12" y1="3" x2="12" y2="21"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.seeThrough')}</span>
     </button>
 
     <!-- Edit Mode Toggle -->
     <button
       onclick={() => { editMode = !editMode; if (editMode && walkthroughMode) { exitWalkthroughMode(); } if (!editMode) { selectedElementId.set(null); } }}
-      class="p-2 rounded-lg transition-colors {editMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {editMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={editMode ? $t('viewerNav.exitEdit') : $t('viewerNav.editHelp')}
       aria-label={editMode ? $t('viewerNav.exitEdit') : $t('viewerNav.edit')}
     >
@@ -2586,6 +2590,7 @@
         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.edit')}</span>
     </button>
 
     <!-- Interior Camera Button -->
@@ -2601,7 +2606,7 @@
           furniturePlacementMode = false;
         }
       }}
-      class="p-2 rounded-lg transition-colors {cameraPlacementMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {cameraPlacementMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={cameraPlacementMode ? $t('viewerNav.cameraCancel') : $t('viewerNav.cameraHelp')}
       aria-label={$t('viewerNav.camera')}
     >
@@ -2609,12 +2614,13 @@
         <path d="M23 7l-7 5 7 5V7z"/>
         <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.camera')}</span>
     </button>
 
     <!-- 3D Screenshot Button -->
     <button
       onclick={takeScreenshot}
-      class="p-2 rounded-lg bg-black/70 text-white hover:bg-black/80 transition-colors"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
       title={$t('viewerNav.screenshot')}
       aria-label={$t('viewerNav.screenshot')}
     >
@@ -2622,12 +2628,13 @@
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
         <circle cx="12" cy="13" r="4"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.photo')}</span>
     </button>
 
     <!-- Walkthrough Mode Toggle Button -->
     <button
       onclick={toggleWalkthroughMode}
-      class="p-2 rounded-lg bg-black/70 text-white hover:bg-black/80 transition-colors"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
       title={walkthroughMode ? $t('viewerNav.exitWalk') : $t('viewerNav.enterWalk')}
       aria-label={walkthroughMode ? $t('viewerNav.exitWalk') : $t('viewerNav.enterWalk')}
   >
@@ -2647,6 +2654,7 @@
         <path d="M10 14l2-2 1 2"/>
       </svg>
     {/if}
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.walk')}</span>
     </button>
   </div><!-- end 3D toolbar row -->
 

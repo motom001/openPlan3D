@@ -7,8 +7,10 @@ test('Portuguese shortcut help copies localized labels and supports keyboard dis
   });
   await page.goto('/editor');
   await page.locator('[data-save-button]').press('?');
-  const dialog = page.getByRole('dialog', { name: 'Atalhos de teclado', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Ajuda', exact: true });
   await expect(dialog).toBeVisible();
+  // Help starts with a short how-to; the shortcuts follow as one section (#30).
+  await expect(dialog.getByRole('heading', { name: 'Como funciona', exact: true })).toBeVisible();
   await expect(dialog.getByText('Ferramenta de parede', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Copiar todos os atalhos', exact: true }).click();
   const copied = await page.evaluate(() => (window as any).__copiedShortcuts as string);
@@ -19,7 +21,7 @@ test('Portuguese shortcut help copies localized labels and supports keyboard dis
   expect(copied).not.toContain('Select tool');
   await dialog.getByRole('button', { name: 'Fechar atalhos', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: 'Atalhos de teclado', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajuda', exact: true }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -37,8 +39,8 @@ test('clipboard denial reports a recoverable shortcut copy failure', async ({ pa
     } } });
   });
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Atalhos de teclado', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Atalhos de teclado', exact: true });
+  await page.getByRole('button', { name: 'Ajuda', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ajuda', exact: true });
   const copy = dialog.getByRole('button', { name: 'Copiar todos os atalhos', exact: true });
   await copy.click();
   await expect(dialog.getByRole('status')).toHaveText('Não foi possível copiar os atalhos. Tente novamente.');
@@ -48,14 +50,14 @@ test('clipboard denial reports a recoverable shortcut copy failure', async ({ pa
   await expect(dialog.getByRole('status')).toHaveText('Atalhos copiados.');
   expect(await page.evaluate(() => (window as any).__copiedShortcuts)).toContain('Atalhos de teclado');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Atalhos de teclado', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajuda', exact: true }).click();
   await expect(dialog.getByRole('status')).toHaveCount(0);
   await page.evaluate(() => { navigator.clipboard.writeText = () => new Promise<void>(resolve => { (window as any).finishCopy = resolve; }); });
   await copy.click();
   await expect(copy).toBeDisabled();
   await expect(dialog.getByRole('status')).toHaveText('Copiando atalhos…');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Atalhos de teclado', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajuda', exact: true }).click();
   await page.evaluate(async () => { (window as any).finishCopy(); await Promise.resolve(); });
   await expect(dialog.getByRole('status')).toHaveCount(0);
   await expect(copy).toBeEnabled();
