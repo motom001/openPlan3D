@@ -166,11 +166,13 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   const view = await canvas.screenshot();
   const wide = (await canvas.boundingBox())!;
   // Paced like a hand: on a slow machine a drag fired within one frame did not always reach the orbit controls.
-  const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.3 };
+  // The 3D view starts straight from above. Dragging down would push the camera against that pole, where only a
+  // sliver of turning shows, so the drag goes up and to the right and tilts the camera clearly away from it.
+  const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.7 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   for (let step = 1; step <= 8; step++) {
-    await page.mouse.move(from.x + 20 * step, from.y + 11 * step);
+    await page.mouse.move(from.x + 20 * step, from.y - 11 * step);
     await page.waitForTimeout(40);
   }
   await page.mouse.up();
