@@ -97,6 +97,16 @@ function pushHistory(stack: UndoEntry[], entry: UndoEntry) {
 /** Reactive store exposing undo history for the UndoHistoryPanel */
 export const undoHistoryStore = writable<{ entries: { description: string; timestamp: number }[]; currentIndex: number }>({ entries: [], currentIndex: -1 });
 
+/**
+ * The last step taken in the history: a new action, or an undo or redo of one. `n` counts up, so
+ * the same step twice is still two events. Screen readers hear it from the plan (#109).
+ */
+export const historyEvent = writable<{ kind: 'do' | 'undo' | 'redo'; description: string; n: number } | null>(null);
+let historyEvents = 0;
+function noteHistory(kind: 'do' | 'undo' | 'redo', description: string) {
+  historyEvent.set({ kind, description, n: ++historyEvents });
+}
+
 function syncHistoryStore() {
   const entries = undoStack.map(e => ({ description: e.description, timestamp: e.timestamp }));
   // currentIndex: undoStack.length means "current state" (top), entries are past states
@@ -163,6 +173,7 @@ export function endUndoGroup(description?: string) {
       pushHistory(undoStack, { state: before, description: action, timestamp: Date.now(), selection });
       redoStack.length = 0;
       syncHistoryStore();
+      noteHistory('do', action);
     }
     runQueuedExternalEdits();
   }
@@ -224,12 +235,14 @@ function snapshot(description?: string, coalesceKey?: string, state?: string) {
     redoStack.length = 0;
     return;
   }
-  pushHistory(undoStack, { state: state ?? JSON.stringify(p), description: description || _nextDescription || 'Edit', timestamp: now, selection: captureSelection() });
+  const action = description || _nextDescription || 'Edit';
+  pushHistory(undoStack, { state: state ?? JSON.stringify(p), description: action, timestamp: now, selection: captureSelection() });
   redoStack.length = 0;
   _nextDescription = '';
   _lastCoalesceKey = coalesceKey ?? null;
   _lastSnapshotTime = now;
   syncHistoryStore();
+  noteHistory('do', action);
 }
 
 function reviveDates(p: Project): Project {
@@ -293,6 +306,7 @@ export function undo() {
   if (cur) pushHistory(redoStack, { state: JSON.stringify(cur), description: prev.description, timestamp: prev.timestamp, selection: captureSelection() });
   restoreHistoryProject(prev.state, prev.selection);
   syncHistoryStore();
+  noteHistory('undo', prev.description);
 }
 
 export function redo() {
@@ -303,6 +317,7 @@ export function redo() {
   if (cur) pushHistory(undoStack, { state: JSON.stringify(cur), description: next.description, timestamp: next.timestamp, selection: captureSelection() });
   restoreHistoryProject(next.state, next.selection);
   syncHistoryStore();
+  noteHistory('redo', next.description);
 }
 
 /** Jump to a specific undo history step by index (0 = oldest) */
@@ -1828,6 +1843,12 @@ export const elevationWallId = writable<string | null>(null);
 /** Armed when Elevation is requested with no wall selected: the next wall
  *  clicked in the plan canvas opens its elevation; empty click / Esc cancels */
 export const elevationPickMode = writable<boolean>(false);
+
+/**
+ * Bumped when the armed door, window or furniture is chosen again from the keyboard: the plan
+ * puts it on the selected wall or in the selected room right away (#108).
+ */
+export const keyboardPlacement = writable(0);
 
 // Zoom store for 2D canvas — shared between FloorPlanCanvas and TopBar
 export const canvasZoom = writable<number>(1);
