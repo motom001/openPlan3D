@@ -319,19 +319,6 @@
     >🗂</button>
   {/if}
 
-  <!-- Undo History toggle button -->
-  <button
-    class="max-md:hidden fixed bottom-4 left-24 w-8 h-8 rounded-full shadow-lg hover:bg-slate-600 transition-colors z-50 text-sm"
-    class:bg-blue-600={showUndoHistory}
-    class:text-white={showUndoHistory}
-    class:bg-slate-700={!showUndoHistory}
-    class:text-gray-300={!showUndoHistory}
-    onclick={(event) => toggleHistory(event.currentTarget)}
-    title={$t('undoHistory.title')}
-    aria-label={$t('editorPanels.history')}
-      aria-expanded={showUndoHistory}
-  >⟲</button>
-
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
 
   <!-- Help button (desktop only — keyboard shortcuts are meaningless on touch) -->
