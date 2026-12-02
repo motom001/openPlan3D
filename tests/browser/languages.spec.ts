@@ -173,7 +173,7 @@ test('the screens and error messages added since the first translation are in Ge
   const dialog = page.getByRole('dialog', { name: 'Einstellungen', exact: true });
   await dialog.getByRole('button', { name: 'Darstellung', exact: true }).click();
   await expect(dialog.getByText('Maustasten in der 3D-Ansicht tauschen', { exact: true })).toBeVisible();
-  await dialog.getByRole('button', { name: 'KI', exact: true }).click();
+  await dialog.getByRole('button', { name: 'KI-Bilder', exact: true }).click();
   await dialog.getByLabel('Basis-URL des Anbieters', { exact: true }).fill('https://user:password@example.com');
   await dialog.getByRole('button', { name: 'OpenAI-Einstellungen speichern', exact: true }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Die Anbieter-URL darf keine Anmeldedaten, keine Abfrageparameter und kein Fragment enthalten. Geben Sie den Schlüssel separat ein.');

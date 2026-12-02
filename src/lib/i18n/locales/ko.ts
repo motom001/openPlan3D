@@ -544,6 +544,7 @@ export const ko = {
   "floorNames.floor": "{number}층",
   "floorNames.basement": "지하 1층",
   "floorNames.basementNumber": "지하 {number}층",
+  "roomNames.numbered": "방 {number}",
   "saveControls.save": "저장",
   "saveControls.saving": "저장 중…",
   "saveControls.saved": "저장됨 ✓",
