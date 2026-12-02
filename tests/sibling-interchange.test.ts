@@ -5,6 +5,7 @@ import { getCatalogItem, getFurnitureSize } from '$lib/utils/furnitureCatalog';
 import { projectToPreparedRoomPlan } from '$lib/utils/interchange';
 import { readProject } from '$lib/utils/projectValidation';
 import { createProjectFromRoomPlan, isRoomPlanJson, validateRoomPlan } from '$lib/utils/roomplanImport';
+import { ROOM_TYPES } from '$lib/utils/itemDetails';
 
 // Copied unchanged from the sibling repositories; see tests/fixtures/siblings/README.md.
 const fixtures: [string, 'openkitchen3d' | 'openlandscape3d' | 'opencatio3d'][] = [
@@ -141,10 +142,10 @@ describe.each(fixtures)('%s', (name, block) => {
     const named = project.floors.flatMap(f => f.rooms.filter(r => r.walls.length > 0).map(r => [r.name, f.level]));
     expect(named).toHaveLength(file.sections.length);
     expect(out.sections.map((s: any) => [s.displayName, s.story])).toEqual(named);
-    // Labels derive from the room name, so the original key survives only when the name is that room type.
+    // A label that is a room type comes back as the room's type (#112); other labels go out as 'room'.
     for (const section of file.sections) {
       const exported = out.sections.find((s: any) => s.displayName === section.displayName);
-      expect(exported).toMatchObject({ label: 'room', story: story(section) });
+      expect(exported).toMatchObject({ label: ROOM_TYPES.includes(section.label) ? section.label : 'room', story: story(section) });
       near(exported.center[0], section.center[0]); expect(exported.center[1]).toBe(0); near(exported.center[2], section.center[2]);
     }
   });
