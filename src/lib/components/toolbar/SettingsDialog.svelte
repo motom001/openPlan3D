@@ -37,6 +37,9 @@
   const hostSetsLanguage = $derived(embedded && $embedHostChoices.language);
   const hostSetsTheme = $derived(embedded && $embedHostChoices.theme);
   const showAi = $derived(!embedded || $embedHostChoices.ai);
+  // A host that names the plan owns name and description, so the Project tab is not offered (#137).
+  const showProject = $derived(!embedded || !$embedHostChoices.name);
+  $effect(() => { if (!showProject && activeTab === 'project') activeTab = 'dimensions'; });
   let geminiKey = $state('');
   let geminiKeyVisible = $state(false);
   let geminiKeySaved = $state(false);
@@ -111,13 +114,15 @@
 
       <!-- Tabs -->
       <div class="flex shrink-0 overflow-x-auto border-b border-gray-200 dark:border-gray-700 px-5">
+        {#if showProject}
         <button
           class="px-4 py-2 text-sm font-medium transition-colors relative {activeTab === 'project' ? 'text-slate-800 dark:text-slate-200' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}"
           onclick={() => activeTab = 'project'}
         >
           {$t('settings.tabProject')}
-          {#if activeTab === 'project'}<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-700 dark:bg-slate-300 rounded-t"></div>{/if}
+          {#if activeTab === 'project' && showProject}<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-700 dark:bg-slate-300 rounded-t"></div>{/if}
         </button>
+        {/if}
         <button
           class="px-4 py-2 text-sm font-medium transition-colors relative {activeTab === 'dimensions' ? 'text-slate-800 dark:text-slate-200' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}"
           onclick={() => activeTab = 'dimensions'}

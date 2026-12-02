@@ -5,7 +5,8 @@
   import { decimalPoint } from '$lib/utils/decimalComma';
   import { connectedWallGroup } from '$lib/utils/scanAlignment';
   import { dimensionAnchor, dimensionOffsetAt, lineEndAt, lineToolbarAnchor, moveLineEnd, translateLine, type LineEnd } from '$lib/utils/dimensionEditing';
-  import { furnitureCaption } from '$lib/i18n/furnitureNames';
+  import { furnitureCaption, furnitureName } from '$lib/i18n/furnitureNames';
+  import { undoMessage } from '$lib/i18n/undoMessages';
   import { multiSelectionBounds } from '$lib/utils/multiSelectionBounds';
   import { onMount, onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
@@ -14,10 +15,10 @@
   import { planContentBounds, hasPlanContent } from '$lib/utils/planContentBounds';
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
+  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, nudgeSelection, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, transformStairDuringDrag, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, updateBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, keyboardPlacement, historyEvent, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, resizeWallLength } from '$lib/stores/project';
   import { serviceLineLayers, serviceLineKind, addServiceLine, updateServiceLine, removeServiceLine } from '$lib/stores/project';
   import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS, SERVICE_LINE_COLORS, defaultServiceLineHeight, drawServiceLines, drawServiceLinePreview, hitTestServiceLine, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
   import type { ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
-  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, nudgeSelection, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, transformStairDuringDrag, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, updateBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, resizeWallLength } from '$lib/stores/project';
   import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
@@ -52,14 +53,14 @@
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
-  import { hostMarks, markBounds, type HostMarks } from '$lib/stores/hostMarks';
+  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
   import { marqueeSelectionIds } from '$lib/utils/marqueeSelection';
   import { backgroundContains, fitBackground } from '$lib/utils/backgroundImage';
   import { isTracingImageType } from '$lib/utils/tracingImage';
-  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt, findBoxHandleAt } from '$lib/utils/hitTesting';
+  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, pointInPolygon, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt, findBoxHandleAt } from '$lib/utils/hitTesting';
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
@@ -1744,7 +1745,7 @@
       }
     }
     // The wall tool's keyboard cursor, until the mouse moves: a cross where Enter sets a point.
-    if (keyboardCursor && currentTool === 'wall') {
+    if (keyboardCursor && (currentTool === 'wall' || currentTool === 'door' || currentTool === 'window' || currentTool === 'furniture')) {
       const c = worldToScreen(mousePos.x, mousePos.y);
       ctx.save();
       ctx.strokeStyle = '#3b82f6';
@@ -2116,6 +2117,30 @@
       if (t !== 'text') { editingTextAnnotationId = null; }
       markDirty();
     });
+    // A door, window or piece of furniture chosen again from the keyboard goes down right away (#108).
+    let placementRequests = get(keyboardPlacement);
+    const unsubPlacement = keyboardPlacement.subscribe((n) => {
+      if (n === placementRequests) return;
+      placementRequests = n;
+      if (placeFromKeyboard()) markDirty();
+    });
+    // Every action, undo and redo is said in the live region, once, when it is done (#109).
+    let lastHistory = get(historyEvent)?.n ?? 0;
+    const unsubHistory = historyEvent.subscribe((event) => {
+      if (!event || event.n === lastHistory) return;
+      lastHistory = event.n;
+      const action = undoMessage(event.description, $locale);
+      if (event.kind === 'do') announce(action, true);
+      else announce($t(event.kind === 'undo' ? 'canvas.undone' : 'canvas.redone', { action }));
+    });
+    // And what is selected, with its size, so a screen reader knows what the keys will act on.
+    let lastSpokenSelection: string | null = get(selectedElementId);
+    const unsubSpokenSelection = selectedElementId.subscribe((id) => {
+      if (id === lastSpokenSelection) return;
+      lastSpokenSelection = id;
+      const said = id ? describeItem(id) : null;
+      if (said) announce($t('canvas.selected', { item: said }), true);
+    });
     const unsub7 = detectedRoomsStore.subscribe((rooms) => { if (rooms.length > 0) detectedRooms = rooms; markDirty(); });
     const unsub8 = placingDoorType.subscribe((t) => { currentDoorType = t; markDirty(); });
     const unsub9 = placingWindowType.subscribe((t) => { currentWindowType = t; markDirty(); });
@@ -2221,7 +2246,7 @@
     canvas.addEventListener('touchend', onTouchEnd, { passive: false });
     canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
-    return () => { mounted = false; drawing?.stop(); stopTextures(); resizeObs.disconnect(); unsub1(); unsub2(); unsub3(); unsub4(); unsub5(); unsub6(); unsub7(); unsub8(); unsub9(); unsub10(); unsub11(); unsub12(); unsub13(); unsub_multi(); unsub_laser(); unsub_elevopen(); unsub_elevpick(); unsub_join(); unsub14(); unsub_col(); unsub_cols(); unsub_layers(); unsub_snapgrid(); unsubEnt1(); unsubEnt2(); unsubFit(); document.removeEventListener('paste', handlePaste); canvas.removeEventListener('touchstart', onTouchStart); canvas.removeEventListener('touchmove', onTouchMove); canvas.removeEventListener('touchend', onTouchEnd); canvas.removeEventListener('touchcancel', onTouchEnd); };
+    return () => { mounted = false; drawing?.stop(); stopTextures(); resizeObs.disconnect(); unsub1(); unsub2(); unsub3(); unsub4(); unsub5(); unsub6(); unsub7(); unsubPlacement(); unsubHistory(); unsubSpokenSelection(); unsub8(); unsub9(); unsub10(); unsub11(); unsub12(); unsub13(); unsub_multi(); unsub_laser(); unsub_elevopen(); unsub_elevpick(); unsub_join(); unsub14(); unsub_col(); unsub_cols(); unsub_layers(); unsub_snapgrid(); unsubEnt1(); unsubEnt2(); unsubFit(); document.removeEventListener('paste', handlePaste); canvas.removeEventListener('touchstart', onTouchStart); canvas.removeEventListener('touchmove', onTouchMove); canvas.removeEventListener('touchend', onTouchEnd); canvas.removeEventListener('touchcancel', onTouchEnd); };
   });
 
   /** Compute world bounding box of all elements */
@@ -2383,12 +2408,34 @@
       camX = (minX + maxX) / 2;
       camY = (minY + maxY) / 2 + (height - visibleCanvasHeight()) / (2 * zoom);
       initialFitDone = true;
+      // A problem points at a room: select it, so it can be changed or deleted at once.
+      if (mark.tone === 'problem') selectMarkedRoom(mark);
       markDirty();
     };
     if (project.activeFloorId !== floor.id) {
       setActiveFloor(floor.id);
       requestAnimationFrame(() => requestAnimationFrame(show));
     } else show();
+  }
+
+  /** The room under a mark: the one holding its middle, else the one whose middle is nearest. */
+  function selectMarkedRoom(mark: HostMark) {
+    const { minX, minY, maxX, maxY } = markBounds(mark);
+    const middle = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+    let best: { id: string; distance: number } | null = null;
+    for (const room of detectedRooms) {
+      const polygon = roomPolygons.get(room.id) ?? [];
+      if (polygon.length < 3) continue;
+      if (pointInPolygon(middle, polygon)) { best = { id: room.id, distance: -1 }; break; }
+      const c = polygon.reduce((sum, p) => ({ x: sum.x + p.x / polygon.length, y: sum.y + p.y / polygon.length }), { x: 0, y: 0 });
+      const distance = Math.hypot(c.x - middle.x, c.y - middle.y);
+      if (!best || distance < best.distance) best = { id: room.id, distance };
+    }
+    // Only a room the mark really covers: a mark far from every room selects nothing.
+    if (!best || best.distance > Math.max(maxX - minX, maxY - minY)) return;
+    selectedElementId.set(null);
+    selectedElementIds.set(new Set());
+    selectedRoomId.set(best.id);
   }
 
   function zoomToFit(selectionOnly = false) {
@@ -2806,18 +2853,7 @@
     // Column and stair placement moved earlier (before select-mode handlers)
 
     if (tool === 'furniture' && currentPlacingId) {
-      const placingCat = getCatalogItem(currentPlacingId);
-      const wallSnap = placingCat ? snapFurnitureToWall(wp, placingCat) : null;
-      const pos = wallSnap ? wallSnap.position : { x: snap(wp.x), y: snap(wp.y) };
-      const rot = wallSnap ? wallSnap.rotation : currentPlacingRotation;
-      beginUndoGroup();
-      try {
-        const id = addFurniture(currentPlacingId, pos);
-        if (rot !== 0) rotateFurniture(id, rot);
-        selectedElementId.set(id);
-      } finally {
-        endUndoGroup('Placed furniture');
-      }
+      placeFurnitureAt(wp);
       return;
     }
 
@@ -3805,16 +3841,128 @@
     }
   }
 
+  /** The armed piece of furniture at a plan point: against a wall nearby, else on the grid. Returns its id. */
+  function placeFurnitureAt(wp: Point): string | null {
+    if (!currentPlacingId) return null;
+    const placingCat = getCatalogItem(currentPlacingId);
+    const wallSnap = placingCat ? snapFurnitureToWall(wp, placingCat) : null;
+    const pos = wallSnap ? wallSnap.position : { x: snap(wp.x), y: snap(wp.y) };
+    const rot = wallSnap ? wallSnap.rotation : currentPlacingRotation;
+    let id: string | null = null;
+    beginUndoGroup();
+    try {
+      id = addFurniture(currentPlacingId, pos);
+      if (rot !== 0) rotateFurniture(id, rot);
+      selectedElementId.set(id);
+    } finally {
+      endUndoGroup('Placed furniture');
+    }
+    return id;
+  }
+
+  /** The room whose outline holds a point, by name or type, for announcements. */
+  function roomNameAt(p: Point): string | null {
+    let best: string | null = null, bestArea = Infinity;
+    for (const room of detectedRooms) {
+      const polygon = roomPolygons.get(room.id);
+      if (!polygon || polygon.length < 3 || !pointInPolygon(p, polygon)) continue;
+      if (room.area < bestArea) { bestArea = room.area; best = room.name || null; }
+    }
+    return best;
+  }
+
+  /**
+   * Enter with the door, window or furniture tool, from the keyboard (#108): at the keyboard
+   * point if one is set, else on the selected wall (openings, in its middle) or in the selected
+   * room or the middle of the view (furniture). The new item is selected, so arrow keys and the
+   * side panel take over, and the result is announced.
+   */
+  function placeFromKeyboard(): boolean {
+    if (!currentFloor) return false;
+    if (currentTool === 'door' || currentTool === 'window') {
+      const selectedWall = currentFloor.walls.find(w => w.id === currentSelectedId) ?? null;
+      const wall = keyboardCursor ? findWallAt(mousePos) : selectedWall;
+      if (!wall) { announce($t('canvas.placeNoWall')); return true; }
+      const position = keyboardCursor ? positionOnWall(mousePos, wall) : 0.5;
+      const id = currentTool === 'door' ? addDoor(wall.id, position, currentDoorType) : addWindow(wall.id, position, currentWindowType);
+      const added = currentTool === 'door' ? get(activeFloor)?.doors.find(d => d.id === id) : get(activeFloor)?.windows.find(w => w.id === id);
+      selectedElementId.set(id);
+      const kind = currentTool;
+      selectedTool.set('select');
+      const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
+      announce($t(kind === 'door' ? 'canvas.doorAdded' : 'canvas.windowAdded', {
+        width: formatLength(added?.width ?? 0, dimSettings.units),
+        wall: formatLength(length, dimSettings.units),
+        from: formatLength(length * position, dimSettings.units),
+      }));
+      return true;
+    }
+    if (currentTool === 'furniture' && currentPlacingId) {
+      const roomPolygon = currentSelectedRoomId ? roomPolygons.get(currentSelectedRoomId) : undefined;
+      const at = keyboardCursor ? mousePos
+        : roomPolygon && roomPolygon.length >= 3 ? roomCentroid(roomPolygon)
+        : { x: camX, y: camY };
+      const name = furnitureName(currentPlacingId, $locale);
+      const id = placeFurnitureAt(at);
+      if (!id) return false;
+      // Done placing: the arrow keys now nudge the new piece.
+      placingFurnitureId.set(null);
+      selectedTool.set('select');
+      keyboardCursor = false;
+      const placed = get(activeFloor)?.furniture.find(f => f.id === id);
+      const room = placed ? roomNameAt(placed.position) : null;
+      announce(room ? $t('canvas.furniturePlacedIn', { name, room }) : $t('canvas.furniturePlaced', { name }));
+      return true;
+    }
+    return false;
+  }
+
+  /** An item on this floor in a few words with its size: "Sofa, 200 × 90 cm", "Wall, 4 m". */
+  function describeItem(id: string): string | null {
+    const f = get(activeFloor);
+    if (!f) return null;
+    const len = (cm: number) => formatLength(cm, dimSettings.units);
+    const wall = f.walls.find(w => w.id === id);
+    if (wall) return $t('canvas.itemWall', { length: len(Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)) });
+    const door = f.doors.find(d => d.id === id);
+    if (door) return $t('canvas.itemDoor', { type: $t(`layers.value.${door.type}`), width: len(door.width) });
+    const win = f.windows.find(w => w.id === id);
+    if (win) return $t('canvas.itemWindow', { type: $t(`layers.value.${win.type}`), width: len(win.width) });
+    const item = f.furniture.find(fi => fi.id === id);
+    if (item) {
+      const room = roomNameAt(item.position);
+      const size = getFurnitureSize(item);
+      const sized = $t('canvas.itemSized', { name: furnitureCaption(item, $currentProject, $locale), width: len(size.width), depth: len(size.depth) });
+      return room ? $t('canvas.itemIn', { item: sized, room }) : sized;
+    }
+    const stair = f.stairs?.find(st => st.id === id);
+    if (stair) return $t('canvas.itemSized', { name: $t('layers.stairs'), width: len(stair.width), depth: len(stair.depth) });
+    const column = f.columns?.find(c => c.id === id);
+    if (column) return $t('layers.column', { shape: $t(`layers.value.${column.shape}`), number: '' }).trim() + ', ' + len(column.diameter);
+    return null;
+  }
+
   /** Where a plan point lies, in the plan's units: "x 3.20 m, y 1.50 m". */
   function spokenPosition(p: Point): string {
     return $t('canvas.position', { x: formatLength(p.x, dimSettings.units), y: formatLength(p.y, dimSettings.units) });
   }
 
+  /** What Enter and the arrow keys do while a door, window or piece of furniture is armed. */
+  let placingKeysHint = $derived(
+    currentTool === 'door' || currentTool === 'window' ? $t('canvas.openingKeys')
+      : currentTool === 'furniture' && currentPlacingId ? $t('canvas.furnitureKeys', { name: furnitureName(currentPlacingId, $locale) })
+      : '');
+
   /** The keyboard cursor of the wall tool: shown on the plan until the mouse moves again. */
   let keyboardCursor = $state(false);
   /** The polite live region's text; cleared first so the same sentence is read again. */
   let announcement = $state('');
-  function announce(text: string) {
+  let specificThisTask = false;
+  function announce(text: string, general = false) {
+    // A specific sentence ("Sofa placed in Kitchen") wins over the general ones of the same step
+    // ("Placed furniture", "Selected: Sofa"), whichever comes first: within one task they are one step.
+    if (general && specificThisTask) return;
+    if (!general && !specificThisTask) { specificThisTask = true; setTimeout(() => { specificThisTask = false; }); }
     announcement = '';
     queueMicrotask(() => { announcement = text; });
   }
@@ -3824,7 +3972,8 @@
    * when the mouse has not set it; Enter places it like a click. Returns whether it handled the key.
    */
   function wallKeyboardKey(e: KeyboardEvent): boolean {
-    if (currentTool !== 'wall' || e.target !== canvas || e.altKey || e.ctrlKey || e.metaKey) return false;
+    const placing = currentTool === 'door' || currentTool === 'window' || (currentTool === 'furniture' && !!currentPlacingId);
+    if ((currentTool !== 'wall' && !placing) || e.target !== canvas || e.altKey || e.ctrlKey || e.metaKey) return false;
     if (e.key.startsWith('Arrow')) {
       // One grid step, so every point lands where the grid would put it; 10 cm without a grid.
       const fine = currentSnapEnabled && currentSnapToGrid && currentGridSize > 0 ? currentGridSize : 10;
@@ -3838,7 +3987,11 @@
         x: mousePos.x + (e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0),
         y: mousePos.y + (e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0),
       };
-      if (wallStart) {
+      const wallHere = currentTool === 'door' || currentTool === 'window' ? findWallAt(mousePos) : null;
+      if (wallHere) {
+        const length = Math.hypot(wallHere.end.x - wallHere.start.x, wallHere.end.y - wallHere.start.y);
+        announce($t('canvas.onWall', { position: spokenPosition(mousePos), wall: formatLength(length, dimSettings.units) }));
+      } else if (wallStart) {
         const end = snapWallEndPoint(mousePos);
         const length = Math.hypot(end.x - wallStart.x, end.y - wallStart.y);
         const angle = Math.round(((Math.atan2(end.y - wallStart.y, end.x - wallStart.x) * 180 / Math.PI) + 360) % 360);
@@ -3846,6 +3999,12 @@
       } else {
         announce(spokenPosition(mousePos));
       }
+      markDirty();
+      e.preventDefault();
+      return true;
+    }
+    if (e.key === 'Enter' && placing) {
+      if (!placeFromKeyboard()) return false;
       markDirty();
       e.preventDefault();
       return true;
@@ -3891,7 +4050,13 @@
       const step = shiftDown ? 10 : 1;
       const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
       const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-      if (nudgeSelection(ids, dx, dy)) { e.preventDefault(); markDirty(); }
+      if (nudgeSelection(ids, dx, dy)) {
+        e.preventDefault(); markDirty();
+        // Where it is now: repeated nudges merge into one undo step, so the history says nothing.
+        const f = get(activeFloor), only = ids.size === 1 ? [...ids][0] : null;
+        const at = only ? (f?.furniture.find(fi => fi.id === only) ?? f?.stairs?.find(st => st.id === only) ?? f?.columns?.find(c => c.id === only))?.position : null;
+        if (at) announce(spokenPosition(at));
+      }
       return;
     }
 
@@ -4519,13 +4684,15 @@
 
 <div class="w-full h-full relative overflow-hidden" role="application">
   <p id="canvas-wall-keys" class="sr-only">{$t('canvas.wallKeys')}</p>
+  {#if placingKeysHint}<p id="canvas-place-keys" class="sr-only">{placingKeysHint}</p>{/if}
   <p class="sr-only" aria-live="polite" data-canvas-announcement>{announcement}</p>
   <canvas
     bind:this={canvas}
+    data-plan-canvas
     class="block w-full h-full touch-none"
     tabindex="0"
     aria-label={$t('canvas.editorLabel')}
-    aria-describedby={currentTool === 'wall' ? 'canvas-wall-keys' : undefined}
+    aria-describedby={currentTool === 'wall' ? 'canvas-wall-keys' : placingKeysHint ? 'canvas-place-keys' : undefined}
     style="cursor: {cursorStyle}"
     onmousedown={onMouseDown}
     onmousemove={onMouseMove}
