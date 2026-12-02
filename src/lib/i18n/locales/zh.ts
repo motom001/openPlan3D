@@ -29,6 +29,7 @@ export const zh = {
   "settings.themeDark": "深色",
   "settings.themeSystem": "跟随系统",
   "settings.language": "语言",
+  "settings.setByHost": "由打开此平面图的应用设置。",
   "settings.languageFailed": "无法加载此语言。请检查网络连接后重试。",
   "settings.geminiApiKey": "Gemini API密钥",
   "settings.geminiApiKeyDesc": "AI照片级渲染需要此密钥。密钥仅保存在你的浏览器本地，绝不会发送到我们的服务器。",

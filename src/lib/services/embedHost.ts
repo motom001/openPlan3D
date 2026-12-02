@@ -62,6 +62,11 @@ export type HostMessage = {
   /** false: no Done button; the host has its own way back (the plan is reported on every save anyway). */
   done?: boolean;
   /**
+   * true: offer AI images (settings tab and camera panel). They send views of the plan to an outside
+   * provider, so an embedded editor hides them unless the host allows them.
+   */
+  ai?: boolean;
+  /**
    * Outlines around the plan that are not part of the building, such as the boundary of the lot,
    * drawn on the ground floor as dimension lines with a label. Points are metres on the plan
    * (handoff x and z). Only with `roomPlan`: a `project` already holds its own.
@@ -75,6 +80,9 @@ export type HostMessage = {
 };
 
 export type EmbedOutline = { label?: string; points: [number, number][] };
+
+/** What the host chose on load: a Done button, AI images, and whether it set language and theme. */
+export type EmbedOptions = { done: boolean; ai: boolean; language: boolean; theme: boolean };
 
 export type EditorMessage =
   | { type: 'openplan3d'; version: number; kind: 'ready' }
@@ -252,7 +260,7 @@ export function plainProject(project: Project): unknown {
 export function startEmbedHost(
   onLoaded: (project: Project) => void,
   configuredOrigins?: string,
-  onOptions: (options: { done: boolean }) => void = () => {},
+  onOptions: (options: EmbedOptions) => void = () => {},
 ): { done: () => Promise<void>; stop: () => void } | null {
   if (typeof window === 'undefined' || window.parent === window) return null;
   const origins = allowedOrigins(window.location.origin, configuredOrigins);
@@ -291,7 +299,12 @@ export function startEmbedHost(
       projectSettings.update(settings => ({ ...settings, wallMeasureMode: mode }));
     }
     if (message.catalog !== undefined) hostCatalog.set(readHostCatalog(message.catalog, window.location.href, origins, message.catalogTitle));
-    onOptions({ done: message.done !== false });
+    onOptions({
+      done: message.done !== false,
+      ai: message.ai === true,
+      language: !!message.language && isLocale(message.language),
+      theme: !!message.theme,
+    });
     try {
       const project = projectFromHost(message);
       // The host's plan is the one that counts. A copy of the same project in this browser,

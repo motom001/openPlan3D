@@ -9,6 +9,7 @@
   import { themePreference, type ThemePreference } from '$lib/stores/theme';
   import { getGeminiKey, setGeminiKey } from '$lib/stores/aiKeys';
   import OpenAISettings from '$lib/components/ai/OpenAISettings.svelte';
+  import { isEmbedded, embedHostChoices } from '$lib/services/embedMode';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   let projectName = $state('');
@@ -31,6 +32,11 @@
     updateProjectDescription(projectDescription);
   }
   let activeTab = $state<'project' | 'dimensions' | 'appearance' | 'ai'>('project');
+  // Embedded, the host app sets language and theme and decides about AI images (#31).
+  const embedded = isEmbedded();
+  const hostSetsLanguage = $derived(embedded && $embedHostChoices.language);
+  const hostSetsTheme = $derived(embedded && $embedHostChoices.theme);
+  const showAi = $derived(!embedded || $embedHostChoices.ai);
   let geminiKey = $state('');
   let geminiKeyVisible = $state(false);
   let geminiKeySaved = $state(false);
@@ -126,6 +132,7 @@
           {$t('settings.tabAppearance')}
           {#if activeTab === 'appearance'}<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-700 dark:bg-slate-300 rounded-t"></div>{/if}
         </button>
+        {#if showAi}
         <button
           class="px-4 py-2 text-sm font-medium transition-colors relative {activeTab === 'ai' ? 'text-slate-800 dark:text-slate-200' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}"
           onclick={() => activeTab = 'ai'}
@@ -133,6 +140,7 @@
           {$t('settings.tabAi')}
           {#if activeTab === 'ai'}<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-700 dark:bg-slate-300 rounded-t"></div>{/if}
         </button>
+        {/if}
       </div>
 
       <!-- Content -->
@@ -278,14 +286,21 @@
             </div>
           </div>
         {:else if activeTab === 'appearance'}
+          {#if hostSetsLanguage}
+            <p class="mb-4 text-sm text-gray-600 dark:text-gray-400" data-host-language><span class="font-medium text-gray-700 dark:text-gray-300">{$t('settings.language')}:</span> {languages.find(language => language.code === $locale)?.name ?? $locale}. {$t('settings.setByHost')}</p>
+          {:else}
           <label class="block mb-4 text-sm font-medium text-gray-700 dark:text-gray-300">
             {$t('settings.language')}
             <select value={$locale} onchange={chooseLanguage} class="mt-2 block w-full rounded-lg border border-gray-300 p-2 bg-white dark:bg-gray-700 dark:border-gray-600">
               {#each languages as language (language.code)}<option value={language.code} lang={language.tag}>{language.name}</option>{/each}
             </select>
           </label>
+          {/if}
           {#if languageFailed}<p role="alert" class="-mt-2 mb-4 text-xs text-red-600 dark:text-red-400">{$t('settings.languageFailed')}</p>{/if}
           <div class="space-y-4">
+            {#if hostSetsTheme}
+            <p class="text-sm text-gray-600 dark:text-gray-400" data-host-theme><span class="font-medium text-gray-700 dark:text-gray-300">{$t('settings.theme')}:</span> {$t('settings.setByHost')}</p>
+            {:else}
             <div>
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-3">{$t('settings.theme')}</span>
               <div class="flex gap-3">
@@ -300,6 +315,7 @@
                 {/each}
               </div>
             </div>
+            {/if}
             <!-- Navigation preferences: kept in this browser, not in the project file -->
             <div>
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-3">{$t('settings.navigation')}</span>

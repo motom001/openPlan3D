@@ -29,6 +29,7 @@ export const pt = {
   "settings.themeDark": "Escuro",
   "settings.themeSystem": "Sistema",
   "settings.language": "Idioma",
+  "settings.setByHost": "Definido pelo aplicativo do qual esta planta foi aberta.",
   "settings.languageFailed": "Não foi possível carregar este idioma. Verifique sua conexão e tente novamente.",
   "settings.geminiApiKey": "Chave da API Gemini",
   "settings.geminiApiKeyDesc": "Necessária para renderização fotorrealista com IA. Sua chave é armazenada apenas localmente no navegador - nunca é enviada aos nossos servidores.",
