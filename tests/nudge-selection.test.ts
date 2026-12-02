@@ -41,3 +41,16 @@ it('undoes a nudge in one step', () => {
   undo();
   expect(floor()).toEqual(before);
 });
+
+it('leaves a locked wall in place', () => {
+  const floor = setup();
+  const project = get(currentProject)!;
+  project.floors[0].walls[0].locked = true;
+  loadProject(structuredClone(project));
+  expect(nudgeSelection(new Set(['w']), 0, 10)).toBe(false);
+  expect(floor().walls[0].start).toEqual({ x: 0, y: 0 });
+  // A door in a locked wall still slides along it.
+  nudgeSelection(new Set(['w', 'd']), 40, 0);
+  expect(floor().walls[0].start).toEqual({ x: 0, y: 0 });
+  expect(floor().doors[0].position).toBeCloseTo(0.6);
+});
