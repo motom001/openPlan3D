@@ -39,7 +39,7 @@ for(const kind of ['furniture','columns','stairs','entourage','doors','windows',
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
     const save=page.locator('[data-save-button]');
     async function exported(){await page.getByRole('button',{name:'Load',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
-    async function fitted(){await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));}
+    async function fitted(){await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));}
     const before=await exported();await save.press('Escape');await fitted();
     const target=await page.evaluate(()=>{
       const a=(window as any).__references['Reference A'],b=(window as any).__references['Reference B'],scale=(b.x-a.x)/100;

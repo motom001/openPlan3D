@@ -4697,8 +4697,7 @@
       <span class="text-blue-600 font-medium">{$t('canvasStatus.selected', { count: currentSelectedIds.size })}</span>
       <span class="text-gray-300">|</span>
     {/if}
-    <span>{$t('canvasStatus.zoom', { value: Math.round(zoom * 100) })}</span>
-    <button class="hover:text-gray-700" onclick={() => zoomToFit()} title={$t('canvasZoom.fitHint')}>⊞ {$t('canvasDisplay.fit')}</button>
+    <!-- Zoom and "Show whole plan" live once, in the zoom control bottom left (#125). -->
     <button class="hover:text-gray-700" onclick={() => showGrid = !showGrid} title={$t('canvasDisplay.gridHint')} aria-pressed={showGrid}>
       {showGrid ? '▦' : '▢'} {$t('canvasDisplay.grid')}
     </button>
@@ -4993,19 +4992,21 @@
       }}
     >+</button>
     <div class="w-px h-5 bg-gray-200"></div>
+    <!-- Buttons that say what they do (#125): the whole plan always, the selection only while there is one. -->
     <button
-      class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 text-sm"
+      class="h-7 px-1.5 flex items-center justify-center gap-1 rounded hover:bg-gray-100 text-gray-600 hover:text-gray-800 text-xs whitespace-nowrap"
       title={$t('canvasZoom.fitHint')}
       aria-label={$t('canvasZoom.fit')}
       onclick={() => zoomToFit()}
-    >⊞</button>
+    ><span aria-hidden="true" class="text-sm">⊞</span><span class="max-md:hidden">{$t('canvasZoom.fitShort')}</span></button>
+    {#if fitSelectionIds().size > 0}
     <button
-      class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 text-sm disabled:opacity-30 disabled:cursor-not-allowed"
+      class="h-7 px-1.5 flex items-center justify-center gap-1 rounded hover:bg-gray-100 text-gray-600 hover:text-gray-800 text-xs whitespace-nowrap"
       title={$t('canvasZoom.selectionHint')}
       aria-label={$t('canvasZoom.selection')}
-      disabled={fitSelectionIds().size === 0}
       onclick={() => zoomToFit(true)}
-    >⊡</button>
+    ><span aria-hidden="true" class="text-sm">⊡</span><span class="max-md:hidden">{$t('canvasZoom.selectionShort')}</span></button>
+    {/if}
   </div>
 
   {#if splitBlocked}

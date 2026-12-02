@@ -26,7 +26,7 @@ for (const locale of ['en', 'pt']) for (const kind of ['mixed','entourage']) {
     }
     const original = await exported();
     await page.locator('[data-save-button]').press('ControlOrMeta+a');
-    await page.getByTitle(locale === 'pt' ? 'Ajustar à tela (F)' : 'Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.getByTitle(locale === 'pt' ? 'Mostrar a planta inteira (F)' : 'Show whole plan (F)',{exact:true}).first().press('Enter');
     await page.getByRole('button',{name:locale === 'pt' ? 'Duplicar' : 'Duplicate',exact:true}).click();
     const copied = await exported();
     const keys = ['walls','doors','windows','furniture','stairs','columns','entourage','groups'];
