@@ -116,6 +116,8 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       createBathroomSink(group, w, d, h, color);
       break;
     case 'washer_dryer':
+    case 'washer':
+    case 'dryer':
       createWasherDryer(group, w, d, h, color);
       break;
     case 'desk':

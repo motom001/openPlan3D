@@ -147,6 +147,9 @@
       <button class="ctx-item" role="menuitem" onclick={() => clickItem('toggle-curve')}>
         <span class="ctx-icon">〰️</span> {$t(targetWall?.curvePoint ? 'contextMenu.curveOff' : 'contextMenu.curveOn')}
       </button>
+      <button class="ctx-item" role="menuitem" onclick={() => clickItem('toggle-lock')}>
+        <span class="ctx-icon">{targetWall?.locked ? '🔓' : '🔒'}</span> {targetWall?.locked ? $t('contextMenu.unlock') : $t('contextMenu.lock')}
+      </button>
       <div class="ctx-sep"></div>
       {#if clipboardHasLooseOpenings(clipboard)}
         <button class="ctx-item" role="menuitem" onclick={() => clickItem('paste-on-wall')}>
