@@ -1712,6 +1712,18 @@
         ctx.fill();
       }
     }
+    // The wall tool's keyboard cursor, until the mouse moves: a cross where Enter sets a point.
+    if (keyboardCursor && currentTool === 'wall') {
+      const c = worldToScreen(mousePos.x, mousePos.y);
+      ctx.save();
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(c.x - 10, c.y); ctx.lineTo(c.x + 10, c.y);
+      ctx.moveTo(c.x, c.y - 10); ctx.lineTo(c.x, c.y + 10);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (wallStart && currentTool === 'wall') {
       drawAngleGuides(wallStart);
       const endPt = applyTypedWallLength(snapWallEndPoint(mousePos));
@@ -2751,26 +2763,7 @@
 
     if (tool === 'wall') {
       if (isRepeatWallPress(e)) return;
-      let endPt = snapWallEndPoint(wp);
-      if (wallStart) endPt = applyTypedWallLength(endPt);
-      typedWallLength = '';
-      if (!wallStart) {
-        wallStart = endPt;
-        wallSequenceFirst = endPt;
-        // The person has chosen where to draw: a first wall on an empty floor must not
-        // trigger the initial zoom-to-fit and move the view under the rest of the gesture.
-        initialFitDone = true;
-      } else {
-        // Auto-close: if clicking near the first point of the sequence, close the loop
-        if (wallSequenceFirst && Math.hypot(endPt.x - wallSequenceFirst.x, endPt.y - wallSequenceFirst.y) < 20 && Math.hypot(wallStart.x - wallSequenceFirst.x, wallStart.y - wallSequenceFirst.y) > 20) {
-          if (!closingWallOverlaps(wallStart, wallSequenceFirst)) addWall(wallStart, wallSequenceFirst);
-          wallStart = null;
-          wallSequenceFirst = null;
-        } else if (Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y) > 5) {
-          addWall(wallStart, endPt);
-          wallStart = endPt;
-        }
-      }
+      placeWallPoint(wp);
     } else if (tool === 'select') {
       if (!e.ctrlKey && !e.metaKey && startMultiSelectionDrag(wp)) return;
       // Check wall endpoint handles first (drag-to-resize walls)
@@ -3090,6 +3083,7 @@
     markDirty();
     const rect = canvas.getBoundingClientRect();
     mousePos = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    keyboardCursor = false;
 
     if ((draggingFurnitureId || draggingHandle) && !furnitureGestureStarted) {
       // Treat small pointer movement during a click as selection, not a snapped move.
@@ -3718,6 +3712,94 @@
     }
   }
 
+  /**
+   * One point of a wall sequence, from a click or from Enter at the keyboard cursor: the first
+   * point starts the sequence, a later one adds the wall up to it, and the first point again
+   * closes the loop. The result is announced for screen readers.
+   */
+  function placeWallPoint(raw: Point) {
+    let endPt = snapWallEndPoint(raw);
+    if (wallStart) endPt = applyTypedWallLength(endPt);
+    typedWallLength = '';
+    if (!wallStart) {
+      wallStart = endPt;
+      wallSequenceFirst = endPt;
+      // The person has chosen where to draw: a first wall on an empty floor must not
+      // trigger the initial zoom-to-fit and move the view under the rest of the gesture.
+      initialFitDone = true;
+      announce($t('canvas.wallStarted', { position: spokenPosition(endPt) }));
+    } else {
+      // Auto-close: if clicking near the first point of the sequence, close the loop
+      if (wallSequenceFirst && Math.hypot(endPt.x - wallSequenceFirst.x, endPt.y - wallSequenceFirst.y) < 20 && Math.hypot(wallStart.x - wallSequenceFirst.x, wallStart.y - wallSequenceFirst.y) > 20) {
+        const length = Math.hypot(wallSequenceFirst.x - wallStart.x, wallSequenceFirst.y - wallStart.y);
+        if (!closingWallOverlaps(wallStart, wallSequenceFirst)) addWall(wallStart, wallSequenceFirst);
+        wallStart = null;
+        wallSequenceFirst = null;
+        announce($t('canvas.wallsClosed', { length: formatLength(length, dimSettings.units) }));
+      } else if (Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y) > 5) {
+        const length = Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y);
+        addWall(wallStart, endPt);
+        wallStart = endPt;
+        announce($t('canvas.wallAdded', { length: formatLength(length, dimSettings.units) }));
+      }
+    }
+  }
+
+  /** Where a plan point lies, in the plan's units: "x 3.20 m, y 1.50 m". */
+  function spokenPosition(p: Point): string {
+    return $t('canvas.position', { x: formatLength(p.x, dimSettings.units), y: formatLength(p.y, dimSettings.units) });
+  }
+
+  /** The keyboard cursor of the wall tool: shown on the plan until the mouse moves again. */
+  let keyboardCursor = $state(false);
+  /** The polite live region's text; cleared first so the same sentence is read again. */
+  let announcement = $state('');
+  function announce(text: string) {
+    announcement = '';
+    queueMicrotask(() => { announcement = text; });
+  }
+
+  /**
+   * Arrow keys move the wall tool's point by a grid step (Shift: 1 m), from the middle of the view
+   * when the mouse has not set it; Enter places it like a click. Returns whether it handled the key.
+   */
+  function wallKeyboardKey(e: KeyboardEvent): boolean {
+    if (currentTool !== 'wall' || e.target !== canvas || e.altKey || e.ctrlKey || e.metaKey) return false;
+    if (e.key.startsWith('Arrow')) {
+      // One grid step, so every point lands where the grid would put it; 10 cm without a grid.
+      const fine = currentSnapEnabled && currentSnapToGrid && currentGridSize > 0 ? currentGridSize : 10;
+      if (!keyboardCursor && !wallStart) {
+        const middle = screenToWorld(canvas.clientWidth / 2, canvas.clientHeight / 2);
+        mousePos = { x: Math.round(middle.x / fine) * fine, y: Math.round(middle.y / fine) * fine };
+      }
+      keyboardCursor = true;
+      const step = e.shiftKey ? Math.max(100, fine) : fine;
+      mousePos = {
+        x: mousePos.x + (e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0),
+        y: mousePos.y + (e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0),
+      };
+      if (wallStart) {
+        const end = snapWallEndPoint(mousePos);
+        const length = Math.hypot(end.x - wallStart.x, end.y - wallStart.y);
+        const angle = Math.round(((Math.atan2(end.y - wallStart.y, end.x - wallStart.x) * 180 / Math.PI) + 360) % 360);
+        announce($t('canvas.wallPreview', { length: formatLength(length, dimSettings.units), angle }));
+      } else {
+        announce(spokenPosition(mousePos));
+      }
+      markDirty();
+      e.preventDefault();
+      return true;
+    }
+    if (e.key === 'Enter' && typedWallLengthCm() === null) {
+      if (!keyboardCursor) return false;
+      placeWallPoint(mousePos);
+      markDirty();
+      e.preventDefault();
+      return true;
+    }
+    return false;
+  }
+
   function onKeyDown(e: KeyboardEvent) {
     if (hasOpenModal()) return;
     if (e.target === canvas && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
@@ -3735,6 +3817,8 @@
     if (isControlKey(e)) return;
     shiftDown = e.shiftKey;
     if (e.code === 'Space') { spaceDown = true; e.preventDefault(); return; }
+
+    if (wallKeyboardKey(e)) return;
 
     // Arrow keys nudge the selection by an exact amount, deliberately independent of every
     // snapping mode (grid, wall, angle). Shift gives the coarse 10 cm step.
@@ -3769,8 +3853,11 @@
       if (e.key === 'Enter' && typedWallLengthCm() !== null) {
         const endPt = applyTypedWallLength(snapWallEndPoint(mousePos));
         if (Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y) > 1) {
+          const length = Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y);
           addWall(wallStart, endPt);
           wallStart = endPt;
+          if (keyboardCursor) mousePos = endPt;
+          announce($t('canvas.wallAdded', { length: formatLength(length, dimSettings.units) }));
         }
         typedWallLength = '';
         markDirty();
@@ -4357,11 +4444,14 @@
 <svelte:window on:keydown={onKeyDown} on:keyup={onKeyUp} onmousemove={onWindowMouseMove} onmouseup={onWindowMouseUp} onblur={onWindowBlur} />
 
 <div class="w-full h-full relative overflow-hidden" role="application">
+  <p id="canvas-wall-keys" class="sr-only">{$t('canvas.wallKeys')}</p>
+  <p class="sr-only" aria-live="polite" data-canvas-announcement>{announcement}</p>
   <canvas
     bind:this={canvas}
     class="block w-full h-full touch-none"
     tabindex="0"
     aria-label={$t('canvas.editorLabel')}
+    aria-describedby={currentTool === 'wall' ? 'canvas-wall-keys' : undefined}
     style="cursor: {cursorStyle}"
     onmousedown={onMouseDown}
     onmousemove={onMouseMove}
