@@ -197,12 +197,16 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   }, from);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
+  // The camera after each step and after the release: a camera that never moves differs from one put back afterwards (#74).
+  const poses: (string | null)[] = [];
   for (let step = 1; step <= 8; step++) {
     await page.mouse.move(from.x + 20 * step, from.y - 11 * step);
     await page.waitForTimeout(40);
+    poses.push(await canvas.getAttribute('data-camera'));
   }
   await page.mouse.up();
   await page.waitForTimeout(500);
+  poses.push(await canvas.getAttribute('data-camera'));
   const reached = await page.evaluate(() => JSON.stringify({
     ...(window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen,
     contextLostAfter: (window as unknown as { orbitDragGl: WebGLRenderingContext | null }).orbitDragGl?.isContextLost() ?? null,
@@ -211,10 +215,12 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   }));
   const canvases = await page.locator('canvas').count();
   await expect.poll(async () => await canvas.getAttribute('data-camera'), {
-    message: `orbit drag left the camera where it was; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}`,
+    message: `orbit drag left the camera where it was; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}; camera before: ${poseBefore}; during and after: ${poses.join(' | ')}`,
   }).not.toBe(poseBefore);
+  // A blank capture is a few kilobytes; a drawn plan is far more. The sizes tell an empty picture from a stale one (#74).
+  const after = await canvas.screenshot();
   await expect.poll(async () => (await canvas.screenshot()).equals(view), {
-    message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}; camera and target before: ${poseBefore}, after: ${await canvas.getAttribute('data-camera')}; cursor before: ${controlsBefore}`,
+    message: `orbit drag left the view unchanged; under the mouse: ${underMouse}; events on the 3D canvas: ${reached}; canvases: ${canvases}; camera and target before: ${poseBefore}, after: ${await canvas.getAttribute('data-camera')}; cursor before: ${controlsBefore}; picture bytes before: ${view.length}, after: ${after.length}; canvas size: ${await canvas.evaluate(e => `${(e as HTMLCanvasElement).width}x${(e as HTMLCanvasElement).height}`)}`,
   }).toBe(false);
   expect(await exportedItem(page)).toEqual(moved);
 });
