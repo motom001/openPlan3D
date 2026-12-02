@@ -40,6 +40,8 @@ export interface Wall {
   /** Exterior-specific overrides */
   exteriorColor?: string;
   exteriorTexture?: string;
+  /** A locked wall cannot be moved, stretched, split or deleted; openings can still be placed in it. */
+  locked?: boolean;
 }
 
 export function validWallHeight(value: unknown): value is number {

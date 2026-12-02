@@ -244,6 +244,19 @@
       "model": "loungeDesignSofa"
     },
     {
+      "id": "corner_sofa",
+      "name": "Corner Sofa",
+      "category": "Living Room",
+      "dimensionsCm": {
+        "width": 260,
+        "depth": 180,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "loungeSofaCorner"
+    },
+    {
       "id": "loveseat",
       "name": "Loveseat",
       "category": "Living Room",
@@ -540,7 +553,7 @@
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
       "webRepresentation": "glb-with-procedural-fallback",
-      "model": "tableCross"
+      "model": "desk"
     },
     {
       "id": "office_chair",
@@ -567,6 +580,32 @@
       "dimensionStatus": "catalog-defaults-not-product-measurements",
       "webRepresentation": "glb-with-procedural-fallback",
       "model": "tableCross"
+    },
+    {
+      "id": "bar_stool_back",
+      "name": "Bar Stool with Back",
+      "category": "Dining",
+      "dimensionsCm": {
+        "width": 45,
+        "depth": 50,
+        "height": 105
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "bar_stool",
+      "name": "Bar Stool",
+      "category": "Dining",
+      "dimensionsCm": {
+        "width": 40,
+        "depth": 40,
+        "height": 75
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "stoolBar"
     },
     {
       "id": "dining_chair",
@@ -862,6 +901,344 @@
         "width": 30,
         "depth": 30,
         "height": 30
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "computer_screen",
+      "name": "Computer Screen",
+      "category": "Office",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 20,
+        "height": 45
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "computerScreen"
+    },
+    {
+      "id": "desk_corner",
+      "name": "Corner Desk",
+      "category": "Office",
+      "dimensionsCm": {
+        "width": 160,
+        "depth": 160,
+        "height": 75
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "deskCorner"
+    },
+    {
+      "id": "range_hood",
+      "name": "Range Hood",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 90,
+        "depth": 50,
+        "height": 80
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "hoodLarge"
+    },
+    {
+      "id": "kitchen_upper",
+      "name": "Wall Cabinet",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 35,
+        "height": 70
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenCabinetUpper"
+    },
+    {
+      "id": "kitchen_upper_double",
+      "name": "Wall Cabinet, Double",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 80,
+        "depth": 35,
+        "height": 70
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenCabinetUpperDouble"
+    },
+    {
+      "id": "kitchen_upper_low",
+      "name": "Wall Cabinet, Low",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 35,
+        "height": 35
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenCabinetUpperLow"
+    },
+    {
+      "id": "kitchen_upper_corner",
+      "name": "Wall Shelf, Corner",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 35,
+        "depth": 35,
+        "height": 70
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenCabinetUpperCorner"
+    },
+    {
+      "id": "kitchen_corner",
+      "name": "Corner Base Cabinet",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 90,
+        "depth": 90,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenCabinetCornerInner"
+    },
+    {
+      "id": "kitchen_corner_round",
+      "name": "Rounded End Cabinet",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 60,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenCabinetCornerRound"
+    },
+    {
+      "id": "kitchen_bar",
+      "name": "Breakfast Bar",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 120,
+        "depth": 50,
+        "height": 105
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenBar"
+    },
+    {
+      "id": "kitchen_bar_end",
+      "name": "Breakfast Bar End",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 30,
+        "depth": 50,
+        "height": 105
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenBarEnd"
+    },
+    {
+      "id": "fridge_small",
+      "name": "Under-counter Fridge",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 60,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenFridgeSmall"
+    },
+    {
+      "id": "fridge_builtin",
+      "name": "Built-in Fridge",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 60,
+        "height": 125
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenFridgeBuiltIn"
+    },
+    {
+      "id": "microwave",
+      "name": "Microwave",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 50,
+        "depth": 38,
+        "height": 30
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenMicrowave"
+    },
+    {
+      "id": "coffee_machine",
+      "name": "Coffee Machine",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 25,
+        "depth": 35,
+        "height": 35
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenCoffeeMachine"
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 18,
+        "depth": 15,
+        "height": 40
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "kitchenBlender"
+    },
+    {
+      "id": "toaster",
+      "name": "Toaster",
+      "category": "Kitchen",
+      "dimensionsCm": {
+        "width": 28,
+        "depth": 15,
+        "height": 20
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "toaster"
+    },
+    {
+      "id": "sofa_chaise",
+      "name": "Sofa with Chaise",
+      "category": "Living Room",
+      "dimensionsCm": {
+        "width": 220,
+        "depth": 180,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "loungeSofaLong"
+    },
+    {
+      "id": "ottoman",
+      "name": "Ottoman",
+      "category": "Living Room",
+      "dimensionsCm": {
+        "width": 80,
+        "depth": 80,
+        "height": 42
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "loungeSofaOttoman"
+    },
+    {
+      "id": "speaker",
+      "name": "Floor Speaker",
+      "category": "Living Room",
+      "dimensionsCm": {
+        "width": 25,
+        "depth": 25,
+        "height": 105
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "speaker"
+    },
+    {
+      "id": "speaker_small",
+      "name": "Bookshelf Speaker",
+      "category": "Living Room",
+      "dimensionsCm": {
+        "width": 18,
+        "depth": 16,
+        "height": 35
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "speakerSmall"
+    },
+    {
+      "id": "washer",
+      "name": "Washing Machine",
+      "category": "Bathroom",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 60,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "washer"
+    },
+    {
+      "id": "dryer",
+      "name": "Tumble Dryer",
+      "category": "Bathroom",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 60,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "dryer"
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop",
+      "category": "Office",
+      "dimensionsCm": {
+        "width": 34,
+        "depth": 24,
+        "height": 22
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "laptop"
+    },
+    {
+      "id": "security_camera",
+      "name": "Security Camera",
+      "category": "Electrical",
+      "dimensionsCm": {
+        "width": 12,
+        "depth": 28,
+        "height": 14
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "hearth_plate",
+      "name": "Hearth Glass Plate",
+      "category": "Living Room",
+      "dimensionsCm": {
+        "width": 100,
+        "depth": 80,
+        "height": 1
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
       "webRepresentation": "procedural",
@@ -1848,6 +2225,32 @@
       "category": "Fencing",
       "dimensionsCm": {
         "width": 200,
+        "depth": 10,
+        "height": 120
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "metal_gate",
+      "name": "Metal Gate",
+      "category": "Fencing",
+      "dimensionsCm": {
+        "width": 110,
+        "depth": 10,
+        "height": 120
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "metal_gate_drive",
+      "name": "Metal Driveway Gate",
+      "category": "Fencing",
+      "dimensionsCm": {
+        "width": 360,
         "depth": 10,
         "height": 120
       },
@@ -3091,7 +3494,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "computer_screen"
+      ]
     },
     "desk": {
       "path": "static/models/desk.glb",
@@ -3101,7 +3506,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "desk"
+      ]
     },
     "deskCorner": {
       "path": "static/models/deskCorner.glb",
@@ -3111,7 +3518,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "desk_corner"
+      ]
     },
     "doorway": {
       "path": "static/models/doorway.glb",
@@ -3151,7 +3560,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "dryer"
+      ]
     },
     "floorCorner": {
       "path": "static/models/floorCorner.glb",
@@ -3201,7 +3612,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "range_hood"
+      ]
     },
     "hoodModern": {
       "path": "static/models/hoodModern.glb",
@@ -3221,7 +3634,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_bar"
+      ]
     },
     "kitchenBarEnd": {
       "path": "static/models/kitchenBarEnd.glb",
@@ -3231,7 +3646,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_bar_end"
+      ]
     },
     "kitchenBlender": {
       "path": "static/models/kitchenBlender.glb",
@@ -3241,7 +3658,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "blender"
+      ]
     },
     "kitchenCabinet": {
       "path": "static/models/kitchenCabinet.glb",
@@ -3263,7 +3682,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_corner"
+      ]
     },
     "kitchenCabinetCornerRound": {
       "path": "static/models/kitchenCabinetCornerRound.glb",
@@ -3273,7 +3694,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_corner_round"
+      ]
     },
     "kitchenCabinetDrawer": {
       "path": "static/models/kitchenCabinetDrawer.glb",
@@ -3295,7 +3718,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_upper"
+      ]
     },
     "kitchenCabinetUpperCorner": {
       "path": "static/models/kitchenCabinetUpperCorner.glb",
@@ -3305,7 +3730,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_upper_corner"
+      ]
     },
     "kitchenCabinetUpperDouble": {
       "path": "static/models/kitchenCabinetUpperDouble.glb",
@@ -3315,7 +3742,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_upper_double"
+      ]
     },
     "kitchenCabinetUpperLow": {
       "path": "static/models/kitchenCabinetUpperLow.glb",
@@ -3325,7 +3754,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "kitchen_upper_low"
+      ]
     },
     "kitchenCoffeeMachine": {
       "path": "static/models/kitchenCoffeeMachine.glb",
@@ -3335,7 +3766,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "coffee_machine"
+      ]
     },
     "kitchenFridge": {
       "path": "static/models/kitchenFridge.glb",
@@ -3355,7 +3788,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "fridge_builtin"
+      ]
     },
     "kitchenFridgeLarge": {
       "path": "static/models/kitchenFridgeLarge.glb",
@@ -3377,7 +3812,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "fridge_small"
+      ]
     },
     "kitchenMicrowave": {
       "path": "static/models/kitchenMicrowave.glb",
@@ -3387,7 +3824,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "microwave"
+      ]
     },
     "kitchenSink": {
       "path": "static/models/kitchenSink.glb",
@@ -3493,7 +3932,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "laptop"
+      ]
     },
     "loungeChair": {
       "path": "static/models/loungeChair.glb",
@@ -3568,7 +4009,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "corner_sofa"
+      ]
     },
     "loungeSofaLong": {
       "path": "static/models/loungeSofaLong.glb",
@@ -3578,7 +4021,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "sofa_chaise"
+      ]
     },
     "loungeSofaOttoman": {
       "path": "static/models/loungeSofaOttoman.glb",
@@ -3588,7 +4033,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "ottoman"
+      ]
     },
     "outdoor_cactus_short": {
       "path": "static/models/outdoor_cactus_short.glb",
@@ -4564,7 +5011,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "speaker"
+      ]
     },
     "speakerSmall": {
       "path": "static/models/speakerSmall.glb",
@@ -4574,7 +5023,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "speaker_small"
+      ]
     },
     "stairs": {
       "path": "static/models/stairs.glb",
@@ -4624,7 +5075,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "bar_stool"
+      ]
     },
     "stoolBarSquare": {
       "path": "static/models/stoolBarSquare.glb",
@@ -4707,7 +5160,6 @@
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
       "catalogIds": [
-        "desk",
         "dining_table",
         "table"
       ]
@@ -4782,7 +5234,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "toaster"
+      ]
     },
     "toilet": {
       "path": "static/models/toilet.glb",
@@ -4904,7 +5358,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "washer"
+      ]
     },
     "washerDryerStacked": {
       "path": "static/models/washerDryerStacked.glb",

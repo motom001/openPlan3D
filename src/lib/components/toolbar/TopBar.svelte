@@ -25,6 +25,8 @@
   import type { FloorPosition, FloorSeed } from '$lib/stores/project';
   import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, snapEnabled, canvasZoom, canvasMinimumZoom, panMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { get } from 'svelte/store';
+  import { laserMeter, laserMeterSupported, connect as connectLaser, disconnect as disconnectLaser } from '$lib/stores/laserMeter';
+  import { projectSettings, formatLength } from '$lib/stores/settings';
   import type { Floor } from '$lib/models/types';
   import { exportAsJSON } from '$lib/utils/export';
   import { createProjectFromRoomPlan, extractRoomJsonFromZip, isRoomPlanJson } from '$lib/utils/roomplanImport';
@@ -81,6 +83,23 @@
     }
   }));
   onDestroy(viewMode.subscribe((m) => { mode = m; }));
+
+  // Laser meter: connect, show the state and the last reading.
+  const laserActive = ['requesting', 'connecting', 'connected', 'reconnecting'];
+  let laserBusy = $derived(laserActive.includes($laserMeter.status));
+  let laserReadingText = $derived($laserMeter.lastReading ? formatLength($laserMeter.lastReading.cm, $projectSettings.units) : '');
+  let laserTitle = $derived.by(() => {
+    const s = $laserMeter;
+    if (s.status === 'connected') return $t('laserMeter.connected', { name: s.deviceName ?? $t('laserMeter.label') }) + (laserReadingText ? ' ' + $t('laserMeter.last', { value: laserReadingText }) : '');
+    if (s.status === 'requesting' || s.status === 'connecting') return $t('laserMeter.connecting');
+    if (s.status === 'reconnecting') return $t('laserMeter.reconnecting');
+    if (s.status === 'error') return $t('laserMeter.error', { error: s.error ?? '' });
+    return $t('laserMeter.connect');
+  });
+  function toggleLaser() {
+    if (laserBusy) void disconnectLaser();
+    else void connectLaser();
+  }
 
   function setMode(m: '2d' | '3d') {
     viewMode.set(m);
@@ -618,7 +637,7 @@
       <span class="max-2xl:hidden">{$t('layers.title')}</span>
     </button>
     {#if layerMenuOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
         <LayerVisibilityMenu />
       </div>
     {/if}
@@ -664,8 +683,10 @@
 
   <!-- File: saving, loading and export (#21, #22) -->
   <div class="relative shrink-0">
+    <!-- On a phone the label gives way to an icon, so the top bar fits 390 px in every language. -->
     <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 max-sm:px-1.5 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors" title={`${lastSavedText} · Ctrl+S`}>
-      {$t('saveControls.save')}
+      <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span class="max-sm:sr-only">{$t('saveControls.save')}</span>
     </button>
     <!-- "Saved" appears under the button after each save and fades, so it takes no room in the bar;
          the red bar below speaks up when saving fails (#22). -->
@@ -791,6 +812,24 @@
 
   <!-- More -->
   <!-- Zoom remains available on the canvas and in the compact toolbar menu. -->
+
+  <!-- Laser meter (Web Bluetooth); hidden where the browser has none, such as Safari on iOS. -->
+  {#if laserMeterSupported}
+    <button
+      onclick={toggleLaser}
+      class="p-1.5 rounded transition-colors flex items-center gap-1 max-xl:hidden {$laserMeter.status === 'connected' ? 'text-emerald-300 bg-white/15' : $laserMeter.status === 'error' ? 'text-rose-300 hover:bg-white/10' : laserBusy ? 'text-amber-300 bg-white/10 animate-pulse' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      title={laserTitle}
+      aria-label={$t('laserMeter.label')}
+      data-testid="laser-meter"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="12" height="8" rx="1.5"/><path d="M15 12h6"/><path d="M19 10l2 2-2 2"/></svg>
+      {#if $laserMeter.status === 'connected' && laserReadingText}
+        <span class="text-[11px] font-medium tabular-nums max-md:hidden">{laserReadingText}</span>
+      {/if}
+    </button>
+  {/if}
+
+  <!-- Area summary button -->
 
   <!-- Area summary button -->
   <button
