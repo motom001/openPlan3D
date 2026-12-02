@@ -1180,6 +1180,45 @@
       "model": "speakerSmall"
     },
     {
+      "id": "washer",
+      "name": "Washing Machine",
+      "category": "Bathroom",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 60,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "washer"
+    },
+    {
+      "id": "dryer",
+      "name": "Tumble Dryer",
+      "category": "Bathroom",
+      "dimensionsCm": {
+        "width": 60,
+        "depth": 60,
+        "height": 85
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "dryer"
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop",
+      "category": "Office",
+      "dimensionsCm": {
+        "width": 34,
+        "depth": 24,
+        "height": 22
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "glb-with-procedural-fallback",
+      "model": "laptop"
+    },
+    {
       "id": "security_camera",
       "name": "Security Camera",
       "category": "Electrical",
@@ -3521,7 +3560,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "dryer"
+      ]
     },
     "floorCorner": {
       "path": "static/models/floorCorner.glb",
@@ -3891,7 +3932,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "laptop"
+      ]
     },
     "loungeChair": {
       "path": "static/models/loungeChair.glb",
@@ -5315,7 +5358,9 @@
       "embeddedCopyright": null,
       "provenanceStatus": "official-archive-byte-match",
       "sourcePack": "furniture-kit",
-      "catalogIds": []
+      "catalogIds": [
+        "washer"
+      ]
     },
     "washerDryerStacked": {
       "path": "static/models/washerDryerStacked.glb",
