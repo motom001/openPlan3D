@@ -57,12 +57,12 @@ for (const width of [1440, 390]) test(`furniture tint, finish and resource reuse
   await expect.poll(async () => (await colors(page)).green).toBeGreaterThan(50);
   await page.getByRole('button', { name: 'Show Solid Walls', exact: true }).click();
   await page.getByRole('button', { name: '2D', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '💺 Armchair', exact: true }).first().click();
   await expect(page.getByRole('combobox', { name: 'Material', exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Color: #191970', exact: true }).click();
   await page.getByRole('combobox', { name: 'Material', exact: true }).selectOption('Fabric');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page)).some(project => project.floors[0].furniture.some((item: any) => item.id === 'chair-red' && item.color === '#191970' && item.material === 'Fabric'))).toBe(true);
   await open3D(page);
   await expect.poll(async () => (await colors(page)).blue, { timeout: 60_000 }).toBeGreaterThan(50);
@@ -78,7 +78,7 @@ for (const width of [1440, 390]) test(`furniture tint, finish and resource reuse
     expect(observed.models.filter(url => chairURL.test(url))).toHaveLength(1);
   }
   await page.reload();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '💺 Armchair', exact: true }).first().click();
   await expect(page.getByRole('combobox', { name: 'Material', exact: true })).toHaveValue('Fabric');
   await open3D(page);

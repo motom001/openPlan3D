@@ -2039,28 +2039,36 @@ function createMetalGate(group: THREE.Group, w: number, d: number, h: number, co
   }
   const inner = w - 2 * post - (leaves + 1) * gap, leaf = inner / leaves, leafH = h * 0.92 - post;
   for (let l = 0; l < leaves; l++) {
+    // Each leaf turns about its post: userData.hinge is +1 hinged on the left, -1 on the right.
+    // The 3D view turns it when a live sensor reports the gate open.
+    const hinge = l === 0 ? 1 : -1;
+    const leafGroup = new THREE.Group();
+    leafGroup.position.x = hinge === 1 ? -w / 2 + post + gap : w / 2 - post - gap;
+    leafGroup.userData.hinge = hinge;
+    group.add(leafGroup);
+    const add = (mesh: THREE.Mesh) => { mesh.position.x -= leafGroup.position.x; leafGroup.add(mesh); };
     const cx = -w / 2 + post + gap + leaf / 2 + l * (leaf + gap);
     for (const y of [h * 0.05, h * 0.05 + leafH]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(leaf, 3, 3), metal);
       rail.position.set(cx, y, 0);
-      group.add(rail);
+      add(rail);
     }
     for (const x of [-leaf / 2 + 1.5, leaf / 2 - 1.5]) {
       const stile = new THREE.Mesh(new THREE.BoxGeometry(3, leafH, 3), metal);
       stile.position.set(cx + x, h * 0.05 + leafH / 2, 0);
-      group.add(stile);
+      add(stile);
     }
     const bars = Math.max(1, Math.floor(leaf / barGap) - 1), step = leaf / (bars + 1);
     for (let i = 1; i <= bars; i++) {
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, leafH, 6), metal);
       bar.position.set(cx - leaf / 2 + i * step, h * 0.05 + leafH / 2, 0);
-      group.add(bar);
+      add(bar);
     }
     // Handle on the closing edge
     const handle = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 8), metal);
     const edge = leaves === 1 ? leaf / 2 - 6 : (l === 0 ? leaf / 2 - 6 : -leaf / 2 + 6);
     handle.position.set(cx + edge, h * 0.05 + leafH * 0.55, 0);
-    group.add(handle);
+    add(handle);
   }
 }
 
@@ -2088,25 +2096,102 @@ function createLounger(group: THREE.Group, w: number, d: number, h: number, colo
   }
 }
 
+/**
+ * A log-plank garden house: gable towards the front (+Z) with the roof overhanging
+ * there and at the sides, a double door with a four-pane window in each leaf, and
+ * the log ends showing at the corners. `color` is the wood.
+ */
 function createGardenShed(group: THREE.Group, w: number, d: number, h: number, color: string): void {
-  const wallMat = createMaterial(color || '#A0522D', 0.8, 0.05);
-  const wallH = h * 0.7;
-  const walls = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d), wallMat);
-  walls.position.y = wallH / 2;
-  group.add(walls);
-  // Triangular roof using a prism (extruded triangle)
-  const roofMat = createMaterial('#654321', 0.8, 0.05);
-  const roofH = h * 0.3;
-  const shape = new THREE.Shape();
-  shape.moveTo(-w / 2, 0);
-  shape.lineTo(w / 2, 0);
-  shape.lineTo(0, roofH);
-  shape.closePath();
-  const extrudeSettings = { depth: d, bevelEnabled: false };
-  const roofGeo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-  const roof = new THREE.Mesh(roofGeo, roofMat);
-  roof.position.set(0, wallH, -d / 2);
-  group.add(roof);
+  const wood = createMaterial(color || '#5a3b26', 0.85, 0.02);
+  const dark = createMaterial(new THREE.Color(color || '#5a3b26').multiplyScalar(0.55).getStyle(), 0.9, 0.0);
+  const roofMat = createMaterial('#7c8388', 0.7, 0.2);
+  const glassMat = createMaterial('#c9d6dc', 0.2, 0.0);
+  (glassMat as THREE.MeshStandardMaterial).transparent = true;
+  (glassMat as THREE.MeshStandardMaterial).opacity = 0.6;
+  const box = (mat: THREE.Material, sx: number, sy: number, sz: number, x: number, y: number, z: number, rz = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+    m.position.set(x, y, z);
+    m.rotation.z = rz;
+    group.add(m);
+    return m;
+  };
+
+  // the walls stand inside the footprint; the roof covers all of it
+  const ovSide = Math.min(25, w * 0.1);
+  const ovFront = Math.min(45, d * 0.18);
+  const ovBack = Math.min(15, d * 0.06);
+  const bw = w - 2 * ovSide;
+  const bd = d - ovFront - ovBack;
+  const bz = (ovBack - ovFront) / 2; // centre of the walls along Z
+  const front = bz + bd / 2;
+  const back = bz - bd / 2;
+  const roofT = 4;
+  const ridge = h - roofT;
+  const wallH = Math.max(h * 0.6, ridge - (bw / 2) * Math.tan((25 * Math.PI) / 180)); // a gentle 25° roof
+  const pitch = Math.atan2(ridge - wallH, bw / 2);
+  const eaveY = wallH - ovSide * Math.tan(pitch);
+
+  box(dark, bw + 2, 5, bd + 2, 0, 2.5, bz); // sill
+  box(wood, bw, wallH - 5, bd, 0, 5 + (wallH - 5) / 2, bz); // log walls
+
+  // gables front and back
+  const tri = new THREE.Shape();
+  tri.moveTo(-bw / 2, 0);
+  tri.lineTo(bw / 2, 0);
+  tri.lineTo(0, ridge - wallH);
+  tri.closePath();
+  for (const z of [front - 3, back]) {
+    const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 3, bevelEnabled: false }), wood);
+    gable.position.set(0, wallH, z);
+    group.add(gable);
+  }
+
+  // grooves between the logs, and the log ends crossing at the corners
+  const course = 12;
+  for (let y = 5 + course; y < wallH - 2; y += course) {
+    box(dark, bw + 0.6, 0.8, 0.4, 0, y, front + 0.1);
+    box(dark, bw + 0.6, 0.8, 0.4, 0, y, back - 0.1);
+    box(dark, 0.4, 0.8, bd + 0.6, -bw / 2 - 0.1, y, bz);
+    box(dark, 0.4, 0.8, bd + 0.6, bw / 2 + 0.1, y, bz);
+  }
+  const stub = Math.min(8, ovSide * 0.6);
+  for (let y = 5 + course / 2; y < wallH - course; y += course) {
+    for (const sx of [-1, 1]) {
+      for (const z of [front, back]) {
+        box(wood, stub, course - 1.5, 9, sx * (bw / 2 + stub / 2), y, z - Math.sign(z - bz) * 4.5);
+      }
+    }
+  }
+
+  // roof: two sloping panels over the whole footprint, wooden fascia boards on the gables
+  const run = w / 2;
+  const fall = ridge - eaveY;
+  const len = Math.hypot(run, fall) + 2;
+  for (const sx of [-1, 1]) {
+    box(roofMat, len, roofT, d, (sx * run) / 2, eaveY + fall / 2 + roofT / 2, 0, -sx * pitch);
+    for (const z of [d / 2 - 1.5, -d / 2 + 1.5]) box(dark, len, 12, 3, (sx * run) / 2, eaveY + fall / 2 - 6, z, -sx * pitch);
+  }
+  box(dark, 4, 6, d, 0, ridge + 1, 0); // ridge cap
+
+  // double door with a four-pane window in the upper part of each leaf
+  const dw = Math.min(bw * 0.62, 140);
+  const dh = Math.min(wallH - 8, 190);
+  const leaf = dw / 2 - 1;
+  const dz = front + 1.6;
+  box(dark, dw + 8, 4, 3, 0, 5 + dh + 2, front + 1); // lintel
+  for (const sx of [-1, 1]) {
+    const x = sx * (dw / 4);
+    box(wood, leaf, dh, 3, x, 5 + dh / 2, dz);
+    for (let k = 1; k < 5; k++) box(dark, 0.6, dh * 0.5, 0.4, x - leaf / 2 + (leaf / 5) * k, 5 + dh * 0.25, dz + 1.6); // boards
+    const wy = 5 + dh * 0.72;
+    const ww = leaf * 0.7;
+    const wh = dh * 0.36;
+    box(dark, ww + 6, wh + 6, 1, x, wy, dz + 1.8); // window frame
+    box(glassMat, ww, wh, 0.6, x, wy, dz + 2.4);
+    box(dark, ww, 1.5, 1, x, wy, dz + 2.6); // glazing bars
+    box(dark, 1.5, wh, 1, x, wy, dz + 2.6);
+  }
+  box(createMaterial('#9ca3af', 0.4, 0.6), 6, 3, 1.5, dw / 4 - leaf / 2 + 4, 5 + dh * 0.48, dz + 2.3); // latch
 }
 
 function createPlanterBox(group: THREE.Group, w: number, d: number, h: number, color: string): void {

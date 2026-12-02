@@ -37,9 +37,9 @@ for(const kind of ['furniture','columns','stairs','entourage','doors','windows',
     await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
     const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();await(await chooser).setFiles({name:'shift.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
-    const save=page.getByRole('button',{name:'Save',exact:true});
+    const save=page.locator('[data-save-button]');
     async function exported(){await page.getByRole('button',{name:'Load',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
-    async function fitted(){await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));}
+    async function fitted(){await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));}
     const before=await exported();await save.press('Escape');await fitted();
     const target=await page.evaluate(()=>{
       const a=(window as any).__references['Reference A'],b=(window as any).__references['Reference B'],scale=(b.x-a.x)/100;

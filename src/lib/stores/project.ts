@@ -6,8 +6,10 @@ import { duplicatePlanSelection, pasteClipboardSelection, shiftedOpeningPosition
 import { applyCopiedProperties, type PropertyPaste } from '$lib/utils/pasteProperties';
 import { settleStacks } from '$lib/utils/furnitureStacking';
 import { writable, derived, get, type Writable } from 'svelte/store';
-import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState } from '$lib/models/types';
+import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState, ServiceLine, ServiceLineKind } from '$lib/models/types';
+import { hiddenServiceLineLayers, type ServiceLineLayers } from '$lib/utils/serviceLines';
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
+import { planRoomResize, type RoomRect } from '$lib/utils/roomResize';
 import { getOuterWalls } from '$lib/utils/outerWalls';
 import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, DEFAULT_FLOOR_SPACING, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight } from '$lib/models/types';
@@ -47,7 +49,7 @@ export const activeFloor = derived(currentProject, ($p) => {
   return $p.floors.find((f) => f.id === $p.activeFloorId) ?? $p.floors[0] ?? null;
 });
 
-export type Tool = 'select' | 'wall' | 'door' | 'window' | 'furniture' | 'text' | 'measure' | 'annotate';
+export type Tool = 'select' | 'wall' | 'door' | 'window' | 'furniture' | 'text' | 'measure' | 'annotate' | 'line';
 export const selectedTool = writable<Tool>('select');
 
 /** Shared activation for the sidebar and keyboard measurement tools. */
@@ -94,6 +96,16 @@ function pushHistory(stack: UndoEntry[], entry: UndoEntry) {
 
 /** Reactive store exposing undo history for the UndoHistoryPanel */
 export const undoHistoryStore = writable<{ entries: { description: string; timestamp: number }[]; currentIndex: number }>({ entries: [], currentIndex: -1 });
+
+/**
+ * The last step taken in the history: a new action, or an undo or redo of one. `n` counts up, so
+ * the same step twice is still two events. Screen readers hear it from the plan (#109).
+ */
+export const historyEvent = writable<{ kind: 'do' | 'undo' | 'redo'; description: string; n: number } | null>(null);
+let historyEvents = 0;
+function noteHistory(kind: 'do' | 'undo' | 'redo', description: string) {
+  historyEvent.set({ kind, description, n: ++historyEvents });
+}
 
 function syncHistoryStore() {
   const entries = undoStack.map(e => ({ description: e.description, timestamp: e.timestamp }));
@@ -161,6 +173,7 @@ export function endUndoGroup(description?: string) {
       pushHistory(undoStack, { state: before, description: action, timestamp: Date.now(), selection });
       redoStack.length = 0;
       syncHistoryStore();
+      noteHistory('do', action);
     }
     runQueuedExternalEdits();
   }
@@ -222,12 +235,14 @@ function snapshot(description?: string, coalesceKey?: string, state?: string) {
     redoStack.length = 0;
     return;
   }
-  pushHistory(undoStack, { state: state ?? JSON.stringify(p), description: description || _nextDescription || 'Edit', timestamp: now, selection: captureSelection() });
+  const action = description || _nextDescription || 'Edit';
+  pushHistory(undoStack, { state: state ?? JSON.stringify(p), description: action, timestamp: now, selection: captureSelection() });
   redoStack.length = 0;
   _nextDescription = '';
   _lastCoalesceKey = coalesceKey ?? null;
   _lastSnapshotTime = now;
   syncHistoryStore();
+  noteHistory('do', action);
 }
 
 function reviveDates(p: Project): Project {
@@ -259,7 +274,7 @@ function pruneFloorContext(project: Project) {
   const floor = project.floors.find(f => f.id === project.activeFloorId) ?? project.floors[0];
   if (!floor) return;
   const ids = new Set([floor.walls, floor.doors, floor.windows, floor.furniture, floor.stairs ?? [], floor.columns ?? [], floor.guides ?? [],
-    floor.measurements ?? [], floor.annotations ?? [], floor.textAnnotations ?? [], floor.entourage ?? []].flat().map(item => item.id));
+    floor.measurements ?? [], floor.annotations ?? [], floor.textAnnotations ?? [], floor.entourage ?? [], floor.serviceLines ?? []].flat().map(item => item.id));
   const prune = (store: Writable<string | null>, known: Set<string>) => {
     const id = get(store);
     if (id !== null && !known.has(id)) store.set(null);
@@ -291,6 +306,7 @@ export function undo() {
   if (cur) pushHistory(redoStack, { state: JSON.stringify(cur), description: prev.description, timestamp: prev.timestamp, selection: captureSelection() });
   restoreHistoryProject(prev.state, prev.selection);
   syncHistoryStore();
+  noteHistory('undo', prev.description);
 }
 
 export function redo() {
@@ -301,6 +317,7 @@ export function redo() {
   if (cur) pushHistory(undoStack, { state: JSON.stringify(cur), description: next.description, timestamp: next.timestamp, selection: captureSelection() });
   restoreHistoryProject(next.state, next.selection);
   syncHistoryStore();
+  noteHistory('redo', next.description);
 }
 
 /** Jump to a specific undo history step by index (0 = oldest) */
@@ -585,6 +602,19 @@ export function removeStair(id: string) {
   });
 }
 
+/** Live stair change while a plan handle is dragged; the gesture's undo group records it once. */
+export function transformStairDuringDrag(id: string, updates: Partial<Pick<Stair, 'position' | 'rotation' | 'width' | 'depth'>>) {
+  const p = get(currentProject);
+  const floor = p?.floors.find((f) => f.id === p.activeFloorId);
+  const stair = floor?.stairs?.find((s) => s.id === id);
+  if (!p || !stair) return;
+  if ((!updates.position || samePoint(stair.position, updates.position)) && (updates.rotation === undefined || updates.rotation === stair.rotation)
+    && (updates.width === undefined || updates.width === stair.width) && (updates.depth === undefined || updates.depth === stair.depth)) return;
+  Object.assign(stair, updates);
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+}
+
 export function moveStair(id: string, position: Point) {
   const p = get(currentProject);
   if (!p) return;
@@ -766,6 +796,7 @@ export function removeElement(id: string) {
     if (f.measurements) f.measurements = f.measurements.filter(item => item.id !== id);
     if (f.annotations) f.annotations = f.annotations.filter(item => item.id !== id);
     if (f.entourage) f.entourage = f.entourage.filter((e) => e.id !== id);
+    if (f.serviceLines) { f.serviceLines = f.serviceLines.filter(line => line.id !== id); if (!f.serviceLines.length) delete f.serviceLines; }
     if (f.groups) f.groups = f.groups.map(group => ({ ...group, elementIds: group.elementIds.filter(itemId => !removedIds.has(itemId)) })).filter(group => group.elementIds.length >= 2);
   }, 'Deleted element');
 }
@@ -819,6 +850,27 @@ export function resizeWallLength(id: string, length: number, fixed: WallEndpoint
       if (updates) Object.assign(wall, updates);
     }
   }, 'Resized connected wall', `wall-length:${id}:${fixed}`);
+  return null;
+}
+
+/**
+ * Make a rectangular room `size` cm wide (axis x) or deep (axis y) by moving its right or bottom
+ * side with every wall end on it (#111). Returns an error message, or null when done.
+ */
+export function resizeRoomRect(rect: RoomRect, axis: 'x' | 'y', size: number): string | null {
+  const floor = get(activeFloor);
+  if (!floor) return 'Select a floor first.';
+  let changes: Map<string, Partial<Wall>>;
+  try { changes = planRoomResize(floor.walls, rect, axis, size); }
+  catch (error) { return error instanceof Error ? error.message : 'The room could not be resized.'; }
+  if (!changes.size) return null;
+  if (floor.walls.some(wall => wall.locked && changes.has(wall.id))) return 'This wall or a wall joined to it is locked. Unlock it first.';
+  mutate(f => {
+    for (const wall of f.walls) {
+      const updates = changes.get(wall.id);
+      if (updates) Object.assign(wall, updates);
+    }
+  }, 'Resized room', `room-size:${axis}:${rect.minX}:${rect.minY}`);
   return null;
 }
 
@@ -1636,6 +1688,40 @@ export function updateAnnotation(id: string, updates: Partial<{ x1: number; y1: 
   }, undefined, coalesceKeyFor('annotation', id, updates));
 }
 
+// --- Service lines (#83) ---
+/** Which kinds of line the plan and the 3D view show; all hidden until switched on. */
+export const serviceLineLayers = writable<ServiceLineLayers>(hiddenServiceLineLayers());
+/** The kind the line tool draws next. */
+export const serviceLineKind = writable<ServiceLineKind>('electrical');
+
+export function addServiceLine(line: Omit<ServiceLine, 'id'>): string {
+  const id = uid();
+  mutate(f => {
+    if (!f.serviceLines) f.serviceLines = [];
+    f.serviceLines.push({ ...line, id, points: line.points.map(p => ({ x: p.x, y: p.y })) });
+  }, 'Added line');
+  // A new line shows at once, even when its kind was hidden.
+  serviceLineLayers.update(layers => layers[line.kind] ? layers : { ...layers, [line.kind]: true });
+  return id;
+}
+
+export function updateServiceLine(id: string, updates: Partial<Omit<ServiceLine, 'id'>>) {
+  mutate(f => {
+    const line = f.serviceLines?.find(item => item.id === id);
+    if (!line) return;
+    Object.assign(line, updates);
+    for (const key of ['junctions', 'breaks', 'content', 'note', 'diameter'] as const) {
+      const value = line[key];
+      if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) delete line[key];
+    }
+  }, undefined, coalesceKeyFor('serviceLine', id, updates));
+  if (updates.kind) serviceLineLayers.update(layers => layers[updates.kind!] ? layers : { ...layers, [updates.kind!]: true });
+}
+
+export function removeServiceLine(id: string) {
+  removeElement(id);
+}
+
 // --- Text Annotations ---
 export function addTextAnnotation(x: number, y: number, text: string, fontSize = 16, color = '#1e293b', rotation = 0): string {
   const id = uid();
@@ -1757,6 +1843,12 @@ export const elevationWallId = writable<string | null>(null);
 /** Armed when Elevation is requested with no wall selected: the next wall
  *  clicked in the plan canvas opens its elevation; empty click / Esc cancels */
 export const elevationPickMode = writable<boolean>(false);
+
+/**
+ * Bumped when the armed door, window or furniture is chosen again from the keyboard: the plan
+ * puts it on the selected wall or in the selected room right away (#108).
+ */
+export const keyboardPlacement = writable(0);
 
 // Zoom store for 2D canvas — shared between FloorPlanCanvas and TopBar
 export const canvasZoom = writable<number>(1);

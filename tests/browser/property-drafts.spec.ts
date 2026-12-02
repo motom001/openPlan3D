@@ -35,7 +35,7 @@ for (const width of [1440, 390]) {
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'drafts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+    await page.locator('[data-save-button]').press('l');
     async function edit(name: string, value: string) {
       const field = page.getByRole('spinbutton', { name, exact: true });
       await field.fill(value); await field.press('Tab'); return field;
@@ -62,8 +62,8 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: '🏛️ square column 1', exact: true }).click();
     await expect(await edit('Rotation (degrees)', '')).toHaveValue('30.125');
     // Observe the actual painted text anchor so selection follows responsive canvas layout.
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.locator('[data-save-button]').press('l');
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const point = await page.evaluate(() => (window as any).__notePoint);
     if (width < 768) {
@@ -82,7 +82,7 @@ for (const width of [1440, 390]) {
     await edit('X', '-25.125'); await edit('Font Size', '22.75');
     const changed = await exportFloor(page);
     expect(changed.textAnnotations[0]).toMatchObject({ x: -25.125, fontSize: 22.75 });
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     await expect(page.getByText('Saved ✓', { exact: true })).toHaveCount(1);
     await page.reload();
     expect((await exportFloor(page)).textAnnotations).toEqual(changed.textAnnotations);

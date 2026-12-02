@@ -7,7 +7,9 @@
   import { t, locale, type TranslationKey } from '$lib/i18n';
   const furnitureFinishLabels: Record<string, TranslationKey> = {"Wood": "furnitureFinish.Wood", "Metal": "furnitureFinish.Metal", "Fabric": "furnitureFinish.Fabric", "Leather": "furnitureFinish.Leather", "Glass": "furnitureFinish.Glass", "Plastic": "furnitureFinish.Plastic", "Stone": "furnitureFinish.Stone", "Ceramic": "furnitureFinish.Ceramic"};
   import { furnitureFinishes } from '$lib/utils/furnitureFinishes';
-  import { resolveRooms } from '$lib/utils/roomDetection';
+  import { resolveRooms, getRoomPolygon } from '$lib/utils/roomDetection';
+  import { roomRect } from '$lib/utils/roomResize';
+  import { interiorRoomExtent } from '$lib/utils/interiorArea';
   import { onDestroy } from 'svelte';
   import ItemDetailsPanel from './ItemDetailsPanel.svelte';
   import { roomOutlines, wallSideRooms } from '$lib/utils/wallSides';
@@ -20,7 +22,7 @@
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
 
   import { beginUndoGroup, endUndoGroup, updateItemDetails } from '$lib/stores/project';
-  import { currentProject, activeFloor, selectedElementId, selectedRoomId, updateWall, resizeWallLength, reverseWall, updateDoor, updateWindow, updateRoom, updateFurniture, detectedRoomsStore, updateStair, updateColumn, updateBackgroundImage, setBackgroundImage, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, doorJoinMode, updateTextAnnotation, toggleFurnitureLock, setWallsLocked, updateEntourageItem, removeElement, elevationWallId } from '$lib/stores/project';
+  import { currentProject, activeFloor, selectedElementId, selectedRoomId, updateWall, resizeWallLength, reverseWall, updateDoor, updateWindow, updateRoom, resizeRoomRect, updateFurniture, detectedRoomsStore, updateStair, updateColumn, updateBackgroundImage, setBackgroundImage, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, doorJoinMode, updateTextAnnotation, toggleFurnitureLock, setWallsLocked, updateEntourageItem, removeElement, elevationWallId } from '$lib/stores/project';
   import { wallLength as calcWallLength, MIN_WALL_LENGTH, type WallEndpoint } from '$lib/utils/wallEditing';
   import { measuresClearSpan, planStatedWallResize, wallStatedLength } from '$lib/utils/wallClearSpan';
   import { openingOnWall } from '$lib/utils/wallProfiles';
@@ -35,6 +37,7 @@
     import type { Floor, Wall, Door, Window as Win, Room, FurnitureItem, Stair, Column, RoomCategory, TextAnnotation } from '$lib/models/types';
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
+  import PropertiesPin from './PropertiesPin.svelte';
 
   let floor = $state<Floor | null>(null);
   let selId: string | null = $state(null);
@@ -85,6 +88,41 @@
   let selectedRoom = $derived(floor && selRoomId
     ? resolveRooms(floor, detectedRooms).find(r => r.id === selRoomId) ?? null
     : null);
+
+  // Width and depth of a rectangular room (#111): between wall centre lines, or between wall
+  // faces in Edge to edge mode, as the room's dimension on the plan says.
+  let selectedRoomRect = $derived(selectedRoom && floor ? roomRect(getRoomPolygon(selectedRoom, floor.walls)) : null);
+  let selectedRoomSize = $derived.by(() => {
+    if (!selectedRoomRect || !floor) return null;
+    const r = selectedRoomRect, centre = { x: r.maxX - r.minX, y: r.maxY - r.minY };
+    if (settings.wallMeasureMode !== 'edge') return { width: centre.x, depth: centre.y, extra: { x: 0, y: 0 } };
+    const ring = [{ x: r.minX, y: r.minY }, { x: r.maxX, y: r.minY }, { x: r.maxX, y: r.maxY }, { x: r.minX, y: r.maxY }];
+    const clear = interiorRoomExtent(ring, floor.walls);
+    if (!clear) return { width: centre.x, depth: centre.y, extra: { x: 0, y: 0 } };
+    const width = clear.maxX - clear.minX, depth = clear.maxY - clear.minY;
+    return { width, depth, extra: { x: centre.x - width, y: centre.y - depth } };
+  });
+  let roomSizeError = $state<string | null>(null);
+  $effect(() => { void selRoomId; roomSizeError = null; });
+  const ROOM_SIZE_MESSAGES: Record<string, TranslationKey> = {
+    'Room size must be at least 1 cm.': 'roomProperties.sizeMinimum',
+    'This size would collapse a wall. Choose a larger size.': 'roomProperties.sizeCollapse',
+    'This side is part of a longer wall. Move that wall instead.': 'roomProperties.sizeLongerWall',
+    'This wall or a wall joined to it is locked. Unlock it first.': 'roomProperties.sizeLocked',
+  };
+  const roomSizeMessage = (message: string) => Object.hasOwn(ROOM_SIZE_MESSAGES, message) ? $t(ROOM_SIZE_MESSAGES[message]) : message;
+  function onRoomSize(e: Event, axis: 'x' | 'y') {
+    if (!selectedRoomRect || !selectedRoomSize) return;
+    const input = e.target as HTMLInputElement;
+    const current = axis === 'x' ? selectedRoomSize.width : selectedRoomSize.depth;
+    const parsed = parseLengthInput(input.value, settings.units);
+    if (parsed === null || parsed < MIN_WALL_LENGTH) {
+      roomSizeError = 'Room size must be at least 1 cm.';
+    } else if (input.value.trim() !== String(displayValue(current))) {
+      roomSizeError = resizeRoomRect(selectedRoomRect, axis, parsed + selectedRoomSize.extra[axis]);
+    } else roomSizeError = null;
+    input.value = String(displayValue(current));
+  }
 
   // Helper to get the parent wall for selected door/window
   let selectedDoorWall = $derived((selectedDoor && floor?.walls?.find(w => w.id === selectedDoor.wallId)) ?? null);
@@ -433,6 +471,10 @@
 
 <!-- Right sidebar on md+; slides up as a bottom sheet on phones -->
 <div data-plan-properties class="{is3D ? 'w-80' : 'w-64'} shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto p-3 fixed md:static right-0 top-12 bottom-9 z-40 shadow-lg max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-h-[45vh] max-md:border-l-0 max-md:border-t max-md:rounded-t-xl max-md:shadow-2xl" class:hidden={!hasSelection}>
+  <!-- Pin: keep the panel open, also with nothing selected (#135). -->
+  <div class="max-md:hidden flex items-center justify-end gap-1 -mt-1 -mr-1 mb-1">
+    <PropertiesPin />
+  </div>
   {#if selectedWall}
     <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
       <span class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center text-xs">▭</span>
@@ -984,6 +1026,18 @@
         <span class="text-xs text-gray-500">{$t('roomProperties.area')}</span>
         <p class="text-sm text-gray-700">{formatArea(selectedRoom.area, settings.units)}</p>
       </div>
+      {#if selectedRoomSize}
+        <div class="grid grid-cols-2 gap-2" data-room-size>
+          {#each [['x', 'roomProperties.width', selectedRoomSize.width], ['y', 'roomProperties.depth', selectedRoomSize.depth]] as const as [axis, label, value] (axis)}
+            <label class="block">
+              <span class="text-xs text-gray-500">{$t(label)} ({unitLabel()})</span>
+              {#key value}<input type="text" value={displayValue(value)} onblur={(e) => onRoomSize(e, axis)} onkeydown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} class="w-full px-2 py-1 border border-gray-200 rounded text-sm" />{/key}
+            </label>
+          {/each}
+        </div>
+        <p class="text-xs text-gray-500">{$t('roomProperties.sizeHelp')}</p>
+        {#if roomSizeError}<p role="alert" class="text-xs text-red-700">{roomSizeMessage(roomSizeError)}</p>{/if}
+      {/if}
       <!-- Room Color -->
       <label class="flex items-center gap-2 text-sm text-gray-700">
         <input type="checkbox" checked={selectedRoom.floorOpening ?? false}

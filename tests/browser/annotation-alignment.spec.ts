@@ -20,7 +20,7 @@ for (const width of [1440,390]) for (const op of ['Align Left','Distribute Horiz
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];
     }
     const before=await exported();
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+a');
+    await page.locator('[data-save-button]').press('ControlOrMeta+a');
     await page.getByRole('button',{name:op,exact:true}).click();
     const moved=await exported();
     expect(moved).not.toEqual(before);
@@ -36,7 +36,7 @@ for (const width of [1440,390]) for (const op of ['Align Left','Distribute Horiz
     const undone=await exported();expect(undone).toEqual(before);
     await page.getByRole('button',{name:'Redo',exact:true}).click();
     const redone=await exported();expect(redone).toEqual(moved);
-    await page.getByRole('button',{name:'Save',exact:true}).press('f');
+    await page.locator('[data-save-button]').press('f');
     await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
     await testInfo.attach(`annotation-align-${width}-${op}`,{body:await page.screenshot(),contentType:'image/png'});
   });

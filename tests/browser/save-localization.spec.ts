@@ -6,7 +6,7 @@ test('Portuguese save recovery retains edits and translates the elapsed tooltip 
   await page.addInitScript(() => localStorage.setItem('o3d_locale', 'pt'));
   await page.clock.install();
   await page.goto('/editor');
-  await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   await expect(page.getByTitle('Voltar aos projetos', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Desfazer', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refazer', exact: true })).toBeVisible();
@@ -16,7 +16,7 @@ test('Portuguese save recovery retains edits and translates the elapsed tooltip 
   await name.fill('Original {count} recovery');
   await name.press('Enter');
   const undoBeforeSave = await page.getByRole('button', { name: 'Desfazer', exact: true }).boundingBox();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   const alert = page.getByRole('alert');
   await expect(alert).toContainText('As alterações não foram salvas.');
   const pending = page.waitForEvent('download');
@@ -26,14 +26,16 @@ test('Portuguese save recovery retains edits and translates the elapsed tooltip 
   await page.evaluate(() => { (window as any).failProjectWrites = false; });
   await alert.getByRole('button', { name: 'Tentar salvar novamente', exact: true }).click();
   await expect(alert).toHaveCount(0);
-  const saved = page.getByText('Salvo ✓', { exact: true });
-  await expect(saved).toHaveAttribute('title', 'Último salvamento: agora');
+  const saved = page.locator('[data-save-button]');
+  await expect(saved).toContainText(/Salvo às \d\d:\d\d/);
+  await expect(saved).toHaveAttribute('title', 'Último salvamento: agora · Guardar este estado como versão (Ctrl+S)');
   expect((await savedProjects(page))[backup.id].name).toBe(backup.name);
   expect(await page.getByRole('button', { name: 'Desfazer', exact: true }).boundingBox()).toEqual(undoBeforeSave);
   await page.clock.fastForward(65_000);
-  await expect(saved).toHaveAttribute('title', 'Último salvamento: há 1 min');
+  await expect(saved).toHaveAttribute('title', 'Último salvamento: há 1 min · Guardar este estado como versão (Ctrl+S)');
   await page.getByRole('button', { name: 'Configurações', exact: true }).click();
   await page.getByRole('button', { name: 'Aparência', exact: true }).click();
   await page.getByRole('combobox', { name: 'Idioma', exact: true }).selectOption('en');
-  await expect(page.getByText('Saved ✓', { exact: true })).toHaveAttribute('title', 'Last saved: 1 min ago');
+  await expect(saved).toContainText(/Saved \d\d:\d\d/);
+  await expect(saved).toHaveAttribute('title', 'Last saved: 1 min ago · Keep this state as a version (Ctrl+S)');
 });

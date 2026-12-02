@@ -9,7 +9,7 @@ test('Portuguese wall length controls preserve connections and reject invalid dr
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/connected-dimensions.openplan.json'));
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Parede 1', exact: true }).click();
   const length = page.getByRole('textbox', { name: 'Comprimento (cm)', exact: true });
   await expect(length).toHaveValue('600.5');

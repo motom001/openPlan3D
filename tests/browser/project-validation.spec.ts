@@ -35,11 +35,11 @@ for (const width of [1440, 390]) {
     const source = JSON.parse(await readFile(fixture, 'utf8'));
     await importProject(page, source);
     await expect(page.getByRole('application')).toContainText('1 room');
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+    await page.locator('[data-save-button]').press('l');
     await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
     const thickness = page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true });
     await thickness.fill('32.5'); await thickness.press('Tab');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     const saved = await exportProject(page), url = page.url();
     const library = await storedRecords(page);
     const changes: [string, (project: any) => void][] = [
@@ -64,7 +64,7 @@ for (const width of [1440, 390]) {
     await expect(thickness).toHaveValue('20');
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     await expect(thickness).toHaveValue('32.5');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     await page.reload();
     await expect(page.getByRole('application')).toContainText('1 room');
     expect((await exportProject(page)).floors).toEqual(saved.floors);
@@ -189,7 +189,7 @@ test('imported reserved and punctuated IDs save and reopen through project-libra
     const project = { ...source, id, name: `QA unusual ID ${i}` };
     await importProject(page, project);
     await expect(page.getByRole('application')).toContainText('1 room');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Projects', exact: true }).click();
     await page.getByRole('link', { name: project.name, exact: true }).click();

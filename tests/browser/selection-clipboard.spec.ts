@@ -24,13 +24,13 @@ for (const kind of ['mixed','entourage']) {
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];
     }
     const original = await exported();
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+a');
-    await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
+    await page.locator('[data-save-button]').press('ControlOrMeta+a');
+    await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     const keys = ['walls','doors','windows','furniture','stairs','columns','entourage','groups'];
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+c');
+    await page.locator('[data-save-button]').press('ControlOrMeta+c');
     await page.getByRole('button',{name:'Delete',exact:true}).and(page.getByTitle('Delete',{exact:true})).click();
     const deleted = await exported(); for (const key of keys) expect(deleted[key]).toHaveLength(0);
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+v');
+    await page.locator('[data-save-button]').press('ControlOrMeta+v');
     const pasted = await exported();
     for (const key of keys) expect(pasted[key]).toHaveLength(original[key].length);
     for (const key of ['furniture','stairs','columns','entourage']) {
@@ -42,7 +42,7 @@ for (const kind of ['mixed','entourage']) {
     for (const key of ['doors','windows']) for (const item of pasted[key]) {
       expect(pasted.walls.some((wall:any)=>wall.id===item.wallId)).toBe(true);
     }
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+v');
+    await page.locator('[data-save-button]').press('ControlOrMeta+v');
     const twice = await exported();
     for (const key of keys) expect(twice[key]).toHaveLength(original[key].length*2);
     const e = twice.entourage[1];

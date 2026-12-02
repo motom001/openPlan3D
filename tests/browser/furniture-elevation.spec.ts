@@ -10,7 +10,7 @@ async function exportedFurniture(page: Page) {
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0].furniture;
 }
 async function selectTelevision(page: Page) {
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '📺 Television', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Television Properties/ })).toBeVisible();
 }
@@ -49,7 +49,7 @@ test('furniture height above floor edits with Undo/Redo, saves and survives relo
   await elevation.fill('-5'); await elevation.press('Tab');
   await expect(elevation).toHaveValue('120.5');
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page))
     .some(project => project.floors[0].furniture.some((item: any) => item.catalogId === 'television' && item.elevation === 120.5))).toBe(true);
   await page.reload();

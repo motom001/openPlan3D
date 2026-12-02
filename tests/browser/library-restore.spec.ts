@@ -72,7 +72,7 @@ for (const width of [1440, 390]) {
     page.once('dialog', modal => modal.accept());
     await versionsDialog.getByRole('group', { name: 'Before backup', exact: true }).getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(versionsDialog).not.toBeVisible();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     await expect.poll(async () => (await savedProjects(page))[copy.id].floors[0].walls[0].thickness).toBe(17.25);
     await page.reload();
     const reopened = await exported(page); expect(reopened.id).toBe(copy.id); expect(reopened.floors[0].walls[0].thickness).toBe(17.25);

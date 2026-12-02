@@ -15,7 +15,7 @@ test('Portuguese opening catalog places original door and window types', async (
   for (const label of ['Simples 90cm de abrir','Dupla 150cm de abrir','De correr 180cm de correr','Francesa 150cm de vidro','Embutida 90cm embutida','Dobrável 180cm dobrável','Vão de passagem 100cm livre','Garagem 240cm basculante','Padrão 120×120cm','Fixa 100×100cm','De abrir 80×130cm','De correr 180×120cm','Saliente 200×150cm']) {
     await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(1);
   }
-  await page.getByRole('button', { name: 'Ajustar à tela', exact: true }).click();
+  await page.getByRole('button', { name: 'Mostrar a planta inteira', exact: true }).click();
   const bounds = (await canvas.boundingBox())!;
   await page.getByRole('button', { name: 'Simples 90cm de abrir', exact: true }).click();
   await canvas.click({ position: { x: bounds.width * .35, y: bounds.height / 2 } });

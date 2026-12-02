@@ -1,0 +1,92 @@
+# Embedding the editor
+
+Another web app can show the openPlan3D editor inside its own pages, hand it a plan and receive
+every save, so its users never download a file to upload it again in the same app. Nothing
+changes without `?embed=1`.
+
+## Serving
+
+Build the editor next to the host app, preferably on the same origin:
+
+```sh
+NODE_ENV=production OPENPLAN3D_BASE_PATH=/plan PUBLIC_ENABLE_ANALYTICS=false npm run build
+HOST=127.0.0.1 PORT=4190 node build
+```
+
+`OPENPLAN3D_BASE_PATH` serves the editor under a sub path, so the host can forward `/plan/*` to
+it. On the same origin no CORS or extra configuration is needed. A host on another origin is
+named at build time: `PUBLIC_EMBED_ALLOWED_ORIGINS=https://home.example,https://other.example`.
+
+## What changes in embed mode
+
+- The editor waits for the host's plan instead of opening the project library or the welcome page.
+- Firebase is never loaded, and the iOS capture import from Firebase Storage is not used.
+- The back link becomes **Done**, which saves and hands the plan back; a host with its own way back sends `done: false` and the button is left out.
+- The host's plan wins over a copy of the same project kept in this browser from an earlier visit; saving it never reports "changed in another tab".
+- Opening other projects, other planners, sharing with an assistant and imports are hidden; the
+  host app owns its plans. Exports (PNG, SVG, DXF, PDF, JSON) stay.
+- The plan is still autosaved in the browser, so nothing is lost if the host does not answer.
+
+## Messages
+
+All messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }` sent with
+`postMessage`. The editor accepts messages only from its parent window and from allowed origins.
+
+| From | `kind` | Fields |
+| --- | --- | --- |
+| editor | `ready` | none: the editor is listening |
+| host | `load` | `project` (an openPlan3D project, as the JSON export writes it) **or** `roomPlan` (a plan in the [handoff format](handoff-format-v1.md)); optional `id` (letters, digits, `-` and `_`: the plan is kept under this id, so the same id each time keeps its version history across visits), `name` (the host owns it: the editor shows it but offers no name or description field), `language` (`de`, `en`, …), `theme` (`light`, `dark`, `system`), `wallMeasure` (`edge`: walls, doors and windows measured face to face, as inside a room; `centerline`: axis to axis), `done: false` (no Done button, for hosts with their own way back), `ai: true` (offer AI images in the settings and the 3D camera panel; they send views of the plan to an outside provider, so an embedded editor hides them unless the host allows them), `outlines` (with `roomPlan` only: `[{ label?, points: [[x, y], …] }]` in metres on the plan, such as the boundary of the lot, drawn on the ground floor as dimension lines with the label inside), `north` (with `roomPlan` only: where north is in degrees clockwise from up, for a plan the host laid straight; drawn as an arrow marked N), `catalog` and `catalogTitle` (see below) |
+| host | `states` | `openings`: `{ "<door, window or furniture id>": { open, tilted?, position? } }`, the live state of doors, windows and gates, e.g. from contact sensors. The 3D view shows doors and gates swung open (by `position`, 0–100, if given), windows with their sash open or tilted, garage doors up. Each message replaces the previous states; they are only shown and never saved with the plan. |
+| host | `marks` | `marks`: `[{ id, level, points: [[x, y], …], closed?, tone, label? }]` in metres on the plan, `level` the floor (0 ground floor); `tone: 'frame'` draws a dashed line that walls snap to while drawn (an outline the house may fill, a lot boundary), `tone: 'problem'` a red band with its label (the part of a room that sticks out). Optional `focus`: the id of a mark to show; the editor switches to its floor and centres on it. Each message replaces the previous marks; they are only drawn, never saved, exported or selectable. |
+| editor | `changed` | `project`, after every completed autosave; with it `rooms` (`[{ id, floorId, inside, outline }]`: each room's outline and a point inside it, in cm) and `furniture` (`[{ id, width, depth, height }]`: each piece's size in cm, catalog defaults and scale applied), which the project alone does not state |
+| editor | `done` | the same, when the user taps Done |
+
+### Offering own objects
+
+A host can offer objects of its own beside the built-in catalog, e.g. furniture from its packages.
+`catalog` is a list; `catalogTitle` is the heading above it in the Objects panel, in the host's
+language. Each entry:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | the host's identifier, letters, digits and `:._-` |
+| `name` | shown on the card, in the host's language |
+| `category` | optional small label, e.g. `Storage` |
+| `width`, `depth`, `height` | size in centimetres |
+| `model` | URL of a GLB (metres, Y up, front towards +Z), relative to the editor page or on an allowed origin |
+| `sha256` | hex digest of the GLB; the editor refuses a model that does not match |
+| `license`, `attribution`, `sourceUrl` | optional, kept with the model |
+| `colors` | optional parts whose colour people choose: `[{ slot, name, options: [{ name, color }] }]`; `slot` names a material in the GLB (e.g. `body`, `front`), `color` is `#rrggbb`, the first option is the default |
+
+Entries that miss a field or point elsewhere are left out. Versions of an object that need another model (say mirror instead of closed fronts) are separate entries. With `colors`, the properties of a placed piece offer a row of swatches per part, and the 3D view recolours only that material (`slotColors` on the furniture item). When someone places an object, the
+editor fetches the GLB, checks its digest and keeps it in the project as a custom model with its
+licence and source, so the project stays complete when it is exported or opened elsewhere.
+
+A minimal host:
+
+```html
+<iframe id="plan" src="/plan/editor?embed=1" title="Floor plan"></iframe>
+<script>
+  const frame = document.getElementById('plan');
+  addEventListener('message', (event) => {
+    if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
+    const m = event.data;
+    if (m?.type !== 'openplan3d' || m.version !== 1) return;
+    if (m.kind === 'ready') frame.contentWindow.postMessage(
+      { type: 'openplan3d', version: 1, kind: 'load', roomPlan: myPlan, language: 'de' }, location.origin);
+    if (m.kind === 'changed') keep(m.project);
+    if (m.kind === 'done') { keep(m.project); frame.remove(); }
+  });
+</script>
+```
+
+[DomusVox](https://github.com/motom001/domusvox) is the first app to embed the editor this way.
+
+## Version history when embedded
+
+The clock in the top bar lists earlier states of the plan. Embedded, the editor keeps more of
+them than standalone: one when the plan is opened (and the stored state from the last visit, if
+it differs), and one after a save at most once a minute while drawing, up to 60 per plan. Going
+back to one loads it like any edit, so the host receives it as `changed`. Undo itself lives only
+as long as the page; the version history outlives it when the host sends the same `id`.
+

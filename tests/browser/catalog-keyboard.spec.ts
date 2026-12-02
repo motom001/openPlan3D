@@ -41,7 +41,7 @@ for (const locale of ['en', 'pt']) test(`${locale}: requested annotation editing
   await page.addInitScript(() => localStorage.setItem('hasSeenWelcome', 'true'));
   await page.addInitScript(locale => localStorage.setItem('o3d_locale', locale), locale);
   await page.goto('/editor');
-  await page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true }).press('ControlOrMeta+k');
+  await page.locator('[data-save-button]').press('ControlOrMeta+k');
   await page.getByRole('combobox', { name: locale === 'pt' ? 'Pesquisar comandos' : 'Search commands', exact: true }).fill(locale === 'pt' ? 'Ferramenta de Texto' : 'Text Tool');
   await page.getByRole('option', { name: locale === 'pt' ? /Ferramenta de Texto/ : /Text Tool/ }).click();
   const canvas = page.getByLabel(/^(?:Floor plan editor canvas|Área de edição da planta baixa)$/, { exact: true });
@@ -92,7 +92,7 @@ for (const locale of ['en', 'pt']) test(`${locale}: requested annotation editing
   await expect(items.first()).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(menu).toHaveCount(0);
-  await page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   async function exported() {
     await page.getByRole('button', { name: locale === 'pt' ? 'Carregar' : 'Load', exact: true }).click();
     const pending = page.waitForEvent('download');
@@ -103,9 +103,9 @@ for (const locale of ['en', 'pt']) test(`${locale}: requested annotation editing
   expect(before.floors[0].textAnnotations).toHaveLength(1);
   expect(before.floors[0].textAnnotations[0].text).toBe('Keyboard {number} annotation');
   await page.goto(`/editor?id=${encodeURIComponent(before.id)}`);
-  await expect(page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   expect((await exported()).floors[0].textAnnotations).toEqual(before.floors[0].textAnnotations);
-  await page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: /Keyboard \{number\} annotation/ }).click();
   const panel = page.locator('[data-plan-properties]');
   const text = panel.getByRole('textbox', { name: locale === 'pt' ? 'Texto' : 'Text', exact: true });

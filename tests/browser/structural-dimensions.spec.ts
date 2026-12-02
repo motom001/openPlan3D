@@ -19,7 +19,7 @@ for (const width of [1440, 390]) {
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'structural.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+    await page.locator('[data-save-button]').press('l');
     await page.getByRole('button', { name: '🪜 Stair 1 (up)', exact: true }).click();
     async function edit(name: string, value: string) {
       const field = page.getByRole('spinbutton', { name, exact: true });
@@ -60,7 +60,7 @@ for (const width of [1440, 390]) {
     await edit('Height (in)', '20'); // 50.8 cm is within the physical 50–1000 cm range.
     const changed = await exportedFloor(page);
     expect(changed.columns[0]).toMatchObject({ diameter: 12.7, height: 50.8 });
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     await expect(page.getByText('Saved ✓', { exact: true })).toHaveCount(1);
     await page.reload();
     expect((await exportedFloor(page)).columns).toEqual(changed.columns);

@@ -56,7 +56,7 @@ test('Settings switches through all eight languages, fetching each on first use,
     await expect(dialog).toHaveAttribute('data-survivor', 'yes');
     await expect(dialog.getByRole('combobox', { name: expected.language, exact: true })).toHaveValue(expected.code);
     await expect(page.locator('html')).toHaveAttribute('lang', expected.tag);
-    await expect(page.getByRole('button', { name: expected.save, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: expected.settings, exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('o3d_locale'))).toBe(expected.code);
     if (expected.code === 'de') {
       // German arrived as one file of its own, and Japanese is still not downloaded.
@@ -73,7 +73,7 @@ test('Settings switches through all eight languages, fetching each on first use,
   await page.keyboard.press('Escape');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hans');
-  await expect(page.getByRole('button', { name: '保存', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   // Catalog names come with the language.
   await page.getByRole('button', { name: '物品', exact: true }).click();
   await expect(page.getByText('茶几', { exact: true }).first()).toBeVisible();
@@ -99,7 +99,7 @@ for (const [locale, code] of detected) test(`a first visit from a ${locale} brow
   const page = await context.newPage();
   await page.goto('/editor');
   const expected = byCode[code];
-  await expect(page.getByRole('button', { name: expected.save, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: expected.settings, exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', expected.tag);
   // Detection is not a choice: nothing is saved, so the interface keeps following the browser.
   expect(await page.evaluate(() => localStorage.getItem('o3d_locale'))).toBeNull();
@@ -113,10 +113,10 @@ test('a saved language wins over the browser language, in both directions', asyn
   await german.addInitScript(() => localStorage.setItem('o3d_locale', 'en'));
   let page = await german.newPage();
   await page.goto('/editor');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-save-button]')).not.toContainText('Gespeichert');
   await german.close();
 
   const english = await browser.newContext({ locale: 'en-US' });

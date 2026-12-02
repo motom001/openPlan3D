@@ -17,8 +17,8 @@ async function seed(page: Page) {
     }
   }, { id, raw, history });
   await page.goto(`/editor?id=${id}`);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-  await expect(page.getByRole('button', { name: '🛏️ Queen Bed', exact: true })).toBeVisible();
+  await page.locator('[data-save-button]').press('l');
+  await expect(page.getByRole('button', { name: '🛏️ Double Bed', exact: true })).toBeVisible();
   // The existing editor appends a Session start snapshot. Its pooling may change
   // the history wrapper, but the archived original project bytes must survive.
   await expect.poll(async () => readSnapshotStorage((await storedRecords(page, 'history'))[id]).length).toBe(2);
@@ -51,7 +51,7 @@ for (const width of [1440, 390]) test(`saved legacy furniture refreshes without 
   }
   await page.getByRole('button', { name: '📦 Unrecognized item', exact: true }).click();
   await expect(page.getByText('Original category: future-appliance. Shown as a neutral box.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '🛏️ Queen Bed', exact: true }).click();
+  await page.getByRole('button', { name: '🛏️ Double Bed', exact: true }).click();
   const field = page.getByRole('spinbutton', { name: 'Width (cm)', exact: true });
   await expect(field).toHaveValue('152.344');
   await expect(page.getByRole('textbox', { name: 'Item notes', exact: true })).toHaveValue('Edited locally before preview refresh');
@@ -67,7 +67,7 @@ for (const width of [1440, 390]) test(`saved legacy furniture refreshes without 
   expect((await storedRecords(page, 'history'))[id]).toBe(history);
   expect(models).toEqual([]);
   await field.fill('148.90625'); await field.press('Tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => (await savedProjects(page))[id].floors[0].furniture[2].width).toBe(119.125);
   await page.reload();
   await page.getByRole('button', { name: 'Load', exact: true }).click();
@@ -90,11 +90,11 @@ for (const width of [1440, 390]) test(`saved legacy furniture refreshes without 
 
 test('quota recovery keeps old saved bytes and exports a refreshed draft', async ({ page }) => {
   const { check } = observe(page), { raw, history } = await seed(page);
-  await page.getByRole('button', { name: '🛏️ Queen Bed', exact: true }).click();
+  await page.getByRole('button', { name: '🛏️ Double Bed', exact: true }).click();
   await failProjectWrites(page);
   const notes = page.getByRole('textbox', { name: 'Item notes', exact: true });
   await notes.fill('Keep this refreshed draft'); await notes.press('Tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByRole('alert')).toContainText('Browser storage is full');
   expect((await storedRecords(page))[id]).toBe(raw);
   expect((await storedRecords(page, 'history'))[id]).toBe(history);
@@ -105,7 +105,7 @@ test('quota recovery keeps old saved bytes and exports a refreshed draft', async
   await page.getByRole('button', { name: 'Retry save', exact: true }).click();
   await expect.poll(async () => (await savedProjects(page))[id].floors[0].furniture[2].details.note).toBe('Keep this refreshed draft');
   await page.reload();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-  await expect(page.getByRole('button', { name: '🛏️ Queen Bed', exact: true })).toBeVisible();
+  await page.locator('[data-save-button]').press('l');
+  await expect(page.getByRole('button', { name: '🛏️ Double Bed', exact: true })).toBeVisible();
   check();
 });

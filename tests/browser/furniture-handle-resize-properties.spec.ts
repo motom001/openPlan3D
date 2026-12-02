@@ -38,7 +38,7 @@ test('Properties width follows an edge-handle resize and typed sizes stay exact 
 
   // The sofa is 200 cm wide, so its right edge handle sits 100 cm right of center; read the zoom
   // from the status bar to turn centimetres into pixels.
-  const zoom = Number((await page.getByText(/^Zoom: \d+%$/).innerText()).match(/\d+/)![0]) / 100;
+  const zoom = Number((await page.getByRole('button', { name: 'Zoom to 100%', exact: true }).innerText()).match(/\d+/)![0]) / 100;
   // Let the opened panel finish resizing the canvas before reading the painted position.
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   const caption = await page.evaluate(() => (window as any).__sofa as { x: number; y: number });

@@ -3,7 +3,7 @@
   import type { Stair } from '$lib/models/types';
   import { currentProject, updateStair, beginUndoGroup, endUndoGroup } from '$lib/stores/project';
   import { projectSettings } from '$lib/stores/settings';
-  import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT, customStairHeight, stairReachesFloor, stairRise, stairRises } from '$lib/utils/stairLevels';
+  import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT, customStairHeight, stairReachesFloor, stairRise, stairRises, suggestedRiserCount } from '$lib/utils/stairLevels';
 
   /** The selected stair, which is on the active floor. */
   let { stair }: { stair: Stair } = $props();
@@ -24,6 +24,16 @@
     if (stairReachesFloor(floors, floorId, stair.direction)) return $t(down ? 'stairProperties.heightAutoBelow' : 'stairProperties.heightAutoAbove', { length });
     return $t(down ? 'stairProperties.heightAutoNoBelow' : 'stairProperties.heightAutoNoAbove', { length });
   });
+
+  const suggested = $derived(suggestedRiserCount(rise, stair.riserCount));
+
+  /** Applies the suggested riser count as one undo step. */
+  function useSuggested() {
+    if (suggested === null) return;
+    beginUndoGroup();
+    updateStair(stair.id, { riserCount: suggested });
+    endUndoGroup('Edit');
+  }
 
   let outOfRange = $state(false);
   const inRange = (cm: number) => Math.min(MAX_STAIR_HEIGHT, Math.max(MIN_STAIR_HEIGHT, cm));
@@ -66,5 +76,13 @@
     {/if}
     <p data-stair-height-automatic>{automaticHint}</p>
     <p data-stair-riser-height>{$t('stairProperties.riserHeight', { length: short(rise / Math.max(1, stair.riserCount)), count: stair.riserCount })}</p>
+    {#if suggested !== null}
+      <div data-stair-riser-hint class="rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-amber-800" role="status">
+        <p>{$t('stairProperties.riserUnusual')}</p>
+        <button type="button" onclick={useSuggested} class="mt-1 rounded border border-amber-400 bg-white px-2 py-0.5 text-amber-900 hover:bg-amber-100">
+          {$t('stairProperties.riserSuggest', { count: suggested, length: short(rise / suggested) })}
+        </button>
+      </div>
+    {/if}
   </div>
 </div>
