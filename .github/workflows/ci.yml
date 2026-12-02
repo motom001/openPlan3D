@@ -93,7 +93,8 @@ jobs:
   browser-webkit:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Room for the suite's 20 minutes (#103).
+    timeout-minutes: 25
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
       options: --ipc=host
