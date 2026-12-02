@@ -427,6 +427,20 @@ export function drawWall(
 
 // ── Door drawing ─────────────────────────────────────────────────────
 
+/** A small lock at the middle of a locked wall (#32), so nobody wonders why it does not move. */
+export function drawWallLock(cs: CanvasState, w: Wall): void {
+  if (!w.locked) return;
+  const { ctx } = cs;
+  const at = w.curvePoint ?? { x: (w.start.x + w.end.x) / 2, y: (w.start.y + w.end.y) / 2 };
+  const p = wts(cs, at.x, at.y);
+  ctx.save();
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🔒', p.x, p.y);
+  ctx.restore();
+}
+
 export function drawDoorOnWall(cs: CanvasState, wall: Wall, door: Door): void {
   const { ctx, zoom } = cs;
   const t = door.position;

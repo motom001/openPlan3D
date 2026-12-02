@@ -379,7 +379,21 @@ export function addWall(start: Point, end: Point): string {
   return id;
 }
 
+/** True when the wall on the active floor is locked against moving and deleting (#32). */
+export function isWallLocked(id: string): boolean {
+  return !!get(activeFloor)?.walls.find(wall => wall.id === id)?.locked;
+}
+
+/** The locked walls among these ids on the active floor. */
+export function lockedWallsAmong(ids: Iterable<string>): string[] {
+  const floor = get(activeFloor);
+  if (!floor) return [];
+  const wanted = new Set(ids);
+  return floor.walls.filter(wall => wanted.has(wall.id) && wall.locked).map(wall => wall.id);
+}
+
 export function removeWall(id: string) {
+  if (isWallLocked(id)) return;
   mutate((f) => {
     f.walls = f.walls.filter((w) => w.id !== id);
     f.doors = f.doors.filter((d) => d.wallId !== id);
@@ -721,6 +735,7 @@ export function removeRoom(id: string) {
 }
 
 export function removeElement(id: string) {
+  if (isWallLocked(id)) return;
   mutate((f) => {
     // Check if the element being removed is a wall — if so, also remove associated doors/windows
     const isWall = f.walls.some((w) => w.id === id);
@@ -755,7 +770,7 @@ export function moveWallEndpoint(id: string, endpoint: 'start' | 'end', position
   const floor = p.floors.find((f) => f.id === p.activeFloorId);
   if (!floor) return;
   const w = floor.walls.find((w) => w.id === id);
-  if (w && !samePoint(w[endpoint], position)) {
+  if (w && !w.locked && !samePoint(w[endpoint], position)) {
     // Store only x/y: the drag passes magnet-snap results carrying snappedTo* flags and the
     // same object to every joined corner, which otherwise reach saves and Download JSON.
     w[endpoint] = { x: position.x, y: position.y };
@@ -770,7 +785,7 @@ export function moveWallGeometryDuringDrag(id: string, geometry: Pick<Wall, 'sta
     (geometry.curvePoint !== undefined && !finitePoint(geometry.curvePoint))) return;
   const project = get(currentProject);
   const wall = project?.floors.find(floor => floor.id === project.activeFloorId)?.walls.find(wall => wall.id === id);
-  if (!project || !wall) return;
+  if (!project || !wall || wall.locked) return;
   if (samePoint(wall.start, geometry.start) && samePoint(wall.end, geometry.end)
     && (!geometry.curvePoint || (wall.curvePoint && samePoint(wall.curvePoint, geometry.curvePoint)))) return;
   wall.start = { x: geometry.start.x, y: geometry.start.y };
@@ -789,6 +804,7 @@ export function resizeWallLength(id: string, length: number, fixed: WallEndpoint
   try { changes = plan(floor.walls, id, length, fixed); }
   catch (error) { return error instanceof Error ? error.message : 'The wall could not be resized.'; }
   if (!changes.size) return null;
+  if (floor.walls.some(wall => wall.locked && changes.has(wall.id))) return 'This wall or a wall joined to it is locked. Unlock it first.';
   mutate(f => {
     for (const wall of f.walls) {
       const updates = changes.get(wall.id);
@@ -815,6 +831,8 @@ export function updateWall(id: string, updates: Partial<Wall>) {
   const flattening = updates.height !== undefined && updates.startHeight === undefined && updates.endHeight === undefined
     && (getWallStartHeight(wall) !== updates.height || getWallEndHeight(wall) !== updates.height);
   if (unchanged && !flattening) return;
+  // A locked wall keeps its place and size; colours, heights and the lock itself still change.
+  if (wall.locked && updates.locked !== false && ['start', 'end', 'curvePoint', 'thickness'].some(key => key in updates)) return;
   if ('thickness' in updates && !validPositiveDimension(updates.thickness)) return;
   if (['start', 'end'].some(key => key in updates && !finitePoint(updates[key as 'start' | 'end']))) return;
   if (updates.curvePoint !== undefined && !finitePoint(updates.curvePoint)) return;
@@ -1317,6 +1335,7 @@ export function duplicateFurniture(id: string): string | null {
 /** Move a wall parallel to itself (both endpoints shift by the same perpendicular offset) without undo snapshot (for dragging) */
 export function moveWallParallel(id: string, dx: number, dy: number) {
   if (dx === 0 && dy === 0) return;
+  if (isWallLocked(id)) return;
   const p = get(currentProject);
   if (!p) return;
   const floor = p.floors.find((f) => f.id === p.activeFloorId);
@@ -1353,6 +1372,7 @@ export function wallSplitIntersectsOpening(id: string, t: number): boolean {
 
 /** Split a wall into two segments at a given parameter t (0-1) */
 export function splitWall(id: string, t: number): string | null {
+  if (isWallLocked(id)) return null;
   const p = get(currentProject);
   if (!p) return null;
   const floor = p.floors.find((f) => f.id === p.activeFloorId);
@@ -1558,14 +1578,24 @@ export const layerVisibility = writable<{ walls: boolean; doors: boolean; window
 export function toggleSelectionLock(ids: ReadonlySet<string>) {
   const floor = get(activeFloor);
   if (!floor) return;
-  const items = [...floor.furniture, ...floor.entourage ?? []].filter(item => ids.has(item.id));
+  const items = [...floor.furniture, ...floor.entourage ?? [], ...floor.walls].filter(item => ids.has(item.id));
   if (!items.length) return;
   const locked = items.some(item => !item.locked);
   mutate(f => {
-    for (const item of [...f.furniture, ...f.entourage ?? []]) {
+    for (const item of [...f.furniture, ...f.entourage ?? [], ...f.walls]) {
       if (ids.has(item.id)) item.locked = locked;
     }
   }, locked ? 'Locked selection' : 'Unlocked selection');
+}
+
+/** Lock or unlock walls on the active floor, e.g. every outer wall a host app hands over (#32, #33). */
+export function setWallsLocked(ids: Iterable<string>, locked: boolean) {
+  const wanted = new Set(ids);
+  const floor = get(activeFloor);
+  if (!floor?.walls.some(wall => wanted.has(wall.id) && !!wall.locked !== locked)) return;
+  mutate(f => {
+    for (const wall of f.walls) if (wanted.has(wall.id)) wall.locked = locked;
+  }, locked ? 'Locked walls' : 'Unlocked walls');
 }
 
 export function toggleFurnitureLock(id: string) {

@@ -46,7 +46,7 @@
   import { angleSnapWithin, resizeFurnitureFromHandle, snap as _snap, type CanvasState } from '$lib/utils/canvasInteraction';
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
-  import { drawWall as _drawWall, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, entourageAspect } from '$lib/utils/canvasRenderer';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -322,6 +322,9 @@
 
   // Room drag state
   let draggingRoomId: string | null = $state(null);
+  /** The room drag has passed ROOM_DRAG_THRESHOLD_PX and moves the walls. */
+  let roomDragArmed = false;
+  const ROOM_DRAG_THRESHOLD_PX = 8;
   let roomDragStartMouse: Point = { x: 0, y: 0 };
   let roomDragStartPositions: Map<string, WallGeometry> = new Map();
 
@@ -383,7 +386,7 @@
         const origPositions = new Map<string, { start?: Point; end?: Point; curvePoint?: Point; position?: Point; opening?: { wallId: string; position: number; kind: 'door' | 'window' } }>();
         for (const id of currentSelectedIds) {
           const w = currentFloor.walls.find(w => w.id === id);
-          if (w) { origPositions.set(id, { start: { ...w.start }, end: { ...w.end }, curvePoint: w.curvePoint ? { ...w.curvePoint } : undefined }); continue; }
+          if (w) { if (!w.locked) origPositions.set(id, { start: { ...w.start }, end: { ...w.end }, curvePoint: w.curvePoint ? { ...w.curvePoint } : undefined }); continue; }
           const door = currentFloor.doors.find(item => item.id === id);
           const opening = door ?? currentFloor.windows.find(item => item.id === id);
           if (opening) {
@@ -456,6 +459,13 @@
   }
 
   /** Find all other wall endpoints that share the same point (within tolerance) */
+  /** A drag of this wall (or of these ends) would move a locked wall: itself or one joined there (#32). */
+  function wallDragLocked(wall: Wall, ends: ('start' | 'end')[] = ['start', 'end']): boolean {
+    if (wall.locked) return true;
+    return ends.some(end => findConnectedEndpoints(wall[end], wall.id)
+      .some(joined => currentFloor?.walls.find(other => other.id === joined.wallId)?.locked));
+  }
+
   function findConnectedEndpoints(pt: Point, excludeWallId: string): { wallId: string; endpoint: 'start' | 'end' }[] {
     return currentFloor ? connectedWallEndpoints(currentFloor.walls, pt, excludeWallId) : [];
   }
@@ -629,6 +639,7 @@
 
   function drawWall(w: Wall, selected: boolean) {
     _drawWall(getCS(), w, selected, showDimensions, dimSettings, currentFloor?.walls);
+    if (w.locked) drawWallLock(getCS(), w);
   }
 
   function drawDoorOnWall(wall: Wall, door: Door) {
@@ -2588,12 +2599,12 @@
         const selWall = currentFloor.walls.find(w => w.id === currentSelectedId);
         if (selWall) {
           const epThreshold = 15 / zoom;
-          if (Math.hypot(wp.x - selWall.start.x, wp.y - selWall.start.y) < epThreshold) {
+          if (Math.hypot(wp.x - selWall.start.x, wp.y - selWall.start.y) < epThreshold && !wallDragLocked(selWall, ['start'])) {
             draggingWallEndpoint = { wallId: selWall.id, endpoint: 'start' };
             draggingConnectedEndpoints = findConnectedEndpoints(selWall.start, selWall.id);
             return;
           }
-          if (Math.hypot(wp.x - selWall.end.x, wp.y - selWall.end.y) < epThreshold) {
+          if (Math.hypot(wp.x - selWall.end.x, wp.y - selWall.end.y) < epThreshold && !wallDragLocked(selWall, ['end'])) {
             draggingWallEndpoint = { wallId: selWall.id, endpoint: 'end' };
             draggingConnectedEndpoints = findConnectedEndpoints(selWall.end, selWall.id);
             return;
@@ -2602,7 +2613,7 @@
           const curveHandlePt = selWall.curvePoint
             ? selWall.curvePoint
             : { x: (selWall.start.x + selWall.end.x) / 2, y: (selWall.start.y + selWall.end.y) / 2 };
-          if (Math.hypot(wp.x - curveHandlePt.x, wp.y - curveHandlePt.y) < epThreshold) {
+          if (Math.hypot(wp.x - curveHandlePt.x, wp.y - curveHandlePt.y) < epThreshold && !wallDragLocked(selWall)) {
             if (e.altKey) {
               draggingCurveHandle = selWall.id;
             } else if (!selWall.curvePoint) {
@@ -2757,13 +2768,15 @@
           selectedRoomId.set(room.id);
           selectedElementId.set(null);
           selectedElementIds.set(new Set());
-          // Start room drag
-          draggingRoomId = room.id;
-          roomDragStartMouse = { x: wp.x, y: wp.y };
-          roomDragStartPositions.clear();
-          for (const wid of room.walls) {
-            const w = currentFloor!.walls.find(wall => wall.id === wid);
-            if (w) roomDragStartPositions.set(wid, wallGeometryOf(w));
+          // Start room drag, unless one of its walls is locked (#32). It only moves after a clear pull,
+          // so a slightly shaky click that just selects the room cannot shift it.
+          const roomWalls = room.walls.map(wid => currentFloor!.walls.find(wall => wall.id === wid)).filter((w): w is Wall => !!w);
+          if (!roomWalls.some(w => wallDragLocked(w))) {
+            draggingRoomId = room.id;
+            roomDragArmed = false;
+            roomDragStartMouse = { x: wp.x, y: wp.y };
+            roomDragStartPositions.clear();
+            for (const w of roomWalls) roomDragStartPositions.set(w.id, wallGeometryOf(w));
           }
         } else {
           // Empty space — start marquee selection
@@ -3018,7 +3031,9 @@
         }
       }
     }
-    if (draggingRoomId && currentFloor && roomDragStartPositions.size > 0) {
+    if (draggingRoomId && !roomDragArmed
+      && Math.hypot(mousePos.x - roomDragStartMouse.x, mousePos.y - roomDragStartMouse.y) * zoom >= ROOM_DRAG_THRESHOLD_PX) roomDragArmed = true;
+    if (draggingRoomId && roomDragArmed && currentFloor && roomDragStartPositions.size > 0) {
       const dx = snap(mousePos.x - roomDragStartMouse.x);
       const dy = snap(mousePos.y - roomDragStartMouse.y);
       // Rigid move of every boundary wall; a curved wall's control point travels with it.
@@ -4001,7 +4016,8 @@
 
       // Lock/Unlock
       case 'toggle-lock':
-        if (id) toggleFurnitureLock(id);
+        if (id && currentFloor?.walls.some(wall => wall.id === id)) toggleSelectionLock(new Set([id]));
+        else if (id) toggleFurnitureLock(id);
         break;
 
       // Group/Ungroup
