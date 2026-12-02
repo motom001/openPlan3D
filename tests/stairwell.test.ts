@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Floor, Stair } from '$lib/models/types';
-import { groundWithOpenings, stairwellView } from '$lib/utils/stairwell';
+import { ceilingOpenings, groundWithOpenings, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
 import { sceneSignature } from '$lib/utils/sceneSignature';
 
 function ring(prefix: string, x0: number, y0: number, x1: number, y1: number) {
@@ -14,10 +14,12 @@ const stair = (id: string, x: number, direction: Stair['direction'] = 'up'): Sta
 const floor = (id: string, level: number, elevation: number): Floor => ({ id, name: id, level, elevation,
   walls: [], rooms: [], doors: [], windows: [], furniture: [], stairs: [], columns: [] } as unknown as Floor);
 
-function plan(opening = true) {
+/** `reach` false: the ground floor's stairs stop short of the first floor, so they open nothing. */
+function plan(opening = true, reach = true) {
   const ground = floor('ground', 0, 0), first = floor('first', 1, 320);
   ground.walls = ring('g', 0, 0, 1200, 400) as Floor['walls'];
   ground.stairs = [stair('in-well', 170), stair('elsewhere', 900), stair('down-to-basement', 200, 'down')];
+  if (!reach) ground.stairs = ground.stairs.map(s => ({ ...s, height: 100 }));
   first.walls = [...ring('f', 0, 0, 1200, 400), ...ring('well', 110, 50, 230, 370)] as Floor['walls'];
   first.rooms = [{ id: 'well', name: 'Stairwell', walls: first.walls.slice(4).map(w => w.id), area: 3.8, floorOpening: opening }] as Floor['rooms'];
   return { id: 'p', name: 'p', floors: [ground, first], activeFloorId: 'first', createdAt: new Date(), updatedAt: new Date() } as any;
@@ -25,7 +27,7 @@ function plan(opening = true) {
 
 describe('stairwell view', () => {
   it('shows the Up stairs below an opening, down to the floor below', () => {
-    const view = stairwellView(plan().floors, 'first')!;
+    const view = stairwellView(plan(true, false).floors, 'first')!;
     expect(view.depth).toBe(320);
     expect(view.below.id).toBe('ground');
     expect(view.stairs.map(s => s.id)).toEqual(['in-well']);
@@ -33,7 +35,7 @@ describe('stairwell view', () => {
   });
 
   it('is empty without an opening or a floor below', () => {
-    expect(stairwellView(plan(false).floors, 'first')).toBeNull();
+    expect(stairwellView(plan(false, false).floors, 'first')).toBeNull();
     expect(stairwellView(plan().floors, 'ground')).toBeNull();
   });
 
@@ -43,9 +45,48 @@ describe('stairwell view', () => {
     const sign = (p: any) => sceneSignature(p, p.floors[1], false, 'metric');
     expect(sign(after)).not.toBe(sign(before));
     // Without an opening the floor below stays out of the active floor's signature.
-    const closed = plan(false), closedAfter = plan(false);
+    const closed = plan(false, false), closedAfter = plan(false, false);
     closedAfter.floors[0].stairs[0] = { ...closedAfter.floors[0].stairs[0], riserCount: 15 };
     expect(sign(closedAfter)).toBe(sign(closed));
+  });
+});
+
+describe('stairs open the floor above (#93)', () => {
+  it('cuts the footprint of each Up stair that reaches the floor above', () => {
+    const view = stairwellView(plan(false).floors, 'first')!;
+    // 'in-well' and 'elsewhere'; the Down stair goes to a basement that is not there.
+    expect(view.openings).toEqual([
+      [{ x: 120, y: 60 }, { x: 220, y: 60 }, { x: 220, y: 360 }, { x: 120, y: 360 }],
+      [{ x: 850, y: 60 }, { x: 950, y: 60 }, { x: 950, y: 360 }, { x: 850, y: 360 }],
+    ]);
+    expect(view.stairs.map(s => s.id)).toEqual(['in-well', 'elsewhere']);
+    expect(stairOpenings(plan(false).floors, 'first')).toHaveLength(2);
+    expect(ceilingOpenings(plan(false).floors, 'ground')).toHaveLength(2);
+  });
+
+  it('leaves the slab alone for a stair that stops short', () => {
+    expect(stairOpenings(plan(false, false).floors, 'first')).toEqual([]);
+    expect(ceilingOpenings(plan(false, false).floors, 'ground')).toEqual([]);
+  });
+
+  it('opens each slab of stacked stairs only above its own stair', () => {
+    const p = plan(false), attic = floor('attic', 2, 640);
+    p.floors[1].stairs = [stair('to-attic', 170)];
+    p.floors.push(attic);
+    expect(stairOpenings(p.floors, 'first')).toHaveLength(2);
+    expect(stairOpenings(p.floors, 'attic')).toEqual([[{ x: 120, y: 60 }, { x: 220, y: 60 }, { x: 220, y: 360 }, { x: 120, y: 360 }]]);
+  });
+
+  it('cuts an opening out of a room slab, also along its edge', () => {
+    const room = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 400 }, { x: 0, y: 400 }];
+    const area = (r: { x: number; y: number }[]) => Math.abs(r.reduce((s, p, i) => s + p.x * r[(i + 1) % r.length].y - r[(i + 1) % r.length].x * p.y, 0) / 2);
+    const total = (pieces: { x: number; y: number }[][]) => pieces.reduce((s, r) => s + area(r), 0);
+    // Inside: 160000 - 100 * 300.
+    expect(total(slabPieces(room, [[{ x: 100, y: 50 }, { x: 200, y: 50 }, { x: 200, y: 350 }, { x: 100, y: 350 }]]))).toBeCloseTo(130000);
+    // Flush against the wall at x = 0 and reaching past the room: only the part inside is taken.
+    expect(total(slabPieces(room, [[{ x: -50, y: 50 }, { x: 100, y: 50 }, { x: 100, y: 350 }, { x: -50, y: 350 }]]))).toBeCloseTo(130000);
+    // Elsewhere: the room stays whole.
+    expect(slabPieces(room, [[{ x: 500, y: 0 }, { x: 600, y: 0 }, { x: 600, y: 100 }, { x: 500, y: 100 }]])).toEqual([room]);
   });
 });
 
