@@ -61,3 +61,19 @@ export function floorBelow(floors: Floor[], floorId: string): Floor | undefined 
   const index = entries.findIndex(entry => entry.floor.id === floorId);
   return index > 0 ? entries[index - 1].floor : undefined;
 }
+
+/** Riser heights people walk comfortably, in cm; outside them the stair panel suggests a count. */
+export const MIN_COMFORTABLE_RISER = 14;
+export const MAX_COMFORTABLE_RISER = 21;
+/** The riser count field's limits. */
+export const MIN_RISERS = 3;
+export const MAX_RISERS = 30;
+
+/** A riser count near 18 cm per riser for this rise, or null when the given count is already
+ *  comfortable or no allowed count would be. */
+export function suggestedRiserCount(rise: number, riserCount: number): number | null {
+  const height = rise / Math.max(1, riserCount);
+  if (height >= MIN_COMFORTABLE_RISER && height <= MAX_COMFORTABLE_RISER) return null;
+  const count = Math.min(MAX_RISERS, Math.max(MIN_RISERS, Math.round(rise / 18)));
+  return count === riserCount ? null : count;
+}

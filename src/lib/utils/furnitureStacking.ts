@@ -1,4 +1,4 @@
-import type { FurnitureItem } from '$lib/models/types';
+import type { Column, FurnitureItem } from '$lib/models/types';
 import { getCatalogItem, getFurnitureSize } from './furnitureCatalog';
 import { defaultFurnitureElevation, furnitureElevation, storedFurnitureElevation } from './furnitureElevation';
 
@@ -158,4 +158,26 @@ export function typedFurnitureElevation(item: FurnitureItem, value: number, furn
 /** Plan drawing order: raised items over what they rest on; stable, so the user's order still applies at one height. */
 export function byElevation<T extends Stackable>(furniture: readonly T[]): T[] {
   return [...furniture].sort((a, b) => furnitureElevation(a) - furnitureElevation(b));
+}
+
+type ColumnFootprint = Pick<Column, 'position' | 'rotation' | 'shape' | 'diameter' | 'height'>;
+
+/**
+ * Stands on top of a column: its centre lies on the column's footprint and its height above the
+ * floor reaches the column's top (a lamp on a gate pillar). The plan draws such an item above the
+ * column, and a click there picks it before the column; anything lower stays beneath.
+ */
+export function onTopOfColumn(item: Stackable, columns: readonly ColumnFootprint[]): boolean {
+  const elevation = furnitureElevation(item);
+  return columns.some(col => {
+    if (elevation < col.height - 1) return false;
+    const dx = item.position.x - col.position.x;
+    const dy = item.position.y - col.position.y;
+    const r = col.diameter / 2;
+    if (col.shape === 'round') return Math.hypot(dx, dy) <= r;
+    const a = -((col.rotation || 0) * Math.PI) / 180;
+    const lx = dx * Math.cos(a) - dy * Math.sin(a);
+    const ly = dx * Math.sin(a) + dy * Math.cos(a);
+    return Math.abs(lx) <= r && Math.abs(ly) <= r;
+  });
 }

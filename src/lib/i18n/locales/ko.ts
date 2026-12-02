@@ -989,6 +989,8 @@ export const ko = {
   "stairProperties.heightAutoNoBelow": "아래층이 없으므로 자동 높이는 {length}입니다.",
   "stairProperties.heightRange": "{min}에서 {max} 사이의 높이를 입력하세요.",
   "stairProperties.riserHeight": "단 높이: {length} ({count}단)",
+  "stairProperties.riserUnusual": "걷기에 불편한 높이입니다. 단마다 약 18 cm가 편합니다.",
+  "stairProperties.riserSuggest": "{count}단으로 하기 ({length})",
   "stairProperties.flip": "계단 뒤집기",
   "stairProperties.flipL": "계단을 뒤집어 반대 방향으로 꺾이게 합니다.",
   "stairProperties.flipU": "계단을 뒤집어 되돌아오는 구간이 반대쪽에 오게 합니다.",
