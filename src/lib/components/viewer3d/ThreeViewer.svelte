@@ -21,6 +21,7 @@
   import { wallColors, type WallColor } from '$lib/utils/materials';
   import { projectSettings, formatArea } from '$lib/stores/settings';
   import * as THREE from 'three';
+  import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
   import { createRoomSlabGeometry } from '$lib/utils/roomSlabGeometry';
   import { roomHoles } from '$lib/utils/roomNesting';
   import { createSlopedBoxGeometry, mapWallUVs } from '$lib/utils/slopedWallGeometry';
@@ -34,7 +35,7 @@
   import { portableRenderSceneJSON } from '$lib/utils/portableRenderScene';
   import { sceneSignature } from '$lib/utils/sceneSignature';
   import { stairRises, stairSpan } from '$lib/utils/stairLevels';
-  import { groundWithOpenings, stairwellView } from '$lib/utils/stairwell';
+  import { ceilingOpenings, groundWithOpenings, holesInside, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
   import { spiralRiserAngle, stairFlights } from '$lib/utils/stairPlanGeometry';
   import { framingContext, shouldFrameScene, type FramingContext } from '$lib/utils/sceneFraming';
   import { keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
@@ -1853,12 +1854,16 @@
     // Resolve labels and materials from this floor, including after a 3D floor switch.
     const rooms = resolveRoomGeometry(floor);
     const holes = roomHoles(rooms.map(r => r.polygon));
+    // Stairs between floors open the slab above them and the ceiling below (#93).
+    const allFloors = get(currentProject)?.floors ?? [floor];
+    const slabOpenings = stairOpenings(allFloors, floor.id), overhead = ceilingOpenings(allFloors, floor.id);
     for (let ri = 0; ri < rooms.length; ri++) {
       const { room, polygon: poly } = rooms[ri];
       if (poly.length < 3) continue;
 
-      const slabGeometry = room.floorOpening ? null : createRoomSlabGeometry(poly, floor.slabThickness, holes[ri]);
-      if (slabGeometry) {
+      for (const piece of room.floorOpening ? [] : slabPieces(poly, slabOpenings)) {
+        const slabGeometry = createRoomSlabGeometry(piece, floor.slabThickness, piece === poly ? holes[ri] : holesInside(holes[ri], piece));
+        if (!slabGeometry) continue;
         const slab = new THREE.Mesh(slabGeometry, new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.9, ...depthOffset(DEPTH_ORDER.slab) }));
         slab.userData.renderMaterial = 'floor';
         slab.userData.pick = { kind: 'room', id: roomPickId(room.walls) } satisfies PickTag;
@@ -1881,7 +1886,16 @@
         shape.holes.push(path);
       }
 
-      const geo = new THREE.ShapeGeometry(shape);
+      // A stair opening cuts the floor surface into pieces like the slab (#93).
+      const surfacePieces = room.floorOpening ? [poly] : slabPieces(poly, slabOpenings);
+      const geo = surfacePieces.length === 1 && surfacePieces[0] === poly
+        ? new THREE.ShapeGeometry(shape)
+        : !surfacePieces.length ? new THREE.ShapeGeometry(new THREE.Shape())
+        : mergeGeometries(surfacePieces.map(piece => {
+          const part = new THREE.Shape(piece.map(p => new THREE.Vector2(p.x, -p.y)));
+          for (const hole of holesInside(holes[ri], piece)) part.holes.push(new THREE.Path(hole.map(p => new THREE.Vector2(p.x, -p.y))));
+          return new THREE.ShapeGeometry(part);
+        })) ?? new THREE.ShapeGeometry(shape);
 
       // Compute room bounds for UV normalization (using negated Y to match shape coords)
       const bounds = poly.reduce((b, p) => ({
@@ -1986,14 +2000,16 @@
           roughness: 0.95,
           side: THREE.BackSide // visible from below
         });
-        const ceilGeo = new THREE.ShapeGeometry(shape);
-        const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
-        ceilMesh.userData.renderExclude = true;
-        ceilMesh.userData.xray = true;
-        ceilMesh.rotation.x = -Math.PI / 2;
-        ceilMesh.position.y = ceilingHeight;
-        ceilMesh.receiveShadow = true;
-        wallGroup.add(ceilMesh);
+        for (const piece of slabPieces(poly, overhead)) {
+          const ceilGeo = new THREE.ShapeGeometry(piece === poly ? shape : new THREE.Shape(piece.map(p => new THREE.Vector2(p.x, -p.y))));
+          const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
+          ceilMesh.userData.renderExclude = true;
+          ceilMesh.userData.xray = true;
+          ceilMesh.rotation.x = -Math.PI / 2;
+          ceilMesh.position.y = ceilingHeight;
+          ceilMesh.receiveShadow = true;
+          wallGroup.add(ceilMesh);
+        }
       }
     }
 
@@ -2149,15 +2165,18 @@
     // Match active-floor footprints instead of bridging recesses and separate rooms.
     const rooms = resolveRoomGeometry(floor);
     const holes = roomHoles(rooms.map(r => r.polygon));
+    const slabOpenings = stairOpenings(get(currentProject)?.floors ?? [floor], floor.id);
     for (const [index, { room, polygon }] of rooms.entries()) {
       if (room.floorOpening) continue;
-      const geometry = createRoomSlabGeometry(polygon, floor.slabThickness, holes[index]);
-      if (!geometry) continue;
-      const slab = new THREE.Mesh(geometry, stackedMat(0xcccccc, 0.95));
-      slab.userData.renderMaterial = 'floor';
-      slab.position.y = yOffset;
-      slab.receiveShadow = true;
-      group.add(slab);
+      for (const piece of slabPieces(polygon, slabOpenings)) {
+        const geometry = createRoomSlabGeometry(piece, floor.slabThickness, piece === polygon ? holes[index] : holesInside(holes[index], piece));
+        if (!geometry) continue;
+        const slab = new THREE.Mesh(geometry, stackedMat(0xcccccc, 0.95));
+        slab.userData.renderMaterial = 'floor';
+        slab.position.y = yOffset;
+        slab.receiveShadow = true;
+        group.add(slab);
+      }
     }
 
     // Stairs, drawn like the rest of a reference floor (translucent or solid)
@@ -2515,11 +2534,12 @@
     </div>
   {/if}
   <!-- 3D Toolbar Row -->
+<!-- Each button says what it does in a word, so it needs no hovering, on touch too (#30). -->
   <div class="absolute top-4 right-4 z-50 flex gap-1.5">
     <!-- Multi-Floor Stacking Toggle -->
     <button
       onclick={() => { showAllFloors = !showAllFloors; rebuildScene(); }}
-      class="p-2 rounded-lg transition-colors {showAllFloors ? 'bg-purple-600 text-white ring-2 ring-purple-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {showAllFloors ? 'bg-purple-600 text-white ring-2 ring-purple-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={showAllFloors ? $t('viewerNav.activeFloor') : $t('viewerNav.allFloors')}
       aria-label={showAllFloors ? $t('viewerNav.activeFloor') : $t('viewerNav.allFloors')}
     >
@@ -2528,12 +2548,13 @@
         <rect x="4" y="8" width="16" height="4" rx="1" opacity="0.6"/>
         <rect x="4" y="2" width="16" height="4" rx="1" opacity="0.3"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.floors')}</span>
     </button>
 
     <!-- Top-Down View Button -->
     <button
       onclick={viewTopDown}
-      class="p-2 rounded-lg bg-black/70 text-white hover:bg-black/80 transition-colors"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
       title={$t('viewerNav.top')}
       aria-label={$t('viewerNav.top')}
     >
@@ -2544,12 +2565,13 @@
         <line x1="2" y1="12" x2="6" y2="12"/>
         <line x1="18" y1="12" x2="22" y2="12"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.top')}</span>
     </button>
 
     <!-- Wall Transparency Toggle -->
     <button
       onclick={toggleWallTransparency}
-      class="p-2 rounded-lg transition-colors {wallsTransparent ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {wallsTransparent ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={wallsTransparent ? $t('viewerNav.solid') : $t('viewerNav.transparent')}
       aria-label={wallsTransparent ? $t('viewerNav.solid') : $t('viewerNav.transparent')}
     >
@@ -2558,12 +2580,13 @@
         <line x1="3" y1="12" x2="21" y2="12"/>
         <line x1="12" y1="3" x2="12" y2="21"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.seeThrough')}</span>
     </button>
 
     <!-- Edit Mode Toggle -->
     <button
       onclick={() => { editMode = !editMode; if (editMode && walkthroughMode) { exitWalkthroughMode(); } if (!editMode) { selectedElementId.set(null); } }}
-      class="p-2 rounded-lg transition-colors {editMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {editMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={editMode ? $t('viewerNav.exitEdit') : $t('viewerNav.editHelp')}
       aria-label={editMode ? $t('viewerNav.exitEdit') : $t('viewerNav.edit')}
     >
@@ -2571,6 +2594,7 @@
         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.edit')}</span>
     </button>
 
     <!-- Interior Camera Button -->
@@ -2586,7 +2610,7 @@
           furniturePlacementMode = false;
         }
       }}
-      class="p-2 rounded-lg transition-colors {cameraPlacementMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {cameraPlacementMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
       title={cameraPlacementMode ? $t('viewerNav.cameraCancel') : $t('viewerNav.cameraHelp')}
       aria-label={$t('viewerNav.camera')}
     >
@@ -2594,12 +2618,13 @@
         <path d="M23 7l-7 5 7 5V7z"/>
         <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.camera')}</span>
     </button>
 
     <!-- 3D Screenshot Button -->
     <button
       onclick={takeScreenshot}
-      class="p-2 rounded-lg bg-black/70 text-white hover:bg-black/80 transition-colors"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
       title={$t('viewerNav.screenshot')}
       aria-label={$t('viewerNav.screenshot')}
     >
@@ -2607,12 +2632,13 @@
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
         <circle cx="12" cy="13" r="4"/>
       </svg>
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.photo')}</span>
     </button>
 
     <!-- Walkthrough Mode Toggle Button -->
     <button
       onclick={toggleWalkthroughMode}
-      class="p-2 rounded-lg bg-black/70 text-white hover:bg-black/80 transition-colors"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
       title={walkthroughMode ? $t('viewerNav.exitWalk') : $t('viewerNav.enterWalk')}
       aria-label={walkthroughMode ? $t('viewerNav.exitWalk') : $t('viewerNav.enterWalk')}
   >
@@ -2632,6 +2658,7 @@
         <path d="M10 14l2-2 1 2"/>
       </svg>
     {/if}
+      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.walk')}</span>
     </button>
   </div><!-- end 3D toolbar row -->
 
