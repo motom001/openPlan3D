@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { benchmarkProject } from '../fixtures/render-benchmark';
 test('saved dimensions export with signed and zero offsets',async({page},testInfo)=>{
- await page.goto('/editor');await page.getByRole('button',{name:'Export',exact:true}).click();
+ await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();
  const project=benchmarkProject('small'),floor=project.floors[0];floor.furniture=[];floor.doors=[];floor.windows=[];
  floor.annotations=[{id:'dim',x1:-600,y1:-400,x2:-200,y2:-400,offset:-200,label:'Saved dimension'},{id:'zero',x1:-600,y1:-200,x2:-200,y2:-200,offset:0,label:'Zero offset'}];
@@ -43,7 +43,7 @@ test('plan exports leave out the dimensions, notes and stairs hidden in the 2D v
    return maxWidth===undefined?fill.call(this,text,x,y):fill.call(this,text,x,y,maxWidth);
   };
  });
- await page.goto('/editor');await page.getByRole('button',{name:'Export',exact:true}).click();
+ await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();
  const project=benchmarkProject('small'),floor=project.floors[0];floor.furniture=[];floor.doors=[];floor.windows=[];
  floor.annotations=[{id:'dim',x1:0,y1:-150,x2:900,y2:-150,offset:-40,label:'Estimated width'}];
@@ -101,7 +101,7 @@ test('plan exports leave out the dimensions, notes and stairs hidden in the 2D v
 });
 
 test('a floor whose every item is hidden explains itself instead of exporting an empty file',async({page})=>{
- await page.goto('/editor');await page.getByRole('button',{name:'Export',exact:true}).click();
+ await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();
  const project=benchmarkProject('small'),floor=project.floors[0];
  for(const key of ['walls','doors','windows','rooms','furniture'] as const)floor[key]=[];
