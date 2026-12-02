@@ -620,7 +620,7 @@
       <span class="max-xl:hidden">{$t('layers.title')}</span>
     </button>
     {#if layerMenuOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
+      <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
         <LayerVisibilityMenu />
       </div>
     {/if}
@@ -842,8 +842,10 @@
     {/if}
     </span>
   </span>
-  <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors" title="Ctrl+S">
-    {$t('saveControls.save')}
+  <!-- On a phone the label gives way to an icon, so the top bar fits 390 px in every language. -->
+  <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 max-sm:px-2 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors shrink-0" title="Ctrl+S">
+    <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    <span class="max-sm:sr-only">{$t('saveControls.save')}</span>
   </button>
 
   <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->
