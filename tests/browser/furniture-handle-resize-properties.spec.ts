@@ -19,9 +19,10 @@ test('Properties width follows an edge-handle resize and typed sizes stay exact 
   });
   await page.goto('/editor');
   // Snapping off keeps the sofa centered exactly where it is clicked.
-  const snapping = page.getByRole('button', { name: 'Snap to Grid', exact: true });
-  await snapping.click();
-  await expect(snapping).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('[data-snap-button]').click();
+  await page.getByRole('radio', { name: 'Off – place freely', exact: true }).check();
+  await page.locator('[data-snap-button]').click();
+  await expect(page.locator('[data-snap-button]')).toHaveText('🧲 Snap off');
   await page.getByRole('button', { name: 'Objects', exact: true }).click();
   await page.getByRole('button', { name: /^Sofa(?: Sofa)?(?: 200×90cm)?$/ }).first().click();
   await page.getByRole('button', { name: 'Zoom to 100%', exact: true }).click();
