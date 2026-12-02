@@ -14,7 +14,7 @@
   import { planContentBounds, hasPlanContent } from '$lib/utils/planContentBounds';
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
-  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, nudgeSelection, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, updateBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, resizeWallLength } from '$lib/stores/project';
+  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, nudgeSelection, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, transformStairDuringDrag, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, updateBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, resizeWallLength } from '$lib/stores/project';
   import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
@@ -29,7 +29,7 @@
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
   import ContextMenu from './ContextMenu.svelte';
-  import { stairHasHandedness } from '$lib/utils/stairPlanGeometry';
+  import { stairHandleBox, stairHasHandedness, stairResizable } from '$lib/utils/stairPlanGeometry';
   import { columnBox, floorFaces, snapBoxToFaces, stairBox, type PlanBox } from '$lib/utils/faceSnap';
   import { flipStair } from '$lib/utils/stairFlip';
   import ClipboardNotice from './ClipboardNotice.svelte';
@@ -56,7 +56,7 @@
   import { marqueeSelectionIds } from '$lib/utils/marqueeSelection';
   import { backgroundContains, fitBackground } from '$lib/utils/backgroundImage';
   import { isTracingImageType } from '$lib/utils/tracingImage';
-  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt } from '$lib/utils/hitTesting';
+  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt, findBoxHandleAt } from '$lib/utils/hitTesting';
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
@@ -318,6 +318,8 @@
   let isPlacingStair: boolean = $state(false);
   let draggingStairId: string | null = $state(null);
   let stairDragOffset: Point = { x: 0, y: 0 };
+  /** A rotation or resize handle of the selected stair being dragged, with the stair as it was. */
+  let stairHandleDrag = $state<{ id: string; handle: HandleType; orig: Stair } | null>(null);
   let isPlacingColumn: boolean = $state(false);
   let placingColShape: 'round' | 'square' = $state('round');
   let draggingColumnId: string | null = $state(null);
@@ -1915,8 +1917,11 @@
     if (floor && marks.marks.length) drawHostMarks(getCS(), marks.marks.filter(m => m.level === floor.level));
 
     // Rotation angle tooltip while dragging rotation handle
-    if (draggingHandle === 'rotate' && currentSelectedId && currentFloor) {
-      const fi = currentFloor.furniture.find(f => f.id === currentSelectedId);
+    const turning = draggingHandle === 'rotate' && currentSelectedId && currentFloor
+      ? currentFloor.furniture.find(f => f.id === currentSelectedId)
+      : stairHandleDrag?.handle === 'rotate' ? currentFloor?.stairs?.find(st => st.id === stairHandleDrag?.id) : undefined;
+    {
+      const fi = turning;
       if (fi) {
         const sp = worldToScreen(fi.position.x, fi.position.y);
         const rotAngle = Math.round(fi.rotation);
@@ -2388,6 +2393,15 @@
     return _findHandleAt(p, currentSelectedId, currentFloor.furniture, zoom);
   }
 
+  /** A handle of the selected stair under `p`; only the rotation handle unless it can be resized. */
+  function findStairHandleAt(p: Point): { stair: Stair; handle: HandleType } | null {
+    const stair = currentFloor?.stairs?.find(s => s.id === currentSelectedId);
+    if (!stair) return null;
+    const handle = findBoxHandleAt(p, stairHandleBox(stair), zoom);
+    if (!handle || (handle !== 'rotate' && !stairResizable(stair))) return null;
+    return { stair, handle };
+  }
+
   function findFurnitureAt(p: Point): FurnitureItem | null {
     if (!currentFloor) return null;
     return _findFurnitureAt(p, currentFloor.furniture);
@@ -2817,6 +2831,11 @@
           return;
         }
       }
+      const stairHandle = !e.ctrlKey && !e.metaKey ? findStairHandleAt(wp) : null;
+      if (stairHandle) {
+        stairHandleDrag = { id: stairHandle.stair.id, handle: stairHandle.handle, orig: structuredClone($state.snapshot(stairHandle.stair)) as Stair };
+        return;
+      }
       // Entourage resize handle (SE corner of the selected item)
       const selEnt = currentFloor?.entourage?.find(en => en.id === currentSelectedId);
       if (!e.ctrlKey && !e.metaKey && selEnt && !selEnt.locked) {
@@ -3080,7 +3099,7 @@
     }
 
     if ((draggingWallEndpoint || draggingWallParallel || draggingCurveHandle || draggingRoomId
-      || draggingStairId || draggingColumnId || draggingTextAnnotationId || draggingDimension || draggingMultiSelect
+      || draggingStairId || stairHandleDrag || draggingColumnId || draggingTextAnnotationId || draggingDimension || draggingMultiSelect
       || draggingDoorId || draggingWindowId || draggingGuideId || draggingEntourageId || resizingEntourageId || draggingBackground) && !geometryGestureStarted) {
       if (Math.hypot(e.clientX - canvasPressPosition.x, e.clientY - canvasPressPosition.y) < 3) return;
       beginUndoGroup();
@@ -3288,6 +3307,25 @@
       const column = currentFloor.columns.find(c => c.id === draggingColumnId);
       if (column) moveColumn(column.id, placeBox(column.id, basePos, e.altKey, position => columnBox({ ...column, position })));
     }
+    if (stairHandleDrag && geometryGestureStarted) {
+      const { id, handle, orig } = stairHandleDrag;
+      if (handle === 'rotate') {
+        // As for furniture: 0° points up, Shift snaps to 15°.
+        let angle = Math.atan2(mousePos.x - orig.position.x, -(mousePos.y - orig.position.y)) * 180 / Math.PI;
+        if (shiftDown) angle = Math.round(angle / 15) * 15;
+        transformStairDuringDrag(id, { rotation: Math.round(((angle % 360) + 360) % 360) });
+      } else {
+        const resized = resizeFurnitureFromHandle({
+          position: orig.position, rotation: orig.rotation, width: orig.width, depth: orig.depth,
+          scale: { x: 1, y: 1 }, handle, pointer: mousePos, preserveAspectRatio: shiftDown, minSize: 30,
+        });
+        transformStairDuringDrag(id, {
+          position: resized.position,
+          width: Math.round(orig.width * resized.scale.x),
+          depth: Math.round(orig.depth * resized.scale.y),
+        });
+      }
+    }
     if (draggingStairId && currentFloor?.stairs) {
       const basePos = { x: mousePos.x - stairDragOffset.x, y: mousePos.y - stairDragOffset.y };
       const stair = currentFloor.stairs.find(st => st.id === draggingStairId);
@@ -3449,6 +3487,7 @@
     draggingEntourageId = null;
     resizingEntourageId = null;
     draggingStairId = null;
+    stairHandleDrag = null;
     draggingColumnId = null;
     draggingDoorId = null;
     draggingWindowId = null;
@@ -4284,6 +4323,8 @@
     }
   }
 
+  /** The furniture or stair handle being dragged, for the cursor. */
+  let activeHandle = $derived(draggingHandle ?? stairHandleDrag?.handle ?? null);
   let cursorStyle = $derived(
     spaceDown || isPanning || $panMode || (shiftDown && currentTool === 'select') ? 'grab' :
     pickingElevation ? 'crosshair' :
@@ -4301,10 +4342,10 @@
     draggingWallParallel ? 'move' :
     draggingCurveHandle ? 'crosshair' :
     draggingWallEndpoint ? 'crosshair' :
-    draggingHandle === 'rotate' ? 'grabbing' :
-    (draggingHandle === 'resize-t' || draggingHandle === 'resize-b') ? 'ns-resize' :
-    (draggingHandle === 'resize-l' || draggingHandle === 'resize-r') ? 'ew-resize' :
-    draggingHandle?.startsWith('resize') ? 'nwse-resize' :
+    activeHandle === 'rotate' ? 'grabbing' :
+    (activeHandle === 'resize-t' || activeHandle === 'resize-b') ? 'ns-resize' :
+    (activeHandle === 'resize-l' || activeHandle === 'resize-r') ? 'ew-resize' :
+    activeHandle?.startsWith('resize') ? 'nwse-resize' :
     currentTool === 'text' ? 'text' :
     currentTool === 'select' ? 'default' :
     currentTool === 'furniture' ? 'copy' :

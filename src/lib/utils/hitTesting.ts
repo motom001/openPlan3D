@@ -83,14 +83,22 @@ export function findHandleAt(
   if (!selectedId) return null;
   const fi = furniture.find(f => f.id === selectedId);
   if (!fi) return null;
-  const dx = p.x - fi.position.x;
-  const dy = p.y - fi.position.y;
-  const angle = -(fi.rotation * Math.PI) / 180;
+  const size = getFurnitureSize(fi);
+  return findBoxHandleAt(p, { position: fi.position, rotation: fi.rotation, width: size.width, depth: size.depth }, zoom);
+}
+
+/** A rotated rectangle that shows the selection handles: furniture and stairs. */
+export interface HandleBox { position: Point; rotation: number; width: number; depth: number }
+
+/** The rotation or resize handle of `box` under `p`, using the handle layout drawn on the plan. */
+export function findBoxHandleAt(p: Point, box: HandleBox, zoom: number): HandleType | null {
+  const dx = p.x - box.position.x;
+  const dy = p.y - box.position.y;
+  const angle = -(box.rotation * Math.PI) / 180;
   const rx = dx * Math.cos(angle) - dy * Math.sin(angle);
   const ry = dx * Math.sin(angle) + dy * Math.cos(angle);
-  const size = getFurnitureSize(fi);
-  const hw = size.width / 2;
-  const hd = size.depth / 2;
+  const hw = box.width / 2;
+  const hd = box.depth / 2;
   const ht = 8 / zoom;
 
   const rotHandleDist = 18 / zoom;
