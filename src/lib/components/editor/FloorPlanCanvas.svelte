@@ -4686,7 +4686,7 @@
         data-status-floor
         value={currentFloor?.id}
         onchange={(e) => setActiveFloor(e.currentTarget.value)}
-        class="shrink-0 max-w-36 truncate rounded border border-gray-200 bg-white/90 px-1 py-0.5 text-xs font-medium text-gray-700 hover:border-gray-400"
+        class="shrink-0 max-w-36 truncate rounded border border-gray-200 bg-white/90 h-5 px-1 py-0 text-xs leading-none font-medium text-gray-700 hover:border-gray-400"
       >
         {#each statusFloors as floor (floor.id)}<option value={floor.id}>{floor.name}</option>{/each}
       </select>
