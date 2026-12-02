@@ -181,7 +181,10 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
       context.drawElements = function (...args: Parameters<typeof draw>) { seen.draws = (seen.draws ?? 0) + 1; return draw.apply(this, args); };
     }
     const target = document.querySelector('[data-plan3d-canvas]');
-    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
+    const gl = (target as HTMLCanvasElement | null)?.getContext('webgl2') ?? (target as HTMLCanvasElement | null)?.getContext('webgl');
+    seen.contextLostBefore = gl?.isContextLost() ? 1 : 0;
+    (window as unknown as { orbitDragGl: WebGLRenderingContext | null }).orbitDragGl = gl ?? null;
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'webglcontextlost', 'webglcontextrestored'])
       target?.addEventListener(type, () => { seen[type] = (seen[type] ?? 0) + 1; });
   });
   const underMouse = await page.evaluate(({ x, y }) => {
@@ -198,6 +201,7 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   await page.waitForTimeout(500);
   const reached = await page.evaluate(() => JSON.stringify({
     ...(window as unknown as { orbitDragSeen: Record<string, number> }).orbitDragSeen,
+    contextLostAfter: (window as unknown as { orbitDragGl: WebGLRenderingContext | null }).orbitDragGl?.isContextLost() ?? null,
     visibility: document.visibilityState,
     cursor: document.querySelector<HTMLElement>('[data-plan3d-canvas]')?.style.cursor,
   }));
