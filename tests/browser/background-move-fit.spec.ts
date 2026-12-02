@@ -12,7 +12,7 @@ async function open(page: Page) {
       if (this.canvas.getAttribute('aria-label') === 'Floor plan editor canvas' && args.length === 5 && args[0] instanceof HTMLImageElement && args[0].src.startsWith('data:image/png')) {
         const p = new DOMPoint(0, 0).matrixTransform(this.getTransform()), b = this.canvas.getBoundingClientRect();
         const t = this.getTransform();
-        (window as any).__image = { x: b.x + p.x * b.width / this.canvas.width, y: b.y + p.y * b.height / this.canvas.height, angle: Math.atan2(t.b, t.a) * 180 / Math.PI, width: args[3] };
+        (window as any).__image = { x: b.x + p.x * b.width / this.canvas.width, y: b.y + p.y * b.height / this.canvas.height, angle: Math.atan2(t.b, t.a) * 180 / Math.PI };
       }
       return (draw as any).apply(this, args);
     };
@@ -26,18 +26,25 @@ async function open(page: Page) {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'background.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-  // Opening frames the plan, so wait until the image is drawn at one size twice in a row.
+  // Opening frames the plan, so wait until the image is drawn in one place twice in a row.
   let last = '';
   await expect.poll(async () => {
     const now = JSON.stringify(await page.evaluate(() => (window as any).__image ?? null));
-    const settled = now !== 'null' && now === last && JSON.parse(now).width > 0;
+    const settled = now !== 'null' && now === last;
     last = now;
     if (!settled) await page.waitForTimeout(250);
     return settled;
   }, { timeout: 15_000 }).toBe(true);
 }
 
-const image = (page: Page) => page.evaluate(() => (window as any).__image as { x: number; y: number; angle: number; width: number });
+async function exportedBackground(page: Page) {
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
+  return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0].backgroundImage;
+}
+
+const image = (page: Page) => page.evaluate(() => (window as any).__image as { x: number; y: number; angle: number });
 
 test('dragging an unlocked tracing image moves it, and undo puts it back', async ({ page }) => {
   await open(page);
@@ -78,10 +85,14 @@ test('fitting by two point pairs moves, turns and scales the image onto the plan
   await expect(status).toContainText('4/4');
   await page.mouse.click(start.x, start.y + 250);
   await expect(status).toHaveCount(0);
-  // The first image point (the centre) now sits on the first plan point, turned a quarter and twice as large.
+  // The first image point (the centre) now sits on the first plan point, turned a quarter.
   await expect.poll(async () => {
     const now = await image(page);
-    // The raw widths ride along so a failure shows what was drawn.
-    return { dx: Math.round(now.x - start.x), dy: Math.round(now.y - start.y), angle: Math.round(now.angle), size: Math.round(now.width / start.width * 10) / 10, widths: [start.width, now.width] };
-  }).toMatchObject({ dx: 0, dy: 50, angle: 90, size: 2 });
+    return [Math.round(now.x - start.x), Math.round(now.y - start.y), Math.round(now.angle)];
+  }).toEqual([0, 50, 90]);
+  // The plan pair is twice as long as the image pair, so the saved image is twice as large.
+  const saved = await exportedBackground(page);
+  // Pointer positions land on whole pixels in some engines, so allow a pixel of slack.
+  expect(Math.abs(saved.scale - 800)).toBeLessThan(20);
+  expect(Math.abs(saved.rotation - 90)).toBeLessThan(1);
 });
