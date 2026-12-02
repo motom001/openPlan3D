@@ -30,6 +30,7 @@
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
   import ContextMenu from './ContextMenu.svelte';
   import { stairHasHandedness } from '$lib/utils/stairPlanGeometry';
+  import { columnBox, floorFaces, snapBoxToFaces, stairBox, type PlanBox } from '$lib/utils/faceSnap';
   import { flipStair } from '$lib/utils/stairFlip';
   import ClipboardNotice from './ClipboardNotice.svelte';
   import { planClipboard, copyPlanSelection, pastePlanClipboard, pasteWallTarget, pasteClipboardProperties, dismissClipboardNotice } from '$lib/stores/planClipboard';
@@ -366,6 +367,8 @@
 
   // Wall snap state for visual feedback
   let wallSnapInfo: { wallId: string; side: 'normal' | 'anti'; wallAngle: number } | null = $state(null);
+  /** Faces a dragged stair or column sits flush against, drawn while dragging (#97). */
+  let faceSnapLines: { start: Point; end: Point }[] = $state([]);
 
   // Door/window placement preview state
   let placementPreview: { wallId: string; position: number; type: 'door' | 'window' } | null = $state(null);
@@ -465,6 +468,21 @@
 
   function snap(v: number): number {
     return _snap(v, currentSnapEnabled, currentSnapToGrid, currentGridSize);
+  }
+
+  /**
+   * Where a dragged stair or column goes: `free` (Alt held) follows the pointer exactly; otherwise the
+   * grid applies and then, with wall snapping on, a side near a wall face or another item's edge sits
+   * flush against it (#97). `box` gives the footprint for a position.
+   */
+  function placeBox(id: string, raw: Point, free: boolean, box: (position: Point) => PlanBox): Point {
+    faceSnapLines = [];
+    if (free || !currentFloor) return raw;
+    const gridded = { x: snap(raw.x), y: snap(raw.y) };
+    if (!currentSnapEnabled || !currentSnapToWalls) return gridded;
+    const footprint = box(gridded), snapped = snapBoxToFaces(footprint, floorFaces(currentFloor, id));
+    faceSnapLines = snapped.lines;
+    return { x: gridded.x + snapped.center.x - footprint.center.x, y: gridded.y + snapped.center.y - footprint.center.y };
   }
 
   function screenToWorld(sx: number, sy: number): Point {
@@ -1553,6 +1571,17 @@
     }
 
     // Wall snap indicator — highlight the target wall
+    for (const line of faceSnapLines) {
+      const a = worldToScreen(line.start.x, line.start.y), b = worldToScreen(line.end.x, line.end.y);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 3]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if (wallSnapInfo && currentFloor) {
       const snapWall = currentFloor.walls.find(w => w.id === wallSnapInfo!.wallId);
       if (snapWall) {
@@ -3256,11 +3285,13 @@
     }
     if (draggingColumnId && currentFloor?.columns) {
       const basePos = { x: mousePos.x - columnDragOffset.x, y: mousePos.y - columnDragOffset.y };
-      moveColumn(draggingColumnId, { x: snap(basePos.x), y: snap(basePos.y) });
+      const column = currentFloor.columns.find(c => c.id === draggingColumnId);
+      if (column) moveColumn(column.id, placeBox(column.id, basePos, e.altKey, position => columnBox({ ...column, position })));
     }
     if (draggingStairId && currentFloor?.stairs) {
       const basePos = { x: mousePos.x - stairDragOffset.x, y: mousePos.y - stairDragOffset.y };
-      moveStair(draggingStairId, { x: snap(basePos.x), y: snap(basePos.y) });
+      const stair = currentFloor.stairs.find(st => st.id === draggingStairId);
+      if (stair) moveStair(stair.id, placeBox(stair.id, basePos, e.altKey, position => stairBox({ ...stair, position })));
     }
     if (draggingEntourageId) {
       const basePos = { x: mousePos.x - dragOffset.x, y: mousePos.y - dragOffset.y };
@@ -3281,8 +3312,12 @@
       const basePos = { x: mousePos.x - dragOffset.x, y: mousePos.y - dragOffset.y };
       const fi = currentFloor?.furniture.find(f => f.id === draggingFurnitureId);
       if (fi) {
-        const wallSnap = snapFurnitureToWall(basePos, fi);
-        if (wallSnap) {
+        const wallSnap = e.altKey ? null : snapFurnitureToWall(basePos, fi);
+        if (e.altKey) {
+          transformFurnitureDuringDrag(draggingFurnitureId, { position: basePos, ...(dragWasWallSnapped ? { rotation: dragStartRotation } : {}) });
+          dragWasWallSnapped = false;
+          wallSnapInfo = null;
+        } else if (wallSnap) {
           transformFurnitureDuringDrag(draggingFurnitureId, { position: wallSnap.position, rotation: wallSnap.rotation });
           dragWasWallSnapped = true;
           wallSnapInfo = { wallId: wallSnap.wallId, side: wallSnap.side, wallAngle: wallSnap.wallAngle };
@@ -3421,6 +3456,7 @@
     draggingWallEndpoint = null;
     draggingConnectedEndpoints = [];
     wallSnapInfo = null;
+    faceSnapLines = [];
   }
 
   function onWheel(e: WheelEvent) {
