@@ -1,6 +1,11 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { getActiveTip, dismissTip } from '$lib/stores/onboarding.svelte';
+  import { onDestroy } from 'svelte';
+  import { getActiveTip, dismissTip, closeTipOutside } from '$lib/stores/onboarding.svelte';
+  import { viewMode } from '$lib/stores/project';
+
+  // A hint about the 3D view does not stay on screen over the plan, and the other way round (#30).
+  onDestroy(viewMode.subscribe(closeTipOutside));
 
   let tip = $derived(getActiveTip());
   let visible = $state(false);

@@ -174,7 +174,7 @@ test('Paste Properties is in the item’s context menu, the command palette and 
   await page.keyboard.press('Escape');
 
   await page.keyboard.press('?');
-  const help = page.getByRole('dialog', { name: 'Keyboard Shortcuts', exact: true });
+  const help = page.getByRole('dialog', { name: 'Help', exact: true });
   await expect(help.getByText('Paste properties', { exact: true }).locator('..')).toContainText('Ctrl+⇧+V');
 });
 

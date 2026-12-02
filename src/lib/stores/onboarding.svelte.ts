@@ -51,6 +51,17 @@ export function triggerTip(tipId: TipId, x: number, y: number) {
   _activeTip = { id: tipId, x, y };
 }
 
+/** The view a tip is about; it closes when the person switches to the other one (#30). */
+const TIP_VIEW: Partial<Record<TipId, '2d' | '3d'>> = {
+  'first-wall': '2d', 'first-furniture': '2d', 'first-door': '2d', 'first-3d': '3d',
+};
+
+/** Close the current tip when it is about another view than the one now shown. */
+export function closeTipOutside(view: '2d' | '3d') {
+  const tipView = _activeTip ? TIP_VIEW[_activeTip.id] : undefined;
+  if (tipView && tipView !== view) dismissTip();
+}
+
 /** Dismiss the current tip */
 export function dismissTip() {
   if (_activeTip) {
