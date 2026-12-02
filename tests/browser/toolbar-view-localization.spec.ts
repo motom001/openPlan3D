@@ -6,7 +6,7 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
   await page.goto('/editor');
   if (width === 390) {
     await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
-    const pan = page.getByRole('button', { name: /Modo de deslocamento/ });
+    const pan = page.getByRole('button', { name: /Só ver/ });
     const before = await pan.textContent();
     await pan.click();
     await expect(pan).not.toHaveText(before!);
@@ -36,6 +36,6 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
     await expect(furniture).toBeChecked({ checked: !furnitureBefore });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Planta', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'Modo de seleção', exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Ver ou editar', exact: true }).getByRole('button', { name: 'Editar', exact: true })).toHaveAttribute('aria-pressed', 'true');
   }
 });
