@@ -14,6 +14,7 @@ import type { Room } from '$lib/models/types';
 import type { CanvasState } from '$lib/utils/canvasInteraction';
 import { paletteOf } from '$lib/utils/canvasPalette';
 import type { ProjectSettings } from '$lib/stores/settings';
+import type { HostMark } from '$lib/stores/hostMarks';
 import { formatLength, formatArea } from '$lib/stores/settings';
 import { getCatalogItem, getFurnitureSize } from '$lib/utils/furnitureCatalog';
 import { drawFurnitureIcon } from '$lib/utils/furnitureIcons';
@@ -1873,5 +1874,65 @@ export function drawFloorBelowGhost(cs: CanvasState, floor: Floor, outerWallIds:
   ctx.globalAlpha *= .45;
   for (const stair of floor.stairs ?? []) drawStair(cs, stair, false);
 
+  ctx.restore();
+}
+
+// ── Host marks (embed message `marks`) ──────────────────────────────
+
+/**
+ * What an embedding host points at: `frame` marks as a dashed line (the outline the house may
+ * fill), `problem` marks as a red band with their label. Only drawn on screen, never saved.
+ */
+export function drawHostMarks(cs: CanvasState, marks: HostMark[]): void {
+  const { ctx } = cs;
+  for (const tone of ['frame', 'problem'] as const) {
+    for (const mark of marks) {
+      if (mark.tone !== tone) continue;
+      const pts = mark.points.map(p => wts(cs, p.x, p.y));
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      if (mark.closed) ctx.closePath();
+      if (tone === 'frame') {
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 6]);
+        ctx.stroke();
+      } else {
+        if (mark.closed) {
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.9)';
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      ctx.restore();
+      if (mark.label) drawMarkLabel(cs, mark, pts, tone);
+    }
+  }
+}
+
+function drawMarkLabel(cs: CanvasState, mark: HostMark, pts: { x: number; y: number }[], tone: HostMark['tone']): void {
+  const { ctx } = cs;
+  // Above the topmost point, where it covers the least of the plan.
+  const top = pts.reduce((best, p) => (p.y < best.y ? p : best), pts[0]);
+  const xs = pts.map(p => p.x);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  ctx.save();
+  ctx.font = '600 13px system-ui, sans-serif';
+  const text = mark.label ?? '';
+  const w = ctx.measureText(text).width + 12;
+  const y = top.y - 12;
+  ctx.fillStyle = tone === 'problem' ? 'rgba(185, 28, 28, 0.95)' : 'rgba(79, 70, 229, 0.92)';
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - 11, w, 20, 4);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y - 1);
   ctx.restore();
 }
