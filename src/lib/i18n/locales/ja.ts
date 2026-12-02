@@ -526,7 +526,7 @@ export const ja = {
   "floorControls.below": "下に階を追加",
   "floorControls.rename": "階の名前を変更",
   "floorControls.count": "{count}階層",
-  "floorControls.countShort": "{count}F",
+  "floorControls.countOne": "{count}階層",
   "floorControls.name": "階の名前",
   "floorMove.label": "別の階へ移動",
   "floorMove.to": "{name}へ移動",

@@ -526,7 +526,7 @@ export const zh = {
   "floorControls.below": "在最下方添加楼层",
   "floorControls.rename": "重命名楼层",
   "floorControls.count": "{count} 个楼层",
-  "floorControls.countShort": "{count}层",
+  "floorControls.countOne": "{count} 个楼层",
   "floorControls.name": "楼层名称",
   "floorMove.label": "移至楼层",
   "floorMove.to": "移至{name}",

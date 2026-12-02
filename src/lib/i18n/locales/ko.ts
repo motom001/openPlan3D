@@ -526,7 +526,7 @@ export const ko = {
   "floorControls.below": "아래층 추가",
   "floorControls.rename": "층 이름 변경",
   "floorControls.count": "{count}개 층",
-  "floorControls.countShort": "{count}층",
+  "floorControls.countOne": "{count}개 층",
   "floorControls.name": "층 이름",
   "floorMove.label": "다른 층으로 이동",
   "floorMove.to": "{name}(으)로 이동",

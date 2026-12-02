@@ -526,7 +526,7 @@ export const es = {
   "floorControls.below": "Añadir planta inferior",
   "floorControls.rename": "Cambiar nombre de la planta",
   "floorControls.count": "{count} plantas",
-  "floorControls.countShort": "{count} P",
+  "floorControls.countOne": "{count} planta",
   "floorControls.name": "Nombre de la planta",
   "floorMove.label": "Mover a la planta",
   "floorMove.to": "Mover a {name}",
