@@ -77,19 +77,21 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
     await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
     await page.getByRole('button', { name: 'Elementos', exact: true }).click();
   } else {
-    const layers = page.getByRole('button', { name: 'Alternar painel de elementos', exact: true });
+    const layers = page.locator('[data-elements-toggle]');
     await expect(layers).toHaveAttribute('aria-expanded', 'false');
     await layers.click();
     await expect(layers).toHaveAttribute('aria-expanded', 'true');
   }
   await expect(page.getByRole('button', { name: 'Fechar o painel de elementos', exact: true })).toBeVisible();
-  const hide = page.getByTitle('Ocultar Paredes', { exact: true });
-  await hide.focus();
-  await page.keyboard.press('Space');
-  await expect(page.getByTitle('Mostrar Paredes', { exact: true })).toBeVisible();
+  // Hiding lives in the one Layers menu, which the panel opens (#130).
+  await page.getByRole('button', { name: 'Abrir Camadas', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Paredes', exact: true }).uncheck();
+  await page.getByTitle('Visibilidade das camadas', { exact: true }).click();
+  const hidden = page.getByText('oculto', { exact: true });
+  await expect(hidden).toBeVisible();
   const wall = page.getByRole('button', { name: /Parede 1$/, exact: false });
   await wall.click();
-  await expect(hide).toBeVisible();
+  await expect(hidden).toHaveCount(0);
   await expect(wall).toHaveClass(/bg-blue-100/);
   const note = page.getByRole('button', { name: 'T Nota 1 (Original {number} note)', exact: true });
   await note.click();
