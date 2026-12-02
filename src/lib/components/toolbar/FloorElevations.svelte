@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { currentProject, updateFloorElevation, updateFloorSlabThickness } from '$lib/stores/project';
+  import { currentProject, updateFloorElevation, updateFloorSlabThickness, updateFloorWallHeight, DEFAULT_WALL_HEIGHT } from '$lib/stores/project';
   import { floorElevations, DEFAULT_FLOOR_SPACING } from '$lib/utils/floors';
 
   const entries = $derived(floorElevations($currentProject?.floors ?? []));
@@ -11,6 +11,14 @@
       updateFloorElevation(floorId, input.valueAsNumber);
     } else if (event.type === 'blur') {
       input.value = String(entries.find(entry => entry.floor.id === floorId)?.elevation ?? 0);
+    }
+  }
+  function editWallHeight(event: Event, floorId: string) {
+    const input = event.currentTarget as HTMLInputElement;
+    if (Number.isFinite(input.valueAsNumber) && input.valueAsNumber > 0) {
+      updateFloorWallHeight(floorId, input.valueAsNumber);
+    } else if (event.type === 'blur') {
+      input.value = String(entries.find(entry => entry.floor.id === floorId)?.floor.wallHeight ?? DEFAULT_WALL_HEIGHT);
     }
   }
   function editThickness(event: Event, floorId: string) {
@@ -28,8 +36,35 @@
   <p id="floor-elevation-help" class="text-xs text-gray-500 dark:text-gray-400">
     {$t('floors.help')}
   </p>
+  <!-- Side view: what storey height, elevation and slab mean (#27). -->
+  <svg viewBox="0 0 220 96" class="w-full max-w-xs text-gray-500 dark:text-gray-400" role="img" aria-label={$t('floors.sketch')}>
+    <line x1="10" y1="80" x2="210" y2="80" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" />
+    <text x="12" y="93" font-size="9" fill="currentColor">{$t('floors.sketchGround')}</text>
+    <rect x="40" y="62" width="120" height="6" fill="currentColor" opacity="0.35" />
+    <rect x="40" y="18" width="8" height="44" fill="currentColor" opacity="0.6" />
+    <rect x="152" y="18" width="8" height="44" fill="currentColor" opacity="0.6" />
+    <rect x="40" y="12" width="120" height="6" fill="currentColor" opacity="0.35" />
+    <line x1="172" y1="62" x2="172" y2="18" stroke="currentColor" marker-start="url(#floor-arrow)" marker-end="url(#floor-arrow)" />
+    <text x="176" y="43" font-size="9" fill="currentColor">{$t('floors.sketchHeight')}</text>
+    <line x1="24" y1="80" x2="24" y2="62" stroke="currentColor" marker-start="url(#floor-arrow)" marker-end="url(#floor-arrow)" />
+    <text x="2" y="58" font-size="9" fill="currentColor">{$t('floors.sketchElevation')}</text>
+    <defs><marker id="floor-arrow" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 z" fill="currentColor" /></marker></defs>
+  </svg>
   {#each entries as { floor, level, elevation } (floor.id)}
     <div class="space-y-1">
+      <label class="block text-sm text-gray-700 dark:text-gray-300">
+        {$t('floors.wallHeight', { name: floor.name })}
+        <input type="number" min="1" step="any" value={floor.wallHeight ?? DEFAULT_WALL_HEIGHT}
+          oninput={(event) => editWallHeight(event, floor.id)} onblur={(event) => editWallHeight(event, floor.id)}
+          class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 dark:text-gray-100" />
+      </label>
+      <p class="text-xs text-gray-500 dark:text-gray-400">{$t('floors.wallHeightHelp')}</p>
+      <button type="button"
+        aria-label={$t('floors.applyWallHeight', { name: floor.name })}
+        onclick={() => updateFloorWallHeight(floor.id, floor.wallHeight, true)}
+        class="text-xs text-blue-700 dark:text-blue-300 underline">
+        {$t('floors.applyWallHeightShort')}
+      </button>
       <label class="block text-sm text-gray-700 dark:text-gray-300">
         {$t('floors.elevation', { name: floor.name })}
         <input type="number" step="any" value={elevation} aria-describedby="floor-elevation-help"

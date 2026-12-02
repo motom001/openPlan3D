@@ -9,7 +9,6 @@
   import { themePreference, type ThemePreference } from '$lib/stores/theme';
   import { getGeminiKey, setGeminiKey } from '$lib/stores/aiKeys';
   import OpenAISettings from '$lib/components/ai/OpenAISettings.svelte';
-  import FloorElevations from './FloorElevations.svelte';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   let projectName = $state('');
@@ -160,7 +159,6 @@
                 placeholder={$t('settings.descriptionPlaceholder')}
               ></textarea>
             </label>
-            <FloorElevations />
           </div>
 
         {:else if activeTab === 'dimensions'}
