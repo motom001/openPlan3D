@@ -20,8 +20,8 @@ for (const width of [1440,390]) {
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];
     }
     const before=await exported();
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+a');
-    const save=page.getByRole('button',{name:'Save',exact:true});
+    await page.locator('[data-save-button]').press('ControlOrMeta+a');
+    const save=page.locator('[data-save-button]');
     await save.press('ControlOrMeta+l');
     const locked=await exported();
     expect(locked.furniture[0].locked).toBe(true);

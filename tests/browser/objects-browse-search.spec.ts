@@ -36,9 +36,9 @@ test('one search finds furniture and symbols by their local or English name, wit
   await expect(results.getByRole('button', { name: 'Pessoa', exact: true })).toHaveCount(0);
 
   // The English name works in a Portuguese interface, and any word of the name may start the match.
-  await search.fill('queen bed');
-  await expect(page.getByText('1 resultado para "queen bed"', { exact: true })).toBeVisible();
-  await expect(card(page, 'Cama queen', '200×150')).toHaveCount(1);
+  await search.fill('double bed');
+  await expect(page.getByText('1 resultado para "double bed"', { exact: true })).toBeVisible();
+  await expect(card(page, 'Cama de casal', '160×200')).toHaveCount(1);
   await search.fill('jant cad');
   await expect(card(page, 'Cadeira de jantar', '45×45')).toHaveCount(1);
   await expect(card(page, 'Mesa de jantar', '120×80')).toHaveCount(0);
@@ -172,7 +172,7 @@ test('My items keeps saved favorites and recent objects, and new ones survive a 
   // The newest recent objects also lead the catalog, one row of them.
   await expect(recent.locator(cards)).toHaveText(['Stove 60×60cm', 'Desk 140×70cm']);
   await mine.click();
-  await expect(favorites.locator(cards)).toHaveText(['Queen Bed 200×150cm']);
+  await expect(favorites.locator(cards)).toHaveText(['Double Bed 160×200cm']);
   await expect(recent.locator(cards)).toHaveText(['Stove 60×60cm', 'Desk 140×70cm']);
   for (const name of ['My 3D models', 'My symbols']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'My 3D models', exact: true }).getByRole('button', { name: 'Import GLB model', exact: true })).toBeVisible();
@@ -191,11 +191,11 @@ test('My items keeps saved favorites and recent objects, and new ones survive a 
   await page.reload();
   await page.getByRole('button', { name: 'Objects', exact: true }).click();
   await mine.click();
-  await expect(favorites.locator(cards)).toHaveText(['Queen Bed 200×150cm', 'Sofa 200×90cm']);
+  await expect(favorites.locator(cards)).toHaveText(['Double Bed 160×200cm', 'Sofa 200×90cm']);
   await expect(recent.locator(cards)).toHaveText(['Sofa 200×90cm', 'Stove 60×60cm', 'Desk 140×70cm']);
   // A favorite is placed from here, and removing it empties its place in the list.
   // By keyboard, focus moves to the next favorite, then to the view's tab, instead of being lost with the card.
-  await favorites.getByRole('button', { name: 'Remove Queen Bed from favorites', exact: true }).press('Enter');
+  await favorites.getByRole('button', { name: 'Remove Double Bed from favorites', exact: true }).press('Enter');
   await expect(favorites.locator(cards)).toHaveText(['Sofa 200×90cm']);
   await expect(favorites.getByRole('button', { name: 'Remove Sofa from favorites', exact: true })).toBeFocused();
   await favorites.locator(cards).click();

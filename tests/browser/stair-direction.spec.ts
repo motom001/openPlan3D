@@ -33,7 +33,7 @@ for (const kind of ['straight','l-shaped','u-shaped','spiral']) {
     await page.getByRole('button', { name: 'Import JSON',exact: true }).click();
     await (await chooser).setFiles({ name: 'stair.json',mimeType: 'application/json',buffer: Buffer.from(JSON.stringify(plan)) });
     await expect(page.getByRole('button', { name: plan.name,exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Save',exact: true }).press('l');
+    await page.locator('[data-save-button]').press('l');
     await page.getByRole('button', { name: '🪜 Stair 1 (up)',exact: true }).click();
     const heads = () => page.evaluate(() => (window as any).__arrowheads);
     await expect.poll(async () => (await heads())?.length).toBe(kind === 'u-shaped' ? 2 : 1);
@@ -46,7 +46,7 @@ for (const kind of ['straight','l-shaped','u-shaped','spiral']) {
     await expect.poll(heads).not.toEqual(up);
     const tip = page.getByRole('button', { name: 'Got it',exact: true });
     await expect(tip).toBeHidden({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Save',exact: true }).press('l');
+    await page.locator('[data-save-button]').press('l');
     await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
     await testInfo.attach(`stair-down-${kind}`, { body: await page.screenshot(),contentType: 'image/png' });
     await page.getByRole('button', { name: 'Load',exact: true }).click();

@@ -23,10 +23,10 @@ for(const width of [1440,390]) {
     const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();await(await chooser).setFiles({name:'selection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
     await expect(page.getByRole('button',{name:'Fit selection',exact:true})).toBeDisabled();
-    await page.getByRole('button',{name:'Save',exact:true}).press('ControlOrMeta+a');
-    await page.getByRole('button',{name:'Save',exact:true}).press('l');
+    await page.locator('[data-save-button]').press('ControlOrMeta+a');
+    await page.locator('[data-save-button]').press('l');
     await page.getByRole('button',{name:/Stair 1 \(up\)/}).click();
-    await page.getByRole('button',{name:'Save',exact:true}).press('l');
+    await page.locator('[data-save-button]').press('l');
     await page.getByRole('button',{name:'Fit selection',exact:true}).click();
     async function fitted(){
       await expect.poll(()=>page.evaluate(()=>{
@@ -38,7 +38,7 @@ for(const width of [1440,390]) {
     }
     await fitted();
     await page.getByTitle('Zoom to Fit (F)',{exact:true}).first().press('Enter');
-    await page.getByRole('button',{name:'Save',exact:true}).press('Shift+F');await fitted();
+    await page.locator('[data-save-button]').press('Shift+F');await fitted();
     await testInfo.attach(`fit-selection-${width}`,{body:await page.screenshot(),contentType:'image/png'});
     await page.getByRole('button',{name:'Load',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();
     const saved=JSON.parse(await readFile((await(await download).path())!,'utf8')).floors[0];expect(saved.walls).toEqual(floor.walls);expect(saved.stairs).toEqual(floor.stairs);

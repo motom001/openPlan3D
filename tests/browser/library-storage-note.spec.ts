@@ -128,7 +128,7 @@ test('the empty plan a bare editor link saves on load does not ask; the next sav
   await expect(page).toHaveURL(/\/editor\?id=/);
   await expect.poll(async () => Object.keys(await savedProjects(page)).length).toBe(1);
   expect(await requests(page)).toBe(0);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(() => requests(page)).toBe(1);
   check();
 });

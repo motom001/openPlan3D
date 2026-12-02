@@ -50,10 +50,10 @@ for (const width of [1440, 390]) {
     await expect(other.getByRole('application')).toContainText('1 room');
     await rename(other, 'My local alternative');
     await rename(page, 'Newer saved version');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     await expect(other.getByRole('alert')).toContainText('another tab');
     const newer = (await saved(page))[source.id];
-    await other.getByRole('button', { name: 'Save', exact: true }).click();
+    await other.locator('[data-save-button]').click();
     await expect(other.getByRole('alert')).toContainText('another tab');
     expect((await saved(page))[source.id]).toEqual(newer);
     expect((await exported(other)).name).toBe('My local alternative');
@@ -97,7 +97,7 @@ test('deleting a library project cannot be undone by an older editor autosave', 
   await library.getByRole('menuitem', { name: 'Delete', exact: true }).click();
   await library.getByRole('dialog', { name: 'Delete project', exact: true }).getByRole('button', { name: 'Delete project', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('deleted in another tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   expect(Object.keys(await saved(page))).toHaveLength(0);
   await page.getByRole('button', { name: 'Save as copy', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -113,8 +113,8 @@ test('simultaneous edits to different projects preserve both library entries', a
   await page.goto(`/editor?id=${source.id}`); await other.goto('/editor?id=qa-neighbor');
   await rename(page, 'First independent edit'); await rename(other, 'Second independent edit');
   await Promise.all([
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
-    other.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.locator('[data-save-button]').click(),
+    other.locator('[data-save-button]').click(),
   ]);
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
   await expect(other.getByText('Saved ✓', { exact: true })).toBeVisible();
@@ -132,7 +132,7 @@ test('edits made while a recovery copy waits for a lock remain in the current ta
   const source = await seed(context), other = await context.newPage();
   const check = observe(page), checkOther = observe(other);
   await page.goto(`/editor?id=${source.id}`); await other.goto(`/editor?id=${source.id}`);
-  await rename(page, 'Other tab update'); await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await rename(page, 'Other tab update'); await page.locator('[data-save-button]').click();
   await expect(other.getByRole('alert')).toContainText('another tab');
   await rename(other, 'Copy at click time');
   // Hold a real browser lock, without blocking the page that needs to stay editable.

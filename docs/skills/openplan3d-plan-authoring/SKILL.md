@@ -154,7 +154,7 @@ a catalog id and a following `W×D×H` must equal the catalog's default size.
 | Category | Ids |
 | --- | --- |
 | Living Room | `sofa` 200×90×80, `loveseat` 140×85×80, `chair` 80×80×90, `coffee_table` 120×60×45, `tv_stand` 150×45×50, `bookshelf` 80×30×180, `side_table` 50×50×55, `fireplace` 120×40×120, `television` 120×8×70, `storage` 100×50×120, `table` 100×60×75 |
-| Bedroom | `bed_queen` 200×150×50, `bed_twin` 190×100×50, `nightstand` 50×40×55, `dresser` 120×50×80, `wardrobe` 120×60×200 |
+| Bedroom | `bed_queen` 160×200×50 (double bed), `bed_twin` 100×200×50 (single bed); width is the head side, `nightstand` 50×40×55, `dresser` 120×50×80, `wardrobe` 120×60×200 |
 | Kitchen | `stove` 60×60×85, `fridge` 70×70×180, `sink_k` 60×45×85, `counter` 120×60×85, `dishwasher` 60×60×85, `oven` 60×60×85 |
 | Bathroom | `toilet` 40×65×40, `bathtub` 170×75×60, `shower` 90×90×210, `sink_b` 60×45×85, `washer_dryer` 60×65×85 |
 | Office, Dining | `desk` 140×70×75, `office_chair` 45×45×90, `dining_table` 120×80×75, `dining_chair` 45×45×90 |
@@ -301,7 +301,7 @@ they produce the same walls, openings, furniture and named rooms (24 m² and 16 
       "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2.4, 0.4, 1.2, 1] },
     { "identifier": "f-coffee-table", "story": 0, "category": { "coffee_table": {} }, "dimensions": [1.2, 0.45, 0.6],
       "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2.4, 0.225, 2.6, 1] },
-    { "identifier": "f-bed", "story": 0, "category": { "bed": {} }, "dimensions": [2, 0.5, 1.5],
+    { "identifier": "f-bed", "story": 0, "category": { "bed": {} }, "dimensions": [1.6, 0.5, 2],
       "transform": [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 6.4, 0.25, 1.7, 1] }
   ],
   "sections": [

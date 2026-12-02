@@ -69,7 +69,7 @@ test('with site storage blocked the snap step, Settings, the Gemini key and cata
   // S and the status-bar Snap button switch the step although storage cannot keep it.
   const step = page.getByTitle('Switch snap step: 25 cm grid or 10 cm (S)', { exact: true });
   await expect(step).toHaveText('🧲 Snap 25 cm');
-  await page.getByRole('button', { name: 'Save', exact: true }).press('s');
+  await page.locator('[data-save-button]').press('s');
   await expect(step).toHaveText('🧲 Snap 10 cm');
   await step.click();
   await expect(step).toHaveText('🧲 Snap 25 cm');

@@ -27,7 +27,7 @@ async function openPackage(page: Page, path = fixture) {
   return project;
 }
 async function selectFurniture(page: Page) {
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '💺 Armchair', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Item details', exact: true })).toBeVisible();
 }
@@ -70,13 +70,13 @@ for (const width of [1440, 390]) test(`field keyboard editing cannot select or p
   // WebKit can coalesce native edits across different form controls, including
   // invalid numeric drafts. Start the clipboard/history check with fresh native
   // history after independently verifying that the numeric edit was persisted.
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => (await savedProjects(page))[original.id]?.floors[0].furniture[0].width)
     .toBe(78.125);
   await page.reload(); await selectFurniture(page);
   await expect(itemWidth).toHaveValue('78.125');
   // Seed the canvas clipboard with furniture before using the text clipboard.
-  await page.getByRole('button', { name: 'Save', exact: true }).press('ControlOrMeta+c');
+  await page.locator('[data-save-button]').press('ControlOrMeta+c');
   const notes = page.getByRole('textbox', { name: 'Item notes', exact: true });
   await notes.press('ControlOrMeta+a');
   await notes.pressSequentially('Soft green fabric chair');
@@ -99,7 +99,7 @@ for (const width of [1440, 390]) test(`field keyboard editing cannot select or p
   await notes.press('ControlOrMeta+a'); await notes.press('Backspace');
   await notes.pressSequentially('Soft green fabric chair');
   await notes.press('Tab');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   // A click does not await the async IndexedDB transaction. Verify the saved
   // note before navigating away, then independently check the reloaded editor.
   await expect.poll(async () => (await savedProjects(page))[original.id]?.floors[0].furniture[0].details.note)
@@ -139,7 +139,7 @@ for (const width of [1440, 390]) test(`item metadata and optimized photos surviv
   await page.getByRole('button', { name: '💺 Armchair', exact: true }).click();
   await expect(notes).toHaveValue('Chosen on the web');
   await expect(page.getByRole('spinbutton', { name: 'Item cost', exact: true })).toHaveValue('123.456');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => (await savedProjects(page))[original.id].floors[0].furniture[0].details.price).toBe(123.456);
   await page.reload(); await selectFurniture(page);
   await expect(page.getByRole('textbox', { name: 'Item notes', exact: true })).toHaveValue('Chosen on the web');
@@ -168,7 +168,7 @@ for (const width of [1440, 390]) test(`item metadata and optimized photos surviv
   await page.getByRole('button', { name: `Delete retained file ${photoName}`, exact: true }).click();
   await page.getByRole('button', { name: 'Delete file from project', exact: true }).click();
   expect((await packageFiles(page))[`assets/${photoName}`]).toBeUndefined();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.keys((await savedProjects(page))[original.id].projectPackage.assets)).toHaveLength(2);
   await page.getByRole('button', { name: '3D', exact: true }).click();
   await expect(page.getByRole('region', { name: '3D floor plan viewer' }).locator('canvas').first()).toBeVisible({ timeout: 60_000 });
@@ -224,7 +224,7 @@ test('bad photos and quota failures keep the saved project and an exportable dra
   // Let the expected autosave failure finish changing the layout before opening the picker.
   await expect(page.getByRole('alert').filter({ hasText: 'Browser storage is full' })).toBeVisible();
   await addPhoto(page, resolve('tests/fixtures/item-photo.png'));
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByRole('alert')).toContainText('Browser storage is full');
   expect(await storedRecords(page)).toEqual(before);
   const draft = JSON.parse((await download(page, 'Download JSON backup')).toString());
@@ -251,7 +251,7 @@ test('changing selection while a photo decodes cannot attach it to another item'
   await expect(page.getByRole('button', { name: 'Preparing photo…', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
   await page.evaluate(() => (window as any).finishPhotoDecode());
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   expect(await storedRecords(page)).toEqual(before);
   const plan = packageJSON((await packageFiles(page))['plan.json']);
   expect(plan.furniture[0].photos).toEqual(['chair.png']);

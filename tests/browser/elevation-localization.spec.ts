@@ -16,7 +16,7 @@ test('Portuguese elevation navigation preserves walls and openings', async ({ pa
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
   }
   const original = await exported();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Parede 1', exact: true }).click();
   await page.getByRole('button', { name: 'Elevação', exact: true }).first().click();
   await expect(page.getByLabel('Tela de edição da elevação da parede', { exact: true })).toBeVisible();
