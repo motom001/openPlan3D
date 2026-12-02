@@ -21,7 +21,7 @@ test(`saved room label offsets render, reset, drag and undo at the same anchor${
  });
 
  await page.goto('/editor');
- await page.getByRole('button', { name: 'Export', exact: true }).click();
+ await page.getByRole('button', { name: 'Load', exact: true }).click();
  const chooser = page.waitForEvent('filechooser');
  await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
  const project = benchmarkProject('small');

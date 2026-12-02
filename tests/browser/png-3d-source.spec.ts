@@ -5,7 +5,7 @@ import { benchmarkProject } from '../fixtures/render-benchmark';
 test('3D PNG waits for the main viewer and restores 2D after success or failure',async({page},testInfo)=>{
  test.setTimeout(90000); // Two viewer mounts plus the bounded encoding wait.
  await page.goto('/editor');
- await page.getByRole('button',{name:'Export',exact:true}).click();
+ await page.getByRole('button',{name:'Load',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();
  const project=benchmarkProject('small');project.floors[0].furniture=[];
  await(await chooser).setFiles({name:'png-source.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});

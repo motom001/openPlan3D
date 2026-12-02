@@ -15,7 +15,7 @@ async function openPlan(page: Page) {
   const plan = JSON.parse(await readFile('tests/fixtures/connected-dimensions.openplan.json', 'utf8'));
   plan.floors[0].textAnnotations = [{ id: 'note', x: 300, y: 120, text: 'Pantry', fontSize: 16, rotation: 0, color: '#1e293b' }];
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
@@ -163,7 +163,7 @@ test('exports, the print sheet and the library thumbnail are the same in dark mo
   await expectLight(page);
 
   async function exported(item: string) {
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: /^Download (JSON|project package)$/.test(item) ? 'Load' : 'Export', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: item, exact: true }).click();
     return readFile((await (await pending).path())!);

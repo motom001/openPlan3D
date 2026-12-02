@@ -34,11 +34,11 @@ for(const kind of ['mixed','note','measurement','dimension']) {
       if(kind!=='measurement')floor.measurements=[];
       if(kind!=='dimension')floor.annotations=[];
     }
-    await page.goto('/editor');await page.getByRole('button',{name:'Export',exact:true}).click();
+    await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
     const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();await(await chooser).setFiles({name:'annotations.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
     const save=page.getByRole('button',{name:'Save',exact:true});
-    async function exported(){await page.getByRole('button',{name:'Export',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
+    async function exported(){await page.getByRole('button',{name:'Load',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();return JSON.parse(await readFile((await(await pending).path())!,'utf8')).floors[0];}
 
     const before=await exported();
     if(kind==='mixed')await save.press('ControlOrMeta+a');
