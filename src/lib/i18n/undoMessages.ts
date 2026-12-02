@@ -52,6 +52,8 @@ const keys: Extract<TranslationKey, `undoAction.${string}`>[] = [
   'undoAction.removeCustomModel',
   'undoAction.lock',
   'undoAction.unlock',
+  'undoAction.lockWalls',
+  'undoAction.unlockWalls',
   'undoAction.renameProject',
   'undoAction.renameFloor',
   'undoAction.moveToFloor',
