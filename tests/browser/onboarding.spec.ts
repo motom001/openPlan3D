@@ -140,3 +140,15 @@ test('hints close and stay closed for the session when storage cannot record the
   expect(await page.evaluate(() => localStorage.getItem('o3d_tips_seen'))).toBeNull();
   expect(errors).toEqual([]);
 });
+
+test('the 3D hint closes when the plan comes back, and does not open again (#30)', async ({ page }) => {
+  await openEditorWithClock(page);
+  await page.getByRole('button', { name: '3D', exact: true }).click();
+  await expect(tip(page)).toContainText(viewerMessage, { timeout: 30_000 });
+  await page.getByRole('button', { name: '2D', exact: true }).click();
+  await expect(tip(page)).not.toBeVisible();
+  await page.getByRole('button', { name: '3D', exact: true }).click();
+  await expect(page.locator('canvas[data-plan3d-canvas="true"]')).toBeVisible();
+  await page.clock.runFor(400);
+  await expect(tip(page)).not.toBeVisible();
+});

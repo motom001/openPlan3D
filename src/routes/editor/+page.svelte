@@ -49,6 +49,8 @@
   let mode = $state<'2d' | '3d'>('2d');
   let ready = $state(false);
   let showHelp = $state(false);
+  // A wall tablet has no keyboard: the shortcuts start folded there (#30).
+  const touchScreen = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
   let shortcutCopyState = $state<'idle' | 'copying' | 'copied' | 'failed'>('idle');
   let shortcutCopyGeneration = 0;
   $effect(() => {
@@ -305,23 +307,24 @@
 
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
 
-  <!-- Help button (desktop only — keyboard shortcuts are meaningless on touch) -->
+  <!-- Help: a short how-to first, keyboard shortcuts as one section (#30). Phones reach the
+       tools button in this corner instead. -->
   <button
     class="max-md:hidden fixed bottom-4 left-4 w-8 h-8 rounded-full bg-slate-700 text-white text-sm font-bold shadow-lg hover:bg-slate-600 transition-colors z-50"
     onclick={() => showHelp = !showHelp}
-    title={`${$t('shortcuts.title')} (?)`}
-    aria-label={$t('shortcuts.title')}
+    title={`${$t('help.title')} (?)`}
+    aria-label={$t('help.title')}
   >?</button>
 
   <!-- Shortcuts overlay -->
   {#if showHelp}
-    <dialog use:modalDialog class="modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick={(e) => { if (e.target === e.currentTarget) showHelp = false; }} oncancel={(e) => { e.preventDefault(); showHelp = false; }} onkeydown={(e) => { if (e.key === '?') { e.preventDefault(); showHelp = false; } }} aria-label={$t('shortcuts.title')}>
+    <dialog use:modalDialog class="modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick={(e) => { if (e.target === e.currentTarget) showHelp = false; }} oncancel={(e) => { e.preventDefault(); showHelp = false; }} onkeydown={(e) => { if (e.key === '?') { e.preventDefault(); showHelp = false; } }} aria-label={$t('help.title')}>
       <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full min-w-0 mx-4 max-h-[85vh] flex flex-col">
         <!-- Header: on a phone the buttons move under a long title instead of pushing Close off the screen. -->
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-6 pt-5 pb-3 border-b border-gray-100">
           <div class="flex items-center gap-2 min-w-0">
             <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/></svg>
-            <h2 class="text-lg font-bold text-slate-800">{$t('shortcuts.title')}</h2>
+            <h2 class="text-lg font-bold text-slate-800">{$t('help.title')}</h2>
           </div>
           <div class="flex items-center gap-2 ml-auto">
             <a
@@ -400,6 +403,17 @@
 
         <!-- Body -->
         <div class="overflow-y-auto px-6 py-4">
+          <section aria-labelledby="help-how-to" class="mb-4 text-sm text-gray-700">
+            <h3 id="help-how-to" class="mb-2 font-semibold text-slate-800">{$t('help.howToTitle')}</h3>
+            <ol class="list-decimal space-y-1.5 pl-5">
+              {#each (['help.howTo.walls', 'help.howTo.rooms', 'help.howTo.openings', 'help.howTo.furniture', 'help.howTo.view', 'help.howTo.saving'] as const) as step (step)}
+                <li>{$t(step)}</li>
+              {/each}
+            </ol>
+          </section>
+          <!-- Open where there is a keyboard; on a touch screen it stays one line until asked for. -->
+          <details open={!touchScreen} class="border-t border-gray-100 pt-3">
+            <summary class="mb-3 cursor-pointer select-none text-sm font-semibold text-slate-800">{$t('shortcuts.title')}</summary>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 sm:gap-y-0 text-sm [&_kbd]:shrink-0 [&_kbd]:self-start [&_kbd]:whitespace-nowrap [&_.justify-between]:gap-3">
             <!-- Left column -->
             <div>
@@ -488,6 +502,7 @@
               </div>
             </div>
           </div>
+          </details>
         </div>
 
         {#if shortcutCopyState !== 'idle'}
