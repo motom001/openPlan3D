@@ -36,7 +36,7 @@ test('area summary keeps measurements and imported room names across languages',
   await expect(portuguese.getByTestId('interior-area-summary')).toContainText('Área interna');
   await expect(portuguese.getByTestId('interior-area-summary')).toContainText('eixos das paredes');
   await expect(portuguese).toContainText('My {value} room');
-  await expect(portuguese).toContainText('1P / 1J');
+  await expect(portuguese).toContainText('Portas 1 · Janelas 1');
   expect(measurements(await portuguese.innerText())).toEqual(before);
   await portuguese.getByRole('button', { name: 'Fechar resumo de áreas', exact: true }).click();
   await expect(portuguese).toHaveCount(0);
