@@ -4640,8 +4640,9 @@
           void tick().then(() => {
             if (!canvas.isConnected || get(selectedElementId) !== id) return;
             const panel = document.querySelector('[data-plan-properties]:not(.hidden)');
+            // The first field to edit, not the pin that keeps the panel open (#135).
             panel?.querySelector<HTMLElement>(
-              'input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
+              'input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), button:not(:disabled):not([data-properties-pin])'
             )?.focus();
           });
         }
