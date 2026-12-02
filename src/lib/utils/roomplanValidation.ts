@@ -60,7 +60,7 @@ export function validateRoomPlan(data: any): void {
         fail(`${path}.transform`, 'must be a finite 4×4 transform with a horizontal direction');
       }
       story(item.story, `${path}.story`);
-      for (const field of ['hingeLeft', 'opensInward']) {
+      for (const field of ['hingeLeft', 'opensInward', 'locked']) {
         if (item[field] !== undefined && typeof item[field] !== 'boolean') fail(`${path}.${field}`, 'must be a boolean');
       }
       if (item.sillHeight !== undefined && (!finite(item.sillHeight) || item.sillHeight < 0)) {
