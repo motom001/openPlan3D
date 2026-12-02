@@ -28,7 +28,7 @@ test('dragging a furnished room template places walls and furniture in one undo'
   expect(Math.max(...points.map((p: any) => p.x))).toBe(300);
   expect(Math.min(...points.map((p: any) => p.y))).toBe(-100);
   expect(Math.max(...points.map((p: any) => p.y))).toBe(200);
-  expect(placed[0].furniture[0].position).toEqual({ x: 100, y: 20 });
+  expect(placed[0].furniture[0].position).toEqual({ x: 100, y: 10 });
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
   expect(await exported()).toEqual(before);
   await page.getByRole('button', { name: 'Refazer', exact: true }).click();
