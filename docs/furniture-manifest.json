@@ -336,11 +336,11 @@
     },
     {
       "id": "bed_queen",
-      "name": "Queen Bed",
+      "name": "Double Bed",
       "category": "Bedroom",
       "dimensionsCm": {
-        "width": 200,
-        "depth": 150,
+        "width": 160,
+        "depth": 200,
         "height": 50
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
@@ -349,11 +349,11 @@
     },
     {
       "id": "bed_twin",
-      "name": "Twin Bed",
+      "name": "Single Bed",
       "category": "Bedroom",
       "dimensionsCm": {
-        "width": 190,
-        "depth": 100,
+        "width": 100,
+        "depth": 200,
         "height": 50
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",

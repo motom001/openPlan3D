@@ -36,7 +36,7 @@
       "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2.4, 0.4, 1.2, 1] },
     { "identifier": "f-coffee-table", "story": 0, "category": { "coffee_table": {} }, "dimensions": [1.2, 0.45, 0.6],
       "transform": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2.4, 0.225, 2.6, 1] },
-    { "identifier": "f-bed", "story": 0, "category": { "bed": {} }, "dimensions": [2, 0.5, 1.5],
+    { "identifier": "f-bed", "story": 0, "category": { "bed": {} }, "dimensions": [1.6, 0.5, 2],
       "transform": [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 6.4, 0.25, 1.7, 1] }
   ],
   "sections": [

@@ -102,7 +102,7 @@ function createStudioApartment(): Project {
   ];
 
   const fur: FurnitureItem[] = [
-    furniture('bed_twin', 400, 80, 0),
+    furniture('bed_twin', 400, 115, 0),
     furniture('loveseat', 300, 300, 0),
     furniture('dining_table', 480, 380, 0),
     furniture('toilet', 60, 400, 0),
@@ -240,8 +240,8 @@ function createOpenConcept(): Project {
   const fur: FurnitureItem[] = [
     furniture('sofa', 200, 250, 0),
     furniture('dining_table', 350, 600, 0),
-    furniture('bed_queen', 880, 100, 0),
-    furniture('bed_queen', 880, 620, 0),
+    furniture('bed_queen', 900, 115, 0),
+    furniture('bed_queen', 900, 615, 0),
     furniture('toilet', 1080, 60, 0),
     furniture('sink_b', 1080, 140, 0),
     furniture('toilet', 880, 440, 0),
