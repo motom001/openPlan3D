@@ -16,8 +16,8 @@ test('area summary keeps measurements and imported room names across languages',
   await page.getByRole('button', { name: 'Area Summary', exact: true }).click();
   const english = page.getByRole('dialog', { name: 'Area Summary', exact: true });
   await expect(english).toContainText('Uncategorized');
-  await expect(english.getByTestId('interior-area-summary')).toContainText('Interior area');
-  await expect(english.getByTestId('interior-area-summary')).toContainText('wall centerlines');
+  await expect(english.getByTestId('interior-area-summary')).toContainText('Living area');
+  await expect(english.getByTestId('interior-area-summary')).toContainText('clear dimensions');
   await expect(english.getByTestId('interior-area-summary').locator('strong')).toHaveText(/\d+\.\d+ m²/);
   const measurements = (text: string) => text.match(/\d+(?:\.\d+)?\s*(?:m²|cm|m|%)/g);
   const before = measurements(await english.innerText());
@@ -33,11 +33,33 @@ test('area summary keeps measurements and imported room names across languages',
   await page.getByRole('button', { name: 'Resumo de áreas', exact: true }).click();
   const portuguese = page.getByRole('dialog', { name: 'Resumo de áreas', exact: true });
   await expect(portuguese).toContainText('Sem categoria');
-  await expect(portuguese.getByTestId('interior-area-summary')).toContainText('Área interna');
-  await expect(portuguese.getByTestId('interior-area-summary')).toContainText('eixos das paredes');
+  await expect(portuguese.getByTestId('interior-area-summary')).toContainText('Área útil');
+  await expect(portuguese.getByTestId('interior-area-summary')).toContainText('medidas livres');
   await expect(portuguese).toContainText('My {value} room');
   await expect(portuguese).toContainText('Portas 1 · Janelas 1');
   expect(measurements(await portuguese.innerText())).toEqual(before);
   await portuguese.getByRole('button', { name: 'Fechar resumo de áreas', exact: true }).click();
   await expect(portuguese).toHaveCount(0);
+});
+
+// The area in the status bar opens the summary; living area first, the chart of shares on request (#132).
+test('the area in the status bar opens the summary, living area first', async ({ page }) => {
+  const plan = JSON.parse(await readFile('tests/fixtures/connected-dimensions.openplan.json', 'utf8'));
+  await page.goto('/editor');
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
+  await (await chooser).setFiles({ name: 'areas.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
+  await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
+  const area = page.locator('[data-status-area]');
+  await expect(area).toHaveText(/m²$/);
+  await expect(area).toHaveAttribute('title', 'Open the area summary');
+  await area.click();
+  const summary = page.getByRole('dialog', { name: 'Area Summary', exact: true });
+  await expect(summary.getByTestId('interior-area-summary')).toContainText('Living area');
+  await expect(summary).toContainText('Area to wall centres');
+  await expect(summary).toContainText('as on building plans');
+  await expect(summary).not.toContainText('%');
+  await summary.getByRole('button', { name: 'Show shares', exact: true }).click();
+  await expect(summary).toContainText('%');
 });

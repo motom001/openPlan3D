@@ -49,11 +49,13 @@
   import { keepsPlanView } from '$lib/utils/floorViewKeeping';
   import type { ProjectSettings } from '$lib/stores/settings';
   import SnapMenu from './SnapMenu.svelte';
+  import { areaSummaryOpen } from '$lib/stores/panelState';
   import { angleSnapWithin, resizeFurnitureFromHandle, snap as _snap, type CanvasState } from '$lib/utils/canvasInteraction';
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
+  import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
@@ -2011,6 +2013,10 @@
       ctx.setLineDash([]);
       ctx.restore();
     }
+
+    // Where north is (#80), in the top right corner of the view.
+    const north = get(currentProject)?.north;
+    if (north !== undefined) drawNorthArrow(ctx, width - 40, RULER_SIZE + 40, 16, north, { ring: palette.rulerText, text: palette.rulerText });
 
     // Rulers (drawn last, on top of everything)
     drawRulers();
@@ -4866,7 +4872,8 @@
     <div role="group" aria-label={$t('canvasStatus.facts')} data-status-facts class="flex items-center gap-3 md:min-w-0 md:shrink! md:overflow-hidden [&>*]:shrink-0">
       {#if detectedRooms.length > 0}
         <span>{$t(detectedRooms.length === 1 ? 'canvasStatus.roomsOne' : 'canvasStatus.roomsMany', { count: detectedRooms.length })}</span>
-        <span>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</span>
+        <!-- The area opens the summary of all areas, where it already is (#132). -->
+        <button data-status-area class="underline decoration-dotted underline-offset-2 hover:text-gray-700" onclick={() => areaSummaryOpen.set(true)} title={$t('areaSummary.open')}>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</button>
       {/if}
       {#if currentFloor}
         <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>

@@ -1199,6 +1199,16 @@ export function updateFloorWallHeight(floorId: string, height?: number, applyToW
 }
 
 /** Every history entry restores the whole project, so a rename must be a step of its own. */
+/** Where north is on the plan (#80), degrees clockwise from up; undefined when it is not known. */
+export function updateProjectNorth(north: number | undefined) {
+  const p = get(currentProject);
+  if (!p || p.north === north) return;
+  snapshot('Edit', 'project-north');
+  if (north === undefined) delete p.north; else p.north = north;
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+}
+
 export function updateProjectName(name: string) {
   const p = get(currentProject);
   if (!p || p.name === name) return;
