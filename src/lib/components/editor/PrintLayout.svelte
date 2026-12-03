@@ -2,7 +2,7 @@
   import { t, locale } from '$lib/i18n';
   import { modalDialog } from '$lib/utils/modalDialog';
   import { tick } from 'svelte';
-  import { currentProject, layerVisibility } from '$lib/stores/project';
+  import { currentProject, layerVisibility, serviceLineLayers } from '$lib/stores/project';
   import { projectSettings } from '$lib/stores/settings';
   import { renderPrintPage, createPrintPDF } from '$lib/utils/scaledPrint';
   import { activePrintFloor, type PrintOptions, type calculatePrintLayout } from '$lib/utils/printLayout';
@@ -18,7 +18,7 @@
   let rendering = $state(false);
   const options = $derived({ pageSize, orientation, scale });
   // The sheet leaves out what the 2D view hides, so it is redrawn when a layer or dimension switch changes.
-  const visibility = $derived(planExportVisibility($layerVisibility, $projectSettings));
+  const visibility = $derived(planExportVisibility($layerVisibility, $projectSettings, $serviceLineLayers));
   const hidden = $derived(!!$currentProject && planContentHidden(activePrintFloor($currentProject), visibility));
 
   $effect(() => {

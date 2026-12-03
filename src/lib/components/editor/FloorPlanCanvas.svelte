@@ -48,11 +48,12 @@
   import { laserMeter } from '$lib/stores/laserMeter';
   import { keepsPlanView } from '$lib/utils/floorViewKeeping';
   import type { ProjectSettings } from '$lib/stores/settings';
-  import { snapStatus } from '$lib/utils/snapStep';
+  import SnapMenu from './SnapMenu.svelte';
   import { angleSnapWithin, resizeFurnitureFromHandle, snap as _snap, type CanvasState } from '$lib/utils/canvasInteraction';
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
-  import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
   import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
@@ -348,7 +349,6 @@
   let currentSnapToWalls: boolean = $state(true);
   let currentGridSize: number = $state(25);
   // Status-bar Snap button: the step S picked, or "Snap off" while the top-bar switch is off.
-  let snapControl = $derived(snapStatus($t, { enabled: currentSnapEnabled, snapToGrid: currentSnapToGrid, gridSize: currentGridSize }, $projectSettings.units));
   let isPlacingStair: boolean = $state(false);
   let draggingStairId: string | null = $state(null);
   let stairDragOffset: Point = { x: 0, y: 0 };
@@ -1075,7 +1075,10 @@
 
   function drawRooms() {
     if (!currentFloor) return;
-    _drawRooms(getCS(), currentFloor, detectedRooms, currentSelectedRoomId, showRoomLabels, showDimensions, dimSettings, roomPolygons);
+    const floors = get(currentProject)?.floors ?? [currentFloor];
+    _drawRooms(getCS(), currentFloor, detectedRooms, currentSelectedRoomId, showRoomLabels, showDimensions, dimSettings, roomPolygons, stairOpenings(floors, currentFloor.id));
+    // Where a stair from the floor below comes up, this floor is open (#93).
+    if (showStairs) _drawStairOpenings(getCS(), openingsFromBelow(floors, currentFloor.id));
   }
 
   function drawAngleGuides(start: Point) {
@@ -4874,10 +4877,8 @@
     <button class="hover:text-gray-700" onclick={() => showGrid = !showGrid} title={$t('canvasDisplay.gridHint')} aria-pressed={showGrid}>
       {showGrid ? '▦' : '▢'} {$t('canvasDisplay.grid')}
     </button>
-    <!-- Snap (S) picks the step snapping rounds to and shows it; the top-bar Snap to Grid turns snapping off, and then this reads "Snap off". -->
-    <button class="hover:text-gray-700" onclick={() => projectSettings.update(s => ({ ...s, snapToGrid: !s.snapToGrid }))} title={snapControl.title} aria-pressed={snapControl.pressed}>
-      <span class:opacity-40={!currentSnapEnabled}>🧲</span> {snapControl.label}
-    </button>
+    <!-- Snapping is set in one place (#126): off, fine or grid step, and snapping to walls. -->
+    <SnapMenu />
     <button class="hover:text-gray-700" onclick={() => showRulers = !showRulers} title={$t('canvasDisplay.rulersHint')} aria-pressed={showRulers}>
       {showRulers ? '📏' : '📐'} {$t('canvasDisplay.rulers')}
     </button>

@@ -155,6 +155,8 @@ export interface Stair {
   height?: number;
   /** Mirrored left to right: an L turns the other way, a U returns on the other side, a spiral winds the other way. */
   flipped?: boolean;
+  /** Keeps the floor it reaches closed, e.g. a loft ladder under a hatch: no opening is cut over it. */
+  closedAbove?: boolean;
 }
 
 export interface Column {

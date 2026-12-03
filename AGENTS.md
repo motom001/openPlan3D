@@ -10,6 +10,8 @@ people. This page lists what agents most often get wrong.
 npm ci                             # Node 24 (.nvmrc)
 npm run dev                        # local editor; no account or Firebase credentials needed
 npm run check                      # svelte-check
+npm run lint                       # Oxlint (warnings only for now)
+npm run size                       # file size budget, see tooling/file-size.mjs
 npm test                           # Vitest
 NODE_ENV=production npm run build  # production build; a build without NODE_ENV=production fails
 npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
@@ -49,6 +51,9 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
   fields you do not understand when a file is opened and saved again, and update
   `projectValidation.ts` and the format docs ([docs/project-package-v1.md](docs/project-package-v1.md),
   [docs/handoff-format-v1.md](docs/handoff-format-v1.md)) with the code.
+- Keep files small: at most 600 lines for a new file, and files listed in
+  `tooling/file-size-baseline.json` must not grow. Add new behaviour in a new module next to the
+  big file instead of appending to it.
 - One user gesture is one undo step.
 - Exports (PNG, SVG, PDF, DXF, print) must not depend on the theme, zoom or selection on screen.
 - A fix comes with a test that fails without it: a unit test for logic, a focused Playwright spec
