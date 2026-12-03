@@ -18,6 +18,7 @@
   import { translate, loadedLocales } from '$lib/i18n';
   import StairHeightField from './StairHeightField.svelte';
   import StairFlipControl from './StairFlipControl.svelte';
+  import StairOpeningControl from './StairOpeningControl.svelte';
   import type { DetailTarget } from '$lib/models/types';
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
 
@@ -1186,6 +1187,7 @@
         </div>
       </div>
       <StairFlipControl stair={selectedStair} />
+      <StairOpeningControl stair={selectedStair} />
       <label class="block">
         <span class="text-xs text-gray-500">{$t('furnitureProperties.rotation')}</span>
         <input type="number" value={selectedStair.rotation} step="any" oninput={onStairRotation} onblur={onStairRotation} class="w-full px-2 py-1 border border-gray-200 rounded text-sm" />

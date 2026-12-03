@@ -11,6 +11,8 @@ export function canvasSymbolSvg(draw: (context: CanvasRenderingContext2D) => voi
   const emit=(element:string)=>elements.push(transform?`<g transform="${transform}">${element}</g>`:element);
   const context = {
     fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic',
+    lineCap: 'butt', lineJoin: 'miter', lineDash: [] as number[],
+    setLineDash(dash: number[]) { this.lineDash = [...dash]; },
     save() { stack.push({transform,styles:Object.fromEntries(Object.entries(this).filter(([,value])=>typeof value!=='function'))}); },
     restore() { const state=stack.pop();if(state){transform=state.transform;Object.assign(this,state.styles);} },
     translate(x:number,y:number) { transform+=` translate(${x},${y})`; },
@@ -20,7 +22,11 @@ export function canvasSymbolSvg(draw: (context: CanvasRenderingContext2D) => voi
     lineTo(x:number,y:number) { path+=`${path?'L':'M'} ${x} ${y} `; },
     quadraticCurveTo(cx:number,cy:number,x:number,y:number) { path+=`Q ${cx} ${cy} ${x} ${y} `; },
     fill() { emit(`<path d="${path}" fill="${xml(this.fillStyle)}"/>`); },
-    stroke() { emit(`<path d="${path}" fill="none" stroke="${xml(this.strokeStyle)}" stroke-width="${this.lineWidth}"/>`); },
+    stroke() {
+      const extra = (this.lineDash.length ? ` stroke-dasharray="${this.lineDash.join(',')}"` : '')
+        + (this.lineCap !== 'butt' ? ` stroke-linecap="${xml(this.lineCap)}"` : '') + (this.lineJoin !== 'miter' ? ` stroke-linejoin="${xml(this.lineJoin)}"` : '');
+      emit(`<path d="${path}" fill="none" stroke="${xml(this.strokeStyle)}" stroke-width="${this.lineWidth}"${extra}/>`);
+    },
     fillRect(x:number,y:number,w:number,h:number) { emit(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${xml(this.fillStyle)}"/>`); },
     strokeRect(x:number,y:number,w:number,h:number) { emit(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${xml(this.strokeStyle)}" stroke-width="${this.lineWidth}"/>`); },
     fillText(text:string,x:number,y:number) {

@@ -1,0 +1,24 @@
+{
+  "budget": 600,
+  "note": "Files over the budget, with the most lines they may have. Entries may only go down. Update with: node tooling/file-size.mjs --update",
+  "files": {
+    "src/lib/components/editor/FloorPlanCanvas.svelte": 5202,
+    "src/lib/components/sidebar/PropertiesPanel.svelte": 1335,
+    "src/lib/components/toolbar/TopBar.svelte": 989,
+    "src/lib/components/viewer3d/ThreeViewer.svelte": 3056,
+    "src/lib/i18n/locales/de.ts": 1898,
+    "src/lib/i18n/locales/en.ts": 1898,
+    "src/lib/i18n/locales/es.ts": 1898,
+    "src/lib/i18n/locales/fr.ts": 1898,
+    "src/lib/i18n/locales/ja.ts": 1898,
+    "src/lib/i18n/locales/ko.ts": 1898,
+    "src/lib/i18n/locales/pt.ts": 1898,
+    "src/lib/i18n/locales/zh.ts": 1898,
+    "src/lib/stores/project.ts": 1868,
+    "src/lib/utils/canvasRenderer.ts": 1952,
+    "src/lib/utils/export.ts": 950,
+    "src/lib/utils/furnitureIcons.ts": 1147,
+    "src/lib/utils/furnitureModels3d.ts": 2482,
+    "src/lib/utils/roomplanImport.ts": 992
+  }
+}

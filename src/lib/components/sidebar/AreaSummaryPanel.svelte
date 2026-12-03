@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { activeFloor, detectedRoomsStore } from '$lib/stores/project';
+  import { activeFloor, currentProject, detectedRoomsStore } from '$lib/stores/project';
+  import { openingAreaInside, stairOpenings } from '$lib/utils/stairwell';
   import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
   import type { Room, Wall, RoomCategory } from '$lib/models/types';
   import { resolveRooms, resolveRoomGeometry } from '$lib/utils/roomDetection';
@@ -14,7 +15,17 @@
   type SummaryCategory = RoomCategory | 'uncategorized';
 
   // Geometry supplies current areas; saved boundaries supply names/categories.
-  let allRooms = $derived(floor ? resolveRooms(floor, detectedRooms) : []);
+  // A stairwell from the floor below is no floor area (#93), so its part comes off each room.
+  let openings = $derived(floor ? stairOpenings($currentProject?.floors ?? [floor], floor.id) : []);
+  let openArea = $derived.by(() => {
+    const cut = new Map<string, number>();
+    if (!floor || !openings.length) return cut;
+    for (const { room, polygon } of resolveRoomGeometry(floor, detectedRooms)) {
+      if (!room.floorOpening) cut.set(room.id, openingAreaInside(polygon, openings) / 10000);
+    }
+    return cut;
+  });
+  let allRooms = $derived(floor ? resolveRooms(floor, detectedRooms).map(r => openArea.has(r.id) ? { ...r, area: Math.max(0, r.area - openArea.get(r.id)!) } : r) : []);
 
   let totalArea = $derived(allRooms.reduce((sum: number, r: Room) => sum + r.area, 0));
   /**
@@ -31,10 +42,11 @@
       if (geometry[i].room.floorOpening) continue;
       const area = interiorRoomArea(geometry[i].polygon, holes[i], floor.walls);
       if (area === null) return null;
+      const clear = Math.max(0, area - (openArea.get(geometry[i].room.id) ?? 0));
       const type = geometry[i].room.roomType;
-      if (type === 'outdoor') sums.outdoor += area;
-      else if (type === 'utility' || type === 'garage') sums.side += area;
-      else sums.living += area;
+      if (type === 'outdoor') sums.outdoor += clear;
+      else if (type === 'utility' || type === 'garage') sums.side += clear;
+      else sums.living += clear;
     }
     return sums;
   });
