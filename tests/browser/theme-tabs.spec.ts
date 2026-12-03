@@ -21,7 +21,7 @@ test('a theme chosen in another tab applies at once, and System returns to this 
   await other.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = other.getByRole('dialog', { name: 'Settings', exact: true });
   await settings.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await settings.getByRole('button', { name: 'Light' }).click();
+  await settings.getByRole('button', { name: /\sLight$/ }).click();
   await expect(html).not.toHaveClass(/\bdark\b/);
 
   await settings.getByRole('button', { name: 'System' }).click();

@@ -31,9 +31,10 @@ export function stairFootprint(stair: Stair): Point[] {
 }
 
 /** Whether the stair runs all the way to the neighbouring floor it leads to: automatic height, or its own
- *  height matching the floor-to-floor rise. One stopping short leaves the slab alone. */
+ *  height matching the floor-to-floor rise. One stopping short, or one set to keep the floor closed
+ *  (a loft ladder under a hatch), leaves the slab alone. */
 function reachesNeighbour(floors: Floor[], floorId: string, stair: Stair): boolean {
-  if (!stairReachesFloor(floors, floorId, stair.direction)) return false;
+  if (stair.closedAbove || !stairReachesFloor(floors, floorId, stair.direction)) return false;
   const custom = customStairHeight(stair);
   if (custom === undefined) return true;
   const rises = stairRises(floors, floorId);
@@ -68,6 +69,15 @@ export function stairOpenings(floors: Floor[], floorId: string): Point[][] {
     const inner = ring.map(p => { const d = Math.hypot(p.x - c.x, p.y - c.y) || 1; return { x: p.x + (c.x - p.x) / d, y: p.y + (c.y - p.y) / d }; });
     return !open.some(room => holesInside([inner], room).length);
   });
+}
+
+/** The openings on this floor cut by Up stairs from the floor below, which this floor does not draw
+ *  as stairs of its own: the plan marks them as open to the floor below (#93). */
+export function openingsFromBelow(floors: Floor[], floorId: string): Point[][] {
+  const floor = floors.find(f => f.id === floorId);
+  const key = (ring: Point[]) => ring.map(p => `${Math.round(p.x)},${Math.round(p.y)}`).sort().join(' ');
+  const own = new Set((floor?.stairs ?? []).filter(s => s.direction === 'down').map(s => key(stairFootprint(s))));
+  return stairOpenings(floors, floorId).filter(ring => !own.has(key(ring)));
 }
 
 /** The holes in this floor's ceiling: the footprints of its Up stairs that reach the floor above. */
@@ -159,6 +169,19 @@ export function groundWithOpenings(size: number, openings: Point[][]): THREE.Sha
   for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / size + 0.5, position.getY(i) / size + 0.5);
   uv.needsUpdate = true;
   return geometry;
+}
+
+/** How much of `polygon` the convex `openings` cover, in cm²: a stairwell is no floor area (#93). */
+export function openingAreaInside(polygon: Point[], openings: Point[][]): number {
+  let total = 0;
+  for (const opening of openings) {
+    if (opening.length < 3 || polygon.length < 3) continue;
+    const ring = signedArea(opening) > 0 ? opening : [...opening].reverse();
+    let part = polygon;
+    for (let i = 0; i < ring.length && part.length >= 3; i++) part = clipHalfPlane(part, ring[i], ring[(i + 1) % ring.length], side => side >= 0);
+    if (part.length >= 3) total += Math.abs(signedArea(part));
+  }
+  return total;
 }
 
 /** The holes of a room that lie inside one of its slab pieces. */

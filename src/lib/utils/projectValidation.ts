@@ -155,7 +155,7 @@ export function readProject(value: unknown): Project {
       choice(item.stairType, ['straight', 'l-shaped', 'u-shaped', 'spiral'], `${path}.stairType`); choice(item.direction, ['up', 'down'], `${path}.direction`);
       // Unset is the automatic rise; a saved null is not a height.
       if (item.height !== undefined) number(item.height, `${path}.height`, MIN_STAIR_HEIGHT, MAX_STAIR_HEIGHT);
-      booleans(item, ['flipped'], path);
+      booleans(item, ['flipped', 'closedAbove'], path);
     });
     elements('columns', (item, path) => {
       positioned(item, path); positive(item.diameter, `${path}.diameter`); number(item.height, `${path}.height`, 0);
@@ -212,6 +212,7 @@ export function readProject(value: unknown): Project {
   }
   if (project!.activeFloorId !== undefined) text(project!.activeFloorId, 'activeFloorId');
   if (!floorIds.has(project!.activeFloorId)) project!.activeFloorId = floors[0].id;
+  if (project!.north !== undefined) number(project!.north, 'north', -360, 360);
   if (project!.customEntourage !== undefined) {
     const seen = new Set<string>();
     for (const [i, item] of list(project!, 'customEntourage', 'document').entries()) {

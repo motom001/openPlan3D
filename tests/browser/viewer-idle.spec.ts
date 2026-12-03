@@ -67,7 +67,7 @@ test('3D sleeps when idle and wakes for controls, scene changes and walkthrough'
   expect(await pixels()).not.toBe(before);
 
   // Moving/removing a placement preview must wake a sleeping viewer too.
-  await page.getByRole('button', { name: 'Edit Mode', exact: true }).click();
+  await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Place Furniture', exact: true }).click();
   await page.getByRole('button', { name: /Armchair/ }).click();
   await page.mouse.move(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.65);
@@ -81,7 +81,7 @@ test('3D sleeps when idle and wakes for controls, scene changes and walkthrough'
   await page.getByRole('button', { name: 'Exit Furniture Placement', exact: true }).click();
   await idle();
   expect(await pixels()).not.toBe(before);
-  await page.getByRole('button', { name: 'Exit Edit Mode', exact: true }).click();
+  await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Look', exact: true }).click();
 
   before = await pixels();
   await page.getByRole('button', { name: 'Lighting Controls', exact: true }).click();

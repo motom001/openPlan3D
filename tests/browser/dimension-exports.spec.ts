@@ -89,10 +89,10 @@ test('plan exports leave out the dimensions, notes and stairs hidden in the 2D v
  expect(printed.some(text=>text.startsWith('Room 1,1'))).toBe(true);
  await dialog.getByRole('button',{name:'Close',exact:true}).click();
 
- // Automatic dimensions in the status bar is Settings → Dimensions → Dimensions; turning it back on brings the lengths back.
+ // Automatic dimensions in the status bar is Settings → Appearance → Dimensions; turning it back on brings the lengths back.
  await page.getByRole('button',{name:'Settings',exact:true}).click();
  const settings=page.getByRole('dialog',{name:'Settings',exact:true});
- await settings.getByRole('button',{name:'Dimensions',exact:true}).click();
+ await settings.getByRole('button',{name:'Appearance',exact:true}).click();
  const automatic=settings.getByRole('checkbox',{name:'Dimensions',exact:true});
  await expect(automatic).not.toBeChecked();await automatic.check();
  await settings.getByRole('button',{name:'Close settings',exact:true}).click();

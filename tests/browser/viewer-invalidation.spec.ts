@@ -16,7 +16,7 @@ test('3D metadata edits preserve the view while geometry, history and units refr
   await page.getByRole('button', { name: '3D', exact: true }).click();
   await page.waitForLoadState('networkidle');
   await expect.poll(async () => (await gpu(page))[0]?.draws ?? 0).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Edit Mode', exact: true }).click();
+  await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   const canvas = page.getByRole('region', { name: '3D floor plan viewer' }).locator('canvas').last();
   const bounds = (await canvas.boundingBox())!;
   await canvas.click({ position: { x: bounds.width * 0.4, y: bounds.height * 0.6 } });

@@ -23,6 +23,7 @@ import { projectSettings, formatArea, formatLength } from '$lib/stores/settings'
 import { currentPlanExportVisibility } from '$lib/stores/planVisibility';
 import { visibleActiveFloor, type PlanExportVisibility } from './exportVisibility';
 import { get } from 'svelte/store';
+import { serviceLinesDxf } from './serviceLineExport';
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -236,6 +237,9 @@ export function exportDXF(project: Project, language: Locale = 'en', visibility:
     else d.drawPolyline([...points, points[0]].map(p => [p.x, -p.y]));
     for (const [a, b] of [[points[0], points[2]], [points[1], points[3]]]) d.drawLine(a.x, -a.y, b.x, -b.y);
   }
+
+  // Last: the lines set their own colours (#83).
+  serviceLinesDxf(d, floor);
 
   const dxfString = d.toDxfString();
   const blob = new Blob([dxfString], { type: 'application/dxf' });

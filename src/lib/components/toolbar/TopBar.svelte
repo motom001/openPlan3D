@@ -23,7 +23,7 @@
   import { resolve } from '$app/paths';
   import { orderedFloors } from '$lib/utils/floors';
   import type { FloorPosition, FloorSeed } from '$lib/stores/project';
-  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, snapEnabled, canvasZoom, canvasMinimumZoom, panMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
+  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, canvasZoom, canvasMinimumZoom, panMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { get } from 'svelte/store';
   import { laserMeter, laserMeterSupported, connect as connectLaser, disconnect as disconnectLaser } from '$lib/stores/laserMeter';
   import { projectSettings, formatLength } from '$lib/stores/settings';
@@ -35,9 +35,11 @@
   import { saveState, saveError, lastSavedAt, manualSave, autoSave, initAutoSave } from '$lib/stores/saveStatus';
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
+  import LookEditSwitch from '../shared/LookEditSwitch.svelte';
   import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
+  import { areaSummaryOpen, layerMenuOpen } from '$lib/stores/panelState';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -51,7 +53,6 @@
 
   let settingsOpen = $state(false);
   let floorsOpen = $state(false);
-  let areaOpen = $state(false);
   let versionHistoryOpen = $state(false);
 
   let projectName = $state('');
@@ -62,7 +63,6 @@
   let exportOpen = $state(false);
   /** The Load menu: earlier versions, a plan from a file, backups (#22). */
   let loadOpen = $state(false);
-  let layerMenuOpen = $state(false);
   let layerMenuRef: HTMLDivElement;
   let loadRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
@@ -353,8 +353,8 @@
       if (loadOpen && loadRef && !loadRef.contains(e.target as Node)) {
         loadOpen = false;
       }
-      if (layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
-        layerMenuOpen = false;
+      if ($layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
+        $layerMenuOpen = false;
       }
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
@@ -368,11 +368,11 @@
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
       if (loadOpen) loadOpen = false;
-      if (layerMenuOpen) layerMenuOpen = false;
+      if ($layerMenuOpen) $layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
-      if (e.key === 'Escape' && areaOpen) areaOpen = false;
+      if (e.key === 'Escape' && $areaSummaryOpen) areaSummaryOpen.set(false);
     }
     document.addEventListener('click', handleClickOutside, true);
     document.addEventListener('keydown', handleKeydown, true);
@@ -632,15 +632,15 @@
   <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
   <div class="relative" bind:this={layerMenuRef}>
     <button
-      onclick={() => { layerMenuOpen = !layerMenuOpen; exportOpen = false; loadOpen = false; }}
-      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      onclick={() => { $layerMenuOpen = !$layerMenuOpen; exportOpen = false; loadOpen = false; }}
+      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {$layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
       title={$t('layerVisibility.title')}
-      aria-expanded={layerMenuOpen}
+      aria-expanded={$layerMenuOpen}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
       <span class="max-2xl:hidden">{$t('layers.title')}</span>
     </button>
-    {#if layerMenuOpen}
+    {#if $layerMenuOpen}
       <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
         <LayerVisibilityMenu />
       </div>
@@ -648,38 +648,11 @@
   </div>
 
 
-  <!-- Snap to grid toggle: drawn from the store, which the Command Palette also toggles -->
-  <button
-    onclick={() => snapEnabled.update(v => !v)}
-    class="p-1.5 rounded transition-colors max-xl:hidden {$snapEnabled ? 'text-white bg-white/20' : 'text-white/40 hover:text-white/70 hover:bg-white/10'}"
-    title={`${$t('toolbarView.snap')} (${$snapEnabled ? $t('toolbarView.on') : $t('toolbarView.off')})`}
-    aria-label={$t('toolbarView.snap')}
-    aria-pressed={$snapEnabled}
-  >
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-    </svg>
-  </button>
-
-  <!-- Select / Pan toggle (mobile pans with two fingers; toggle lives in overflow menu) -->
+  <!-- Look / Edit: the same switch and words as in 3D (#129). Phones pan with two fingers and
+       reach it in the overflow menu. -->
   {#if mode === '2d'}
-  <div data-pan-switch class="flex bg-white/15 rounded-full p-0.5 max-xl:hidden">
-    <button
-      onclick={() => panMode.set(false)}
-      class="px-2 py-1 text-xs font-semibold rounded-full transition-colors {!$panMode ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
-      title={$t('toolbarView.selectHint')}
-      aria-label={$t('toolbarView.selectLabel')}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>
-    </button>
-    <button
-      onclick={() => panMode.set(true)}
-      class="px-2 py-1 text-xs font-semibold rounded-full transition-colors {$panMode ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
-      title={$t('toolbarView.panHint')}
-      aria-label={$t('toolbarView.panLabel')}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v1"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-    </button>
+  <div data-pan-switch class="max-xl:hidden">
+    <LookEditSwitch editing={!$panMode} onchange={(editing) => panMode.set(!editing)} keys={{ look: 'H', edit: 'V' }} />
   </div>
   {/if}
 
@@ -834,10 +807,8 @@
   {/if}
 
   <!-- Area summary button -->
-
-  <!-- Area summary button -->
   <button
-    onclick={() => areaOpen = true}
+    onclick={() => areaSummaryOpen.set(true)}
     class="px-2 py-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors max-xl:hidden"
     title={$t('areaSummary.title')}
     aria-label={$t('areaSummary.title')}
@@ -904,15 +875,14 @@
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.min(10, z * 1.25))}>{$t('toolbarView.zoomIn')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.max($canvasMinimumZoom, z / 1.25))}>{$t('toolbarView.zoomOut')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.set(1)}>{$t('toolbarView.resetZoom')} ({$canvasZoom < 0.01 ? ($canvasZoom * 100).toPrecision(2) : Math.round($canvasZoom * 100)}%)</button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('toolbarView.pan')}</button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={$snapEnabled} onclick={() => snapEnabled.update(v => !v)}>{$snapEnabled ? '✓ ' : ''}{$t('toolbarView.snap')}</button>
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>
           {#if onToggleLayers}
             <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('elements.title')}</button>
           {/if}
           <div class="h-px bg-gray-100 my-1"></div>
         {/if}
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={toggleElevationView}>{$elevationWallId ? '✓ ' : ''}{$t('toolbarView.elevationView')}</button>
-        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaOpen = true; moreOpen = false; }}>{$t('areaSummary.title')}</button>
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaSummaryOpen.set(true); moreOpen = false; }}>{$t('areaSummary.title')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { settingsOpen = true; moreOpen = false; }}>{$t('settings.title')}</button>
         <a href={USER_GUIDE_URL} target="_blank" rel="noopener" class="block w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { moreOpen = false; }}>{$t('help.userGuide')}</a>
       </div>
@@ -937,12 +907,12 @@
 <FloorsDialog bind:open={floorsOpen} />
 <VersionHistoryPanel bind:open={versionHistoryOpen} />
 
-{#if areaOpen}
-<dialog use:modalDialog class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40" aria-label={$t('areaSummary.title')} onclick={(e) => { if (e.target === e.currentTarget) areaOpen = false; }} oncancel={(e) => { e.preventDefault(); areaOpen = false; }}>
+{#if $areaSummaryOpen}
+<dialog use:modalDialog class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40" aria-label={$t('areaSummary.title')} onclick={(e) => { if (e.target === e.currentTarget) areaSummaryOpen.set(false); }} oncancel={(e) => { e.preventDefault(); areaSummaryOpen.set(false); }}>
   <div class="bg-white rounded-xl shadow-2xl w-[420px] max-w-[calc(100vw-2rem)] max-h-[80vh] overflow-hidden">
     <div class="flex items-center justify-between px-5 py-3 border-b border-gray-200">
       <h2 class="text-base font-semibold text-gray-800">📐 {$t('areaSummary.title')}</h2>
-      <button aria-label={$t('areaSummary.close')} onclick={() => areaOpen = false} class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+      <button aria-label={$t('areaSummary.close')} onclick={() => areaSummaryOpen.set(false)} class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
     </div>
     <div class="overflow-y-auto max-h-[calc(80vh-52px)] p-1">
       <AreaSummaryPanel />
