@@ -1018,6 +1018,8 @@ export const es = {
   "stairProperties.flipL": "Refleja la escalera para que gire hacia el otro lado.",
   "stairProperties.flipU": "Refleja la escalera para que el tramo de vuelta quede al otro lado.",
   "stairProperties.flipSpiral": "Refleja la escalera para que gire en sentido contrario.",
+  "stairProperties.opening": "Hueco en el forjado",
+  "stairProperties.openingHint": "Desactívalo para una escalera escamoteable bajo una trampilla: el forjado sobre la escalera queda cerrado.",
   "columnProperties.heading": "Propiedades de la columna",
   "columnProperties.shape": "Forma",
   "columnProperties.round": "Redonda",

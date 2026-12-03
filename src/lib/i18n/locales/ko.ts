@@ -1018,6 +1018,8 @@ export const ko = {
   "stairProperties.flipL": "계단을 뒤집어 반대 방향으로 꺾이게 합니다.",
   "stairProperties.flipU": "계단을 뒤집어 되돌아오는 구간이 반대쪽에 오게 합니다.",
   "stairProperties.flipSpiral": "계단을 뒤집어 반대 방향으로 돌게 합니다.",
+  "stairProperties.opening": "바닥 개구부",
+  "stairProperties.openingHint": "해치 아래 접이식 사다리라면 끄세요. 계단 위 바닥이 닫힌 채로 남습니다.",
   "columnProperties.heading": "기둥 속성",
   "columnProperties.shape": "모양",
   "columnProperties.round": "원형",

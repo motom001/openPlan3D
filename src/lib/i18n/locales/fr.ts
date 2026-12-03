@@ -1018,6 +1018,8 @@ export const fr = {
   "stairProperties.flipL": "Retourne l’escalier en miroir pour qu’il tourne dans l’autre sens.",
   "stairProperties.flipU": "Retourne l’escalier en miroir pour que la volée de retour soit de l’autre côté.",
   "stairProperties.flipSpiral": "Retourne l’escalier en miroir pour qu’il s’enroule dans l’autre sens.",
+  "stairProperties.opening": "Trémie dans le plancher",
+  "stairProperties.openingHint": "Désactivez pour un escalier escamotable sous une trappe : le plancher au-dessus reste fermé.",
   "columnProperties.heading": "Propriétés du poteau",
   "columnProperties.shape": "Forme",
   "columnProperties.round": "Rond",

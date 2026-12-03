@@ -24,6 +24,7 @@ import { getEntourageDef } from '$lib/utils/entourageCatalog';
 import type { EntourageItem, CustomEntourageDef } from '$lib/models/types';
 import { interiorRoomExtent } from '$lib/utils/interiorArea';
 import { openingDistances } from '$lib/utils/openingDistances';
+import { openingAreaInside } from '$lib/utils/stairwell';
 
 // ── Wall geometry helpers ────────────────────────────────────────────
 
@@ -1489,6 +1490,8 @@ export function drawRooms(
   showDimensions: boolean,
   dimSettings: ProjectSettings,
   polygons?: ReadonlyMap<string, Point[]>,
+  /** Openings stairs cut into this floor (#93): their part of a room is no floor area. */
+  openings: Point[][] = [],
 ): void {
   const { ctx, zoom } = cs;
   const roomPolygons = detectedRooms.map(room => polygons?.get(room.id) ?? getRoomPolygon(room, floor.walls));
@@ -1521,7 +1524,8 @@ export function drawRooms(
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const anchor = roomLabelPosition(room, poly, holes[ri]);
       const label = wts(cs, anchor.x, anchor.y);
-      ctx.fillText(`${room.name} (${formatArea(room.area, dimSettings.units)})`, label.x, label.y);
+      const area = room.floorOpening ? room.area : Math.max(0, room.area - openingAreaInside(poly, openings) / 10000);
+      ctx.fillText(`${room.name} (${formatArea(area, dimSettings.units)})`, label.x, label.y);
     }
 
     if (showDimensions && dimSettings.showInternalDimensions && poly.length >= 3) {
@@ -1884,6 +1888,34 @@ export function drawFloorBelowGhost(cs: CanvasState, floor: Floor, outerWallIds:
   ctx.globalAlpha *= .45;
   for (const stair of floor.stairs ?? []) drawStair(cs, stair, false);
 
+  ctx.restore();
+}
+
+// ── Openings over stairs from the floor below (#93) ─────────────────
+
+/** Marks where a stair from the floor below opens this floor: a dashed outline with a cross, the
+ *  usual plan sign for a void, so nobody puts a bed over the stairwell. */
+export function drawStairOpenings(cs: CanvasState, openings: Point[][]): void {
+  const { ctx } = cs;
+  ctx.save();
+  ctx.strokeStyle = paletteOf(cs).roomLabel;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 4]);
+  for (const ring of openings) {
+    if (ring.length < 3) continue;
+    const s = ring.map(p => wts(cs, p.x, p.y));
+    // No floor here: clear the room fill, so the stair below shows through.
+    ctx.fillStyle = paletteOf(cs).background;
+    tracePolygon(ctx, s);
+    ctx.fill();
+    ctx.stroke();
+    if (s.length === 4) {
+      ctx.beginPath();
+      ctx.moveTo(s[0].x, s[0].y); ctx.lineTo(s[2].x, s[2].y);
+      ctx.moveTo(s[1].x, s[1].y); ctx.lineTo(s[3].x, s[3].y);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 

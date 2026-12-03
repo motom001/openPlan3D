@@ -1018,6 +1018,8 @@ export const ja = {
   "stairProperties.flipL": "階段を左右反転して、曲がる向きを逆にします。",
   "stairProperties.flipU": "階段を左右反転して、折り返す側を反対にします。",
   "stairProperties.flipSpiral": "階段を左右反転して、回転方向を逆にします。",
+  "stairProperties.opening": "床の開口",
+  "stairProperties.openingHint": "はしご収納の点検口の下などではオフにします。階段の上の床は閉じたままです。",
   "columnProperties.heading": "柱のプロパティ",
   "columnProperties.shape": "形状",
   "columnProperties.round": "円形",

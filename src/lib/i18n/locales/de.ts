@@ -1018,6 +1018,8 @@ export const de = {
   "stairProperties.flipL": "Spiegelt die Treppe, sodass sie in die andere Richtung abbiegt.",
   "stairProperties.flipU": "Spiegelt die Treppe, sodass der zurückführende Lauf auf der anderen Seite liegt.",
   "stairProperties.flipSpiral": "Spiegelt die Treppe, sodass sie sich in die andere Richtung windet.",
+  "stairProperties.opening": "Deckenöffnung",
+  "stairProperties.openingHint": "Aus für eine Bodentreppe unter einer Luke: Die Decke über der Treppe bleibt geschlossen.",
   "columnProperties.heading": "Stützeneigenschaften",
   "columnProperties.shape": "Form",
   "columnProperties.round": "Rund",

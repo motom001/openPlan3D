@@ -1018,6 +1018,8 @@ export const zh = {
   "stairProperties.flipL": "镜像楼梯，使其转向另一侧。",
   "stairProperties.flipU": "镜像楼梯，使折返梯段位于另一侧。",
   "stairProperties.flipSpiral": "镜像楼梯，使其反向盘旋。",
+  "stairProperties.opening": "楼板开洞",
+  "stairProperties.openingHint": "用于检修口下的伸缩梯时关闭：楼梯上方的楼板保持封闭。",
   "columnProperties.heading": "柱子属性",
   "columnProperties.shape": "形状",
   "columnProperties.round": "圆形",

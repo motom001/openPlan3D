@@ -1018,6 +1018,8 @@ export const pt = {
   "stairProperties.flipL": "Espelha a escada para que ela vire para o outro lado.",
   "stairProperties.flipU": "Espelha a escada para que o lance de retorno fique do outro lado.",
   "stairProperties.flipSpiral": "Espelha a escada para que ela gire no outro sentido.",
+  "stairProperties.opening": "Abertura no piso",
+  "stairProperties.openingHint": "Desative para uma escada escamoteável sob um alçapão: o piso sobre a escada fica fechado.",
   "columnProperties.heading": "Propriedades da coluna",
   "columnProperties.shape": "Formato",
   "columnProperties.round": "Redonda",
