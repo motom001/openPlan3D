@@ -651,28 +651,6 @@
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  <!-- File: saving, loading and export (#21, #22). Saving is automatic, so this is its status (#98). -->
-  <div class="relative shrink-0">
-    <button data-save-button data-save-status={$saveState} onclick={save}
-      class="w-36 max-sm:w-auto px-2 py-1.5 max-sm:px-1.5 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors flex items-center justify-end gap-1.5 whitespace-nowrap overflow-hidden {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/80'}"
-      title={`${lastSavedText} · ${$t('saveControls.keepVersion')} (Ctrl+S)`}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        {#if $saveState === 'saved'}<polyline points="20 6 9 17 4 12"/>{:else}<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/>{/if}
-      </svg>
-      <span class="max-sm:sr-only truncate">
-        {#if $saveState === 'saving'}
-          {$t('saveControls.saving')}
-        {:else if $saveState === 'saved'}
-          {savedClock ? $t('saveControls.savedAt', { time: savedClock }) : $t('saveControls.saved')}
-        {:else}
-          {$t('saveControls.unsaved')}
-        {/if}
-      </span>
-    </button>
-    <!-- Screen readers hear when a save lands, without the clock on every change. -->
-    <span class="sr-only" aria-live="polite">{$saveState === 'saved' ? $t('saveControls.saved') : ''}</span>
-  </div>
-
   <!-- File: open, back up and export in one menu (#22, #121). -->
   <div class="relative" bind:this={exportRef}>
     <button
@@ -867,6 +845,30 @@
         <a href={USER_GUIDE_URL} target="_blank" rel="noopener" class="block w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { moreOpen = false; }}>{$t('help.userGuide')}</a>
       </div>
     {/if}
+  </div>
+
+  <!-- Saving is automatic, so this is its status (#98). It sits calmly at the right end, away from the
+       tools; only an error stands out (#131). -->
+  <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
+  <div class="relative shrink-0">
+    <button data-save-button data-save-status={$saveState} onclick={save}
+      class="w-36 max-sm:w-auto px-2 py-1.5 max-sm:px-1.5 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors flex items-center justify-end gap-1.5 whitespace-nowrap overflow-hidden {$saveError ? 'text-rose-300' : $saveState === 'unsaved' ? 'text-white/80' : 'text-white/60'}"
+      title={`${lastSavedText} · ${$t('saveControls.keepVersion')} (Ctrl+S)`}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {#if $saveState === 'saved'}<polyline points="20 6 9 17 4 12"/>{:else}<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/>{/if}
+      </svg>
+      <span class="max-sm:sr-only truncate">
+        {#if $saveState === 'saving'}
+          {$t('saveControls.saving')}
+        {:else if $saveState === 'saved'}
+          {savedClock ? $t('saveControls.savedAt', { time: savedClock }) : $t('saveControls.saved')}
+        {:else}
+          {$t('saveControls.unsaved')}
+        {/if}
+      </span>
+    </button>
+    <!-- Screen readers hear when a save lands, without the clock on every change. -->
+    <span class="sr-only" aria-live="polite">{$saveState === 'saved' ? $t('saveControls.saved') : ''}</span>
   </div>
 
 </div>
