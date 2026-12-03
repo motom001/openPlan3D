@@ -1320,6 +1320,8 @@ export const ko = {
   "viewerNav.top": "위에서 보기",
   "viewerBar.floors": "층",
   "viewerBar.top": "위에서",
+  "viewerNav.start": "처음 보기",
+  "viewerBar.start": "처음",
   "viewerBar.seeThrough": "투명",
   "viewerBar.camera": "카메라",
   "viewerBar.photo": "사진",

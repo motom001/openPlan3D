@@ -61,6 +61,9 @@
   import { columnGeometry } from '$lib/utils/columnGeometry';
   import { getWallTextureCanvas, getFloorTextureCanvas, setTextureLoadCallback } from '$lib/utils/textureGenerator';
   import EditOverlay, { type EditOverlayMode, type EditViewer } from './EditOverlay.svelte';
+  import { isEmbedView } from '$lib/services/embedMode';
+  // Embedded view mode (docs/embedding.md): looking only, no editing or tools.
+  const viewOnly = isEmbedView();
   import { pickedElement, roomPickId, type PickTag } from '$lib/utils/viewerPicking';
 
   let container: HTMLDivElement;
@@ -2297,6 +2300,19 @@
     markSceneDirty();
   }
 
+  /** Back to the view the plan opened with. */
+  function viewStart() {
+    if (walkthroughMode) exitWalkthroughMode();
+    orbitGlide = null;
+    const damping = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = damping;
+    frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target);
+    controls.update();
+    markSceneDirty();
+  }
+
   function viewTopDown() {
     if (walkthroughMode) exitWalkthroughMode();
     orbitGlide = null;
@@ -2549,13 +2565,15 @@
       <p role="alert" class="max-w-md rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-white">{$t('viewerNav.webglUnavailable')}</p>
     </div>
   {:else}<!-- Every control below needs the renderer. -->
-  {#if editReady}<EditOverlay bind:this={editOverlay} viewer={editViewer} mode={editOverlayMode} />{/if}
+  {#if editReady && !viewOnly}<EditOverlay bind:this={editOverlay} viewer={editViewer} mode={editOverlayMode} />{/if}
+  {#if !viewOnly}
   <div class="absolute bottom-16 left-4 z-10 max-w-xs">
     {#if renderExportMessage}<p role="status" class="mb-2 rounded bg-black/80 p-2 text-xs text-white">{renderExportLabels[renderExportMessage] ? $t(renderExportLabels[renderExportMessage]) : renderExportMessage}</p>{/if}
     <button class="rounded bg-black/70 px-3 py-2 text-sm text-white hover:bg-black/80" onclick={exportBlenderScene}
       title={$t('viewerExport.help')}>{$t('viewerExport.button')}</button>
   </div>
-  {#if showAllFloors && currentFloor}
+  {/if}
+  {#if showAllFloors && currentFloor && !viewOnly}
     <div class="absolute bottom-4 right-4 z-10 flex flex-col items-end gap-1.5 pointer-events-none">
       <!-- The visible caption gives way on phones so the control clears Export Blender Scene. -->
       <div role="group" aria-label={$t('viewerNav.otherFloors')} class="pointer-events-auto flex items-center gap-1 rounded bg-black/70 p-1 text-xs text-white">
@@ -2574,6 +2592,19 @@
   <!-- 3D Toolbar Row -->
 <!-- Each button says what it does in a word, so it needs no hovering, on touch too (#30). -->
   <div class="absolute top-4 right-4 z-50 flex gap-1.5">
+    {#if viewOnly}
+      <!-- Back to the view the plan opened with, after turning and zooming by touch. -->
+      <button
+        onclick={viewStart}
+        class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
+        title={$t('viewerNav.start')}
+        aria-label={$t('viewerNav.start')}
+        data-testid="view-start"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.start')}</span>
+      </button>
+    {/if}
     <!-- Multi-Floor Stacking Toggle -->
     <button
       onclick={() => { showAllFloors = !showAllFloors; rebuildScene(); }}
@@ -2621,6 +2652,7 @@
       <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.seeThrough')}</span>
     </button>
 
+    {#if !viewOnly}
     <!-- Look / Edit: the same switch and words as in 2D (#129). -->
     <div class="self-center">
       <LookEditSwitch tone="viewer" editing={editMode} onchange={(editing) => { if (editing === editMode) return; editMode = editing; if (editMode && walkthroughMode) { exitWalkthroughMode(); } if (!editMode) { selectedElementId.set(null); } }} />
@@ -2689,6 +2721,7 @@
     {/if}
       <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.walk')}</span>
     </button>
+    {/if}
   </div><!-- end 3D toolbar row -->
 
   {#if cameraPlacementMode && !cameraPlaced}
@@ -2997,6 +3030,7 @@
   {/if}
 
   <!-- Lighting Controls Toggle Button -->
+  {#if !viewOnly}
   <button
     onclick={() => { lightingPanelOpen = !lightingPanelOpen; }}
     class="absolute bottom-4 left-4 md:left-14 z-50 p-2 rounded-lg transition-colors {lightingPanelOpen ? 'bg-amber-500 text-white ring-2 ring-amber-300' : 'bg-black/70 text-white hover:bg-black/80'}"
@@ -3012,6 +3046,7 @@
       <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
     </svg>
   </button>
+  {/if}
 
   <!-- Lighting Controls Panel -->
   {#if lightingPanelOpen}

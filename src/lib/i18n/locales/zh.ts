@@ -1320,6 +1320,8 @@ export const zh = {
   "viewerNav.top": "俯视图",
   "viewerBar.floors": "楼层",
   "viewerBar.top": "俯视",
+  "viewerNav.start": "初始视图",
+  "viewerBar.start": "初始",
   "viewerBar.seeThrough": "透视",
   "viewerBar.camera": "相机",
   "viewerBar.photo": "照片",

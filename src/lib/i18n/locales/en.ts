@@ -1320,6 +1320,8 @@ export const en = {
   "viewerNav.top": "Top-Down View",
   "viewerBar.floors": "Floors",
   "viewerBar.top": "Top",
+  "viewerNav.start": "Start View",
+  "viewerBar.start": "Start",
   "viewerBar.seeThrough": "See-through",
   "viewerBar.camera": "Camera",
   "viewerBar.photo": "Photo",

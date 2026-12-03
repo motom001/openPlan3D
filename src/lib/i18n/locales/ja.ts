@@ -1320,6 +1320,8 @@ export const ja = {
   "viewerNav.top": "俯瞰ビュー",
   "viewerBar.floors": "階",
   "viewerBar.top": "真上",
+  "viewerNav.start": "最初の表示",
+  "viewerBar.start": "最初",
   "viewerBar.seeThrough": "透過",
   "viewerBar.camera": "カメラ",
   "viewerBar.photo": "写真",

@@ -1320,6 +1320,8 @@ export const de = {
   "viewerNav.top": "Draufsicht",
   "viewerBar.floors": "Geschosse",
   "viewerBar.top": "Draufsicht",
+  "viewerNav.start": "Startansicht",
+  "viewerBar.start": "Start",
   "viewerBar.seeThrough": "Durchsicht",
   "viewerBar.camera": "Kamera",
   "viewerBar.photo": "Foto",
