@@ -84,7 +84,7 @@ test('the 3D mouse buttons orbit and pan as configured, live and after a reload'
     await dialog.getByRole('button', { name: 'Appearance', exact: true }).click();
     const option = dialog.getByRole('checkbox', { name: 'Swap the mouse buttons in 3D', exact: true });
     await expect(option).toBeChecked({ checked: !on });
-    await expect(option).toHaveAccessibleDescription('Drag with the left button to pan and with the right button to orbit.');
+    await expect(option).toHaveAccessibleDescription("Useful if you know it the other way round from CAD or 3D programs: drag with the left button to move the view and with the right to turn it.");
     await option.setChecked(on);
     await dialog.getByRole('button', { name: 'Close settings', exact: true }).click();
   }
