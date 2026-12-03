@@ -989,8 +989,10 @@ export function createProjectFromRoomPlan(
   const interchange = interchangeStateFromRoomPlan(jsonData);
   if (interchange) project.interchange = interchange;
 
-  // Open on the ground floor when there is one.
-  const ground = project.floors.find(f => f.level === 0) ?? project.floors[0];
+  // Open on the floor the plan names with its top-level `story` (the host's own flat, say),
+  // else on the ground floor when there is one.
+  const named = Number.isInteger(jsonData?.story) ? project.floors.find(f => f.level === jsonData.story) : undefined;
+  const ground = named ?? project.floors.find(f => f.level === 0) ?? project.floors[0];
   project.activeFloorId = ground.id;
   return project;
 }
