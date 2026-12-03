@@ -25,8 +25,8 @@ test('a template opens, shows 3D, exports and survives a reload', async ({ page,
   await expect(page.getByRole('region', { name: '3D floor plan viewer' }).locator('canvas').first()).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: '2D', exact: true }).click();
 
-  // The JSON download sits in the Load menu since Save, Load and Export were split (#22).
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  // The JSON download sits in the File menu with open and export (#22, #121).
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const plan = JSON.parse((await readFile((await (await pending).path())!)).toString());
