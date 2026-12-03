@@ -10,7 +10,7 @@ test('clicking the project name sends typing to the rename field; Escape keeps t
   const field = page.getByRole('textbox', { name: 'Project name', exact: true });
   const canvas = page.getByLabel('Floor plan editor canvas', { exact: true });
   const layers = page.locator('[data-elements-toggle]');
-  const step = page.getByTitle('Switch snap step: 25 cm grid or 10 cm (S)', { exact: true });
+  const step = page.locator('[data-snap-button]');
 
   await name.click();
   await expect(field).toBeFocused();
@@ -20,7 +20,7 @@ test('clicking the project name sends typing to the rename field; Escape keeps t
   await expect(field).toHaveValue('Maple house');
   await expect(canvas).toHaveCSS('cursor', 'default');
   await expect(layers).toHaveAttribute('aria-expanded', 'false');
-  await expect(step).toHaveAttribute('aria-pressed', 'true');
+  await expect(step).toHaveText('🧲 Snap 25 cm');
 
   await page.keyboard.press('Escape');
   await expect(field).toHaveCount(0);
