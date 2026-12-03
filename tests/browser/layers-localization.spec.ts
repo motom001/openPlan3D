@@ -34,7 +34,8 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
       })).toBe(true);
       await control.click();
     }
-    for (const title of ['Alternar grade (G)', 'Alternar passo do ajuste: grade de 25 cm ou 10 cm (S)', 'Alternar réguas', 'Alternar minimapa']) {
+    // Snapping is a menu now, covered by snap-controls.spec.ts (#126).
+    for (const title of ['Alternar grade (G)', 'Alternar réguas', 'Alternar minimapa']) {
       const toggle = page.getByTitle(title, { exact: true });
       const before = await toggle.getAttribute('aria-pressed');
       await clickStatusControl(toggle);
@@ -82,7 +83,7 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
     await layers.click();
     await expect(layers).toHaveAttribute('aria-expanded', 'true');
   }
-  await expect(page.locator('div').filter({ hasText: /^🗂 Elementos$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fechar o painel de elementos', exact: true })).toBeVisible();
   const hide = page.getByTitle('Ocultar Paredes', { exact: true });
   await hide.focus();
   await page.keyboard.press('Space');

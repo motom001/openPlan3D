@@ -66,13 +66,15 @@ test('with site storage blocked the snap step, Settings, the Gemini key and cata
   await page.getByRole('button', { name: 'New Project', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\?id=/);
 
-  // S and the status-bar Snap button switch the step although storage cannot keep it.
-  const step = page.getByTitle('Switch snap step: 25 cm grid or 10 cm (S)', { exact: true });
+  // S and the status-bar snapping choice switch the step although storage cannot keep it.
+  const step = page.locator('[data-snap-button]');
   await expect(step).toHaveText('🧲 Snap 25 cm');
   await page.locator('[data-save-button]').press('s');
   await expect(step).toHaveText('🧲 Snap 10 cm');
   await step.click();
+  await page.getByRole('radio', { name: '25 cm – grid', exact: true }).check();
   await expect(step).toHaveText('🧲 Snap 25 cm');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
@@ -87,7 +89,7 @@ test('with site storage blocked the snap step, Settings, the Gemini key and cata
   await settings.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(settings.getByRole('alert')).toHaveText('Browser storage is unavailable. The key could not be removed.');
   await settings.getByRole('button', { name: 'Close settings', exact: true }).click();
-  await expect(page.getByTitle('Switch snap step: 9.8" grid or 3.9" (S)', { exact: true })).toHaveText('🧲 Snap 9.8"');
+  await expect(page.locator('[data-snap-button]')).toHaveText('🧲 Snap 9.8"');
 
   // Favorites and recent items last for the session.
   await page.getByRole('button', { name: 'Objects', exact: true }).click();

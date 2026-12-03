@@ -11,6 +11,7 @@
   import { getRoomPolygon } from '$lib/utils/roomDetection';
   import { planPlaces } from '$lib/utils/layerPlaces';
   import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
+  import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
 
   let floor: Floor | null = $state(null);
   onDestroy(activeFloor.subscribe(f => { floor = f; }));
@@ -21,11 +22,25 @@
   let vis = $state({ walls: true, doors: true, windows: true, furniture: true, stairs: true, columns: true, guides: true, measurements: true, annotations: true, textAnnotations: true, entourage: true, floorBelow: true });
   onDestroy(layerVisibility.subscribe(v => { vis = v; }));
 
-  // Collapsed state per category
-  let collapsed: Record<string, boolean> = $state({});
+  let { onclose }: { onclose?: () => void } = $props();
 
-  function toggle(cat: string) {
-    collapsed[cat] = !collapsed[cat];
+  /**
+   * Which groups are open (#134). Groups start folded, so a long plan does not flood the panel;
+   * furniture sub-groups start open inside their group. The choice is remembered in this browser.
+   */
+  const OPEN_KEY = 'o3d_elements_open';
+  function readOpen(): Record<string, boolean> {
+    try {
+      const value = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch { return {}; }
+  }
+  let open: Record<string, boolean> = $state(readOpen());
+  const isOpen = (key: string) => open[key] ?? key.startsWith('furniture:');
+
+  function toggle(key: string) {
+    open[key] = !isOpen(key);
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify(open)); } catch { /* the choice still holds for this session */ }
   }
 
   function toggleVisibility(cat: Category['key']) {
@@ -51,6 +66,8 @@
     icon: string;
     /** `place` says what and where, for screen readers and as a tooltip (#110). */
     items: { id: string; label: string; icon: string; place?: string }[];
+    /** Furniture is split into sub-groups such as lights, kitchen and bathroom (#134). */
+    groups?: { key: string; label: string; items: Category['items'] }[];
   }
 
   /** A room's name, else its type, else nothing: what the list calls it. */
@@ -105,12 +122,21 @@
       items: floor.windows.map((w, i) => ({ id: w.id, label: $t('layers.window', { type: $t(`layers.value.${w.type}`), number: i + 1 }), icon: '🪟', place: openingPlace(w) })),
     });
 
+    const furnitureGroups = new Map<string, { key: string; label: string; items: Category['items'] }>();
+    const furnitureItems = floor.furniture.map((fi) => {
+      const cat = getCatalogItem(fi.catalogId);
+      const item = { id: fi.id, label: customModelName(fi, $currentProject) ?? furnitureName(fi.catalogId, $locale), icon: cat?.icon ?? '📦', place: inRoom(fi.position) ?? undefined };
+      const group = cat?.category ?? 'Imported';
+      if (!furnitureGroups.has(group)) {
+        const labelKey = catalogCategoryLabels[group];
+        furnitureGroups.set(group, { key: `furniture:${group}`, label: labelKey ? $t(labelKey) : group, items: [] });
+      }
+      furnitureGroups.get(group)!.items.push(item);
+      return item;
+    });
     cats.push({
-      key: 'furniture', label: $t('layers.furniture'), icon: '🪑',
-      items: floor.furniture.map((fi) => {
-        const cat = getCatalogItem(fi.catalogId);
-        return { id: fi.id, label: customModelName(fi, $currentProject) ?? furnitureName(fi.catalogId, $locale), icon: cat?.icon ?? '📦', place: inRoom(fi.position) ?? undefined };
-      }),
+      key: 'furniture', label: $t('layers.furniture'), icon: '🪑', items: furnitureItems,
+      groups: [...furnitureGroups.values()].sort((a, b) => a.label.localeCompare(b.label, $locale)),
     });
 
     if (floor.entourage?.length) {
@@ -180,7 +206,11 @@
 <!-- Keep the list above the 45vh phone properties sheet, with room for the 3rem toolbar. -->
 <div class="w-56 bg-white border-l border-gray-200 flex flex-col overflow-hidden text-xs select-none {(selId || $selectedRoomId || floor?.backgroundImage) ? 'max-md:max-h-[calc(55vh-3rem)]' : ''}">
   <div class="shrink-0 px-3 py-2 border-b border-gray-100 font-semibold text-gray-700 text-sm flex items-center gap-1.5">
-    🗂 {$t('elements.title')}
+    🗂 <span class="flex-1">{$t('elements.title')}</span>
+    {#if onclose}
+      <!-- Closes where it was opened (#134). -->
+      <button class="w-6 h-6 flex items-center justify-center rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 font-normal" onclick={onclose} title={$t('elements.close')} aria-label={$t('elements.close')}>✕</button>
+    {/if}
   </div>
   <div class="flex-1 min-h-0 overflow-y-auto">
     {#each categories as cat}
@@ -189,8 +219,9 @@
         <button
           class="w-full flex items-center gap-1.5 px-2 py-1.5 hover:bg-gray-50 text-left"
           onclick={() => toggle(cat.key)}
+          aria-expanded={isOpen(cat.key)}
         >
-          <span class="text-[10px] text-gray-400 w-3">{collapsed[cat.key] ? '▸' : '▾'}</span>
+          <span aria-hidden="true" class="text-[10px] text-gray-400 w-3">{isOpen(cat.key) ? '▾' : '▸'}</span>
           <span>{cat.icon}</span>
           <span class="font-medium text-gray-700 flex-1">{cat.label}</span>
           <span class="text-gray-400 mr-1">{cat.items.length}</span>
@@ -206,10 +237,10 @@
           title={vis[cat.key] ? $t('layers.hide', { category: cat.label }) : $t('layers.show', { category: cat.label })}
         >👁</span>
         <!-- Items -->
-        {#if !collapsed[cat.key]}
-          {#each cat.items as item}
+        {#if isOpen(cat.key)}
+          {#snippet itemButton(item: Category['items'][number], indent: string)}
             <button
-              class="w-full flex items-center gap-1.5 pl-7 pr-2 py-1 hover:bg-blue-50 text-left transition-colors"
+              class="w-full flex items-center gap-1.5 {indent} pr-2 py-1 hover:bg-blue-50 text-left transition-colors"
               class:bg-blue-100={selId === item.id}
               class:text-blue-700={selId === item.id}
               class:opacity-40={!vis[cat.key]}
@@ -221,7 +252,21 @@
               <span class="truncate flex-1">{item.label}</span>
             </button>
             {#if item.place}<span id="layer-place-{item.id}" class="sr-only" data-layer-place>{item.place}</span>{/if}
-          {/each}
+          {/snippet}
+          {#if cat.groups}
+            {#each cat.groups as group (group.key)}
+              <button class="w-full flex items-center gap-1.5 pl-5 pr-2 py-1 hover:bg-gray-50 text-left text-gray-600" onclick={() => toggle(group.key)} aria-expanded={isOpen(group.key)}>
+                <span aria-hidden="true" class="text-[10px] text-gray-400 w-3">{isOpen(group.key) ? '▾' : '▸'}</span>
+                <span class="flex-1">{group.label}</span>
+                <span class="text-gray-400 mr-1">{group.items.length}</span>
+              </button>
+              {#if isOpen(group.key)}
+                {#each group.items as item (item.id)}{@render itemButton(item, 'pl-10')}{/each}
+              {/if}
+            {/each}
+          {:else}
+            {#each cat.items as item (item.id)}{@render itemButton(item, 'pl-7')}{/each}
+          {/if}
           {#if cat.items.length === 0}
             <div class="pl-7 pr-2 py-1 text-gray-300 italic">{$t('layers.empty')}</div>
           {/if}
@@ -230,11 +275,11 @@
     {/each}
     {#if rooms.length}
       <div class="border-b border-gray-100">
-        <button onclick={() => toggle('rooms')} class="flex w-full items-center gap-1.5 px-2 py-1.5 text-left hover:bg-gray-50">
-          <span class="w-3 text-[10px] text-gray-400">{collapsed.rooms ? '▸' : '▾'}</span>
+        <button onclick={() => toggle('rooms')} class="flex w-full items-center gap-1.5 px-2 py-1.5 text-left hover:bg-gray-50" aria-expanded={isOpen('rooms')}>
+          <span aria-hidden="true" class="w-3 text-[10px] text-gray-400">{isOpen('rooms') ? '▾' : '▸'}</span>
           <span>🏠</span><span class="flex-1 font-medium text-gray-700">{$t('layers.rooms')}</span><span class="text-gray-400">{rooms.length}</span>
         </button>
-        {#if !collapsed.rooms}
+        {#if isOpen('rooms')}
           {#each rooms as room (room.id)}
             {@const area = room.area > 0 ? formatArea(room.area, $projectSettings.units) : ''}
             <button aria-label={$t('layers.selectRoom', { name: roomName(room) || $t('layers.unnamed') })} aria-describedby={area ? `layer-place-${room.id}` : undefined} title={area || undefined} onclick={() => { selectedElementId.set(null); selectedElementIds.set(new Set()); selectedRoomId.set(room.id); }} class="w-full truncate py-1 pl-7 pr-2 text-left hover:bg-blue-50" class:bg-blue-100={$selectedRoomId === room.id}>{roomName(room) || $t('layers.unnamed')}</button>

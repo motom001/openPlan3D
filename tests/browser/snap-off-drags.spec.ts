@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-// With the top-bar Snap to Grid switch off nothing rounds to the snap step or jumps to a magnet: a
+// With snapping off nothing rounds to the snap step or jumps to a magnet: a
 // straight wall's middle handle, a detected room and a multi-selection move by the pointer's own
 // travel, and a new wall starts where it is clicked, not on a nearby wall end. The travel of
 // (37, 13) cm is far from the 25 cm steps it would otherwise round to.
@@ -34,9 +34,10 @@ async function openPlanWithSnappingOff(page: Page) {
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'snap-off.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
-  const snapping = page.getByRole('button', { name: 'Snap to Grid', exact: true });
-  await snapping.click();
-  await expect(snapping).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('[data-snap-button]').click();
+  await page.getByRole('radio', { name: 'Off – place freely', exact: true }).check();
+  await page.locator('[data-snap-button]').click();
+  await expect(page.locator('[data-snap-button]')).toHaveText('🧲 Snap off');
   return floor;
 }
 
