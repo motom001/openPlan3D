@@ -11,6 +11,7 @@
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
   import { liveLights, glowOf } from '$lib/stores/liveLights';
+  import { litSpots as lightsOn, glowModel, roomGlowMesh } from '$lib/utils/liveLightScene';
   import { pointInPolygon as insidePolygon } from '$lib/utils/hitTesting';
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
   import { generateOpenAIRenderImage, validateOpenAIConfig, getEffectiveModel, normalizeBaseUrl } from '$lib/utils/openaiClient';
@@ -63,8 +64,6 @@
   import { getWallTextureCanvas, getFloorTextureCanvas, setTextureLoadCallback } from '$lib/utils/textureGenerator';
   import EditOverlay, { type EditOverlayMode, type EditViewer } from './EditOverlay.svelte';
   import { isEmbedView } from '$lib/services/embedMode';
-  /** Colour of a light that is on, and of the glow in its room. */
-  const LIGHT_GLOW = 0xffcf70;
   // Embedded view mode (docs/embedding.md): looking only, no editing or tools.
   const viewOnly = isEmbedView();
   import { pickedElement, roomPickId, type PickTag } from '$lib/utils/viewerPicking';
@@ -1864,9 +1863,9 @@
     partsOf(null);
 
     // Furniture
+    // Lights the host reports on glow, and so does the room around each (below, with the floors).
     const lights = get(liveLights);
-    // Where lights are on: the room around each glows (below, with the room floors).
-    const litSpots = floor.furniture.filter((fi) => glowOf(lights[fi.id]) > 0).map((fi) => ({ at: fi.position, glow: glowOf(lights[fi.id]) }));
+    const litSpots = lightsOn(floor, lights);
     const furnitureOffsets = furnitureDepthOffsets(floor.furniture);
     for (const [i, fi] of floor.furniture.entries()) {
       const model = createPlacedFurnitureModel(fi, markSceneDirty, get(currentProject) ?? undefined, furnitureOffsets[i]);
@@ -1875,18 +1874,7 @@
         // Gate leaves (built with userData.hinge) turn as a live sensor reports them.
         const angle = leafAngle(live[fi.id], 0);
         if (angle) model.traverse((part) => { if (part.userData.hinge) part.rotation.y = -part.userData.hinge * angle; });
-        // A light the host reports on glows warm (embed `states`, field `lights`); never saved.
-        const glow = glowOf(lights[fi.id]);
-        if (glow) model.traverse((part) => {
-          const mesh = part as THREE.Mesh;
-          if (!mesh.isMesh) return;
-          const lit = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => {
-            const copy = (m as THREE.MeshStandardMaterial).clone();
-            if ('emissive' in copy) { copy.emissive = new THREE.Color(LIGHT_GLOW); copy.emissiveIntensity = 0.6 * glow; }
-            return copy;
-          });
-          mesh.material = Array.isArray(mesh.material) ? lit : lit[0];
-        });
+        glowModel(model, glowOf(lights[fi.id]));
         wallGroup.add(model);
       }
     }
@@ -2011,17 +1999,8 @@
       if (room.floorOpening) { geo.dispose(); material.dispose(); }
       else wallGroup.add(mesh);
 
-      // A warm glow over the floor of a room with a light on (embed `states`, field `lights`).
-      const roomGlow = room.floorOpening ? 0 : Math.max(0, ...litSpots.filter((spot) => insidePolygon(spot.at, poly)).map((spot) => spot.glow));
-      if (roomGlow > 0) {
-        const glowMaterial = new THREE.MeshBasicMaterial({ color: LIGHT_GLOW, transparent: true, opacity: 0.35 * roomGlow, depthWrite: false });
-        const glowMesh = new THREE.Mesh(geo, glowMaterial);
-        glowMesh.rotation.x = -Math.PI / 2;
-        glowMesh.position.y = 2;
-        glowMesh.userData.renderExclude = true;
-        glowMesh.userData.liveGlow = true;
-        wallGroup.add(glowMesh);
-      }
+      const glowMesh = room.floorOpening ? null : roomGlowMesh(geo, poly, litSpots);
+      if (glowMesh) wallGroup.add(glowMesh);
 
       // Floating room label using sprite
       const centroid = roomLabelPosition(room, poly, holes[ri]);
