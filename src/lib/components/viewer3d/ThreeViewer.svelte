@@ -10,6 +10,8 @@
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
+  import { liveLights, glowOf } from '$lib/stores/liveLights';
+  import { litSpots as lightsOn, glowModel, roomGlowMesh } from '$lib/utils/liveLightScene';
   import { pointInPolygon as insidePolygon } from '$lib/utils/hitTesting';
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
   import { generateOpenAIRenderImage, validateOpenAIConfig, getEffectiveModel, normalizeBaseUrl } from '$lib/utils/openaiClient';
@@ -1861,6 +1863,9 @@
     partsOf(null);
 
     // Furniture
+    // Lights the host reports on glow, and so does the room around each (below, with the floors).
+    const lights = get(liveLights);
+    const litSpots = lightsOn(floor, lights);
     const furnitureOffsets = furnitureDepthOffsets(floor.furniture);
     for (const [i, fi] of floor.furniture.entries()) {
       const model = createPlacedFurnitureModel(fi, markSceneDirty, get(currentProject) ?? undefined, furnitureOffsets[i]);
@@ -1869,6 +1874,7 @@
         // Gate leaves (built with userData.hinge) turn as a live sensor reports them.
         const angle = leafAngle(live[fi.id], 0);
         if (angle) model.traverse((part) => { if (part.userData.hinge) part.rotation.y = -part.userData.hinge * angle; });
+        glowModel(model, glowOf(lights[fi.id]));
         wallGroup.add(model);
       }
     }
@@ -1992,6 +1998,9 @@
       mesh.receiveShadow = true;
       if (room.floorOpening) { geo.dispose(); material.dispose(); }
       else wallGroup.add(mesh);
+
+      const glowMesh = room.floorOpening ? null : roomGlowMesh(geo, poly, litSpots);
+      if (glowMesh) wallGroup.add(glowMesh);
 
       // Floating room label using sprite
       const centroid = roomLabelPosition(room, poly, holes[ri]);
@@ -2237,7 +2246,7 @@
   function rebuildScene(force = false) {
     const project = get(currentProject);
     if (!project || !currentFloor) return;
-    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings));
+    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights));
     if (!force && signature === renderedSignature) return;
     const walkingPosition = walkthroughMode ? camera.position.clone() : null;
     const walkingRotation = walkthroughMode ? camera.quaternion.clone() : null;
@@ -2510,6 +2519,7 @@
     });
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
+    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopServiceLines = serviceLineLayers.subscribe(() => rebuildServiceLines());
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
@@ -2532,6 +2542,7 @@
       unsub();
       stopSettings();
       stopLive();
+      stopLights();
       stopServiceLines();
       unsubSel();
       if (animId !== undefined) cancelAnimationFrame(animId);
