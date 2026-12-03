@@ -180,6 +180,7 @@ export const zh = {
   "library.storageNote": "此浏览器可能会删除已保存的项目，例如在存储空间不足时。请定期使用“{backup}”保留一份副本。",
   "library.storageNoteDismiss": "关闭存储提示",
   "library.retry": "重新加载",
+  "library.linkFailed": "无法打开此链接：{reason}",
   "library.loadingSaved": "正在加载已保存的项目…",
   "library.empty": "还没有项目",
   "library.emptyHelp": "创建你的第一张平面图，开始使用吧",

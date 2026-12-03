@@ -180,6 +180,7 @@ export const fr = {
   "library.storageNote": "Ce navigateur peut supprimer les projets enregistrés, par exemple s’il manque d’espace. Utilisez régulièrement « {backup} » pour en garder une copie.",
   "library.storageNoteDismiss": "Fermer la remarque sur le stockage",
   "library.retry": "Réessayer le chargement",
+  "library.linkFailed": "Ce lien n’a pas pu être ouvert : {reason}",
   "library.loadingSaved": "Chargement des projets enregistrés…",
   "library.empty": "Aucun projet pour l’instant",
   "library.emptyHelp": "Créez votre premier plan pour commencer",

@@ -180,6 +180,7 @@ export const es = {
   "library.storageNote": "Este navegador puede borrar los proyectos guardados, por ejemplo cuando se queda sin espacio. Usa “{backup}” con regularidad para conservar una copia.",
   "library.storageNoteDismiss": "Cerrar aviso de almacenamiento",
   "library.retry": "Reintentar carga",
+  "library.linkFailed": "No se pudo abrir este enlace: {reason}",
   "library.loadingSaved": "Cargando proyectos guardados…",
   "library.empty": "Aún no hay proyectos",
   "library.emptyHelp": "Crea tu primer plano para empezar",

@@ -180,6 +180,7 @@ export const en = {
   "library.storageNote": "This browser may delete saved projects, for example when it runs low on space. Use “{backup}” regularly to keep a copy.",
   "library.storageNoteDismiss": "Dismiss storage note",
   "library.retry": "Retry loading",
+  "library.linkFailed": "This link could not be opened: {reason}",
   "library.loadingSaved": "Loading saved projects…",
   "library.empty": "No projects yet",
   "library.emptyHelp": "Create your first floor plan to get started",
