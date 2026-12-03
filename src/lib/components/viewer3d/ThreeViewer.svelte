@@ -1226,6 +1226,25 @@
         stairGroup.add(mesh);
       }
 
+      // Winder treads: each plan polygon laid flat (shape y is plan -y), its top level with its riser.
+      for (const winder of flights.winders) {
+        const shape = new THREE.Shape(winder.points.map(p => new THREE.Vector2(p.x, -p.y)));
+        const tread = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 3, bevelEnabled: false }), mat);
+        tread.rotation.x = -Math.PI / 2;
+        tread.position.y = winder.atRiser * riserHeight - 3;
+        tread.castShadow = true;
+        tread.receiveShadow = true;
+        stairGroup.add(tread);
+        // The riser under its first edge, from the step below up to this tread.
+        const [a, b] = winder.points;
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1, length - 1), riserHeight - 0.5, 2), sideMat);
+        riser.position.set((a.x + b.x) / 2, (winder.atRiser - 1) * riserHeight + (riserHeight - 0.5) / 2, (a.y + b.y) / 2);
+        riser.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
+        riser.castShadow = true;
+        stairGroup.add(riser);
+      }
+
       if (type === 'spiral') {
         const radius = Math.min(stair.width, stair.depth) / 2;
         const postR = radius * 0.1;

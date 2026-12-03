@@ -143,7 +143,7 @@ export interface ElementGroup {
   elementIds: string[];
 }
 
-export type StairType = 'straight' | 'l-shaped' | 'u-shaped' | 'spiral';
+export type StairType = 'straight' | 'l-shaped' | 'u-shaped' | 'spiral' | 'winder';
 
 export interface Stair {
   id: string;
@@ -160,6 +160,8 @@ export interface Stair {
   flipped?: boolean;
   /** Keeps the floor it reaches closed, e.g. a loft ladder under a hatch: no opening is cut over it. */
   closedAbove?: boolean;
+  /** Winder stair: the steps that turn in the corner (2 to 6). Unset: 3. */
+  winders?: number;
 }
 
 export interface Column {
