@@ -1320,6 +1320,8 @@ export const es = {
   "viewerNav.top": "Vista cenital",
   "viewerBar.floors": "Plantas",
   "viewerBar.top": "Arriba",
+  "viewerNav.start": "Vista inicial",
+  "viewerBar.start": "Inicio",
   "viewerBar.seeThrough": "Transparente",
   "viewerBar.camera": "Cámara",
   "viewerBar.photo": "Foto",

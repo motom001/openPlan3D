@@ -15,7 +15,7 @@
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
-  import { isEmbedded, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
+  import { isEmbedded, isEmbedView, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
   import { startEmbedHost } from '$lib/services/embedHost';
   import * as env from '$app/env/public';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
@@ -34,6 +34,10 @@
   import ElevationView from '$lib/components/editor/ElevationView.svelte';
   import PrintLayout from '$lib/components/editor/PrintLayout.svelte';
   import OnboardingTooltip from '$lib/components/OnboardingTooltip.svelte';
+
+  // Embedded view mode: the plan in 3D only, nothing to edit (docs/embedding.md).
+  const viewOnly = isEmbedView();
+  if (viewOnly) viewMode.set('3d');
 
   let commandPaletteOpen = $state(false);
   let printOpen = $state(false);
@@ -237,7 +241,7 @@
     };
   });
   function onEditorKeydown(e: KeyboardEvent) {
-    if (hasOpenModal()) return;
+    if (viewOnly || hasOpenModal()) return;
     const target = e.target as HTMLElement | null;
     const typing = !!target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
     const mod = e.ctrlKey || e.metaKey;
@@ -253,7 +257,16 @@
 
 <svelte:window on:keydown={onEditorKeydown} />
 
-{#if ready}
+{#if ready && viewOnly}
+  <!-- View mode: only the 3D view, with its own few controls. -->
+  <main class="h-screen overflow-hidden" data-view-only>
+    {#if ThreeViewer}
+      <ThreeViewer />
+    {:else}
+      <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
+    {/if}
+  </main>
+{:else if ready}
   <div class="h-screen flex flex-col overflow-hidden">
     <TopBar onToggleLayers={() => showLayers = !showLayers} layersOpen={showLayers} onToggleHistory={toggleHistory} historyOpen={showUndoHistory} />
     <!-- Keep canvas/viewer controls beneath toolbar menus and project dialogs. -->

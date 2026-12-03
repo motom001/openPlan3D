@@ -1320,6 +1320,8 @@ export const pt = {
   "viewerNav.top": "Vista superior",
   "viewerBar.floors": "Pavimentos",
   "viewerBar.top": "Topo",
+  "viewerNav.start": "Vista inicial",
+  "viewerBar.start": "Início",
   "viewerBar.seeThrough": "Transparência",
   "viewerBar.camera": "Câmera",
   "viewerBar.photo": "Foto",
