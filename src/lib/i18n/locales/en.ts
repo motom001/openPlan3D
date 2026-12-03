@@ -1014,6 +1014,8 @@ export const en = {
   "stairProperties.flipL": "Mirrors the stair so it turns the other way.",
   "stairProperties.flipU": "Mirrors the stair so the return flight is on the other side.",
   "stairProperties.flipSpiral": "Mirrors the stair so it winds the other way.",
+  "stairProperties.opening": "Opening in the floor",
+  "stairProperties.openingHint": "Turn off for a loft ladder under a hatch: the floor over the stair stays closed.",
   "columnProperties.heading": "Column Properties",
   "columnProperties.shape": "Shape",
   "columnProperties.round": "Round",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Floor, Stair } from '$lib/models/types';
-import { ceilingOpenings, groundWithOpenings, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
+import { ceilingOpenings, groundWithOpenings, openingAreaInside, openingsFromBelow, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
 import { sceneSignature } from '$lib/utils/sceneSignature';
 
 function ring(prefix: string, x0: number, y0: number, x1: number, y1: number) {
@@ -112,5 +112,33 @@ describe('ground with openings', () => {
       for (let i = 0; i < p.count; i++) if (p.getX(i) === x && p.getY(i) === y) return [uv.getX(i), uv.getY(i)];
     };
     for (const [x, y] of [[-20000, -20000], [20000, 20000], [-20000, 20000]]) expect(uvAt(ground, x, y)).toEqual(uvAt(plane, x, y));
+  });
+});
+
+describe('a stair can keep the floor above closed (#93)', () => {
+  it('cuts nothing above a stair set to keep the floor closed', () => {
+    const p = plan(false);
+    p.floors[0].stairs[1] = { ...p.floors[0].stairs[1], closedAbove: true };
+    expect(stairOpenings(p.floors, 'first')).toEqual([
+      [{ x: 120, y: 60 }, { x: 220, y: 60 }, { x: 220, y: 360 }, { x: 120, y: 360 }],
+    ]);
+    expect(ceilingOpenings(p.floors, 'ground')).toHaveLength(1);
+  });
+
+  it('marks on the floor above only the openings it does not draw as its own Down stairs', () => {
+    const p = plan(false);
+    expect(openingsFromBelow(p.floors, 'first')).toHaveLength(2);
+    p.floors[1].stairs = [stair('down-over-elsewhere', 900, 'down')];
+    expect(openingsFromBelow(p.floors, 'first')).toEqual([
+      [{ x: 120, y: 60 }, { x: 220, y: 60 }, { x: 220, y: 360 }, { x: 120, y: 360 }],
+    ]);
+  });
+
+  it('takes the part of a room over a stairwell out of its floor area', () => {
+    const room = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 400 }, { x: 0, y: 400 }];
+    const half = [{ x: 300, y: 100 }, { x: 500, y: 100 }, { x: 500, y: 200 }, { x: 300, y: 200 }];
+    expect(openingAreaInside(room, [half])).toBeCloseTo(100 * 100);
+    expect(openingAreaInside(room, [[...half].reverse()])).toBeCloseTo(100 * 100);
+    expect(openingAreaInside(room, [[{ x: 600, y: 0 }, { x: 700, y: 0 }, { x: 700, y: 100 }]])).toBe(0);
   });
 });
