@@ -8,7 +8,13 @@ export const LIGHT_GLOW = 0xffcf70;
 
 /** Where lights are on, with how strongly each glows. */
 export function litSpots(floor: Floor, lights: Record<string, LiveLight>): { at: Point; glow: number }[] {
-  return floor.furniture.filter((item) => glowOf(lights[item.id]) > 0).map((item) => ({ at: item.position, glow: glowOf(lights[item.id]) }));
+  const placed = floor.furniture.filter((item) => glowOf(lights[item.id]) > 0).map((item) => ({ at: item.position, glow: glowOf(lights[item.id]) }));
+  const furniture = new Set(floor.furniture.map((item) => item.id));
+  // Lights the host knows only by their place: on this floor, or on every floor when it names none.
+  const free = Object.entries(lights)
+    .filter(([id, light]) => !furniture.has(id) && light.at && (light.floor === undefined || light.floor === floor.level) && glowOf(light) > 0)
+    .map(([, light]) => ({ at: light.at!, glow: glowOf(light) }));
+  return [...placed, ...free];
 }
 
 /** A lit model glows warm: its materials are copied with an emissive colour. Never saved. */

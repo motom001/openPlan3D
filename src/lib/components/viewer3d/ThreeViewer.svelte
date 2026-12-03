@@ -1135,12 +1135,12 @@
     const at = { x: Math.round(picked.hit.point.x), y: Math.round(picked.hit.point.z) };
     const { kind } = picked.tag;
     if (kind === 'door' || kind === 'window' || kind === 'furniture') {
-      viewTap.set({ element: kind, id: picked.tag.id, floorId: floor.id, at });
+      viewTap.set({ element: kind, id: picked.tag.id, floorId: floor.id, level: floor.level, at });
       return;
     }
     // Walls, stairs and floors count for the room they are in (scene ids of rooms are not the project's).
     const room = roomAt(floor, at);
-    if (room) viewTap.set({ element: 'room', id: room, floorId: floor.id, at });
+    if (room) viewTap.set({ element: 'room', id: room, floorId: floor.id, level: floor.level, at });
   }
 
   /** A door or window is many scene objects. Each loop pass names its opening here first; whatever was

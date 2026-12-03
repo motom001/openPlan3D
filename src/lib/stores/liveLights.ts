@@ -9,6 +9,13 @@ export interface LiveLight {
   on: boolean;
   /** Brightness 0 to 100, if the light can dim. */
   level?: number;
+  /**
+   * Where a light that is no piece of furniture in the plan hangs (a ceiling light the host
+   * knows only by its place), in cm on the plan; its room glows. With `floor`, only on the
+   * floor of that level.
+   */
+  at?: { x: number; y: number };
+  floor?: number;
 }
 
 /** Live light states by furniture id; empty outside an embedding host. */
@@ -24,6 +31,11 @@ export function readLiveLights(value: unknown): Record<string, LiveLight> {
     if (typeof s.on !== 'boolean') continue;
     const state: LiveLight = { on: s.on };
     if (typeof s.level === 'number' && Number.isFinite(s.level)) state.level = Math.max(0, Math.min(100, s.level));
+    const at = s.at as Record<string, unknown> | undefined;
+    if (at && typeof at === 'object' && typeof at.x === 'number' && typeof at.y === 'number' && Number.isFinite(at.x) && Number.isFinite(at.y)) {
+      state.at = { x: at.x, y: at.y };
+      if (typeof s.floor === 'number' && Number.isInteger(s.floor)) state.floor = s.floor;
+    }
     result[id] = state;
   }
   return result;
