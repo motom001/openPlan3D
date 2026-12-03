@@ -22,7 +22,7 @@ test('Portuguese failed restore explains the unchanged plan and preserves recove
   const dialog = page.getByRole('dialog', { name: 'Histórico de versões', exact: true });
   const entry = dialog.getByRole('group', { name: 'Wrong project {original}', exact: true });
   await expect(entry).toBeVisible();
-  await expect(dialog.getByRole('group', { name: 'Session start', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('group', { name: 'Início da sessão', exact: true })).toBeVisible();
   const before = await storedRecords(page);
   const historyBefore = (await storedRecords(page, 'history'))[current.id];
   expect(JSON.parse(historyBefore)[0]).toEqual(JSON.parse(history)[0]);

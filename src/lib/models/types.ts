@@ -229,6 +229,31 @@ export interface CustomEntourageDef {
   aspect: number; // height / width
 }
 
+/** What a service line carries (#83). */
+export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'conduit' | 'network' | 'other';
+/** Where it runs: in a wall, under the floor, in the ceiling, in the ground outside, or on the surface. */
+export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface';
+
+/** A pipe, cable or conduit drawn from point to point, on a layer of its kind. */
+export interface ServiceLine {
+  id: string;
+  kind: ServiceLineKind;
+  /** Plan points in cm, at least two. */
+  points: Point[];
+  /** Height above the floor surface in cm; below zero under the floor or in the ground. */
+  height: number;
+  run?: ServiceLineRun;
+  /** Outer diameter in cm; omitted means the usual size of the kind. */
+  diameter?: number;
+  /** What runs through it, e.g. "speaker cable" in a conduit, or "empty". */
+  content?: string;
+  note?: string;
+  /** Indices of points marked as a junction box. */
+  junctions?: number[];
+  /** Indices of points where the line is interrupted or blocked. */
+  breaks?: number[];
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -253,6 +278,8 @@ export interface Floor {
   textAnnotations: TextAnnotation[];
   groups: ElementGroup[];
   entourage?: EntourageItem[];
+  /** Pipes, cables and conduits (#83); omitted when the floor has none. */
+  serviceLines?: ServiceLine[];
 }
 
 export interface CustomModelDef {

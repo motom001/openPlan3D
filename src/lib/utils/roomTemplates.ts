@@ -37,9 +37,9 @@ export const roomTemplates: RoomTemplate[] = [
     name: 'Bedroom',
     presetId: 'rectangle',
     furniture: [
-      { catalogId: 'bed_queen', x: 0, y: -30, rotation: 0 },
-      { catalogId: 'nightstand', x: -130, y: -30, rotation: 0 },
-      { catalogId: 'nightstand', x: 130, y: -30, rotation: 0 },
+      { catalogId: 'bed_queen', x: 0, y: -40, rotation: 0 },
+      { catalogId: 'nightstand', x: -110, y: -115, rotation: 0 },
+      { catalogId: 'nightstand', x: 110, y: -115, rotation: 0 },
       { catalogId: 'dresser', x: 50, y: 100, rotation: 180 },
       { catalogId: 'wardrobe', x: -120, y: 100, rotation: 180 },
     ],

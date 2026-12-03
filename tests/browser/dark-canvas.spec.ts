@@ -100,7 +100,7 @@ async function openElevation(page: Page, wallColour: string) {
 const elevationFace = (page: Page) => brightness(page, 'Wall elevation editor canvas', [0.45, 0.45, 0.1, 0.1]);
 
 async function closeElevation(page: Page) {
-  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const save = page.locator('[data-save-button]');
   await save.press('Escape');
   await expect(page.locator('canvas[aria-label="Wall elevation editor canvas"]')).toBeHidden();
   await save.press('Escape');
@@ -191,7 +191,7 @@ test('exports, the print sheet and the library thumbnail are the same in dark mo
 
   // The library thumbnail is a copy of the plan canvas: it is taken light, and the screen is dark again afterwards.
   await page.evaluate(() => { (window as any).__thumbnails = []; });
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(() => page.evaluate(() => (window as any).__thumbnails.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as any).__thumbnails.at(-1))).toBeGreaterThan(0.7);
   await expectDark(page);
@@ -268,7 +268,7 @@ test('the Properties panel leaves a tab behind when it closes, and stays open on
   expect((await canvas.boundingBox())!.width).toBe(widthBefore);
 
   // What the reporter did: select something (the panel opens), then deselect (it closes).
-  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const save = page.locator('[data-save-button]');
   await page.mouse.click(...(await noteSpot(page)));
   await expect(properties).toBeVisible();
   await expect(tab).toBeHidden();

@@ -10,8 +10,10 @@
   import { themePreference } from '$lib/stores/theme';
   import DeploymentNotice from '$lib/components/DeploymentNotice.svelte';
   import { reportLoadingFailure } from '$lib/services/deployment';
+  import { isEmbedded } from '$lib/services/embedMode';
   // Self-hosted instances and browser tests can run without sending analytics.
-  onMount(() => { if (window.location.pathname !== '/render-lab' && env.PUBLIC_ENABLE_ANALYTICS !== 'false') void import('$lib/firebase'); });
+  // An embedded editor (?embed=1) belongs to its host app and never loads Firebase.
+  onMount(() => { if (window.location.pathname !== '/render-lab' && env.PUBLIC_ENABLE_ANALYTICS !== 'false' && !isEmbedded()) void import('$lib/firebase'); });
   let { children } = $props();
 </script>
 

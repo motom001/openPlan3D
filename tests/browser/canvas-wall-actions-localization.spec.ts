@@ -26,7 +26,7 @@ for (const curved of [false, true]) test(`Portuguese ${curved ? 'curved' : 'stra
     return project.floors[0];
   }
   const original = await exported();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '🚪 Porta aberta 1', exact: true }).click();
   await page.getByRole('button', { name: 'Inverter abertura', exact: true }).click();
   const flipped = await exported();
@@ -64,7 +64,7 @@ for (const curved of [false, true]) test(`Portuguese ${curved ? 'curved' : 'stra
   expect(await exported()).toEqual(original);
   await page.getByRole('button', { name: 'Refazer', exact: true }).click();
   expect(await exported()).toEqual(split);
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Salvo ✓', { exact: true })).toBeVisible();
   await page.goto(`/editor?id=${encodeURIComponent(exportedProjectId)}`);
   expect(await exported()).toEqual(split);
@@ -91,7 +91,7 @@ for (const kind of ['door', 'window']) test(`midpoint split explains and preserv
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
   }
   const before = await exported();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Parede 1', exact: true }).click();
   await page.getByRole('button', { name: 'Dividir parede ao meio', exact: true }).click();
   const notice = page.getByRole('status').filter({ hasText: 'Escolha um ponto de divisão fora de portas e janelas.' });

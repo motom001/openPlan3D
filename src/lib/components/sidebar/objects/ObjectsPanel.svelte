@@ -16,8 +16,9 @@
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import type { CustomEntourageDef } from '$lib/models/types';
   import { favoriteFurnitureIds, noteRecentFurniture, recentFurnitureIds, toggleFavoriteFurniture } from '$lib/stores/objectShelf';
-  import { currentProject, placingEntourageId, placingFurnitureId, selectedTool } from '$lib/stores/project';
+  import { currentProject, keyboardPlacement, placingEntourageId, placingFurnitureId, selectedTool } from '$lib/stores/project';
   import { placeCustomModelAtViewCenter } from '$lib/utils/customModelPlacement';
+  import { hostCatalog, placeHostCatalogItem, type HostCatalogItem } from '$lib/services/hostCatalog';
   import { entourageCatalog, entourageCategories, type EntourageDef } from '$lib/utils/entourageCatalog';
   import { furnitureCatalog, type FurnitureDef } from '$lib/utils/furnitureCatalog';
   import { gridNeighbor, isGridKey } from '$lib/utils/gridNavigation';
@@ -53,7 +54,9 @@
   const heading = $derived(grouping ? session.heading[grouping] : null);
   const shownHeadings = $derived(heading ? headings.filter(entry => entry.id === heading) : headings);
 
-  function place(item: FurnitureDef) {
+  function place(item: FurnitureDef, event?: MouseEvent) {
+    // Chosen again with Enter or Space while armed: put it down in the selected room or the middle of the view (#108).
+    if (event?.detail === 0 && $placingFurnitureId === item.id) { keyboardPlacement.update(n => n + 1); return; }
     selectedTool.set('furniture');
     placingFurnitureId.set(item.id);
     noteRecentFurniture(item.id);
@@ -96,8 +99,9 @@
     const symbols = searchObjects(query, entourageCatalog, def => ({ names: [symbolName(def), def.name], labels: [...entourage, ...both(`entourageLabels.${def.category}`)] }));
     const ownSymbols = searchObjects(query, customSymbols, def => ({ names: [def.name], labels: [...entourage, ...both('entourageLabels.custom')] }));
     const models = searchObjects(query, customModels, model => ({ names: [model.name], labels: both('customModel.heading') }));
-    const groups = [furniture.length, symbols.length + ownSymbols.length, models.length].filter(Boolean).length;
-    return { furniture, symbols, ownSymbols, models, groups, count: furniture.length + symbols.length + ownSymbols.length + models.length };
+    const host = searchObjects(query, $hostCatalog.items, item => ({ names: [item.name], labels: [hostTitle, ...(item.category ? [item.category] : [])] }));
+    const groups = [furniture.length, symbols.length + ownSymbols.length, models.length, host.length].filter(Boolean).length;
+    return { furniture, symbols, ownSymbols, models, host, groups, count: furniture.length + symbols.length + ownSymbols.length + models.length + host.length };
   });
 
   function clearSearch() {
@@ -113,7 +117,21 @@
       if (placeCustomModelAtViewCenter(id)) modelStatus = $t('customModel.placed');
     } catch (e) { modelError = e instanceof Error ? e.message : $t('customModel.failed'); }
   }
-  $effect(() => { void query; modelStatus = ''; modelError = ''; });
+  $effect(() => { void query; modelStatus = ''; modelError = ''; hostStatus = ''; hostError = ''; });
+
+  // --- Objects the host app offers in embed mode; placing one keeps its model in the project ---
+  const hostTitle = $derived($hostCatalog.title ?? $t('hostCatalog.heading'));
+  let hostBusy = $state<string | null>(null), hostStatus = $state(''), hostError = $state('');
+  async function placeHost(item: HostCatalogItem) {
+    if (hostBusy) return;
+    hostBusy = item.id; hostStatus = $t('hostCatalog.loading'); hostError = '';
+    try {
+      await placeHostCatalogItem(item);
+      hostStatus = $t('customModel.placed');
+    } catch (e) {
+      hostStatus = ''; hostError = e instanceof Error ? e.message : $t('customModel.failed');
+    } finally { hostBusy = null; }
+  }
 
   // --- Keyboard: arrows walk the cards from the search box, Enter places, Escape clears the search ---
   const cards = () => [...panel.querySelectorAll<HTMLElement>('[data-object-card]')];
@@ -211,7 +229,7 @@
   <ObjectCard
     {item} {compact} query={marked} name={furnitureName(item.id, $locale)}
     armed={$placingFurnitureId === item.id} favorite={favorites.has(item.id)}
-    onplace={() => place(item)} onfavorite={() => toggleFavorite(item.id)}
+    onplace={(e) => place(item, e)} onfavorite={() => toggleFavorite(item.id)}
     onplaced={() => noteRecentFurniture(item.id)} onpreview={(e) => preview(e, item)}
   />
 {/snippet}
@@ -229,6 +247,31 @@
   <SymbolTile name={def.name} title={def.name} armed={$placingEntourageId === def.id} onclick={() => armSymbol(def.id)}>
     <img src={def.dataUrl} alt={def.name} class="w-full h-8 object-contain" />
   </SymbolTile>
+{/snippet}
+
+{#snippet hostSection(items: HostCatalogItem[])}
+  <section aria-labelledby="objects-host" class="space-y-1.5">
+    <div class="flex items-baseline justify-between gap-2">
+      <h3 id="objects-host" class={sectionTitle}>{hostTitle}</h3>
+      <span class="text-[10px] text-gray-400">{items.length}</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      {#each items as item (item.id)}
+        <button
+          type="button" data-object-card aria-busy={hostBusy === item.id}
+          class="w-full text-left rounded-lg border border-gray-200 p-2 hover:border-blue-300 hover:bg-blue-50 transition-colors scroll-mt-28 scroll-mb-16 disabled:opacity-60"
+          disabled={!!hostBusy}
+          onclick={() => placeHost(item)}
+        >
+          <span class="block text-xs font-medium text-gray-700 break-words">{item.name}</span>
+          {#if item.category}<span class="block text-[10px] text-gray-500 break-words">{item.category}</span>{/if}
+          <span class="block text-[10px] text-gray-400">{Math.round(item.width)} × {Math.round(item.depth)} × {Math.round(item.height)} cm</span>
+        </button>
+      {/each}
+    </div>
+    {#if hostError}<p role="alert" class="text-xs text-red-700">{customModelError(hostError, $locale)}</p>{/if}
+    {#if hostStatus}<p role="status" class="text-xs text-gray-600">{hostStatus}</p>{/if}
+  </section>
 {/snippet}
 
 <div bind:this={panel} class="space-y-3 pb-14">
@@ -299,6 +342,7 @@
           </div>
         </section>
       {/if}
+      {#if results.host.length}{@render hostSection(results.host)}{/if}
       {#if results.models.length}
         <section aria-labelledby="objects-found-models" class="space-y-1.5">
           <h3 id="objects-found-models" class={sectionTitle}>{$t('customModel.heading')}</h3>
@@ -328,6 +372,8 @@
               onclick={() => session.heading[grouping] = heading === entry.id ? null : entry.id}>{$t(entry.label)}</button>
           {/each}
         </div>
+
+        {#if !heading && $hostCatalog.items.length}{@render hostSection($hostCatalog.items)}{/if}
 
         {#if !heading && recentItems.length}
           <section aria-labelledby="objects-recent">

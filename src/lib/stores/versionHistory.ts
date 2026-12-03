@@ -12,8 +12,15 @@ export interface Snapshot {
   data: string; // JSON-stringified project
 }
 
-const MAX_SNAPSHOTS = 10;
+let maxSnapshots = 10;
 const SNAPSHOT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+/** After a save, a version is kept when the last one is at least this old. */
+export const SNAPSHOT_SAVE_GAP_MS = 60 * 1000;
+
+/** How many versions to keep per project (embed mode keeps more, see embedHost.ts). */
+export function setSnapshotLimit(limit: number) {
+  if (Number.isInteger(limit) && limit > 0) maxSnapshots = limit;
+}
 
 export const snapshotError = writable<string | null>(null);
 
@@ -57,7 +64,7 @@ async function appendSnapshot(project: Project, description: string, onlyIfChang
     await updateRecord('history', project.id, raw => {
       const snapshots = parseSnapshots(raw);
       if (onlyIfChanged && snapshots.at(-1)?.data === snapshot.data) throw unchanged;
-      return writeSnapshotStorage([...snapshots, snapshot].slice(-MAX_SNAPSHOTS));
+      return writeSnapshotStorage([...snapshots, snapshot].slice(-maxSnapshots));
     });
   } catch (error) {
     if (error === unchanged) return;
@@ -134,6 +141,21 @@ export function initVersionHistory() {
 export function stopVersionHistory() {
   if (intervalId) clearInterval(intervalId);
   intervalId = null;
+}
+
+let lastSaveSnapshot = new Map<string, number>();
+
+/** Keeps a version after a save, at most one per SNAPSHOT_SAVE_GAP_MS, and only when the plan changed. */
+export async function snapshotAfterSave(project: Project, now = Date.now()) {
+  const last = lastSaveSnapshot.get(project.id) ?? 0;
+  if (now - last < SNAPSHOT_SAVE_GAP_MS) return false;
+  lastSaveSnapshot.set(project.id, now);
+  return saveSnapshot(project, 'Auto-save', true);
+}
+
+/** For tests: forget when versions were last kept after a save. */
+export function resetSnapshotAfterSave() {
+  lastSaveSnapshot = new Map();
 }
 
 export function snapshotOnAction(description: string) {

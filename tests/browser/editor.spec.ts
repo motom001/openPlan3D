@@ -35,7 +35,7 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
     if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== 'http://127.0.0.1:4188') externalRequests.push(request.url());
   });
   await page.goto('/editor');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   await importJSON(page, fixture);
   const floor = page.getByRole('combobox', { name: 'Current floor' });
   await expect(floor.locator('option')).toHaveText(['Entry', 'Loft', 'Future Floor']);
@@ -56,7 +56,7 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
   await expect(thickness).toHaveValue('27.5');
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await expect(thickness).toHaveValue('32.5');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
 
   const beforeReload = await exportJSON(page);
@@ -65,7 +65,7 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
   expect(beforeReload.floors[0].walls[0].height).toBe(273.5);
   await floor.selectOption({ label: 'Future Floor' });
   await expect(page.getByRole('application')).toContainText('0 walls');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
   const saved = await exportJSON(page);
   await page.reload();
@@ -90,7 +90,7 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
   await expect(page.getByRole('spinbutton', { name: /Merge distance/i })).toHaveValue('0');
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(floor.locator('option:checked')).toHaveText('Entry');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
   expect(externalRequests).toEqual([]);
@@ -111,7 +111,7 @@ test('catalog and 3D use bounded, cacheable assets with zero startup model downl
     })().catch(error => { errors.push(String(error)); }));
   });
   await page.goto('/editor');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   // Let deferred startup work settle: old eager thumbnail generation would fetch 94 GLBs here.
   await page.waitForLoadState('networkidle');
   expect(assets.filter(x => x.url.endsWith('.glb'))).toHaveLength(0);
@@ -162,10 +162,10 @@ test('catalog and 3D use bounded, cacheable assets with zero startup model downl
     return { url: resource.name, transferBytes: resource.transferSize, encodedBytes: resource.encodedBodySize };
   }));
   await page.getByRole('button', { name: '2D', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   // Prove the previously loaded 3D assets remain usable without network access.
   // WebKit can report zero cached encodedBodySize, and Firefox can reuse an
   // image without a new timing entry. Decode/hash offline instead of relying
@@ -197,7 +197,7 @@ test('sloped walls preserve heights and openings through edits, reversal, elevat
     if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== 'http://127.0.0.1:4188') externalRequests.push(request.url());
   });
   await page.goto('/editor');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.locator('[data-save-button]')).toBeVisible();
   await importJSON(page, resolve('tests/fixtures/sloped-walls.openplan.json'));
   await expect(page.getByRole('application')).toContainText('4 walls');
   await page.getByRole('button', { name: 'Toggle Elements Panel', exact: true }).click();
@@ -231,7 +231,7 @@ test('sloped walls preserve heights and openings through edits, reversal, elevat
   await expect(page.getByText('6 m × 3.2 m → 1.8 m', { exact: true })).toBeVisible();
   await testInfo.attach('sloped-elevation', { body: await page.screenshot(), contentType: 'image/png' });
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
   await page.reload();
   expect((await exportJSON(page)).floors).toEqual(reversed.floors);
@@ -275,7 +275,7 @@ for (const width of [1440, 390]) {
       } else await page.getByRole('combobox', { name: 'Current floor' }).selectOption({ label: name });
     };
     await page.goto('/editor');
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+    await expect(page.locator('[data-save-button]')).toBeVisible();
     await importJSON(page, resolve('tests/fixtures/sloped-walls.openplan.json'));
     const original = await exportJSON(page);
     await settings();
@@ -301,7 +301,7 @@ for (const width of [1440, 390]) {
     await expect(upper).toHaveValue('300');
     await upper.fill('425.5'); await upper.press('Tab');
     await page.getByRole('button', { name: 'Close floors', exact: true }).click();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('[data-save-button]').click();
     // The completed-save text remains in the DOM but is hidden on narrow screens.
     await expect(page.getByText('Saved ✓', { exact: true })).toHaveCount(1);
     const saved = await exportJSON(page);

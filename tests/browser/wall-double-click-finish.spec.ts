@@ -27,7 +27,7 @@ test('double-clicking to finish a single wall adds one wall, not a second one on
   const before = (await exportedWalls(page)).length;
   const at = await canvasPoints(page);
   const a = at(-150, 0), b = at(150, 0);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   await page.mouse.click(a.x, a.y);
   await page.mouse.dblclick(b.x, b.y);
   const walls = await exportedWalls(page);
@@ -39,7 +39,7 @@ test('double-clicking to finish a chain of two walls still closes the loop', asy
   const before = (await exportedWalls(page)).length;
   const at = await canvasPoints(page);
   const a = at(-150, -100), b = at(150, -100), c = at(0, 120);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   await page.mouse.click(a.x, a.y);
   await page.mouse.click(b.x, b.y);
   await page.mouse.dblclick(c.x, c.y);
@@ -64,7 +64,7 @@ test('a human-paced double-click finishes the first wall on an empty floor witho
   const before = (await exportedWalls(page)).length;
   const at = await canvasPoints(page);
   const a = at(-150, 0), b = at(150, 0);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   await page.mouse.click(a.x, a.y);
   await page.waitForTimeout(150);
   await humanDoubleClick(page, b);
@@ -76,7 +76,7 @@ test('clicking back on the start after one segment does not lay a wall over it',
   const before = (await exportedWalls(page)).length;
   const at = await canvasPoints(page);
   const a = at(-150, 0), b = at(150, 0);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   await page.mouse.click(a.x, a.y);
   await page.waitForTimeout(400);
   await page.mouse.click(b.x, b.y);
@@ -90,7 +90,7 @@ test('finishing a straight run does not add a closing wall along it', async ({ p
   const before = (await exportedWalls(page)).length;
   const at = await canvasPoints(page);
   const a = at(-200, 0), m = at(0, 0), c = at(200, 0);
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   await page.mouse.click(a.x, a.y);
   await page.waitForTimeout(400);
   await page.mouse.click(m.x, m.y);
@@ -102,7 +102,7 @@ test('finishing a straight run does not add a closing wall along it', async ({ p
 test('a double-tap with a little finger movement finishes a single wall', async ({ page }) => {
   await page.goto('/editor');
   const before = (await exportedWalls(page)).length;
-  await page.getByRole('button', { name: 'Save', exact: true }).press('w');
+  await page.locator('[data-save-button]').press('w');
   const canvas = page.getByLabel('Floor plan editor canvas', { exact: true });
   await canvas.evaluate(async node => {
     const bounds = node.getBoundingClientRect();

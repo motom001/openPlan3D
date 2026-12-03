@@ -33,7 +33,7 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
     const tip=page.getByRole('button',{name:'Got it',exact:true}); await expect(tip).toBeHidden({ timeout: 15_000 });
     async function fit() {
       const frame = await page.evaluate(() => (window as any).__mapFrame ?? 0);
-      await page.getByTitle('Zoom to Fit (F)', { exact:true }).first().press('Enter');
+      await page.getByTitle('Show whole plan (F)', { exact:true }).first().press('Enter');
       await expect.poll(() => page.evaluate(() => (window as any).__mapFrame ?? 0)).toBeGreaterThan(frame);
       // Panel changes can queue a resize after the first fit frame. Use the
       // settled canvas transform before converting world coordinates to pixels.
@@ -52,9 +52,9 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
     }
     const xy = kind==='stair' ? [100,300] : kind==='column' ? [450,100] : kind==='text' ? [120,100] : kind==='room' ? [400,300] : kind==='endpoint' ? [0,0] : kind==='curve' ? [300.25,-100] : [300.25,0];
     if (['endpoint','parallel','curve'].includes(kind)) {
-      await page.getByRole('button',{name:'Save',exact:true}).press('l');
+      await page.locator('[data-save-button]').press('l');
       await page.getByRole('button',{name:'─ Wall 1',exact:true}).click();
-      await page.getByRole('button',{name:'Save',exact:true}).press('l');
+      await page.locator('[data-save-button]').press('l');
     } else {
       const p=await point(xy[0],xy[1]); await page.mouse.click(p.x,p.y);
     }

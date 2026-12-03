@@ -18,7 +18,7 @@ test('Portuguese room properties retain names, geometry and material IDs', async
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
   }
   const original = await exported();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
+  await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: /Original \{name\}/ }).click();
   const panel = page.locator('[data-plan-properties]');
   await expect(panel.getByRole('heading', { name: /Propriedades do ambiente/ })).toBeVisible();

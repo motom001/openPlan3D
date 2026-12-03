@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { isEmbedded, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
+  const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
   let { onToggleLayers, layersOpen = false, onToggleHistory, historyOpen = false }: { onToggleLayers?: () => void; layersOpen?: boolean; onToggleHistory?: (trigger: HTMLButtonElement) => void; historyOpen?: boolean } = $props();
@@ -111,6 +113,8 @@
    *  In 3D this switches back to 2D first. */
   function enterElevation() {
     if (mode === '3d') viewMode.set('2d');
+    // The first time, say what the wall view is good for (#128).
+    triggerTip('first-elevation', 320, 60);
     const floor = get(activeFloor);
     const selId = get(selectedElementId);
     const wall = selId ? floor?.walls.find((w) => w.id === selId) : undefined;
@@ -188,25 +192,10 @@
     removeFloor(id);
   }
 
-  /** "Saved" shows briefly after each save and then fades; problems stay in the red bar (#22). */
-  let savedNoticeVisible = $state(false);
-  let savedNoticeTimer: ReturnType<typeof setTimeout> | undefined;
-  function showSavedNotice() {
-    savedNoticeVisible = true;
-    clearTimeout(savedNoticeTimer);
-    savedNoticeTimer = setTimeout(() => { savedNoticeVisible = false; }, SAVED_NOTICE_MS);
-  }
-  const SAVED_NOTICE_MS = 2000;
-  let previousSaveState: string | undefined;
-  onDestroy(saveState.subscribe(state => {
-    if (state === 'saved' && previousSaveState && previousSaveState !== 'saved') showSavedNotice();
-    previousSaveState = state;
-  }));
-  onDestroy(() => clearTimeout(savedNoticeTimer));
-
+  /** Changes save themselves a second later, so the bar shows that and when instead of a Save button
+   *  (#98). Saving by hand (the status or Ctrl+S) still keeps the state as a version. */
   async function save() {
     await manualSave();
-    if (get(saveState) === 'saved' && !get(saveError)) showSavedNotice();
   }
 
   // Relative time for tooltip
@@ -218,6 +207,11 @@
     : secondsSinceSave < 60 ? $t('saveControls.seconds', { count: secondsSinceSave })
     : secondsSinceSave < 3600 ? $t('saveControls.minutes', { count: Math.floor(secondsSinceSave / 60) })
     : $t('saveControls.hours', { count: Math.floor(secondsSinceSave / 3600) }));
+
+  /** "11:28" in the editor's language. */
+  const savedClock = $derived(lastSavedTime
+    ? new Intl.DateTimeFormat($locale, { hour: '2-digit', minute: '2-digit' }).format(lastSavedTime)
+    : null);
 
   function updateLastSavedText() {
     secondsSinceSave = lastSavedTime ? Math.floor((Date.now() - lastSavedTime.getTime()) / 1000) : null;
@@ -437,6 +431,19 @@
 </script>
 
 <div data-top-bar class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-2xl:px-2 max-2xl:gap-1 max-sm:gap-0.5 shrink-0 shadow-sm">
+  {#if embedded}
+    <!-- Embedded: the host app owns the plan; "Done" saves and hands it back (docs/embedding.md). -->
+    {#if $embedShowsDone}
+    <button
+      class="flex items-center gap-1 text-white/70 hover:text-white text-sm transition-colors"
+      title={$t('embed.doneHint')}
+      onclick={() => void $embedSession?.done()}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>{$t('embed.done')}</span>
+    </button>
+    {/if}
+  {:else}
   <!-- Back to Projects -->
   <a
     href={resolve('/')}
@@ -446,10 +453,14 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
     <span class="hidden sm:inline">{$t('projectToolbar.projects')}</span>
   </a>
+  {/if}
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  {#if editingName}
+  {#if embedded && $embedHostChoices.name}
+    <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). -->
+    <span class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem]" title={projectName}>{projectName}</span>
+  {:else if editingName}
     <input
       use:focusInlineEditor={{ select: true }}
       type="text"
@@ -485,7 +496,10 @@
     {:else}
       <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
         class="w-32 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('floorControls.switch')}>
-        {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
+        <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
+        <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
+          {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
+        </optgroup>
       </select>
       <button
         onclick={startFloorRename}
@@ -545,7 +559,6 @@
         </div>
       {/if}
     </div>
-    <span class="text-white/40 text-[10px] ml-1 max-2xl:hidden" title={$t('floorControls.count', { count: floors.length })}>{$t('floorControls.countShort', { count: floors.length })}</span>
   </div>
 
   <div class="flex-1"></div>
@@ -672,26 +685,26 @@
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  <!-- File: saving, loading and export (#21, #22) -->
+  <!-- File: saving, loading and export (#21, #22). Saving is automatic, so this is its status (#98). -->
   <div class="relative shrink-0">
-    <!-- On a phone the label gives way to an icon, so the top bar fits 390 px in every language. -->
-    <button onclick={save} class="px-3 py-1.5 max-xl:px-2.5 max-sm:px-1.5 text-sm text-white font-semibold rounded-lg border border-white/40 hover:bg-white/10 transition-colors" title={`${lastSavedText} · Ctrl+S`}>
-      <svg class="sm:hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-      <span class="max-sm:sr-only">{$t('saveControls.save')}</span>
-    </button>
-    <!-- "Saved" appears under the button after each save and fades, so it takes no room in the bar;
-         the red bar below speaks up when saving fails (#22). -->
-    <span class="absolute right-0 top-full mt-1.5 z-40 pointer-events-none text-[11px] font-medium max-xl:hidden" aria-live="polite">
-      <span data-save-status={$saveState} class="block whitespace-nowrap rounded-full bg-slate-800/90 px-2 py-0.5 shadow transition-opacity duration-700 {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/80'} {$saveState === 'saved' && !savedNoticeVisible ? 'opacity-0' : 'opacity-100'}" title={lastSavedText}>
-      {#if $saveState === 'saving'}
-        {$t('saveControls.saving')}
-      {:else if $saveState === 'saved'}
-        {$t('saveControls.saved')}
-      {:else}
-        {$t('saveControls.unsaved')}
-      {/if}
+    <button data-save-button data-save-status={$saveState} onclick={save}
+      class="w-36 max-sm:w-auto px-2 py-1.5 max-sm:px-1.5 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors flex items-center justify-end gap-1.5 whitespace-nowrap overflow-hidden {$saveState === 'saved' ? 'text-emerald-400' : 'text-white/80'}"
+      title={`${lastSavedText} · ${$t('saveControls.keepVersion')} (Ctrl+S)`}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {#if $saveState === 'saved'}<polyline points="20 6 9 17 4 12"/>{:else}<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/>{/if}
+      </svg>
+      <span class="max-sm:sr-only truncate">
+        {#if $saveState === 'saving'}
+          {$t('saveControls.saving')}
+        {:else if $saveState === 'saved'}
+          {savedClock ? $t('saveControls.savedAt', { time: savedClock }) : $t('saveControls.saved')}
+        {:else}
+          {$t('saveControls.unsaved')}
+        {/if}
       </span>
-    </span>
+    </button>
+    <!-- Screen readers hear when a save lands, without the clock on every change. -->
+    <span class="sr-only" aria-live="polite">{$saveState === 'saved' ? $t('saveControls.saved') : ''}</span>
   </div>
 
   <!-- Load: earlier versions of this plan, a plan from a file, and backups (#22). -->
@@ -713,6 +726,8 @@
           {$t('versions.title')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('loadMenu.versionsHelp')}</p>
+        <!-- Opening another plan belongs to the host app when embedded. -->
+        {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onImportJSON}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -726,6 +741,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           {$t('library.new')}
         </button>
+        {/if}
         <div class="h-px bg-gray-100 my-1"></div>
         <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('loadMenu.backupTitle')}</p>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left flex items-center gap-2" onclick={onExportJSON}>
@@ -780,6 +796,8 @@
           {$t('exportMenu.pdf')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.planHelp')}</p>
+        <!-- Opening other projects, other planners and uploads belong to the host app when embedded. -->
+        {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
         <p class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('exportMenu.plannersTitle')}</p>
         {#each SIBLING_PLANNERS as planner (planner.id)}
@@ -789,6 +807,7 @@
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.interchangeHelp')}</p>
         <div class="h-px bg-gray-100 my-1"></div>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onShareWithAssistant}>{$t('exportMenu.assistant')}</button>
+        {/if}
       </div>
     {/if}
   </div>

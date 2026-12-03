@@ -56,11 +56,11 @@ for (const width of [1440, 390]) {
     await page.mouse.move(canvas!.x+25,canvas!.y+25); await page.mouse.down();
     await page.mouse.move(canvas!.x+canvas!.width-25,canvas!.y+canvas!.height-25,{steps:5}); await page.mouse.up();
     await expect(page.getByText('5 selected',{exact:true}).first()).toBeVisible();
-    await page.getByRole('button', { name:'Save',exact:true }).press('ControlOrMeta+a');
+    await page.locator('[data-save-button]').press('ControlOrMeta+a');
     await expect.poll(() => page.evaluate(() => !!(window as any).__groupBox)).toBe(true);
     // Selecting an item can open the phone Properties sheet over the old view.
     // Fit the group into the remaining canvas before driving its visible handle.
-    await page.getByRole('button', { name: 'Fit selection', exact: true }).click();
+    await page.getByRole('button', { name: 'Show selection', exact: true }).click();
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const regions = await page.evaluate(() => (window as any).__stairRects);
     target = { x:(regions[2][0].x+regions[2][2].x)/2,y:(regions[2][0].y+regions[2][2].y)/2 };
@@ -92,7 +92,7 @@ for (const width of [1440, 390]) {
     const undone = await exported();
     expect(undone.stairs).toEqual(floor.stairs); expect(undone.columns).toEqual(floor.columns);
     expect(undone.entourage).toEqual(floor.entourage);
-    await page.getByTitle('Zoom to Fit (F)', { exact:true }).first().press('Enter');
+    await page.getByTitle('Show whole plan (F)', { exact:true }).first().press('Enter');
     await expect.poll(() => page.evaluate(() => {
       const g = (window as any).__groupBox, b = document.querySelector('[aria-label="Floor plan editor canvas"]')!.getBoundingClientRect();
       return g && g.left > b.left && g.right < b.right && g.top > b.top && g.bottom < b.bottom;
