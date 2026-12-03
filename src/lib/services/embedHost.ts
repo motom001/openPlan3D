@@ -16,6 +16,7 @@ import { hostCatalog, readHostCatalog } from './hostCatalog';
 import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
 import { liveLights, readLiveLights } from '$lib/stores/liveLights';
 import { viewTap, type ViewTap } from '$lib/stores/viewTap';
+import { liveSun, readLiveSun } from '$lib/stores/liveSun';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizedNorth } from '$lib/utils/northArrow';
@@ -271,6 +272,7 @@ export function startEmbedHost(
     if (states) {
       liveOpenings.set(states);
       liveLights.set(readLiveLights((event.data as { lights?: unknown }).lights));
+      liveSun.set(readLiveSun((event.data as { sun?: unknown }).sun));
       return;
     }
     // Marks point at something in the plan; like live states they are only drawn.
