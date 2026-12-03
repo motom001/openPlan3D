@@ -28,7 +28,7 @@ async function loadRoom(page: Page) {
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByText('4 walls', { exact: true })).toBeVisible();
-  const toggle = page.getByRole('button', { name: 'Toggle Elements Panel', exact: true });
+  const toggle = page.locator('[data-elements-toggle]');
   if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }
 

@@ -311,17 +311,21 @@
 
   <!-- Layers toggle button -->
   {#if mode === '2d'}
+    <!-- A labelled button people can find, not a bare icon (#130). -->
     <button
-      class="max-md:hidden fixed bottom-4 left-14 w-8 h-8 rounded-full shadow-lg hover:bg-slate-600 transition-colors z-50 text-sm"
+      class="max-md:hidden fixed bottom-4 left-14 h-8 px-3 inline-flex items-center gap-1.5 rounded-full border shadow-lg transition-colors z-50 text-sm font-medium"
       class:bg-blue-600={showLayers}
+      class:border-blue-600={showLayers}
       class:text-white={showLayers}
-      class:bg-slate-700={!showLayers}
-      class:text-gray-300={!showLayers}
+      class:bg-white={!showLayers}
+      class:border-gray-300={!showLayers}
+      class:text-gray-700={!showLayers}
+      class:hover:bg-gray-50={!showLayers}
       onclick={() => showLayers = !showLayers}
       title={$t('editorPanels.layersTitle')}
-      aria-label={$t('editorPanels.layers')}
       aria-expanded={showLayers}
-    >🗂</button>
+      data-elements-toggle
+    ><span aria-hidden="true">🗂</span>{$t('elements.title')}</button>
   {/if}
 
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />

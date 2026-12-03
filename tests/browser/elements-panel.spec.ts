@@ -18,7 +18,7 @@ test('the Elements panel starts folded, groups furniture and closes itself', asy
   await (await chooser).setFiles({ name: 'elements.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Toggle Elements Panel', exact: true }).click();
+  await page.locator('[data-elements-toggle]').click();
   const walls = page.getByRole('button', { name: /^🧱 Walls/ });
   await expect(walls).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: '─ Wall 1', exact: true })).toHaveCount(0);
@@ -32,8 +32,24 @@ test('the Elements panel starts folded, groups furniture and closes itself', asy
 
   // The choice is remembered.
   await page.reload();
-  await page.getByRole('button', { name: 'Toggle Elements Panel', exact: true }).click();
+  await page.locator('[data-elements-toggle]').click();
   await expect(page.getByRole('button', { name: /^🧱 Walls/ })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Close elements panel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Close elements panel', exact: true })).toHaveCount(0);
+});
+
+// One place to show and hide layers: the top-bar Layers menu. The Elements panel only lists and
+// selects, and its corner button carries a label (#130).
+test('the Elements panel lists only and points to Layers for hiding', async ({ page }) => {
+  await page.goto('/editor');
+  const toggle = page.locator('[data-elements-toggle]');
+  await expect(toggle).toHaveText(/Elements/);
+  const box = await toggle.boundingBox();
+  expect(box!.width).toBeGreaterThan(60);
+  await toggle.click();
+  await expect(page.getByText('Show and hide walls, doors, furniture and more in one place: Layers.')).toBeVisible();
+  await page.getByRole('button', { name: 'Open Layers', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Walls', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Hide / })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Show .+/ }).filter({ hasText: '👁' })).toHaveCount(0);
 });
