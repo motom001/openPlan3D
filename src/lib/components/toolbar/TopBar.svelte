@@ -779,7 +779,19 @@
       aria-label={$t('laserMeter.label')}
       data-testid="laser-meter"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="12" height="8" rx="1.5"/><path d="M15 12h6"/><path d="M19 10l2 2-2 2"/></svg>
+      {#if embedded}
+        <!-- Embedded in DomusVox: the laserlog mark, so it reads as the same laser
+             connection as in laserlog (domusvox#291). Its own tile keeps it legible in
+             light and dark designs; the dot carries the state colour. -->
+        <span class="relative inline-flex" data-testid="laser-meter-laserlog">
+          <svg width="16" height="16" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><rect width="96" height="96" rx="21" fill="#1F4E79"/><rect x="14" y="36" width="22" height="26" rx="5" fill="#FFFFFF"/><path d="M36 49H66" stroke="#E8A33D" stroke-width="5" stroke-linecap="round"/><circle cx="68" cy="49" r="7" fill="#E8A33D"/><rect x="76" y="18" width="7" height="62" rx="3.5" fill="#FFFFFF"/></svg>
+          {#if $laserMeter.status !== 'idle'}
+            <span class="absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full bg-current ring-1 ring-black/30"></span>
+          {/if}
+        </span>
+      {:else}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="12" height="8" rx="1.5"/><path d="M15 12h6"/><path d="M19 10l2 2-2 2"/></svg>
+      {/if}
       {#if $laserMeter.status === 'connected' && laserReadingText}
         <span class="text-[11px] font-medium tabular-nums max-md:hidden">{laserReadingText}</span>
       {/if}
