@@ -11,6 +11,7 @@
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
   import { liveLights, glowOf } from '$lib/stores/liveLights';
+  import { viewTap, roomAt } from '$lib/stores/viewTap';
   import { litSpots as lightsOn, glowModel, roomGlowMesh } from '$lib/utils/liveLightScene';
   import { pointInPolygon as insidePolygon } from '$lib/utils/hitTesting';
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
@@ -877,10 +878,15 @@
       pointerDownPos = { x: e.clientX, y: e.clientY };
     });
     renderer.domElement.addEventListener('pointerup', (e) => {
-      // Only select in edit mode, and only if mouse didn't move much (not a drag/orbit)
-      if (!editMode) return;
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
+      // View mode: a tap (not a turn) tells the host what was tapped.
+      if (viewOnly) {
+        if (Math.hypot(dx, dy) <= 8) tapInView(e);
+        return;
+      }
+      // Only select in edit mode, and only if mouse didn't move much (not a drag/orbit)
+      if (!editMode) return;
       if (Math.hypot(dx, dy) > 5) return;
       if (walkthroughMode) return;
 
@@ -1113,6 +1119,27 @@
   function pickAlongRay() {
     const hits = raycaster.intersectObjects(wallGroup.children, true).filter(hit => !(hit.object instanceof THREE.Sprite));
     return pickedElement(hits, { style: otherFloorsStyle, wallsTransparent });
+  }
+
+  /** View mode: the room, door, window or piece of furniture under a tap goes to the host (`tapped`). */
+  function tapInView(e: PointerEvent) {
+    const floor = currentFloor;
+    if (!floor) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const picked = pickAlongRay();
+    if (!picked) return;
+    const at = { x: Math.round(picked.hit.point.x), y: Math.round(picked.hit.point.z) };
+    const { kind } = picked.tag;
+    if (kind === 'door' || kind === 'window' || kind === 'furniture') {
+      viewTap.set({ element: kind, id: picked.tag.id, floorId: floor.id, at });
+      return;
+    }
+    // Walls, stairs and floors count for the room they are in (scene ids of rooms are not the project's).
+    const room = roomAt(floor, at);
+    if (room) viewTap.set({ element: 'room', id: room, floorId: floor.id, at });
   }
 
   /** A door or window is many scene objects. Each loop pass names its opening here first; whatever was
