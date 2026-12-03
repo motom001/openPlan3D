@@ -38,6 +38,11 @@ function unflippedRegions(stair: Stair): Rect[] {
       const side = Math.min(w, d);
       return [{ x: -side / 2, y: -side / 2, width: side, height: side }];
     }
+    case 'winder': return [
+      { x: -w / 2, y: 0, width: w, height: d / 2 },
+      { x: -w / 2, y: -w, width: w, height: w },
+      { x: w / 2, y: -w, width: d / 2, height: w },
+    ];
     default: return [{ x: -w / 2, y: -d / 2, width: w, height: d }];
   }
 }
@@ -78,22 +83,72 @@ type LocalPoint = { x: number; y: number };
 export interface StairRun { start: LocalPoint; dir: LocalPoint; width: number; length: number; risers: number; firstRiser: number }
 /** A landing's plan rectangle, level with the top of riser `atRiser`. */
 export interface StairLanding extends Rect { atRiser: number }
+/** A winder tread: a plan polygon, level with the top of riser `atRiser`. Its first edge is its riser. */
+export interface StairWinder { points: LocalPoint[]; atRiser: number }
+
+export const DEFAULT_WINDERS = 3;
+/** The winder steps of a winder stair, kept to 2..6 and leaving at least one riser for each straight run. */
+export function winderCount(stair: Pick<Stair, 'winders' | 'riserCount'>): number {
+  const wanted = Math.round(stair.winders ?? DEFAULT_WINDERS);
+  return Math.max(1, Math.min(6, Math.max(2, wanted), stair.riserCount - 2));
+}
 
 /** The flights the plan draws, in the order an up stair climbs them: the plan's UP arrow points along each
  *  run's `dir`. Every run and landing lies inside `stairPlanRegions`. Spiral stairs have no straight runs. */
-export function stairFlights(stair: Stair): { runs: StairRun[]; landings: StairLanding[] } {
+export function stairFlights(stair: Stair): StairFlights {
   const flights = unflippedFlights(stair);
   if (!stairIsFlipped(stair)) return flights;
   return {
     runs: flights.runs.map(run => ({ ...run, start: { x: mirror(run.start.x), y: run.start.y }, dir: { x: mirror(run.dir.x), y: run.dir.y } })),
     landings: flights.landings.map(mirrorRect),
+    winders: flights.winders.map(winder => ({ ...winder, points: winder.points.map(p => ({ x: mirror(p.x), y: p.y })) })),
   };
 }
-function unflippedFlights(stair: Stair): { runs: StairRun[]; landings: StairLanding[] } {
+export interface StairFlights { runs: StairRun[]; landings: StairLanding[]; winders: StairWinder[] }
+function unflippedFlights(stair: Stair): StairFlights {
+  const { runs, landings } = straightFlights(stair);
+  return { runs, landings, winders: stair.stairType === 'winder' ? winderTreads(stair) : [] };
+}
+/** A winder stair's straight runs: the first climbs to the corner square, the second leaves it to the right. */
+function winderRuns(stair: Stair): { runs: StairRun[]; landings: StairLanding[] } {
+  const w = stair.width, d = stair.depth, k = winderCount(stair);
+  const first = Math.floor((stair.riserCount - k) / 2), second = stair.riserCount - k - first;
+  return {
+    runs: [
+      { start: { x: 0, y: d / 2 }, dir: { x: 0, y: -1 }, width: w, length: d / 2, risers: first, firstRiser: 0 },
+      { start: { x: w / 2, y: -w / 2 }, dir: { x: 1, y: 0 }, width: w, length: d / 2, risers: second, firstRiser: first + k },
+    ],
+    landings: [],
+  };
+}
+/** The winder treads that fill the corner square [-w/2, w/2] x [-w, 0] of a winder stair turning right.
+ *  Their lines run from the outer edges (split evenly, so the walking line is too) to a short stretch
+ *  around the inner corner, so every winder keeps a little tread there instead of ending in a point. */
+export function winderTreads(stair: Stair): StairWinder[] {
+  const w = stair.width, k = winderCount(stair);
+  const first = Math.floor((stair.riserCount - k) / 2);
+  const inner = Math.min(15, w * .15);
+  // Outer path: up the left edge, then along the top edge. Inner path: along y = 0 to the corner, then up x = w/2.
+  const outer = (s: number) => s <= w ? { x: -w / 2, y: -s } : { x: -w / 2 + (s - w), y: -w };
+  const innerAt = (u: number) => u <= inner ? { x: w / 2 - inner + u, y: 0 } : { x: w / 2, y: -(u - inner) };
+  const treads: StairWinder[] = [];
+  for (let j = 0; j < k; j++) {
+    const s0 = j * 2 * w / k, s1 = (j + 1) * 2 * w / k;
+    const u0 = j * 2 * inner / k, u1 = (j + 1) * 2 * inner / k;
+    const points = [innerAt(u0), outer(s0)];
+    if (s0 < w && s1 > w) points.push({ x: -w / 2, y: -w });
+    points.push(outer(s1), innerAt(u1));
+    if (u0 < inner && u1 > inner) points.push({ x: w / 2, y: 0 });
+    treads.push({ points, atRiser: first + j + 1 });
+  }
+  return treads;
+}
+function straightFlights(stair: Stair): { runs: StairRun[]; landings: StairLanding[] } {
   const w = stair.width, d = stair.depth, n = stair.riserCount;
   const half = Math.floor(n / 2);
   const up = { x: 0, y: -1 };
   switch (stair.stairType) {
+    case 'winder': return winderRuns(stair);
     case 'l-shaped': return {
       runs: [
         { start: { x: 0, y: d / 2 }, dir: up, width: w, length: d / 2, risers: half, firstRiser: 0 },
