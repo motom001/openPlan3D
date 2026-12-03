@@ -19,7 +19,7 @@ for(const width of [1440,390]) {
     for(const key of ['doors','windows','rooms','furniture','columns','entourage'])floor[key]=[];
     floor.walls=[{id:'far',start:{x:1e6,y:1e6},end:{x:1e6+600,y:1e6},thickness:20,height:250,color:'#444'}];
     floor.stairs=[{id:'s',position:{x:9000,y:-8000},width:100,depth:900,rotation:30,stairType:'l-shaped',riserCount:14,direction:'up'}];
-    await page.goto('/editor');await page.getByRole('button',{name:'Load',exact:true}).click();
+    await page.goto('/editor');await page.getByRole('button',{name:'File',exact:true}).click();
     const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Import JSON',exact:true}).click();await(await chooser).setFiles({name:'selection.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
     await expect(page.getByRole('button',{name:plan.name,exact:true})).toBeVisible();
     await expect(page.getByRole('button',{name:'Show selection',exact:true})).toHaveCount(0);
@@ -40,7 +40,7 @@ for(const width of [1440,390]) {
     await page.getByTitle('Show whole plan (F)',{exact:true}).first().press('Enter');
     await page.locator('[data-save-button]').press('Shift+F');await fitted();
     await testInfo.attach(`fit-selection-${width}`,{body:await page.screenshot(),contentType:'image/png'});
-    await page.getByRole('button',{name:'Load',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();
+    await page.getByRole('button',{name:'File',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download JSON',exact:true}).click();
     const saved=JSON.parse(await readFile((await(await download).path())!,'utf8')).floors[0];expect(saved.walls).toEqual(floor.walls);expect(saved.stairs).toEqual(floor.stairs);
   });
 }

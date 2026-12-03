@@ -23,7 +23,7 @@ for (const locale of ['en', 'pt']) for (const width of [1440, 390]) {
     floor.walls = []; floor.doors = []; floor.windows = []; floor.rooms = [];
     floor.textAnnotations = [-1, 1].map(sign => ({ id: `note-${sign}`, x: sign * 1_000_000, y: 0, text: sign < 0 ? 'Left boundary note' : 'Right boundary note', fontSize: 20, rotation: 0, color: '#123456' }));
     await page.goto('/editor');
-    await page.getByRole('button', { name: locale === 'pt' ? 'Carregar' : 'Load', exact: true }).click();
+    await page.getByRole('button', { name: locale === 'pt' ? 'Arquivo' : 'File', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: locale === 'pt' ? 'Importar JSON' : 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'large.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
