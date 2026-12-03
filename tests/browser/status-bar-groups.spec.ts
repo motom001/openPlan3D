@@ -8,7 +8,7 @@ for (const width of [1100, 1440]) {
     const plan = JSON.parse(await readFile('tests/fixtures/sketch-two-floors.openplan.json', 'utf8'));
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/editor');
-    await page.getByRole('button', { name: 'Load', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'floors.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
