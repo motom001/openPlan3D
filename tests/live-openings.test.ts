@@ -3,6 +3,8 @@ import { AJAR, leafAngle, liftShare, readLiveOpenings, sashPose } from '../src/l
 import { readStatesMessage } from '../src/lib/services/embedHost';
 import { readLiveLights, glowOf } from '../src/lib/stores/liveLights';
 import { readLiveSun, viewerSun, skyFor } from '../src/lib/stores/liveSun';
+import { litSpots } from '../src/lib/utils/liveLightScene';
+import type { Floor } from '../src/lib/models/types';
 import { swingLeaves } from '../src/lib/utils/doorStyle';
 
 describe('live open and closed states (#212)', () => {
@@ -93,5 +95,18 @@ describe('live sun', () => {
     expect(skyFor({ azimuth: 100, elevation: 8 })).toBe('morning');
     expect(skyFor({ azimuth: 260, elevation: 8 })).toBe('evening');
     expect(skyFor({ azimuth: 180, elevation: 50 })).toBe('noon');
+  });
+});
+
+describe('lights known only by their place', () => {
+  it('reads a point and a floor level', () => {
+    expect(readLiveLights({ ceiling: { on: true, at: { x: 120, y: 80 }, floor: 1 } })).toEqual({ ceiling: { on: true, at: { x: 120, y: 80 }, floor: 1 } });
+    expect(readLiveLights({ ceiling: { on: true, at: { x: 'a', y: 80 } } })).toEqual({ ceiling: { on: true } });
+  });
+  it('lights the room at the point on its floor only', () => {
+    const floor = { level: 0, furniture: [] } as unknown as Floor;
+    expect(litSpots(floor, { ceiling: { on: true, at: { x: 1, y: 2 } } })).toEqual([{ at: { x: 1, y: 2 }, glow: 1 }]);
+    expect(litSpots(floor, { ceiling: { on: true, at: { x: 1, y: 2 }, floor: 1 } })).toEqual([]);
+    expect(litSpots(floor, { ceiling: { on: false, at: { x: 1, y: 2 } } })).toEqual([]);
   });
 });

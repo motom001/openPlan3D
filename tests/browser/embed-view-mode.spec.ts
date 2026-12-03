@@ -74,6 +74,6 @@ test('a tap in view mode tells the host which room was tapped', async ({ page })
   await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.5);
   await expect.poll(() => page.evaluate(() => (window as unknown as { taps: unknown[] }).taps.length)).toBeGreaterThan(0);
   const tap = await page.evaluate(() => (window as unknown as { taps: Array<Record<string, unknown>> }).taps[0]);
-  expect(tap).toMatchObject({ kind: 'tapped', element: 'room', id: expect.any(String), floorId: expect.any(String) });
+  expect(tap).toMatchObject({ kind: 'tapped', element: 'room', id: expect.any(String), floorId: expect.any(String), level: 0 });
   expect(tap.at).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
 });

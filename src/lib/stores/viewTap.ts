@@ -13,6 +13,8 @@ export interface ViewTap {
   /** The element's id in the project; for a room the id of the room that holds the point. */
   id: string;
   floorId: string;
+  /** The floor's level (0 ground floor), which the host knows as well. */
+  level: number;
   at: Point;
 }
 
