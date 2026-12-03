@@ -152,10 +152,11 @@ export function readProject(value: unknown): Project {
       positioned(item, path); positive(item.width, `${path}.width`); positive(item.depth, `${path}.depth`);
       if (!Number.isSafeInteger(item.riserCount) || item.riserCount < 1) fail(`${path}.riserCount`, 'must be a positive integer');
       defaults(item, { stairType: 'straight', direction: 'up' });
-      choice(item.stairType, ['straight', 'l-shaped', 'u-shaped', 'spiral'], `${path}.stairType`); choice(item.direction, ['up', 'down'], `${path}.direction`);
+      choice(item.stairType, ['straight', 'l-shaped', 'u-shaped', 'spiral', 'winder'], `${path}.stairType`); choice(item.direction, ['up', 'down'], `${path}.direction`);
       // Unset is the automatic rise; a saved null is not a height.
       if (item.height !== undefined) number(item.height, `${path}.height`, MIN_STAIR_HEIGHT, MAX_STAIR_HEIGHT);
       booleans(item, ['flipped', 'closedAbove'], path);
+      if (item.winders !== undefined) number(item.winders, `${path}.winders`, 2, 6);
     });
     elements('columns', (item, path) => {
       positioned(item, path); positive(item.diameter, `${path}.diameter`); number(item.height, `${path}.height`, 0);

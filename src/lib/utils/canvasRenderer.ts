@@ -1,6 +1,6 @@
 import { getEntourageImage } from './entourageImages';
 import { roomHoles, traceRoomRings } from './roomNesting';
-import { SPIRAL_START_ANGLE, SPIRAL_SWEEP, stairHandleBox, stairIsFlipped, stairLocalBounds, stairResizable } from './stairPlanGeometry';
+import { SPIRAL_START_ANGLE, SPIRAL_SWEEP, stairFlights, stairHandleBox, stairIsFlipped, stairLocalBounds, stairResizable } from './stairPlanGeometry';
 import { mirroredContext } from './mirroredCanvas';
 import { dimensionPlanGeometry } from './dimensionPlanGeometry';
 import { bifoldPoints } from './doorSymbol';
@@ -1090,6 +1090,48 @@ export function drawStair(cs: CanvasState, stair: Stair, selected: boolean): voi
       ctx.lineTo(x - runW * .15, direction * d * .14); ctx.lineTo(x + runW * .15, direction * d * .14);
       ctx.closePath(); ctx.fill();
     }
+    drawStairLabelLocal();
+
+  } else if (type === 'winder') {
+    // Drawn unflipped: the context already mirrors a flipped stair.
+    const { runs, winders } = stairFlights({ ...stair, flipped: false });
+    ctx.fillStyle = fillCol; ctx.strokeStyle = strokeCol; ctx.lineWidth = selected ? 2 : 1;
+    ctx.fillRect(-w / 2, 0, w, d / 2); ctx.strokeRect(-w / 2, 0, w, d / 2);
+    ctx.fillRect(-w / 2, -w, w, w); ctx.strokeRect(-w / 2, -w, w, w);
+    ctx.fillRect(w / 2, -w, d / 2, w); ctx.strokeRect(w / 2, -w, d / 2, w);
+    ctx.strokeStyle = treadCol; ctx.lineWidth = 0.5;
+    for (const run of runs) {
+      const step = run.length / run.risers;
+      const across = { x: -run.dir.y, y: run.dir.x };
+      for (let i = 1; i < run.risers; i++) {
+        const cx = (run.start.x + run.dir.x * step * i) * zoom, cy = (run.start.y + run.dir.y * step * i) * zoom;
+        const hx = across.x * run.width / 2 * zoom, hy = across.y * run.width / 2 * zoom;
+        ctx.beginPath(); ctx.moveTo(cx - hx, cy - hy); ctx.lineTo(cx + hx, cy + hy); ctx.stroke();
+      }
+    }
+    for (const winder of winders.slice(1)) {
+      const [a, b] = winder.points;
+      ctx.beginPath(); ctx.moveTo(a.x * zoom, a.y * zoom); ctx.lineTo(b.x * zoom, b.y * zoom); ctx.stroke();
+    }
+    // Walking line along the middle, its arrow at the end an up stair climbs to.
+    const path = [{ x: 0, y: d / 2 }, { x: 0, y: -w / 2 }, { x: w / 2 + d / 2, y: -w / 2 }];
+    if (stair.direction !== 'up') path.reverse();
+    const lineCol = selected ? '#3b82f6' : paletteOf(cs).outline;
+    ctx.strokeStyle = lineCol; ctx.fillStyle = lineCol; ctx.lineWidth = 1;
+    const inset = Math.min(w, d / 2) * .15;
+    const head = (from: { x: number; y: number }, to: { x: number; y: number }, back: number) => {
+      const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+      return { x: to.x - (to.x - from.x) / len * back, y: to.y - (to.y - from.y) / len * back };
+    };
+    const startPoint = head(path[1], path[0], inset), endPoint = head(path[1], path[2], inset);
+    ctx.beginPath(); ctx.moveTo(startPoint.x, startPoint.y); ctx.lineTo(path[1].x, path[1].y); ctx.lineTo(endPoint.x, endPoint.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(startPoint.x, startPoint.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    const len = Math.hypot(endPoint.x - path[1].x, endPoint.y - path[1].y) || 1;
+    const ux = (endPoint.x - path[1].x) / len, uy = (endPoint.y - path[1].y) / len, size = Math.max(5, w * .08);
+    ctx.beginPath(); ctx.moveTo(endPoint.x, endPoint.y);
+    ctx.lineTo(endPoint.x - ux * size - uy * size * .6, endPoint.y - uy * size + ux * size * .6);
+    ctx.lineTo(endPoint.x - ux * size + uy * size * .6, endPoint.y - uy * size - ux * size * .6);
+    ctx.closePath(); ctx.fill();
     drawStairLabelLocal();
 
   } else if (type === 'spiral') {

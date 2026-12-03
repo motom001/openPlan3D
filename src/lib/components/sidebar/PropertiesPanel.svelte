@@ -19,6 +19,7 @@
   import StairHeightField from './StairHeightField.svelte';
   import StairFlipControl from './StairFlipControl.svelte';
   import StairOpeningControl from './StairOpeningControl.svelte';
+  import { winderCount } from '$lib/utils/stairPlanGeometry';
   import type { DetailTarget } from '$lib/models/types';
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
 
@@ -184,6 +185,9 @@
   }
   function onStairRisers(e: Event) {
     if (selectedStair) scalarInput(e, selectedStair.riserCount, value => updateStair(selectedStair!.id, { riserCount: value }));
+  }
+  function onStairWinders(e: Event) {
+    if (selectedStair) scalarInput(e, winderCount(selectedStair), value => updateStair(selectedStair!.id, { winders: Math.max(2, Math.min(6, Math.round(value))) }));
   }
   function onStairRotation(e: Event) {
     if (selectedStair) scalarInput(e, selectedStair.rotation, value => updateStair(selectedStair!.id, { rotation: value }));
@@ -1164,8 +1168,16 @@
           <option value="l-shaped">{$t('stairProperties.l')}</option>
           <option value="u-shaped">{$t('stairProperties.u')}</option>
           <option value="spiral">{$t('stairProperties.spiral')}</option>
+          <option value="winder">{$t('stairProperties.winder')}</option>
         </select>
       </label>
+      {#if selectedStair.stairType === 'winder'}
+        <label class="block">
+          <span class="text-xs text-gray-500">{$t('stairProperties.winders')}</span>
+          <input type="number" value={winderCount(selectedStair)} min="2" max="6" step="1" oninput={onStairWinders} onblur={onStairWinders} class="w-full px-2 py-1 border border-gray-200 rounded text-sm" />
+          <span class="block mt-1 text-xs text-gray-500">{$t('stairProperties.windersHint')}</span>
+        </label>
+      {/if}
       <label class="block">
         <span class="text-xs text-gray-500">{$t('openingProperties.width')} ({unitLabel()})</span>
         <input type="number" value={displayValue(selectedStair.width)} oninput={onStairWidth} onblur={onStairWidth} min="0" step="any" class="w-full px-2 py-1 border border-gray-200 rounded text-sm" />
