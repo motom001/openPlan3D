@@ -32,6 +32,7 @@
   import { colorInputValue, doorFrameColor, DOOR_FRAME_PRESETS } from '$lib/utils/doorStyle';
   import { getCatalogItem, getFurnitureSize } from '$lib/utils/furnitureCatalog';
   import { MAX_FURNITURE_ELEVATION, furnitureElevation } from '$lib/utils/furnitureElevation';
+  import { MAX_FURNITURE_TILT, furnitureTilt } from '$lib/utils/furnitureTilt';
   import { typedFurnitureElevation } from '$lib/utils/furnitureStacking';
   import { projectSettings, formatLength, formatArea, parseLengthInput } from '$lib/stores/settings';
   import { openingDistances, positionForDistance } from '$lib/utils/openingDistances';
@@ -295,6 +296,13 @@
     if (!selectedFurniture) return;
     dimensionInput(e, furnitureElevation(selectedFurniture),
       value => updateFurniture(selectedFurniture!.id, { elevation: typedFurnitureElevation(selectedFurniture!, value, floor?.furniture ?? []) }), true, MAX_FURNITURE_ELEVATION);
+  }
+  function onFurnitureTilt(e: Event) {
+    if (!selectedFurniture) return;
+    scalarInput(e, furnitureTilt(selectedFurniture), value => {
+      const tilt = Math.max(0, Math.min(MAX_FURNITURE_TILT, value));
+      updateFurniture(selectedFurniture!.id, { tilt: tilt || undefined });
+    });
   }
   function onFurnitureMaterial(e: Event) {
     if (!selectedFurniture) return;
@@ -925,6 +933,17 @@
           title={$t('furnitureProperties.elevationHelp')}
           class="w-full px-2 py-1 border border-gray-200 rounded text-sm"
         />
+      </label>
+      <label class="block">
+        <span class="text-xs text-gray-500">{$t('furnitureProperties.tilt')} (°)</span>
+        <input
+          type="number"
+          value={furnitureTilt(selectedFurniture)}
+          oninput={onFurnitureTilt} onblur={onFurnitureTilt} min="0" max={MAX_FURNITURE_TILT} step="1"
+          aria-describedby="furniture-tilt-help"
+          class="w-full px-2 py-1 border border-gray-200 rounded text-sm"
+        />
+        <span id="furniture-tilt-help" class="block mt-1 text-xs text-gray-500">{$t('furnitureProperties.tiltHelp')}</span>
       </label>
       
       <!-- Material -->

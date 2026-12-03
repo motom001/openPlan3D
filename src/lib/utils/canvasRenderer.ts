@@ -1,5 +1,6 @@
 import { getEntourageImage } from './entourageImages';
 import { roomHoles, traceRoomRings } from './roomNesting';
+import { furnitureTilt, tiltedPlanDepth } from './furnitureTilt';
 import { SPIRAL_START_ANGLE, SPIRAL_SWEEP, stairHandleBox, stairIsFlipped, stairLocalBounds, stairResizable } from './stairPlanGeometry';
 import { mirroredContext } from './mirroredCanvas';
 import { dimensionPlanGeometry } from './dimensionPlanGeometry';
@@ -888,13 +889,16 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
   const sx = item.scale?.x ?? 1;
   const sy = item.scale?.y ?? 1;
   const size = getFurnitureSize(item);
+  // A tilted item covers less (or more) depth on the plan, kept at its lower front edge.
+  const tilted = tiltedPlanDepth(size.depth, size.height, furnitureTilt(item));
   const w = size.width * zoom;
-  const d = size.depth * zoom;
+  const d = tilted.depth * zoom;
   const angle = (item.rotation * Math.PI) / 180;
 
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(angle);
+  ctx.translate(0, tilted.centre * zoom);
   ctx.scale(Math.sign(sx) || 1, Math.sign(sy) || 1);
 
   const itemColor = paletteOf(cs).legible(item.color ?? cat?.color ?? '#888888');
@@ -915,7 +919,11 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
     ctx.restore();
   }
 
-  if (selected) drawTransformHandles(ctx, w, d);
+  if (selected) {
+    // The handles stay on the item's own box, where the editor picks them up.
+    if (tilted.centre) ctx.translate(0, -tilted.centre * zoom * (Math.sign(sy) || 1));
+    drawTransformHandles(ctx, w, size.depth * zoom);
+  }
 
   ctx.restore();
 }

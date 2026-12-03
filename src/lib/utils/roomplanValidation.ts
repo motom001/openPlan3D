@@ -63,6 +63,9 @@ export function validateRoomPlan(data: any): void {
       for (const field of ['hingeLeft', 'opensInward', 'locked']) {
         if (item[field] !== undefined && typeof item[field] !== 'boolean') fail(`${path}.${field}`, 'must be a boolean');
       }
+      if (item.tilt !== undefined && (!finite(item.tilt) || item.tilt < 0 || item.tilt > 90)) {
+        fail(`${path}.tilt`, 'must be a number of degrees from 0 to 90');
+      }
       if (item.sillHeight !== undefined && (!finite(item.sillHeight) || item.sillHeight < 0)) {
         fail(`${path}.sillHeight`, 'must be a nonnegative number in metres');
       }
