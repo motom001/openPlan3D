@@ -1,6 +1,7 @@
 import type { Floor, Project } from '$lib/models/types';
 import type { ProjectSettings } from '$lib/stores/settings';
 import { hasPlanExportContent } from './planExportContent';
+import type { ServiceLineLayers } from './serviceLines';
 
 /** The 2D view's layer switches (`layerVisibility` in stores/project.ts): the Layers panel, the status bar's Layers popover and the Furniture buttons. */
 export interface PlanLayerSwitches {
@@ -16,15 +17,19 @@ export interface PlanExportVisibility extends PlanLayerSwitches {
   wallDimensions: boolean;
   /** Automatic room width × depth: Settings → Dimensions → Dimensions and Internal Dimensions. Only the Print Layout draws them. */
   roomDimensions: boolean;
+  /** Service line kinds switched on in the Layers menu (#83); left out, no lines are drawn. */
+  serviceLines?: ServiceLineLayers;
 }
 
 /** Map the 2D view's switches to what the exports draw, so a file shows what the plan shows. */
 export function planExportVisibility(layers: PlanLayerSwitches,
-  settings: Pick<ProjectSettings, 'showDimensions' | 'showExternalDimensions' | 'showInternalDimensions'>): PlanExportVisibility {
+  settings: Pick<ProjectSettings, 'showDimensions' | 'showExternalDimensions' | 'showInternalDimensions'>,
+  serviceLines?: ServiceLineLayers): PlanExportVisibility {
   const { walls, doors, windows, furniture, stairs, columns, entourage, measurements, annotations, textAnnotations, roomLabels } = layers;
   return { walls, doors, windows, furniture, stairs, columns, entourage, measurements, annotations, textAnnotations, roomLabels,
     wallDimensions: walls && settings.showDimensions && settings.showExternalDimensions,
-    roomDimensions: settings.showDimensions && settings.showInternalDimensions };
+    roomDimensions: settings.showDimensions && settings.showInternalDimensions,
+    ...(serviceLines ? { serviceLines } : {}) };
 }
 
 /**
@@ -42,6 +47,7 @@ export function visiblePlanFloor(floor: Floor, visibility: PlanExportVisibility)
     measurements: visibility.measurements ? floor.measurements : [],
     annotations: visibility.annotations ? floor.annotations : [],
     textAnnotations: visibility.textAnnotations ? floor.textAnnotations : [],
+    serviceLines: (floor.serviceLines ?? []).filter(line => visibility.serviceLines?.[line.kind] && line.points.length >= 2),
   };
 }
 
