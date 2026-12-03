@@ -12,7 +12,7 @@ test('the Elements panel starts folded, groups furniture and closes itself', asy
     { id: 'sofa-1', catalogId: 'sofa', position: { x: 200, y: 150 }, rotation: 0 },
   ];
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'elements.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });

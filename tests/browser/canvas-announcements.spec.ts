@@ -15,7 +15,7 @@ async function loadRoom(page: Page) {
   floor.rooms = [{ id: 'kitchen', name: 'Kitchen', walls: ['w0', 'w1', 'w2', 'w3'], floorTexture: 'hardwood', area: 12 }];
   floor.furniture = [{ id: 'sofa1', catalogId: 'sofa', position: { x: 200, y: 150 }, rotation: 0, width: 200, depth: 90 }];
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
