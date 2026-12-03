@@ -172,3 +172,13 @@ it('extracts exactly one raw capture from ZIP and refuses stale scans beside edi
   zip.file('Other/room.json', '{}');
   await expect(extractRoomJsonFromZip(await buffer())).rejects.toThrow('exactly one');
 });
+
+it('opens on the floor the plan names with its top-level story, else on the ground floor', () => {
+  const plan = { openplanPrepared: true, walls: [], stories: [{ index: 0, name: 'Ground' }, { index: 1, name: 'First' }] };
+  const named = createProjectFromRoomPlan({ ...plan, story: 1 }, 'Named');
+  expect(named.floors.find(f => f.id === named.activeFloorId)?.level).toBe(1);
+  const missing = createProjectFromRoomPlan({ ...plan, story: 5 }, 'Missing');
+  expect(missing.floors.find(f => f.id === missing.activeFloorId)?.level).toBe(0);
+  const none = createProjectFromRoomPlan(plan, 'None');
+  expect(none.floors.find(f => f.id === none.activeFloorId)?.level).toBe(0);
+});
