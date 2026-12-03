@@ -129,6 +129,9 @@ export interface FurnitureItem {
   /** Height of the item's bottom above its floor in cm (wall-mounted TV, plant on a table).
    *  Omitted means the catalog default: 0, except wall/ceiling decor and lights (furnitureElevation.ts). */
   elevation?: number;
+  /** Tilt in degrees (0 = as modelled, up to 90): a turn about the item's width axis at its lower front
+   *  edge, raising its back edge, e.g. a solar module on a stand. */
+  tilt?: number;
   material?: string; // material name/id
   /** Colour per named part of a custom model (its colorSlots), material name → "#rrggbb". */
   slotColors?: Record<string, string>;

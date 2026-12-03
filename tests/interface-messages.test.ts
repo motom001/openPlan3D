@@ -75,7 +75,7 @@ describe('messages looked up by their English text', () => {
 
   it('translates a RoomPlan validation sentence and keeps the field path', () => {
     const reasons = [...source('src/lib/utils/roomplanValidation.ts').matchAll(/'((?:must|needs|has|is) [^'\n]+)'/g)].map(match => match[1]);
-    expect(new Set(reasons).size).toBe(22);
+    expect(new Set(reasons).size).toBe(23);
     for (const reason of new Set(reasons)) {
       const message = `Invalid RoomPlan file: walls[2].dimensions ${reason}.`;
       expect(roomPlanValidationMessage(message, 'en')).toBe(message);

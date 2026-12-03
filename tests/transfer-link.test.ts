@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { sortedJson } from '$lib/utils/interchange';
-import { MAX_TRANSFER_INFLATED_BYTES, MAX_TRANSFER_PAYLOAD_CHARS, OPENKITCHEN3D_WEB_ORIGIN, SIBLING_PLANNERS, TRANSFER_VERSION, TransferLinkError, decodeTransferPayload, encodeTransferPayload, siblingImportUrl } from '$lib/utils/transferLink';
+import { MAX_TRANSFER_INFLATED_BYTES, MAX_TRANSFER_PAYLOAD_CHARS, OPENKITCHEN3D_WEB_ORIGIN, SIBLING_PLANNERS, TRANSFER_VERSION, TransferLinkError, decodeTransferPayload, encodeTransferPayload, siblingImportUrl, transferPayloadFromHash } from '$lib/utils/transferLink';
 
 const sample = { openplanPrepared: true, openplanHandoffVersion: 1, walls: [{ identifier: 'w', dimensions: [4, 2.5, 0.15], transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 1.25, 0, 1], category: { wall: {} }, story: 0 }], planNotes: 'Açaí — “quotes” & ampersands / slashes + plus' };
 
@@ -82,5 +82,14 @@ describe('sibling transfer links', () => {
     await expect(siblingImportUrl('opencatio3d', sample)).rejects.toBeInstanceOf(TransferLinkError);
     vi.stubGlobal('DecompressionStream', undefined);
     await expect(decodeTransferPayload('eJyrVkrLz1eyUkpKLFKqBQAcwAQE')).rejects.toMatchObject({ reason: 'unsupported' });
+  });
+});
+
+describe('transferPayloadFromHash', () => {
+  it('reads the payload of a link into this editor and nothing else', () => {
+    expect(transferPayloadFromHash('#/import/v1/abc-_')).toBe('abc-_');
+    expect(transferPayloadFromHash('#/import/v1/')).toBeNull();
+    expect(transferPayloadFromHash('#/import/v2/abc')).toBeNull();
+    expect(transferPayloadFromHash('')).toBeNull();
   });
 });

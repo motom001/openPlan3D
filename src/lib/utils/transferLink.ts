@@ -102,3 +102,11 @@ export async function siblingImportUrl(appId: SiblingPlannerId, json: unknown): 
   }
   return `${planner.origin}/#/import/${TRANSFER_VERSION}/${payload}`;
 }
+
+/** The payload of a transfer link into this editor (`#/import/v1/<payload>`), or null when the hash is something else. */
+export function transferPayloadFromHash(hash: string): string | null {
+  const prefix = `#/import/${TRANSFER_VERSION}/`;
+  if (!hash.startsWith(prefix)) return null;
+  const payload = hash.slice(prefix.length);
+  return payload ? payload : null;
+}

@@ -140,6 +140,7 @@ export function readProject(value: unknown): Project {
       for (const key of ['x', 'y', 'z']) number(item.scale[key], `${path}.scale.${key}`);
       for (const key of ['width', 'depth', 'height']) if (item[key] !== undefined) positive(item[key], `${path}.${key}`);
       if (item.elevation !== undefined) number(item.elevation, `${path}.elevation`, 0, MAX_FURNITURE_ELEVATION);
+      if (item.tilt !== undefined) number(item.tilt, `${path}.tilt`, 0, 90);
       strings(item, ['color', 'material', 'sourceCategory'], path); booleans(item, ['locked'], path);
       if (item.slotColors !== undefined) {
         record(item.slotColors, `${path}.slotColors`);

@@ -33,6 +33,8 @@
   import { projectSettings, formatLength } from '$lib/stores/settings';
   import { SNAP } from '$lib/utils/canvasInteraction';
   import { defaultFurnitureElevation, placedFurnitureY } from '$lib/utils/furnitureElevation';
+  import { getFurnitureSize } from '$lib/utils/furnitureCatalog';
+  import { standFurnitureObject } from '$lib/utils/furnitureTilt';
   import { restingElevation } from '$lib/utils/furnitureStacking';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { resolveRoomGeometry } from '$lib/utils/roomDetection';
@@ -352,8 +354,7 @@
   function showFurniture(furniture: readonly FurnitureItem[]) {
     const objects = taggedObjects('furniture'), floorY = viewer.floorY();
     for (const item of furniture) for (const object of objects.get(item.id) ?? []) {
-      object.position.set(item.position.x, floorY + placedFurnitureY(item), item.position.y);
-      object.rotation.y = -item.rotation * Math.PI / 180;
+      standFurnitureObject(object, item, floorY + placedFurnitureY(item), getFurnitureSize(item).depth);
     }
   }
 

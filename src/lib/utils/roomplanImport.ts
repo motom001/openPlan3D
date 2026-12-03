@@ -13,6 +13,7 @@ import { createDefaultProject, createDefaultFloor } from '$lib/stores/project';
 import { detectRooms, getRoomPolygon } from '$lib/utils/roomDetection';
 import { COLLAPSED_WALL_LENGTH, validateRoomPlan } from './roomplanValidation';
 import { importedFurnitureCategory } from './furnitureCategories';
+import { MAX_FURNITURE_TILT } from './furnitureTilt';
 import { isValidFurnitureElevation } from './furnitureElevation';
 import { openingDropTarget } from './openingDrop';
 import { ROOM_TYPES } from './itemDetails';
@@ -73,6 +74,8 @@ interface RPObject {
   category: any;
   attributes?: any;
   story?: number;
+  /** Prepared files: tilt in degrees about the object's width axis at its lower front edge (#79). */
+  tilt?: number;
 }
 
 interface RPSection {
@@ -746,6 +749,7 @@ export function importRoomPlan(jsonData: any, options: RoomPlanImportOptions = r
       depth: centimetres(ro.dimensions[2]),
       height: centimetres(ro.dimensions[1]),
       ...(elevation >= MIN_IMPORTED_ELEVATION && isValidFurnitureElevation(elevation) ? { elevation } : {}),
+      ...(jsonData.openplanPrepared === true && typeof ro.tilt === 'number' && ro.tilt > 0 && ro.tilt <= MAX_FURNITURE_TILT ? { tilt: ro.tilt } : {}),
     });
   }
 
