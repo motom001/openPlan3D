@@ -49,6 +49,7 @@
   import { keepsPlanView } from '$lib/utils/floorViewKeeping';
   import type { ProjectSettings } from '$lib/stores/settings';
   import SnapMenu from './SnapMenu.svelte';
+  import { areaSummaryOpen } from '$lib/stores/panelState';
   import { angleSnapWithin, resizeFurnitureFromHandle, snap as _snap, type CanvasState } from '$lib/utils/canvasInteraction';
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
@@ -4871,7 +4872,8 @@
     <div role="group" aria-label={$t('canvasStatus.facts')} data-status-facts class="flex items-center gap-3 md:min-w-0 md:shrink! md:overflow-hidden [&>*]:shrink-0">
       {#if detectedRooms.length > 0}
         <span>{$t(detectedRooms.length === 1 ? 'canvasStatus.roomsOne' : 'canvasStatus.roomsMany', { count: detectedRooms.length })}</span>
-        <span>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</span>
+        <!-- The area opens the summary of all areas, where it already is (#132). -->
+        <button data-status-area class="underline decoration-dotted underline-offset-2 hover:text-gray-700" onclick={() => areaSummaryOpen.set(true)} title={$t('areaSummary.open')}>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</button>
       {/if}
       {#if currentFloor}
         <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>
