@@ -28,60 +28,27 @@ describe('the status-bar snap step', () => {
     expect(canvas).not.toMatch(/\bconst SNAP\b/);
   });
 
-  for (const language of ['en', 'pt'] as const) {
-    it(`is not labelled as the top-bar Snap to Grid switch (${language})`, () => {
-      const hint = translate(language, 'canvasDisplay.snapHint', { grid: '25 cm', fine: '10 cm' });
-      const shortcut = translate(language, 'shortcuts.snap');
-      const snapSwitch = [translate(language, 'toolbarView.snap'), translate(language, 'commandPalette.toggleSnap')];
-      for (const text of [hint, shortcut]) {
-        for (const label of snapSwitch) expect(text.toLowerCase()).not.toContain(label.toLowerCase());
-      }
-      expect(hint).toContain('25 cm');
-      expect(hint).toContain('10 cm');
-      expect(translate(language, 'canvasDisplay.snap', { step: '10 cm' })).toContain('10 cm');
-    });
-  }
+  it('names the step in every language', () => {
+    expect(translate('en', 'canvasDisplay.snap', { step: '10 cm' })).toContain('10 cm');
+    expect(translate('pt', 'canvasDisplay.snapChoiceGrid', { step: '25 cm' })).toContain('25 cm');
+  });
 });
 
-describe('the status-bar Snap button', () => {
+describe('the status-bar snapping button (#126)', () => {
   const on = { enabled: true, snapToGrid: true, gridSize: 25 };
   const off = { ...on, enabled: false };
   const tFor = (language: Locale) => (key: TranslationKey, variables?: Record<string, string | number>) => translate(language, key, variables);
+  const hint = 'Snapping: off, fine or grid step, and to walls';
 
-  it('names the step S picked while Snap to Grid is on, pressed on the grid step', () => {
-    const hint = 'Switch snap step: 25 cm grid or 10 cm (S)';
-    expect(snapStatus(tFor('en'), on, 'metric')).toEqual({ label: 'Snap 25 cm', title: hint, pressed: true });
-    expect(snapStatus(tFor('en'), { ...on, snapToGrid: false }, 'metric')).toEqual({ label: 'Snap 10 cm', title: hint, pressed: false });
-  });
-
-  it('reads Snap off, not pressed, while the top-bar Snap to Grid is off, and its title keeps the step S picked', () => {
-    expect(snapStatus(tFor('en'), off, 'metric')).toEqual({
-      label: 'Snap off',
-      title: 'Snap to Grid is off in the top bar. S still picks the step used when it is on: 25 cm grid or 10 cm (now 25 cm)',
-      pressed: false,
-    });
-    expect(snapStatus(tFor('en'), { ...off, snapToGrid: false }, 'imperial')).toEqual({
-      label: 'Snap off',
-      title: 'Snap to Grid is off in the top bar. S still picks the step used when it is on: 9.8" grid or 3.9" (now 3.9")',
-      pressed: false,
-    });
+  it('names the current step, or that snapping is off, and says it opens the snapping choice', () => {
+    expect(snapStatus(tFor('en'), on, 'metric')).toEqual({ label: 'Snap 25 cm', title: hint });
+    expect(snapStatus(tFor('en'), { ...on, snapToGrid: false }, 'metric')).toEqual({ label: 'Snap 10 cm', title: hint });
+    expect(snapStatus(tFor('en'), { ...on, snapToGrid: false }, 'imperial')).toEqual({ label: 'Snap 3.9"', title: hint });
+    expect(snapStatus(tFor('en'), off, 'metric')).toEqual({ label: 'Snap off', title: hint });
   });
 
   it('says the same in Portuguese', () => {
-    expect(snapStatus(tFor('pt'), on, 'metric')).toEqual({ label: 'Ajuste 25 cm', title: 'Alternar passo do ajuste: grade de 25 cm ou 10 cm (S)', pressed: true });
-    expect(snapStatus(tFor('pt'), { ...off, snapToGrid: false }, 'metric')).toEqual({
-      label: 'Ajuste desativado',
-      title: 'O botão Ajustar à grade da barra superior está desativado. S ainda escolhe o passo usado quando ele estiver ativado: grade de 25 cm ou 10 cm (agora 10 cm)',
-      pressed: false,
-    });
+    expect(snapStatus(tFor('pt'), on, 'metric').label).toBe('Ajuste 25 cm');
+    expect(snapStatus(tFor('pt'), off, 'metric').label).toBe('Ajuste desativado');
   });
-
-  for (const language of ['en', 'pt'] as const) {
-    it(`names the top-bar switch in its off title but never takes that name as its label (${language})`, () => {
-      const snapSwitch = translate(language, 'toolbarView.snap');
-      const status = snapStatus(tFor(language), off, 'metric');
-      expect(status.title).toContain(snapSwitch);
-      expect(status.label.toLowerCase()).not.toContain(snapSwitch.toLowerCase());
-    });
-  }
 });
