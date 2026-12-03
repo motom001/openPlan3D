@@ -46,7 +46,7 @@ test('area summary keeps measurements and imported room names across languages',
 test('the area in the status bar opens the summary, living area first', async ({ page }) => {
   const plan = JSON.parse(await readFile('tests/fixtures/connected-dimensions.openplan.json', 'utf8'));
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'areas.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
