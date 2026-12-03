@@ -12,6 +12,7 @@
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
   import { liveLights, glowOf } from '$lib/stores/liveLights';
   import { viewTap, roomAt } from '$lib/stores/viewTap';
+  import { liveSun, viewerSun, skyFor } from '$lib/stores/liveSun';
   import { litSpots as lightsOn, glowModel, roomGlowMesh } from '$lib/utils/liveLightScene';
   import { pointInPolygon as insidePolygon } from '$lib/utils/hitTesting';
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
@@ -2547,6 +2548,13 @@
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); });
+    // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
+    const stopSun = liveSun.subscribe((sun) => {
+      if (!sun) return;
+      applyTimePreset(skyFor(sun));
+      ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north));
+      updateSunPosition();
+    });
     const stopServiceLines = serviceLineLayers.subscribe(() => rebuildServiceLines());
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
@@ -2570,6 +2578,7 @@
       stopSettings();
       stopLive();
       stopLights();
+      stopSun();
       stopServiceLines();
       unsubSel();
       if (animId !== undefined) cancelAnimationFrame(animId);

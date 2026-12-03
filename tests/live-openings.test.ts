@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AJAR, leafAngle, liftShare, readLiveOpenings, sashPose } from '../src/lib/stores/liveOpenings';
 import { readStatesMessage } from '../src/lib/services/embedHost';
 import { readLiveLights, glowOf } from '../src/lib/stores/liveLights';
+import { readLiveSun, viewerSun, skyFor } from '../src/lib/stores/liveSun';
 import { swingLeaves } from '../src/lib/utils/doorStyle';
 
 describe('live open and closed states (#212)', () => {
@@ -69,5 +70,28 @@ describe('live light states (domusvox#298)', () => {
     expect(glowOf({ on: true })).toBe(1);
     expect(glowOf({ on: true, level: 50 })).toBe(0.5);
     expect(glowOf({ on: true, level: 1 })).toBe(0.15);
+  });
+});
+
+describe('live sun', () => {
+  it('reads only finite angles and wraps the compass direction', () => {
+    expect(readLiveSun({ azimuth: -90, elevation: 30 })).toEqual({ azimuth: 270, elevation: 30 });
+    expect(readLiveSun({ azimuth: 'south', elevation: 30 })).toBeNull();
+    expect(readLiveSun(null)).toBeNull();
+  });
+  it('puts a southern sun at plan-down when north is up', () => {
+    // Viewer azimuth 0 is +z, which is plan-down (south when north is up).
+    expect(viewerSun({ azimuth: 180, elevation: 40 })).toEqual({ azimuth: 0, elevation: 40 });
+    expect(viewerSun({ azimuth: 90, elevation: 10 })).toEqual({ azimuth: 90, elevation: 10 });
+  });
+  it('turns with the plan\'s north', () => {
+    // North points right on the plan: east is plan-down.
+    expect(viewerSun({ azimuth: 90, elevation: 20 }, 90)).toEqual({ azimuth: 0, elevation: 20 });
+  });
+  it('picks the sky by height and side', () => {
+    expect(skyFor({ azimuth: 100, elevation: -5 })).toBe('night');
+    expect(skyFor({ azimuth: 100, elevation: 8 })).toBe('morning');
+    expect(skyFor({ azimuth: 260, elevation: 8 })).toBe('evening');
+    expect(skyFor({ azimuth: 180, elevation: 50 })).toBe('noon');
   });
 });
