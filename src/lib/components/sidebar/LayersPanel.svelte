@@ -4,11 +4,11 @@
   import { entourageLabels } from '$lib/i18n/entourageLabels';
   import { itemDetailLabels } from '$lib/i18n/itemDetailLabels';
   import { onDestroy } from 'svelte';
-  import { currentProject, activeFloor, selectedElementId, selectedElementIds, selectedRoomId, detectedRoomsStore, layerVisibility } from '$lib/stores/project';
+  import { currentProject, activeFloor, selectedElementId, selectedElementIds, selectedRoomId, detectedRoomsStore, layerVisibility, removeStaleRooms } from '$lib/stores/project';
   import { getCatalogItem } from '$lib/utils/furnitureCatalog';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import type { Floor, Point, Wall } from '$lib/models/types';
-  import { getRoomPolygon } from '$lib/utils/roomDetection';
+  import { getRoomPolygon, staleRooms } from '$lib/utils/roomDetection';
   import { planPlaces } from '$lib/utils/layerPlaces';
   import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
 
@@ -39,8 +39,11 @@
     selectedElementId.set(id);
   }
 
+  /** Saved rooms the plan no longer uses: listed apart, with one button to remove them. */
+  let stale = $derived(floor ? staleRooms(floor) : []);
   let rooms = $derived.by(() => {
-    const result = new Map((floor?.rooms ?? []).map(room => [room.id, room]));
+    const leftOver = new Set(stale.map(room => room.id));
+    const result = new Map((floor?.rooms ?? []).filter(room => !leftOver.has(room.id)).map(room => [room.id, room]));
     for (const room of $detectedRoomsStore) result.set(room.id, room);
     return [...result.values()];
   });
@@ -241,6 +244,12 @@
             {#if area}<span id="layer-place-{room.id}" class="sr-only" data-layer-place>{area}</span>{/if}
           {/each}
         {/if}
+      </div>
+    {/if}
+    {#if stale.length}
+      <div class="border-b border-gray-100 px-2 py-2" data-stale-rooms role="note">
+        <p class="text-gray-600">{$t('layers.staleRooms', { names: stale.map(room => roomName(room) || $t('layers.unnamed')).join(', ') })}</p>
+        <button onclick={removeStaleRooms} class="mt-1 rounded border border-gray-300 px-2 py-0.5 text-gray-700 hover:bg-gray-50">{$t('layers.removeStaleRooms')}</button>
       </div>
     {/if}
     {#if categories.length === 0}

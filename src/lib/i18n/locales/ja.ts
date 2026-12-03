@@ -584,6 +584,8 @@ export const ja = {
   "layers.empty": "なし",
   "layers.none": "要素がありません",
   "layers.unnamed": "名前のない部屋",
+  "layers.staleRooms": "以前の図面の残り(壁なし):{names}。",
+  "layers.removeStaleRooms": "削除",
   "layers.emptyNote": "空のメモ",
   "layers.selectRoom": "部屋「{name}」を選択",
   "layers.hide": "{category}を非表示",

@@ -584,6 +584,8 @@ export const de = {
   "layers.empty": "Leer",
   "layers.none": "Keine Elemente",
   "layers.unnamed": "Unbenannter Raum",
+  "layers.staleRooms": "Reste früherer Pläne, ohne Wände: {names}.",
+  "layers.removeStaleRooms": "Entfernen",
   "layers.emptyNote": "Leere Notiz",
   "layers.selectRoom": "Raum {name} auswählen",
   "layers.hide": "{category} ausblenden",

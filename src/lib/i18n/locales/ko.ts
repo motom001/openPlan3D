@@ -584,6 +584,8 @@ export const ko = {
   "layers.empty": "비어 있음",
   "layers.none": "요소 없음",
   "layers.unnamed": "이름 없는 방",
+  "layers.staleRooms": "이전 도면에서 남은 벽 없는 방: {names}.",
+  "layers.removeStaleRooms": "삭제",
   "layers.emptyNote": "빈 메모",
   "layers.selectRoom": "{name} 방 선택",
   "layers.hide": "{category} 숨기기",
