@@ -1584,6 +1584,7 @@ export const ko = {
   "roomPlanValidation.length": "값의 길이는 0 이상이어야 합니다",
   "roomPlanValidation.depthZero": "값의 깊이는 0 이상이어야 합니다",
   "roomPlanValidation.metres": "값은 미터 단위의 0 이상인 숫자여야 합니다",
+  "roomPlanValidation.tilt": "값은 0~90도 사이의 숫자여야 합니다",
   "roomPlanValidation.transform": "값은 수평 방향을 갖는 유한한 4×4 변환이어야 합니다",
   "roomPlanValidation.opening": "값은 이 문 또는 창문에서 지원되지 않습니다",
   "roomPlanValidation.version": "값은 이 버전의 편집기에서 지원되지 않습니다",

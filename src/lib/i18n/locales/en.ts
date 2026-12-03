@@ -1584,6 +1584,7 @@ export const en = {
   "roomPlanValidation.length": "must have a nonnegative length",
   "roomPlanValidation.depthZero": "must have a nonnegative depth",
   "roomPlanValidation.metres": "must be a nonnegative number in metres",
+  "roomPlanValidation.tilt": "must be a number of degrees from 0 to 90",
   "roomPlanValidation.transform": "must be a finite 4×4 transform with a horizontal direction",
   "roomPlanValidation.opening": "is not supported for this opening",
   "roomPlanValidation.version": "is not supported by this version of the editor",

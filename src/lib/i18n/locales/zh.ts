@@ -1584,6 +1584,7 @@ export const zh = {
   "roomPlanValidation.length": "长度不能为负数",
   "roomPlanValidation.depthZero": "深度不能为负数",
   "roomPlanValidation.metres": "必须是以米为单位的非负数",
+  "roomPlanValidation.tilt": "必须是 0 到 90 之间的度数",
   "roomPlanValidation.transform": "必须是由有限数值组成、朝向水平的4×4变换矩阵",
   "roomPlanValidation.opening": "不适用于此门窗",
   "roomPlanValidation.version": "不受当前版本的编辑器支持",

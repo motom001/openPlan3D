@@ -1584,6 +1584,7 @@ export const ja = {
   "roomPlanValidation.length": "の長さは0以上である必要があります",
   "roomPlanValidation.depthZero": "の奥行きは0以上である必要があります",
   "roomPlanValidation.metres": "はメートル単位の0以上の数値である必要があります",
+  "roomPlanValidation.tilt": "は0〜90度の数値である必要があります",
   "roomPlanValidation.transform": "は水平な向きを持つ有限の4×4変換行列である必要があります",
   "roomPlanValidation.opening": "はこの開口部には対応していません",
   "roomPlanValidation.version": "はこのバージョンのエディターでは対応していません",
