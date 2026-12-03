@@ -15,6 +15,9 @@
   import LibraryStorageNote from '$lib/components/LibraryStorageNote.svelte';
   import ProjectActionsMenu from '$lib/components/ProjectActionsMenu.svelte';
   import { houseTemplates } from '$lib/utils/houseTemplates';
+  import { decodeTransferPayload, transferPayloadFromHash } from '$lib/utils/transferLink';
+  import { interchangeProjectName } from '$lib/utils/interchange';
+  import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -38,6 +41,8 @@
   let showTemplateModal = $state(false);
 
   let libraryError = $state<string | null>(null);
+  /** Why a plan handed over in a link (#/import/v1/…) could not be opened. */
+  let linkError = $state<string | null>(null);
 
   async function withLibraryError(action: () => Promise<void>) {
     try { await action(); libraryError = null; }
@@ -66,11 +71,30 @@
     libraryError = null;
   }
 
+  /** Opens a plan another app handed over in the link, the way the sibling planners take one. */
+  async function openFromLink(payload: string) {
+    try {
+      const project = await openProject(async () => {
+        const data = await decodeTransferPayload(payload);
+        return isRoomPlanJson(data) ? createProjectFromRoomPlan(data, interchangeProjectName(data, 'Imported plan')) : data;
+      }, 'import', openingLifetime.signal);
+      if (project) goto(resolve(`/editor?id=${encodeURIComponent(project.id)}`));
+    } catch (error) {
+      linkError = error instanceof Error ? error.message : String(error);
+    }
+  }
+
   onMount(() => {
+    const payload = transferPayloadFromHash(window.location.hash);
+    if (payload) {
+      // The plan is in the browser now; drop it from the address so a reload does not import it twice.
+      history.replaceState(history.state, '', window.location.pathname + window.location.search);
+      void openFromLink(payload);
+    }
     void withLibraryError(async () => {
       await refreshProjects();
       const seen = localStorage.getItem('hasSeenWelcome');
-      if (!seen && projects.length === 0) {
+      if (!payload && !seen && projects.length === 0) {
         showWelcome = true;
       }
     });
@@ -210,6 +234,9 @@
       </div>
     </div>
     <LibraryStorageNote active={projects.length > 0 && !libraryError} />
+    {#if linkError}
+      <p role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">{$t('library.linkFailed', { reason: linkError })}</p>
+    {/if}
     {#if libraryError}
       <div role="alert" bind:this={libraryAlert} class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
         <p>{projectServiceMessage(libraryError, $locale)}</p>

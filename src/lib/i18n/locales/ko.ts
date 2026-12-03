@@ -180,6 +180,7 @@ export const ko = {
   "library.storageNote": "브라우저는 저장 공간이 부족할 때 등 저장된 프로젝트를 삭제할 수 있습니다. 사본을 보관하려면 “{backup}” 기능을 정기적으로 사용하세요.",
   "library.storageNoteDismiss": "저장소 안내 닫기",
   "library.retry": "다시 불러오기",
+  "library.linkFailed": "이 링크를 열 수 없습니다: {reason}",
   "library.loadingSaved": "저장된 프로젝트 불러오는 중…",
   "library.empty": "아직 프로젝트가 없습니다",
   "library.emptyHelp": "첫 평면도를 만들어 시작하세요",

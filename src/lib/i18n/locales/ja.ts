@@ -180,6 +180,7 @@ export const ja = {
   "library.storageNote": "空き容量が少なくなったときなどに、このブラウザが保存済みのプロジェクトを削除することがあります。定期的に「{backup}」でコピーを残してください。",
   "library.storageNoteDismiss": "ストレージに関する注意を閉じる",
   "library.retry": "もう一度読み込む",
+  "library.linkFailed": "このリンクを開けませんでした: {reason}",
   "library.loadingSaved": "保存済みのプロジェクトを読み込み中…",
   "library.empty": "プロジェクトはまだありません",
   "library.emptyHelp": "最初の間取り図を作成して始めましょう",

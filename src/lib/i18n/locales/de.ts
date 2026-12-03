@@ -180,6 +180,7 @@ export const de = {
   "library.storageNote": "Dieser Browser kann gespeicherte Projekte löschen, zum Beispiel wenn der Speicherplatz knapp wird. Verwenden Sie regelmäßig „{backup}“, um eine Kopie aufzubewahren.",
   "library.storageNoteDismiss": "Speicherhinweis schließen",
   "library.retry": "Erneut laden",
+  "library.linkFailed": "Dieser Link ließ sich nicht öffnen: {reason}",
   "library.loadingSaved": "Gespeicherte Projekte werden geladen …",
   "library.empty": "Noch keine Projekte",
   "library.emptyHelp": "Erstellen Sie Ihren ersten Grundriss, um loszulegen",
