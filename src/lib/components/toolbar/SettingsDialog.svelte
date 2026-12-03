@@ -177,9 +177,9 @@
         {:else if activeTab === 'dimensions'}
           <!-- Snapping is set from the status bar, in one place (#126). -->
           <!-- Metrics Unit Toggle -->
-          <div class="flex items-center justify-between mb-5">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{$t('settings.metricsUnit')}</span>
-            <div class="flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <span class="flex flex-col"><span class="text-sm font-medium text-gray-700 dark:text-gray-300">{$t('settings.metricsUnit')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.metricsUnitHelp')}</span></span>
+            <div class="flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
               <button
                 class="px-3 py-1.5 text-sm font-medium transition-colors {settings.units === 'metric' ? 'bg-slate-700 text-white' : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'}"
                 onclick={() => updateSetting('units', 'metric')}
@@ -192,9 +192,9 @@
           </div>
 
           <!-- Wall measurement mode (centerline vs edge-to-edge clear span) -->
-          <div class="flex items-center justify-between mb-5">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300" title={$t('settings.measureWallsTooltip')}>{$t('settings.measureWalls')}</span>
-            <div class="flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <span class="flex flex-col"><span class="text-sm font-medium text-gray-700 dark:text-gray-300">{$t('settings.measureWalls')}</span><span class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.measureWallsTooltip')}</span></span>
+            <div class="flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
               <button
                 class="px-3 py-1.5 text-sm font-medium transition-colors {settings.wallMeasureMode !== 'edge' ? 'bg-slate-700 text-white' : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'}"
                 onclick={() => updateSetting('wallMeasureMode', 'centerline')}
@@ -206,77 +206,6 @@
             </div>
           </div>
 
-          <!-- Toggle options -->
-          <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl divide-y divide-gray-200 dark:divide-gray-600">
-            <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
-              <span class="text-sm text-gray-700">{$t('settings.tabDimensions')}</span>
-              <input
-                type="checkbox"
-                checked={settings.showDimensions}
-                onchange={(e) => updateSetting('showDimensions', (e.target as HTMLInputElement).checked)}
-                class="w-10 h-5 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
-                  before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
-              />
-            </label>
-            <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
-              <span class="text-sm text-gray-700">{$t('settings.externalDimensions')}</span>
-              <input
-                type="checkbox"
-                checked={settings.showExternalDimensions}
-                onchange={(e) => updateSetting('showExternalDimensions', (e.target as HTMLInputElement).checked)}
-                class="w-10 h-5 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
-                  before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
-              />
-            </label>
-            <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
-              <span class="text-sm text-gray-700">{$t('settings.internalDimensions')}</span>
-              <input
-                type="checkbox"
-                checked={settings.showInternalDimensions}
-                onchange={(e) => updateSetting('showInternalDimensions', (e.target as HTMLInputElement).checked)}
-                class="w-10 h-5 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
-                  before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
-              />
-            </label>
-            <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
-              <span class="text-sm text-gray-700">{$t('settings.extensionLines')}</span>
-              <input
-                type="checkbox"
-                checked={settings.showExtensionLines}
-                onchange={(e) => updateSetting('showExtensionLines', (e.target as HTMLInputElement).checked)}
-                class="w-10 h-5 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
-                  before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
-              />
-            </label>
-            <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
-              <span class="text-sm text-gray-700">{$t('settings.objectDistance')}</span>
-              <input
-                type="checkbox"
-                checked={settings.showObjectDistance}
-                onchange={(e) => updateSetting('showObjectDistance', (e.target as HTMLInputElement).checked)}
-                class="w-10 h-5 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
-                  before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
-              />
-            </label>
-            <div class="flex items-center justify-between px-4 py-3.5">
-              <span class="text-sm text-gray-700">{$t('settings.lineColor')}</span>
-              <div class="flex items-center gap-2">
-                <button
-                  class="w-8 h-8 rounded border-2 transition-colors {settings.dimensionLineColor === '#ffffff' ? 'border-slate-600' : 'border-gray-200'}"
-                  style="background-color: #ffffff"
-                  onclick={() => updateSetting('dimensionLineColor', '#ffffff')}
-                  aria-label={$t('settings.whiteLineColor')}
-                ></button>
-                <span class="text-gray-300">|</span>
-                <button
-                  class="w-8 h-8 rounded border-2 transition-colors {settings.dimensionLineColor === '#1e293b' ? 'border-slate-600' : 'border-gray-200'}"
-                  style="background-color: #1e293b"
-                  onclick={() => updateSetting('dimensionLineColor', '#1e293b')}
-                  aria-label={$t('settings.darkLineColor')}
-                ></button>
-              </div>
-            </div>
-          </div>
         {:else if activeTab === 'appearance'}
           {#if hostSetsLanguage}
             <p class="mb-4 text-sm text-gray-600 dark:text-gray-400" data-host-language><span class="font-medium text-gray-700 dark:text-gray-300">{$t('settings.language')}:</span> {languages.find(language => language.code === $locale)?.name ?? $locale}. {$t('settings.setByHost')}</p>
@@ -308,6 +237,91 @@
               </div>
             </div>
             {/if}
+            <!-- What the plan shows of the dimensions: display, so it sits with the other display settings (#133). -->
+            <div>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300 block">{$t('settings.planDimensions')}</span>
+            <p class="mt-0.5 mb-3 text-xs text-gray-500 dark:text-gray-400">{$t('settings.planDimensionsHelp')}</p>
+            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl divide-y divide-gray-200 dark:divide-gray-600">
+              <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.dimensions')}</span><span id="settings-help-dimensions" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.dimensionsHelp')}</span></span>
+                <input
+                  type="checkbox"
+                  aria-label={$t('settings.dimensions')}
+                  aria-describedby="settings-help-dimensions"
+                  checked={settings.showDimensions}
+                  onchange={(e) => updateSetting('showDimensions', (e.target as HTMLInputElement).checked)}
+                  class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
+                    before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
+                />
+              </label>
+              <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.externalDimensions')}</span><span id="settings-help-externalDimensions" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.externalDimensionsHelp')}</span></span>
+                <input
+                  type="checkbox"
+                  aria-label={$t('settings.externalDimensions')}
+                  aria-describedby="settings-help-externalDimensions"
+                  checked={settings.showExternalDimensions}
+                  onchange={(e) => updateSetting('showExternalDimensions', (e.target as HTMLInputElement).checked)}
+                  class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
+                    before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
+                />
+              </label>
+              <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.internalDimensions')}</span><span id="settings-help-internalDimensions" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.internalDimensionsHelp')}</span></span>
+                <input
+                  type="checkbox"
+                  aria-label={$t('settings.internalDimensions')}
+                  aria-describedby="settings-help-internalDimensions"
+                  checked={settings.showInternalDimensions}
+                  onchange={(e) => updateSetting('showInternalDimensions', (e.target as HTMLInputElement).checked)}
+                  class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
+                    before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
+                />
+              </label>
+              <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.extensionLines')}</span><span id="settings-help-extensionLines" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.extensionLinesHelp')}</span></span>
+                <input
+                  type="checkbox"
+                  aria-label={$t('settings.extensionLines')}
+                  aria-describedby="settings-help-extensionLines"
+                  checked={settings.showExtensionLines}
+                  onchange={(e) => updateSetting('showExtensionLines', (e.target as HTMLInputElement).checked)}
+                  class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
+                    before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
+                />
+              </label>
+              <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.objectDistance')}</span><span id="settings-help-objectDistance" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.objectDistanceHelp')}</span></span>
+                <input
+                  type="checkbox"
+                  aria-label={$t('settings.objectDistance')}
+                  aria-describedby="settings-help-objectDistance"
+                  checked={settings.showObjectDistance}
+                  onchange={(e) => updateSetting('showObjectDistance', (e.target as HTMLInputElement).checked)}
+                  class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
+                    before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
+                />
+              </label>
+              <div class="flex items-center justify-between gap-3 px-4 py-3.5">
+                <span class="flex flex-col"><span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.lineColor')}</span><span id="settings-help-lineColor" class="text-xs text-gray-500 dark:text-gray-400">{$t('settings.lineColorHelp')}</span></span>
+                <div class="flex items-center gap-2">
+                  <button
+                    class="w-8 h-8 rounded border-2 transition-colors {settings.dimensionLineColor === '#ffffff' ? 'border-slate-600' : 'border-gray-200'}"
+                    style="background-color: #ffffff"
+                    onclick={() => updateSetting('dimensionLineColor', '#ffffff')}
+                    aria-label={$t('settings.whiteLineColor')}
+                  ></button>
+                  <span class="text-gray-300">|</span>
+                  <button
+                    class="w-8 h-8 rounded border-2 transition-colors {settings.dimensionLineColor === '#1e293b' ? 'border-slate-600' : 'border-gray-200'}"
+                    style="background-color: #1e293b"
+                    onclick={() => updateSetting('dimensionLineColor', '#1e293b')}
+                    aria-label={$t('settings.darkLineColor')}
+                  ></button>
+                </div>
+              </div>
+            </div>
+            </div>
             <!-- Navigation preferences: kept in this browser, not in the project file -->
             <div>
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-3">{$t('settings.navigation')}</span>

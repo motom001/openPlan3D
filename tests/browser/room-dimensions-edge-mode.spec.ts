@@ -27,10 +27,12 @@ test('a room\'s internal dimensions follow Measure walls', async ({ page }) => {
   const roomSize = () => page.evaluate(() => (window as any).__roomSize);
   await page.getByTitle('Settings', { exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Dimensions', exact: true }).click();
+  // What the plan shows is display (#133); how walls are measured stays with the dimensions.
+  await dialog.getByRole('button', { name: 'Appearance', exact: true }).click();
   await dialog.getByLabel('Internal Dimensions').check();
   await expect.poll(roomSize).toBe('4 m × 3 m');
   // 15 cm walls: half of each comes off both sides.
+  await dialog.getByRole('button', { name: 'Dimensions', exact: true }).click();
   await dialog.getByRole('button', { name: 'Edge to edge', exact: true }).click();
   await expect.poll(roomSize).toBe('3.85 m × 2.85 m');
   await dialog.getByRole('button', { name: 'Centerline', exact: true }).click();
