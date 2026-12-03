@@ -933,6 +933,8 @@ export const zh = {
   "furnitureProperties.depth": "深度",
   "furnitureProperties.elevation": "离地高度",
   "furnitureProperties.elevationHelp": "在3D中抬高物品，例如壁挂电视或放在桌上的植物。",
+  "furnitureProperties.tilt": "倾角",
+  "furnitureProperties.tiltHelp": "以下前边为轴抬起后边，例如支架上的太阳能组件。0 表示保持模型原样。",
   "furnitureProperties.material": "材质",
   "furnitureProperties.original": "原始材质",
   "furnitureProperties.retained": "{material}（保留）",

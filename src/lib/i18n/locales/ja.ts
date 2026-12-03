@@ -933,6 +933,8 @@ export const ja = {
   "furnitureProperties.depth": "奥行き",
   "furnitureProperties.elevation": "床からの高さ",
   "furnitureProperties.elevationHelp": "3Dでアイテムを床から持ち上げます。壁掛けテレビやテーブルに置いた植物などに使います。",
+  "furnitureProperties.tilt": "傾き",
+  "furnitureProperties.tiltHelp": "下側の前端を軸に後端を持ち上げます。例：架台に載せたソーラーモジュール。0はモデルのままです。",
   "furnitureProperties.material": "素材",
   "furnitureProperties.original": "元の素材",
   "furnitureProperties.retained": "{material}（保持）",

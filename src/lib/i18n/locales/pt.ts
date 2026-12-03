@@ -933,6 +933,8 @@ export const pt = {
   "furnitureProperties.depth": "Profundidade",
   "furnitureProperties.elevation": "Altura acima do piso",
   "furnitureProperties.elevationHelp": "Eleva o item na vista 3D, por exemplo uma TV na parede ou uma planta sobre uma mesa.",
+  "furnitureProperties.tilt": "Inclinação",
+  "furnitureProperties.tiltHelp": "Levanta a aresta traseira, girando sobre a aresta frontal inferior, por exemplo um módulo solar num suporte. 0 é como modelado.",
   "furnitureProperties.material": "Material",
   "furnitureProperties.original": "Materiais originais",
   "furnitureProperties.retained": "{material} (preservado)",

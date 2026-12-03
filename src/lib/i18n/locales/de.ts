@@ -933,6 +933,8 @@ export const de = {
   "furnitureProperties.depth": "Tiefe",
   "furnitureProperties.elevation": "Höhe über Boden",
   "furnitureProperties.elevationHelp": "Hebt das Element in der 3D-Ansicht an, zum Beispiel einen Wandfernseher oder eine Pflanze auf einem Tisch.",
+  "furnitureProperties.tilt": "Neigung",
+  "furnitureProperties.tiltHelp": "Hebt die hintere Kante an und dreht um die untere vordere Kante, z. B. ein Solarmodul auf einem Ständer. 0 ist wie modelliert.",
   "furnitureProperties.material": "Material",
   "furnitureProperties.original": "Originalmaterialien",
   "furnitureProperties.retained": "{material} (beibehalten)",

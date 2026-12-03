@@ -1,7 +1,8 @@
 /** Lazy GLB furniture with an immediate procedural fallback. */
 import * as THREE from 'three';
 import { createFurnitureModel } from './furnitureModels3d';
-import { getCatalogItem, type FurnitureDef } from './furnitureCatalog';
+import { getCatalogItem, getFurnitureSize, type FurnitureDef } from './furnitureCatalog';
+import { standFurnitureObject } from './furnitureTilt';
 import type { FurnitureItem, Project } from '$lib/models/types';
 import { getModelFile } from './furnitureModelFiles';
 import { placedFurnitureY } from './furnitureElevation';
@@ -129,8 +130,7 @@ export function createPlacedFurnitureModel(item: FurnitureItem, onLoaded?: (mode
   const model = item.customModelId ? createProjectFurniture(item, definition, project, onLoaded, depth) : createFurnitureModelWithGLB(item.catalogId, definition, onLoaded, {
     color: item.color, material: item.material, depthOffset: depth,
   });
-  model.position.set(item.position.x, placedFurnitureY(item), item.position.y);
-  model.rotation.y = -item.rotation * Math.PI / 180;
+  standFurnitureObject(model, item, placedFurnitureY(item), getFurnitureSize(item).depth);
   // The plan's Y scale is world Z; height uses the saved Z magnitude.
   model.scale.set(item.scale?.x ?? 1, Math.abs(item.scale?.z ?? 1), item.scale?.y ?? 1);
   return model;

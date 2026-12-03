@@ -933,6 +933,8 @@ export const fr = {
   "furnitureProperties.depth": "Profondeur",
   "furnitureProperties.elevation": "Hauteur par rapport au sol",
   "furnitureProperties.elevationHelp": "Surélève l’élément en 3D, par exemple une télévision murale ou une plante posée sur une table.",
+  "furnitureProperties.tilt": "Inclinaison",
+  "furnitureProperties.tiltHelp": "Relève le bord arrière en pivotant sur le bord avant inférieur, par exemple un module solaire sur un support. 0 correspond au modèle.",
   "furnitureProperties.material": "Matériau",
   "furnitureProperties.original": "Matériaux d’origine",
   "furnitureProperties.retained": "{material} (conservé)",

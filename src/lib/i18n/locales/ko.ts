@@ -933,6 +933,8 @@ export const ko = {
   "furnitureProperties.depth": "깊이",
   "furnitureProperties.elevation": "바닥에서 높이",
   "furnitureProperties.elevationHelp": "3D에서 항목을 바닥 위로 띄웁니다. 예: 벽걸이 TV, 테이블 위 화분.",
+  "furnitureProperties.tilt": "기울기",
+  "furnitureProperties.tiltHelp": "아래쪽 앞 모서리를 축으로 뒤쪽 모서리를 들어 올립니다. 예: 거치대 위 태양광 모듈. 0은 모델 그대로입니다.",
   "furnitureProperties.material": "재질",
   "furnitureProperties.original": "원래 재질",
   "furnitureProperties.retained": "{material} (보존됨)",
