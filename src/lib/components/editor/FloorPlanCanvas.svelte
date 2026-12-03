@@ -54,6 +54,7 @@
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
+  import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
@@ -2011,6 +2012,10 @@
       ctx.setLineDash([]);
       ctx.restore();
     }
+
+    // Where north is (#80), in the top right corner of the view.
+    const north = get(currentProject)?.north;
+    if (north !== undefined) drawNorthArrow(ctx, width - 40, RULER_SIZE + 40, 16, north, { ring: palette.rulerText, text: palette.rulerText });
 
     // Rulers (drawn last, on top of everything)
     drawRulers();

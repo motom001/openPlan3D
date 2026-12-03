@@ -9,6 +9,8 @@ export const ja = {
   "settings.projectNamePlaceholder": "無題のプロジェクト",
   "settings.description": "説明",
   "settings.descriptionPlaceholder": "このプロジェクトの説明を追加...",
+  "settings.north": "北(度)",
+  "settings.northHint": "図面の上端から時計回りに見た北の向き。0 は上、90 は右。不明なら空欄のまま。図面と書き出しに方位記号が表示されます。",
   "settings.metricsUnit": "単位",
   "settings.metric": "m, cm",
   "settings.imperial": "ft, in",

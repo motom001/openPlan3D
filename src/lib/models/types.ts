@@ -338,4 +338,6 @@ export interface Project {
   createdAt: Date;
   updatedAt: Date;
   customEntourage?: CustomEntourageDef[];
+  /** Where north is on the plan, in degrees clockwise from plan-up (0: north is up). Unset: unknown (#80). */
+  north?: number;
 }

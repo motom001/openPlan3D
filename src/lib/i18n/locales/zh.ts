@@ -9,6 +9,8 @@ export const zh = {
   "settings.projectNamePlaceholder": "未命名项目",
   "settings.description": "描述",
   "settings.descriptionPlaceholder": "为此项目添加描述…",
+  "settings.north": "北向(度)",
+  "settings.northHint": "从平面图上方顺时针量起的北方方向:0 为上,90 为右。不知道就留空。平面图和导出文件会显示指北针。",
   "settings.metricsUnit": "度量单位",
   "settings.metric": "公制（m、cm）",
   "settings.imperial": "英制（ft、in）",

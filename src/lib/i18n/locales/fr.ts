@@ -9,6 +9,8 @@ export const fr = {
   "settings.projectNamePlaceholder": "Projet sans titre",
   "settings.description": "Description",
   "settings.descriptionPlaceholder": "Ajoutez une description à ce projet…",
+  "settings.north": "Nord (degrés)",
+  "settings.northHint": "Direction du nord, en tournant dans le sens horaire depuis le haut du plan : 0 en haut, 90 à droite. Laissez vide si inconnu. Le plan et ses exports affichent une flèche du nord.",
   "settings.metricsUnit": "Unités de mesure",
   "settings.metric": "m, cm",
   "settings.imperial": "ft, in",

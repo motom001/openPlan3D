@@ -9,6 +9,8 @@ export const de = {
   "settings.projectNamePlaceholder": "Unbenanntes Projekt",
   "settings.description": "Beschreibung",
   "settings.descriptionPlaceholder": "Beschreibung für dieses Projekt hinzufügen …",
+  "settings.north": "Norden (Grad)",
+  "settings.northHint": "Wo Norden liegt, im Uhrzeigersinn vom oberen Planrand gedreht: 0 ist oben, 90 rechts. Leer lassen, wenn unbekannt. Plan und Exporte zeigen dann einen Nordpfeil.",
   "settings.metricsUnit": "Maßeinheit",
   "settings.metric": "m, cm",
   "settings.imperial": "ft, Zoll",

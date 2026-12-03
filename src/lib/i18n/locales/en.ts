@@ -9,6 +9,8 @@ export const en = {
   "settings.projectNamePlaceholder": "Untitled Project",
   "settings.description": "Description",
   "settings.descriptionPlaceholder": "Add a description for this project...",
+  "settings.north": "North (degrees)",
+  "settings.northHint": "Where north is, turned clockwise from the top of the plan: 0 is up, 90 is right. Leave empty if unknown. The plan and its exports show a north arrow.",
   "settings.metricsUnit": "Metrics unit",
   "settings.metric": "m, cm",
   "settings.imperial": "ft, inch",

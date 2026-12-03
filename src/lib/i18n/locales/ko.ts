@@ -9,6 +9,8 @@ export const ko = {
   "settings.projectNamePlaceholder": "제목 없는 프로젝트",
   "settings.description": "설명",
   "settings.descriptionPlaceholder": "이 프로젝트에 대한 설명을 추가하세요...",
+  "settings.north": "북쪽(도)",
+  "settings.northHint": "도면 위쪽에서 시계 방향으로 잰 북쪽 방향입니다. 0은 위, 90은 오른쪽. 모르면 비워 두세요. 도면과 내보내기에 방위 표시가 나타납니다.",
   "settings.metricsUnit": "측정 단위",
   "settings.metric": "m, cm",
   "settings.imperial": "ft, inch",
