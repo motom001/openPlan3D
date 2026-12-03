@@ -122,10 +122,12 @@ describe('colour slots from the host catalog', () => {
     expect(item.colorSlots).toEqual([{ slot: 'body', name: 'Body', options: [{ name: 'White', color: '#f2f1ed' }] }]);
   });
 
-  it('marks north beside the plan, turned the way the host says', () => {
+  it('keeps where north is, the way the host says, and drops the old text arrow (#80)', () => {
     const project = createDefaultProject('Plan');
+    project.floors[0].textAnnotations = [{ id: 'north-arrow', x: 0, y: 0, text: '↑ N', fontSize: 32, color: '#dc2626' }] as any;
     addNorth(project, -20);
     addNorth(project, 'up');
-    expect(project.floors[0].textAnnotations).toMatchObject([{ id: 'north-arrow', text: '↑ N', rotation: 340 }]);
+    expect(project.north).toBe(340);
+    expect(project.floors[0].textAnnotations).toEqual([]);
   });
 });

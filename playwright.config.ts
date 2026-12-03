@@ -2,6 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Use the real Node production build. Each test gets an empty browser profile;
 // no credentials or Firebase services are needed.
+const ELEMENTS_OPEN = JSON.stringify(Object.fromEntries(
+  ['walls', 'doors', 'windows', 'furniture', 'entourage', 'stairs', 'columns', 'guides', 'measurements', 'annotations', 'textAnnotations', 'rooms'].map(key => [key, true]),
+));
+
 export default defineConfig({
   testDir: './tests/browser',
   testMatch: '**/*.spec.ts',
@@ -19,6 +23,9 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://127.0.0.1:4188',
+    // The Elements panel starts with its groups folded (#134). Tests that pick items from it start
+    // with the top-level groups open; elements-panel.spec.ts checks the folded start itself.
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4188', localStorage: [{ name: 'o3d_elements_open', value: ELEMENTS_OPEN }] }] },
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

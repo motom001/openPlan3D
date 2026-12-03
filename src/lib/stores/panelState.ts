@@ -18,9 +18,15 @@ export function rememberedFlag(key: string): Writable<boolean> {
 /** True while the Properties panel has a selection (or a tracing image) to show. Set by PropertiesPanel. */
 export const propertiesInUse = writable(false);
 
+/** The top-bar Layers menu: the one place to show and hide layers. The Elements panel opens it too (#130). */
+export const layerMenuOpen = writable(false);
+
 /**
  * The Properties panel closes itself when nothing is selected (issue #164: "the right toolbar
  * randomly closed"). Its tab on the canvas edge turns this on, which keeps the panel open, empty
  * and saying what to select.
  */
 export const propertiesKeptOpen = rememberedFlag('o3d_properties_open');
+
+/** The area summary dialog: opened from the top bar, the More menu or the area in the status bar (#132). */
+export const areaSummaryOpen = writable(false);

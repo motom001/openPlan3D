@@ -10,6 +10,7 @@ import { hasPlanExportContent } from './planExportContent';
 import { dimensionPlanGeometry } from './dimensionPlanGeometry';
 import { textAnnotationBounds, textAnnotationLines } from './textAnnotationLayout';
 import { canvasSymbolSvg } from './canvasSymbolSvg';
+import { drawNorthArrow } from './northArrow';
 import { furnitureSvg } from './furnitureSvg';
 import { furniturePlanBounds } from './furniturePlanBounds';
 import { furnitureCaptionBounds, furnitureCaptionLayout } from './furnitureCaption';
@@ -30,6 +31,7 @@ import { get } from 'svelte/store';
 import jsPDF from 'jspdf';
 import { pdfText, splitPdfText } from './pdfText';
 import { escapeXml } from './exportText';
+import { drawServiceLinesForExport, extendBoundsForServiceLines, serviceLinesSvg } from './serviceLineExport';
 
 /** SVG strokes for the shared door symbol parts (doorSymbol.ts). */
 const DOOR_STROKES = {
@@ -232,6 +234,7 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       if (visibility.roomLabels) extendBoundsForRoomLabels(floor, bounds);
       extendBoundsForColumns(floor, bounds);
       extendBoundsForStairs(floor, bounds);
+      extendBoundsForServiceLines(floor, bounds);
       extendBoundsForText(floor, bounds);
       extendBoundsForDimensions(floor, bounds);
       extendBoundsForMeasurements(floor, bounds);
@@ -314,6 +317,7 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       ctx.save();
       for (const stair of floor.stairs ?? []) drawStair({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, stair, false);
       for (const column of floor.columns ?? []) drawColumn({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, column, false);
+      drawServiceLinesForExport(ctx, floor, minX, minY, pad);
       drawPersistedMeasurements({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
       ctx.restore();
       drawAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
@@ -324,6 +328,8 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       ctx.font = 'bold 16px sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(`${name} — ${floor.name}`, 20, 24);
+      // North arrow in the top right corner (#80).
+      if (snapshot.north !== undefined) drawNorthArrow(ctx, w - 40, 40, 16, snapshot.north);
 
       download(await canvasPNG(offscreen), `${name}.png`);
       return true;
@@ -373,6 +379,7 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
   if (visibility.roomLabels) extendBoundsForRoomLabels(floor, svgBounds);
   extendBoundsForColumns(floor, svgBounds);
   extendBoundsForStairs(floor, svgBounds);
+  extendBoundsForServiceLines(floor, svgBounds);
   extendBoundsForText(floor, svgBounds);
   extendBoundsForDimensions(floor, svgBounds);
   extendBoundsForMeasurements(floor, svgBounds);
@@ -550,6 +557,8 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
     paths += `    <path d="M ${-r} ${-r} L ${r} ${r} M ${-r} ${r} L ${r} ${-r}" fill="none" stroke="#888" stroke-opacity="0.5" stroke-width="0.5"/>\n  </g>\n`;
   }
 
+  paths += serviceLinesSvg(floor, minX, minY, pad);
+
   // Measurements
   if (floor.measurements) {
     for (const m of floor.measurements) {
@@ -606,6 +615,8 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
       paths += `  <text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}" fill="${escapeXml(ta.color || '#1e293b')}" font-family="sans-serif" xml:space="preserve"${transform}>${lines.map(line => `<tspan x="${tx}" y="${ty + line.y}">${escapeXml(line.text)}</tspan>`).join('')}</text>\n`;
     }
   }
+
+  if (project.north !== undefined) paths += `<g data-north="${project.north}">${canvasSymbolSvg(ctx => drawNorthArrow(ctx, vw - 40, 40, 16, project.north!))}</g>\n`;
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}">
@@ -736,6 +747,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
   if (visibility.roomLabels) extendBoundsForRoomLabels(floor, pdfBounds);
   extendBoundsForColumns(floor, pdfBounds);
   extendBoundsForStairs(floor, pdfBounds);
+  extendBoundsForServiceLines(floor, pdfBounds);
   extendBoundsForText(floor, pdfBounds);
   extendBoundsForDimensions(floor, pdfBounds);
   extendBoundsForMeasurements(floor, pdfBounds);
@@ -814,10 +826,12 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
   ctx.save();
   for (const stair of floor.stairs ?? []) drawStair({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, stair, false);
   for (const column of floor.columns ?? []) drawColumn({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, column, false);
+  drawServiceLinesForExport(ctx, floor, minX, minY, pad);
   drawPersistedMeasurements({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
   ctx.restore();
   drawAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
   drawTextAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, null);
+  if (project.north !== undefined) drawNorthArrow(ctx, planW - 40, 40, 16, project.north);
 
   // Embed rendered plan into PDF
   const imgData = offscreen.toDataURL('image/png');

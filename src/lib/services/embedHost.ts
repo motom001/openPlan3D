@@ -16,6 +16,7 @@ import { hostCatalog, readHostCatalog } from './hostCatalog';
 import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
+import { normalizedNorth } from '$lib/utils/northArrow';
 
 /**
  * Embed mode (`/editor?embed=1`): another app shows the editor in an iframe, hands it a plan and
@@ -223,29 +224,13 @@ export function addOutlines(project: Project, value: unknown) {
   });
 }
 
-/** An arrow marked N beside the plan, turned to where north is (degrees clockwise from up). */
+/** Where north is, from the host (degrees clockwise from up). The plan draws its north arrow (#80);
+ *  the text "↑ N" earlier versions placed for it is removed. */
 export function addNorth(project: Project, degrees: unknown) {
-  if (typeof degrees !== 'number' || !Number.isFinite(degrees)) return;
-  const floor = project.floors.find(f => f.level === 0) ?? project.floors[0];
-  if (!floor) return;
-  // Above the right-hand end of everything drawn on the floor, outlines included.
-  const xs: number[] = [], ys: number[] = [];
-  for (const w of floor.walls) { xs.push(w.start.x, w.end.x); ys.push(w.start.y, w.end.y); }
-  for (const a of floor.annotations) { xs.push(a.x1, a.x2); ys.push(a.y1, a.y2); }
-  const x = xs.length ? Math.max(...xs) : 0;
-  const y = ys.length ? Math.min(...ys) : 0;
-  // Readable at the zoom that shows the whole plan: about a 25th of its size.
-  const span = xs.length ? Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - y) : 0;
-  const fontSize = Math.round(Math.min(400, Math.max(32, span / 25)));
-  floor.textAnnotations.push({
-    id: 'north-arrow',
-    x: x + fontSize * 2,
-    y: y - fontSize * 2,
-    text: '↑ N',
-    fontSize,
-    color: '#dc2626',
-    rotation: ((degrees % 360) + 360) % 360,
-  });
+  const north = normalizedNorth(degrees);
+  if (north === undefined) return;
+  project.north = north;
+  for (const floor of project.floors) floor.textAnnotations = (floor.textAnnotations ?? []).filter(note => note.id !== 'north-arrow');
 }
 
 /** The project as plain JSON (dates as strings), exactly as the JSON export writes it. */

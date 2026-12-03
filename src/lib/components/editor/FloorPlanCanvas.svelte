@@ -23,7 +23,7 @@
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors';
+  import { getFloorBelow, orderedFloors } from '$lib/utils/floors';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
@@ -48,11 +48,14 @@
   import { laserMeter } from '$lib/stores/laserMeter';
   import { keepsPlanView } from '$lib/utils/floorViewKeeping';
   import type { ProjectSettings } from '$lib/stores/settings';
-  import { snapStatus } from '$lib/utils/snapStep';
+  import SnapMenu from './SnapMenu.svelte';
+  import { areaSummaryOpen } from '$lib/stores/panelState';
   import { angleSnapWithin, resizeFurnitureFromHandle, snap as _snap, type CanvasState } from '$lib/utils/canvasInteraction';
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
-  import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
+  import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
@@ -347,7 +350,6 @@
   let currentSnapToWalls: boolean = $state(true);
   let currentGridSize: number = $state(25);
   // Status-bar Snap button: the step S picked, or "Snap off" while the top-bar switch is off.
-  let snapControl = $derived(snapStatus($t, { enabled: currentSnapEnabled, snapToGrid: currentSnapToGrid, gridSize: currentGridSize }, $projectSettings.units));
   let isPlacingStair: boolean = $state(false);
   let draggingStairId: string | null = $state(null);
   let stairDragOffset: Point = { x: 0, y: 0 };
@@ -1074,7 +1076,10 @@
 
   function drawRooms() {
     if (!currentFloor) return;
-    _drawRooms(getCS(), currentFloor, detectedRooms, currentSelectedRoomId, showRoomLabels, showDimensions, dimSettings, roomPolygons);
+    const floors = get(currentProject)?.floors ?? [currentFloor];
+    _drawRooms(getCS(), currentFloor, detectedRooms, currentSelectedRoomId, showRoomLabels, showDimensions, dimSettings, roomPolygons, stairOpenings(floors, currentFloor.id));
+    // Where a stair from the floor below comes up, this floor is open (#93).
+    if (showStairs) _drawStairOpenings(getCS(), openingsFromBelow(floors, currentFloor.id));
   }
 
   function drawAngleGuides(start: Point) {
@@ -2008,6 +2013,10 @@
       ctx.setLineDash([]);
       ctx.restore();
     }
+
+    // Where north is (#80), in the top right corner of the view.
+    const north = get(currentProject)?.north;
+    if (north !== undefined) drawNorthArrow(ctx, width - 40, RULER_SIZE + 40, 16, north, { ring: palette.rulerText, text: palette.rulerText });
 
     // Rulers (drawn last, on top of everything)
     drawRulers();
@@ -4652,6 +4661,9 @@
   }
 
   /** The furniture or stair handle being dragged, for the cursor. */
+  /** The floors for the switcher in the status bar, in the same order as in the top bar (#124). */
+  let statusFloors = $derived(orderedFloors($currentProject?.floors ?? []).map(entry => entry.floor));
+
   let activeHandle = $derived(draggingHandle ?? stairHandleDrag?.handle ?? null);
   let cursorStyle = $derived(
     spaceDown || isPanning || $panMode || (shiftDown && currentTool === 'select') ? 'grab' :
@@ -4842,43 +4854,58 @@
     ></canvas>
   {/if}
   <!-- Keep controls above classic horizontal scrollbars, which consume height on Linux. -->
-  <div style:--visible-bottom={`${zoomControlsBottom}px`} class="absolute bottom-2 right-2 max-md:bottom-[calc(var(--visible-bottom)+3rem)] max-md:left-2 max-md:overflow-x-auto max-md:min-h-12 max-md:items-center whitespace-nowrap [&>*]:shrink-0 md:max-w-[calc(100%-14.5rem)] md:justify-end md:overflow-hidden bg-white/80 rounded px-2 py-1 text-xs text-gray-500 flex gap-3">
-    {#if detectedRooms.length > 0}
-      <span>{$t(detectedRooms.length === 1 ? 'canvasStatus.roomsOne' : 'canvasStatus.roomsMany', { count: detectedRooms.length })}</span>
-      <span>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</span>
-      <span class="text-gray-300">|</span>
+  <div style:--visible-bottom={`${zoomControlsBottom}px`} class="absolute bottom-2 right-2 max-md:bottom-[calc(var(--visible-bottom)+3rem)] max-md:left-2 max-md:overflow-x-auto max-md:min-h-12 max-md:items-center whitespace-nowrap [&>*]:shrink-0 md:max-w-[calc(100%-19rem)] md:justify-end md:overflow-hidden bg-white/80 rounded px-2 py-1 text-xs text-gray-500 flex items-center gap-3">
+    <!-- The current floor is a fact about the plan too, and is never cut off (#124). -->
+    {#if statusFloors.length > 0}
+      <select
+        aria-label={$t('canvasStatus.floor')}
+        title={$t('floorControls.switch')}
+        data-status-floor
+        value={currentFloor?.id}
+        onchange={(e) => setActiveFloor(e.currentTarget.value)}
+        class="shrink-0 max-w-36 truncate rounded border border-gray-200 bg-white/90 h-5 px-1 py-0 text-xs leading-none font-medium text-gray-700 hover:border-gray-400"
+      >
+        {#each statusFloors as floor (floor.id)}<option value={floor.id}>{floor.name}</option>{/each}
+      </select>
     {/if}
-    {#if currentFloor}
-      <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>
-      {#if currentFloor.doors.length > 0}
-        <span>{$t(currentFloor.doors.length === 1 ? 'canvasStatus.doorsOne' : 'canvasStatus.doorsMany', { count: currentFloor.doors.length })}</span>
+    <!-- Facts about the plan, apart from the switches that change the view (#124). -->
+    <div role="group" aria-label={$t('canvasStatus.facts')} data-status-facts class="flex items-center gap-3 md:min-w-0 md:shrink! md:overflow-hidden [&>*]:shrink-0">
+      {#if detectedRooms.length > 0}
+        <span>{$t(detectedRooms.length === 1 ? 'canvasStatus.roomsOne' : 'canvasStatus.roomsMany', { count: detectedRooms.length })}</span>
+        <!-- The area opens the summary of all areas, where it already is (#132). -->
+        <button data-status-area class="underline decoration-dotted underline-offset-2 hover:text-gray-700" onclick={() => areaSummaryOpen.set(true)} title={$t('areaSummary.open')}>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</button>
       {/if}
-      {#if currentFloor.windows.length > 0}
-        <span>{$t(currentFloor.windows.length === 1 ? 'canvasStatus.windowsOne' : 'canvasStatus.windowsMany', { count: currentFloor.windows.length })}</span>
+      {#if currentFloor}
+        <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>
+        {#if currentFloor.doors.length > 0}
+          <span>{$t(currentFloor.doors.length === 1 ? 'canvasStatus.doorsOne' : 'canvasStatus.doorsMany', { count: currentFloor.doors.length })}</span>
+        {/if}
+        {#if currentFloor.windows.length > 0}
+          <span>{$t(currentFloor.windows.length === 1 ? 'canvasStatus.windowsOne' : 'canvasStatus.windowsMany', { count: currentFloor.windows.length })}</span>
+        {/if}
+        {#if currentFloor.furniture.length > 0}
+          <span>{$t(currentFloor.furniture.length === 1 ? 'canvasStatus.objectsOne' : 'canvasStatus.objectsMany', { count: currentFloor.furniture.length })}</span>
+        {/if}
       {/if}
-      {#if currentFloor.furniture.length > 0}
-        <span>{$t(currentFloor.furniture.length === 1 ? 'canvasStatus.objectsOne' : 'canvasStatus.objectsMany', { count: currentFloor.furniture.length })}</span>
+      {#if currentSelectedIds.size > 1}
+        <span class="text-blue-600 font-medium">{$t('canvasStatus.selected', { count: currentSelectedIds.size })}</span>
       {/if}
-      <span class="text-gray-300">|</span>
-    {/if}
-    {#if currentSelectedIds.size > 1}
-      <span class="text-blue-600 font-medium">{$t('canvasStatus.selected', { count: currentSelectedIds.size })}</span>
-      <span class="text-gray-300">|</span>
-    {/if}
-    <!-- Zoom and "Show whole plan" live once, in the zoom control bottom left (#125). -->
-    <button class="hover:text-gray-700" onclick={() => showGrid = !showGrid} title={$t('canvasDisplay.gridHint')} aria-pressed={showGrid}>
-      {showGrid ? '▦' : '▢'} {$t('canvasDisplay.grid')}
-    </button>
-    <!-- Snap (S) picks the step snapping rounds to and shows it; the top-bar Snap to Grid turns snapping off, and then this reads "Snap off". -->
-    <button class="hover:text-gray-700" onclick={() => projectSettings.update(s => ({ ...s, snapToGrid: !s.snapToGrid }))} title={snapControl.title} aria-pressed={snapControl.pressed}>
-      <span class:opacity-40={!currentSnapEnabled}>🧲</span> {snapControl.label}
-    </button>
-    <button class="hover:text-gray-700" onclick={() => showRulers = !showRulers} title={$t('canvasDisplay.rulersHint')} aria-pressed={showRulers}>
-      {showRulers ? '📏' : '📐'} {$t('canvasDisplay.rulers')}
-    </button>
-    <button class="hover:text-gray-700" onclick={() => showMinimap = !showMinimap} title={$t('canvasDisplay.mapHint')} aria-pressed={showMinimap}>
-      {showMinimap ? '🗺' : '🗺'} {$t('canvasDisplay.map')}
-    </button>
+    </div>
+    <!-- Switches for what the plan shows and how things snap. Zoom and "Show whole plan" live once,
+         in the zoom control bottom left (#125). -->
+    <div role="group" aria-label={$t('canvasStatus.view')} data-status-switches class="flex items-center gap-3 rounded bg-gray-100/90 px-2 py-0.5 [&>*]:shrink-0">
+      <button class="hover:text-gray-700" onclick={() => showGrid = !showGrid} title={$t('canvasDisplay.gridHint')} aria-pressed={showGrid}>
+        {showGrid ? '▦' : '▢'} {$t('canvasDisplay.grid')}
+      </button>
+      <!-- Snapping is set in one place (#126): off, fine or grid step, and snapping to walls. -->
+      <SnapMenu />
+      <button class="hover:text-gray-700" onclick={() => showRulers = !showRulers} title={$t('canvasDisplay.rulersHint')} aria-pressed={showRulers}>
+        {showRulers ? '📏' : '📐'} {$t('canvasDisplay.rulers')}
+      </button>
+      <button class="hover:text-gray-700" onclick={() => showMinimap = !showMinimap} title={$t('canvasDisplay.mapHint')} aria-pressed={showMinimap}>
+        {showMinimap ? '🗺' : '🗺'} {$t('canvasDisplay.map')}
+      </button>
+    </div>
   </div>
   <!-- Measurements and dimensions have no Properties panel, so their actions live on this toolbar. -->
   {#if currentTool === 'select' && !elevationOpen && !draggingDimension && !editingDimensionId}

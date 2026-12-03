@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { activeFloor, detectedRoomsStore } from '$lib/stores/project';
+  import { activeFloor, currentProject, detectedRoomsStore } from '$lib/stores/project';
+  import { openingAreaInside, stairOpenings } from '$lib/utils/stairwell';
   import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
   import type { Room, Wall, RoomCategory } from '$lib/models/types';
   import { resolveRooms, resolveRoomGeometry } from '$lib/utils/roomDetection';
@@ -14,46 +15,44 @@
   type SummaryCategory = RoomCategory | 'uncategorized';
 
   // Geometry supplies current areas; saved boundaries supply names/categories.
-  let allRooms = $derived(floor ? resolveRooms(floor, detectedRooms) : []);
+  // A stairwell from the floor below is no floor area (#93), so its part comes off each room.
+  let openings = $derived(floor ? stairOpenings($currentProject?.floors ?? [floor], floor.id) : []);
+  let openArea = $derived.by(() => {
+    const cut = new Map<string, number>();
+    if (!floor || !openings.length) return cut;
+    for (const { room, polygon } of resolveRoomGeometry(floor, detectedRooms)) {
+      if (!room.floorOpening) cut.set(room.id, openingAreaInside(polygon, openings) / 10000);
+    }
+    return cut;
+  });
+  let allRooms = $derived(floor ? resolveRooms(floor, detectedRooms).map(r => openArea.has(r.id) ? { ...r, area: Math.max(0, r.area - openArea.get(r.id)!) } : r) : []);
 
   let totalArea = $derived(allRooms.reduce((sum: number, r: Room) => sum + r.area, 0));
-  let interiorArea = $derived.by(() => {
-    if (!floor) return 0;
+  /**
+   * Areas between the wall faces (clear dimensions), split by what the rooms are for (#132):
+   * living rooms (indoor and rooms without a known type), side rooms (utility, garage) and outdoor.
+   * Null when a room's outline cannot be measured that way.
+   */
+  let clearAreas = $derived.by(() => {
+    if (!floor) return { living: 0, side: 0, outdoor: 0 };
     const geometry = resolveRoomGeometry(floor, detectedRooms);
     const holes = roomHoles(geometry.map(item => item.polygon));
-    let total = 0;
+    const sums = { living: 0, side: 0, outdoor: 0 };
     for (let i = 0; i < geometry.length; i++) {
       if (geometry[i].room.floorOpening) continue;
       const area = interiorRoomArea(geometry[i].polygon, holes[i], floor.walls);
       if (area === null) return null;
-      total += area;
+      const clear = Math.max(0, area - (openArea.get(geometry[i].room.id) ?? 0));
+      const type = geometry[i].room.roomType;
+      if (type === 'outdoor') sums.outdoor += clear;
+      else if (type === 'utility' || type === 'garage') sums.side += clear;
+      else sums.living += clear;
     }
-    return total;
+    return sums;
   });
-
-  let roomsByCategory = $derived.by(() => {
-    const cats: Record<SummaryCategory, Room[]> = { indoor: [], outdoor: [], garage: [], utility: [], uncategorized: [] };
-    for (const r of allRooms) {
-      const cat = r.roomType ?? 'indoor';
-      // Imported projects can retain category values outside the current model.
-      // Keep those rooms and their original metadata, without guessing a category.
-      if (cat === 'indoor' || cat === 'outdoor' || cat === 'garage' || cat === 'utility') cats[cat].push(r);
-      else cats.uncategorized.push(r);
-    }
-    return cats;
-  });
-
-  let categoryTotals = $derived.by(() => {
-    const cats = roomsByCategory;
-    const result: { category: SummaryCategory; label: string; area: number; count: number }[] = [];
-    const labels: Record<SummaryCategory, string> = { indoor: `🏠 ${$t('areaSummary.indoor')}`, outdoor: `🌳 ${$t('areaSummary.outdoor')}`, garage: `🚗 ${$t('areaSummary.garage')}`, utility: `🔧 ${$t('areaSummary.utility')}`, uncategorized: $t('areaSummary.uncategorized') };
-    for (const [cat, rooms] of Object.entries(cats) as [SummaryCategory, Room[]][]) {
-      if (rooms.length > 0) {
-        result.push({ category: cat, label: labels[cat], area: rooms.reduce((s: number, r: Room) => s + r.area, 0), count: rooms.length });
-      }
-    }
-    return result;
-  });
+  let uncategorizedCount = $derived(allRooms.filter(r => r.roomType !== undefined && !['indoor', 'outdoor', 'garage', 'utility'].includes(r.roomType)).length);
+  /** The shares of each room are a chart nobody needs first, so they show on request. */
+  let showShares = $state(false);
 
   // Quick stats
   let totalWalls = $derived(floor?.walls.length ?? 0);
@@ -79,53 +78,51 @@
 </script>
 
 <div class="space-y-3">
-  <div class="rounded-lg bg-gray-50 p-2 text-xs text-gray-700" data-testid="interior-area-summary">
-    <!-- The area inside the walls leads: it is the one people measure and look for (#28). -->
+  <!-- The number people look for comes first: the living area between the walls (#28, #132). -->
+  <div class="rounded-lg bg-gray-50 p-3 text-xs text-gray-700" data-testid="interior-area-summary">
     <div class="flex items-baseline justify-between gap-2">
-      <span class="font-semibold">{$t('areaSummary.interiorArea')}</span>
-      <strong class="text-lg text-gray-900">{interiorArea === null ? $t('areaSummary.unavailable') : formatArea(interiorArea, settings.units)}</strong>
+      <span class="text-sm font-semibold">{$t('areaSummary.livingArea')}</span>
+      <strong class="text-lg text-gray-900">{clearAreas === null ? $t('areaSummary.unavailable') : formatArea(clearAreas.living, settings.units)}</strong>
     </div>
-    <p class="mt-1 text-gray-500">{$t('areaSummary.boundaryExplanation')}</p>
-  </div>
-  <!-- Quick Stats -->
-  <div class="grid grid-cols-2 gap-2">
-    <div class="bg-blue-50 rounded-lg p-2 text-center">
-      <div class="text-lg font-bold text-blue-700">{allRooms.length}</div>
-      <div class="text-[10px] text-blue-500">{$t('areaSummary.rooms')}</div>
-    </div>
-    <div class="bg-green-50 rounded-lg p-2 text-center">
-      <div class="text-lg font-bold text-green-700">{formatArea(totalArea, settings.units)}</div>
-      <div class="text-[10px] text-green-500">{$t('areaSummary.totalArea')}</div>
-    </div>
-    <div class="bg-amber-50 rounded-lg p-2 text-center">
-      <div class="text-sm font-bold text-amber-700">{$t('areaSummary.openingCounts', { doors: totalDoors, windows: totalWindows })}</div>
-      <div class="text-[10px] text-amber-500">{$t('areaSummary.doorsWindows')}</div>
-    </div>
-    <div class="bg-purple-50 rounded-lg p-2 text-center">
-      <div class="text-sm font-bold text-purple-700">{formatLength(totalWallLength, settings.units)}</div>
-      <div class="text-[10px] text-purple-500">{$t('areaSummary.wallLength')}</div>
-    </div>
+    <p class="mt-1 text-gray-500">{$t('areaSummary.livingAreaHelp')}</p>
   </div>
 
-  <!-- Category Breakdown -->
-  {#if categoryTotals.length > 0}
-    <div>
-      <h4 class="text-xs font-semibold text-gray-500 uppercase mb-1.5">{$t('areaSummary.byCategory')}</h4>
-      <div class="space-y-1">
-        {#each categoryTotals as cat}
-          <div class="flex items-center justify-between text-xs bg-gray-50 rounded px-2 py-1.5">
-            <span class="text-gray-700">{cat.label} <span class="text-gray-400">({cat.count})</span></span>
-            <span class="font-medium text-gray-800">{formatArea(cat.area, settings.units)}</span>
-          </div>
-        {/each}
+  <dl class="divide-y divide-gray-100 rounded-lg border border-gray-100 text-xs">
+    {#if clearAreas && clearAreas.side > 0}
+      <div class="px-3 py-2">
+        <div class="flex items-baseline justify-between gap-2"><dt class="font-medium text-gray-700">{$t('areaSummary.sideRooms')}</dt><dd class="font-medium text-gray-800">{formatArea(clearAreas.side, settings.units)}</dd></div>
+        <p class="mt-0.5 text-gray-500">{$t('areaSummary.sideRoomsHelp')}</p>
       </div>
+    {/if}
+    {#if clearAreas && clearAreas.outdoor > 0}
+      <div class="px-3 py-2">
+        <div class="flex items-baseline justify-between gap-2"><dt class="font-medium text-gray-700">{$t('areaSummary.outdoorArea')}</dt><dd class="font-medium text-gray-800">{formatArea(clearAreas.outdoor, settings.units)}</dd></div>
+        <p class="mt-0.5 text-gray-500">{$t('areaSummary.outdoorAreaHelp')}</p>
+      </div>
+    {/if}
+    <div class="px-3 py-2">
+      <div class="flex items-baseline justify-between gap-2"><dt class="font-medium text-gray-700">{$t('areaSummary.totalArea')}</dt><dd class="font-medium text-gray-800">{formatArea(totalArea, settings.units)}</dd></div>
+      <p class="mt-0.5 text-gray-500">{$t('areaSummary.centerlineHelp')}</p>
     </div>
-  {/if}
+    {#if uncategorizedCount > 0}
+      <div class="px-3 py-2">
+        <div class="flex items-baseline justify-between gap-2"><dt class="font-medium text-gray-700">{$t('areaSummary.uncategorized')}</dt><dd class="text-gray-600">{$t(uncategorizedCount === 1 ? 'areaSummary.roomCountOne' : 'areaSummary.roomCount', { count: uncategorizedCount })}</dd></div>
+        <p class="mt-0.5 text-gray-500">{$t('areaSummary.uncategorizedHelp')}</p>
+      </div>
+    {/if}
+  </dl>
 
-  <!-- Per-Room Breakdown -->
+  <p class="text-xs text-gray-500">
+    {allRooms.length} {$t('areaSummary.rooms')} · {$t('areaSummary.openingCounts', { doors: totalDoors, windows: totalWindows })} · {$t('areaSummary.wallLength')} {formatLength(totalWallLength, settings.units)}
+  </p>
+
+  <!-- Per-Room Breakdown: names and areas; the chart of shares only on request. -->
   {#if allRooms.length > 0}
     <div>
-      <h4 class="text-xs font-semibold text-gray-500 uppercase mb-1.5">{$t('areaSummary.roomBreakdown')}</h4>
+      <div class="mb-1.5 flex items-center justify-between gap-2">
+        <h4 class="text-xs font-semibold text-gray-500 uppercase">{$t('areaSummary.roomBreakdown')}</h4>
+        <button class="text-xs text-blue-700 underline" aria-pressed={showShares} onclick={() => showShares = !showShares}>{$t(showShares ? 'areaSummary.hideShares' : 'areaSummary.showShares')}</button>
+      </div>
       <div class="space-y-0.5">
         {#each allRooms as room}
           {@const pct = totalArea > 0 ? (room.area / totalArea * 100) : 0}
@@ -135,11 +132,13 @@
                 <span class="text-gray-700 truncate">{room.name}</span>
                 <span class="text-gray-500 ml-1 shrink-0">{formatArea(room.area, settings.units)}</span>
               </div>
-              <div class="w-full bg-gray-200 rounded-full h-1 mt-0.5">
-                <div class="bg-blue-400 h-1 rounded-full" style="width: {Math.min(pct, 100)}%"></div>
-              </div>
+              {#if showShares}
+                <div class="w-full bg-gray-200 rounded-full h-1 mt-0.5">
+                  <div class="bg-blue-400 h-1 rounded-full" style="width: {Math.min(pct, 100)}%"></div>
+                </div>
+              {/if}
             </div>
-            <span class="text-[10px] text-gray-400 w-8 text-right shrink-0">{pct.toFixed(0)}%</span>
+            {#if showShares}<span class="text-[10px] text-gray-400 w-8 text-right shrink-0">{pct.toFixed(0)}%</span>{/if}
           </div>
         {/each}
       </div>

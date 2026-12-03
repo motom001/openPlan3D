@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+// The status bar shows facts about the plan apart from the view switches, and the current floor
+// is one of the facts: it is shown and switched there even where the top bar has no room (#124).
+for (const width of [1100, 1440]) {
+  test(`the status bar groups facts and switches and switches floors at ${width} px`, async ({ page }) => {
+    const plan = JSON.parse(await readFile('tests/fixtures/sketch-two-floors.openplan.json', 'utf8'));
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/editor');
+    await page.getByRole('button', { name: 'Load', exact: true }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
+    await (await chooser).setFiles({ name: 'floors.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
+
+    const facts = page.getByRole('group', { name: 'About this floor', exact: true });
+    const switches = page.getByRole('group', { name: 'View and snapping', exact: true });
+    await expect(facts).toContainText('walls');
+    await expect(switches.getByRole('button', { name: /Grid/ })).toBeVisible();
+    await expect(switches.getByRole('button', { name: /Rulers/ })).toBeVisible();
+    await expect(switches.locator('[data-snap-button]')).toBeVisible();
+    // The zoom percentage is not repeated in the status bar (#125).
+    await expect(facts).not.toContainText('%');
+
+    const floor = page.getByRole('combobox', { name: 'Floor', exact: true });
+    await expect(floor).toBeInViewport({ ratio: 1 });
+    const other = plan.floors.find((f: { id: string }) => f.id !== plan.activeFloorId) ?? plan.floors[1];
+    await floor.selectOption(other.id);
+    await expect(floor).toHaveValue(other.id);
+    if (width >= 1280) await expect(page.getByRole('combobox', { name: 'Current floor', exact: true })).toHaveValue(other.id);
+  });
+}

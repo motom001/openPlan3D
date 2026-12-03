@@ -137,9 +137,9 @@ test('closing a dialog preserves elevation and 3D edit modes and print remains u
   await settings.click({ position: { x: 5, y: 5 } });
   await expect(settings).toHaveCount(0);
   await page.getByRole('button', { name: '3D', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit Mode', exact: true }).click();
+  await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await toolbar(page, 'Settings'); await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Exit Edit Mode', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '2D', exact: true }).click();
   await page.locator('[data-save-button]').press('ControlOrMeta+p');
   const print = await focusInside(page, 'Print Preview');

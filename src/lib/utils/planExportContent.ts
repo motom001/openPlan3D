@@ -6,5 +6,6 @@ export function hasPlanExportContent(floor: Floor): boolean {
     || !!floor.stairs?.length || !!floor.columns?.length
     || !!floor.measurements?.length
     || !!floor.annotations?.some(a => Math.hypot(a.x2 - a.x1, a.y2 - a.y1) >= 1)
-    || !!floor.textAnnotations?.some(note => note.text.trim().length > 0);
+    || !!floor.textAnnotations?.some(note => note.text.trim().length > 0)
+    || !!floor.serviceLines?.some(line => line.points.length >= 2);
 }
