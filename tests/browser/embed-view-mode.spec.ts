@@ -57,3 +57,23 @@ test('the embedded editor without view mode keeps its tools', async ({ page }) =
   await expect(editor.getByRole('button', { name: 'File', exact: true })).toBeVisible();
   await expect(editor.locator('[data-view-only]')).toHaveCount(0);
 });
+
+test('a tap in view mode tells the host which room was tapped', async ({ page }) => {
+  const editor = await host(page, 'embed=1&view=1');
+  await page.evaluate(() => {
+    (window as unknown as { taps: unknown[] }).taps = [];
+    window.addEventListener('message', (event) => {
+      if (event.data?.kind === 'tapped') (window as unknown as { taps: unknown[] }).taps.push(event.data);
+    });
+  });
+  await editor.getByRole('button', { name: 'Top-Down View' }).click();
+  await page.waitForTimeout(1000);
+  const canvas = editor.locator('canvas[data-plan3d-canvas="true"]');
+  const box = (await canvas.boundingBox())!;
+  // Left of the room label in the middle: the floor of the only room.
+  await page.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.5);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { taps: unknown[] }).taps.length)).toBeGreaterThan(0);
+  const tap = await page.evaluate(() => (window as unknown as { taps: Array<Record<string, unknown>> }).taps[0]);
+  expect(tap).toMatchObject({ kind: 'tapped', element: 'room', id: expect.any(String), floorId: expect.any(String) });
+  expect(tap.at).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
+});

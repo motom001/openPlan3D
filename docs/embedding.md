@@ -40,6 +40,15 @@ All messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }` s
 | host | `marks` | `marks`: `[{ id, level, points: [[x, y], …], closed?, tone, label? }]` in metres on the plan, `level` the floor (0 ground floor); `tone: 'frame'` draws a dashed line that walls snap to while drawn (an outline the house may fill, a lot boundary), `tone: 'problem'` a red band with its label (the part of a room that sticks out). Optional `focus`: the id of a mark to show; the editor switches to its floor and centres on it. Each message replaces the previous marks; they are only drawn, never saved, exported or selectable. |
 | editor | `changed` | `project`, after every completed autosave; with it `rooms` (`[{ id, floorId, inside, outline }]`: each room's outline and a point inside it, in cm) and `furniture` (`[{ id, width, depth, height }]`: each piece's size in cm, catalog defaults and scale applied), which the project alone does not state |
 | editor | `done` | the same, when the user taps Done |
+| editor | `tapped` | view mode only: `element` (`room`, `door`, `window`, `furniture`), `id` (the element's id in the project; a tap on a wall, stair or floor names the room holding the point), `floorId`, `at` (`{ x, y }`, the point on the plan in cm). A turn or pinch is not a tap. |
+
+### View mode
+
+`/editor?embed=1&view=1` shows the plan in 3D only, for a wall tablet: no tool bars, panels,
+help, shortcuts or editing. Touch or mouse turns and zooms; buttons for **Start** (back to the
+opening view), floors, top view and see-through walls stay. The host sends the same `load`,
+`states` and `marks` messages. A tap on a room, door, window or piece of furniture is reported
+as `tapped`, so the host can open its own controls for it; the view itself changes nothing.
 
 ### Offering own objects
 
