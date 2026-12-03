@@ -212,6 +212,7 @@ export function readProject(value: unknown): Project {
   }
   if (project!.activeFloorId !== undefined) text(project!.activeFloorId, 'activeFloorId');
   if (!floorIds.has(project!.activeFloorId)) project!.activeFloorId = floors[0].id;
+  if (project!.north !== undefined) number(project!.north, 'north', -360, 360);
   if (project!.customEntourage !== undefined) {
     const seen = new Set<string>();
     for (const [i, item] of list(project!, 'customEntourage', 'document').entries()) {

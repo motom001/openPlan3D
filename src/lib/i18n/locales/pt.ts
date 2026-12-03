@@ -9,6 +9,8 @@ export const pt = {
   "settings.projectNamePlaceholder": "Projeto Sem Título",
   "settings.description": "Descrição",
   "settings.descriptionPlaceholder": "Adicione uma descrição para este projeto...",
+  "settings.north": "Norte (graus)",
+  "settings.northHint": "Onde fica o norte, girando no sentido horário a partir do topo da planta: 0 é para cima, 90 para a direita. Deixe vazio se não souber. A planta e as exportações mostram uma seta do norte.",
   "settings.metricsUnit": "Unidade de medida",
   "settings.metric": "m, cm",
   "settings.imperial": "ft, pol",

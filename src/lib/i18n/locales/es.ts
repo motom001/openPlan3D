@@ -9,6 +9,8 @@ export const es = {
   "settings.projectNamePlaceholder": "Proyecto sin título",
   "settings.description": "Descripción",
   "settings.descriptionPlaceholder": "Añade una descripción para este proyecto...",
+  "settings.north": "Norte (grados)",
+  "settings.northHint": "Dónde está el norte, girando en sentido horario desde la parte superior del plano: 0 es arriba, 90 a la derecha. Déjalo vacío si no lo sabes. El plano y sus exportaciones muestran una flecha del norte.",
   "settings.metricsUnit": "Unidades de medida",
   "settings.metric": "m, cm",
   "settings.imperial": "ft, in",

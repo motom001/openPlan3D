@@ -10,6 +10,7 @@ import { hasPlanExportContent } from './planExportContent';
 import { dimensionPlanGeometry } from './dimensionPlanGeometry';
 import { textAnnotationBounds, textAnnotationLines } from './textAnnotationLayout';
 import { canvasSymbolSvg } from './canvasSymbolSvg';
+import { drawNorthArrow } from './northArrow';
 import { furnitureSvg } from './furnitureSvg';
 import { furniturePlanBounds } from './furniturePlanBounds';
 import { furnitureCaptionBounds, furnitureCaptionLayout } from './furnitureCaption';
@@ -324,6 +325,8 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       ctx.font = 'bold 16px sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(`${name} — ${floor.name}`, 20, 24);
+      // North arrow in the top right corner (#80).
+      if (snapshot.north !== undefined) drawNorthArrow(ctx, w - 40, 40, 16, snapshot.north);
 
       download(await canvasPNG(offscreen), `${name}.png`);
       return true;
@@ -607,6 +610,8 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
     }
   }
 
+  if (project.north !== undefined) paths += `<g data-north="${project.north}">${canvasSymbolSvg(ctx => drawNorthArrow(ctx, vw - 40, 40, 16, project.north!))}</g>\n`;
+
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}">
   <rect width="100%" height="100%" fill="white"/>
@@ -818,6 +823,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
   ctx.restore();
   drawAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
   drawTextAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, null);
+  if (project.north !== undefined) drawNorthArrow(ctx, planW - 40, 40, 16, project.north);
 
   // Embed rendered plan into PDF
   const imgData = offscreen.toDataURL('image/png');

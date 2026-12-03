@@ -4,8 +4,9 @@
   import { modalDialog } from '$lib/utils/modalDialog';
   import { projectSettings } from '$lib/stores/settings';
   import type { ProjectSettings } from '$lib/stores/settings';
-  import { currentProject, updateProjectDescription, updateProjectName } from '$lib/stores/project';
+  import { currentProject, updateProjectDescription, updateProjectName, updateProjectNorth } from '$lib/stores/project';
   import type { Project } from '$lib/models/types';
+  import { normalizedNorth } from '$lib/utils/northArrow';
   import { themePreference, type ThemePreference } from '$lib/stores/theme';
   import { getGeminiKey, setGeminiKey } from '$lib/stores/aiKeys';
   import OpenAISettings from '$lib/components/ai/OpenAISettings.svelte';
@@ -171,6 +172,17 @@
                 class="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-slate-500 focus:border-slate-500 outline-none resize-none bg-white dark:bg-gray-700 dark:text-gray-100"
                 placeholder={$t('settings.descriptionPlaceholder')}
               ></textarea>
+            </label>
+            <label class="block">
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{$t('settings.north')}</span>
+              <input
+                type="number" min="0" max="359" step="1" inputmode="numeric" data-north-input
+                value={$currentProject?.north ?? ''}
+                onchange={(e) => { const raw = e.currentTarget.value.trim(); updateProjectNorth(raw === '' ? undefined : normalizedNorth(Number(raw))); }}
+                class="mt-1 w-32 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-slate-500 focus:border-slate-500 outline-none bg-white dark:bg-gray-700 dark:text-gray-100"
+                aria-describedby="settings-north-hint"
+              />
+              <span id="settings-north-hint" class="mt-1 block text-xs text-gray-500 dark:text-gray-400">{$t('settings.northHint')}</span>
             </label>
           </div>
 
