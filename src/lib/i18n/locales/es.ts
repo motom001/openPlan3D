@@ -564,6 +564,7 @@ export const es = {
   "saveControls.backup": "Descargar copia de seguridad JSON",
   "layers.title": "Capas",
   "elements.title": "Elementos",
+  "elements.close": "Cerrar el panel de elementos",
   "layerPresets.title": "Selección rápida",
   "layerPresets.planOnly": "Solo plano",
   "layerPresets.withFurniture": "Con muebles",

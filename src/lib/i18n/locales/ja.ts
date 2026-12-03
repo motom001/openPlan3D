@@ -564,6 +564,7 @@ export const ja = {
   "saveControls.backup": "JSONバックアップをダウンロード",
   "layers.title": "レイヤー",
   "elements.title": "要素",
+  "elements.close": "要素パネルを閉じる",
   "layerPresets.title": "クイック選択",
   "layerPresets.planOnly": "間取りのみ",
   "layerPresets.withFurniture": "家具あり",
