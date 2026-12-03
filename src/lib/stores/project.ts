@@ -5,6 +5,7 @@ import { wallPathProfile } from '$lib/utils/wallProfiles';
 import { duplicatePlanSelection, pasteClipboardSelection, shiftedOpeningPosition, type PasteOptions, type PasteResult } from '$lib/utils/duplicateSelection';
 import { applyCopiedProperties, type PropertyPaste } from '$lib/utils/pasteProperties';
 import { settleStacks } from '$lib/utils/furnitureStacking';
+import { staleRooms } from '$lib/utils/roomDetection';
 import { writable, derived, get, type Writable } from 'svelte/store';
 import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState, ServiceLine, ServiceLineKind } from '$lib/models/types';
 import { hiddenServiceLineLayers, type ServiceLineLayers } from '$lib/utils/serviceLines';
@@ -770,6 +771,15 @@ export function removeRoom(id: string) {
   } finally {
     endUndoGroup();
   }
+}
+
+/** Remove saved rooms the plan no longer uses (`staleRooms`), in one undo step. Walls stay. */
+export function removeStaleRooms() {
+  const floor = get(activeFloor);
+  if (!floor) return;
+  const stale = new Set(staleRooms(floor).map(room => room.id));
+  if (!stale.size) return;
+  mutate(floor => { floor.rooms = floor.rooms.filter(room => !stale.has(room.id)); }, 'Deleted room');
 }
 
 export function removeElement(id: string) {

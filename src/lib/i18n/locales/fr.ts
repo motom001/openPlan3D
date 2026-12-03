@@ -584,6 +584,8 @@ export const fr = {
   "layers.empty": "Vide",
   "layers.none": "Aucun élément",
   "layers.unnamed": "Pièce sans nom",
+  "layers.staleRooms": "Restes de plans antérieurs, sans murs : {names}.",
+  "layers.removeStaleRooms": "Les supprimer",
   "layers.emptyNote": "Note vide",
   "layers.selectRoom": "Sélectionner la pièce {name}",
   "layers.hide": "Masquer : {category}",

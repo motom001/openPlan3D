@@ -584,6 +584,8 @@ export const pt = {
   "layers.empty": "Vazio",
   "layers.none": "Nenhum elemento",
   "layers.unnamed": "Ambiente sem nome",
+  "layers.staleRooms": "Restos de plantas anteriores, sem paredes: {names}.",
+  "layers.removeStaleRooms": "Removê-los",
   "layers.emptyNote": "Nota vazia",
   "layers.selectRoom": "Selecionar ambiente {name}",
   "layers.hide": "Ocultar {category}",

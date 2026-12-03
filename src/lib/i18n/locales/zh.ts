@@ -584,6 +584,8 @@ export const zh = {
   "layers.empty": "空",
   "layers.none": "无元素",
   "layers.unnamed": "未命名房间",
+  "layers.staleRooms": "早期平面图遗留、没有墙的房间:{names}。",
+  "layers.removeStaleRooms": "删除",
   "layers.emptyNote": "空注释",
   "layers.selectRoom": "选择房间“{name}”",
   "layers.hide": "隐藏{category}",

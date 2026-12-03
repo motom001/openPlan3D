@@ -584,6 +584,8 @@ export const es = {
   "layers.empty": "Vacío",
   "layers.none": "No hay elementos",
   "layers.unnamed": "Habitación sin nombre",
+  "layers.staleRooms": "Restos de planos anteriores, sin paredes: {names}.",
+  "layers.removeStaleRooms": "Quitarlos",
   "layers.emptyNote": "Nota vacía",
   "layers.selectRoom": "Seleccionar habitación {name}",
   "layers.hide": "Ocultar {category}",
