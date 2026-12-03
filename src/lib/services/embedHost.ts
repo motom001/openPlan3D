@@ -14,6 +14,7 @@ import { localStore } from '$lib/services/datastore';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 import { hostCatalog, readHostCatalog } from './hostCatalog';
 import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
+import { liveLights, readLiveLights } from '$lib/stores/liveLights';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizedNorth } from '$lib/utils/northArrow';
@@ -266,6 +267,7 @@ export function startEmbedHost(
     const states = readStatesMessage(event.data);
     if (states) {
       liveOpenings.set(states);
+      liveLights.set(readLiveLights((event.data as { lights?: unknown }).lights));
       return;
     }
     // Marks point at something in the plan; like live states they are only drawn.
