@@ -347,6 +347,27 @@ function boundaryKey(splitEdges: Edge[]): (room: Pick<Room, 'walls'>) => string 
   };
 }
 
+/**
+ * Saved rooms that no room on the plan uses any more: left over from earlier plans, with walls
+ * that are gone, and the second and later copies of rooms saved twice for the same walls (two
+ * copies match nothing, so the room on the plan loses its name). Removing them gives the plan
+ * its names back and keeps the room list the same as the plan.
+ */
+export function staleRooms(floor: Pick<Floor, 'walls' | 'rooms'>): Room[] {
+  const rooms = floor.rooms ?? [];
+  if (!rooms.length) return [];
+  const splitEdges = splitWallsAtJunctions(floor.walls);
+  const key = boundaryKey(splitEdges);
+  const detected = new Set((floor.walls.length < 2 ? [] : detectSplitRooms(splitEdges)).map(({ room }) => key(room)));
+  const kept = new Set<string>();
+  return rooms.filter(room => {
+    const k = key(room);
+    if (!detected.has(k) || kept.has(k)) return true;
+    kept.add(k);
+    return false;
+  });
+}
+
 function resolveSplitRooms(floor: Pick<Floor, 'walls' | 'rooms'>, previousRooms: Room[], splitEdges: Edge[]): RoomFace[] {
   // Include coincident source aliases when matching saved boundaries. Adding a
   // duplicate wall must not discard a room's name or finish. Ambiguous matches

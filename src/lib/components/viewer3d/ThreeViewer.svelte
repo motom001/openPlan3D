@@ -4,6 +4,7 @@
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
+  import LookEditSwitch from '../shared/LookEditSwitch.svelte';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { onMount } from 'svelte';
@@ -2601,19 +2602,10 @@
       <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.seeThrough')}</span>
     </button>
 
-    <!-- Edit Mode Toggle -->
-    <button
-      onclick={() => { editMode = !editMode; if (editMode && walkthroughMode) { exitWalkthroughMode(); } if (!editMode) { selectedElementId.set(null); } }}
-      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {editMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
-      title={editMode ? $t('viewerNav.exitEdit') : $t('viewerNav.editHelp')}
-      aria-label={editMode ? $t('viewerNav.exitEdit') : $t('viewerNav.edit')}
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-      </svg>
-      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.edit')}</span>
-    </button>
+    <!-- Look / Edit: the same switch and words as in 2D (#129). -->
+    <div class="self-center">
+      <LookEditSwitch tone="viewer" editing={editMode} onchange={(editing) => { if (editing === editMode) return; editMode = editing; if (editMode && walkthroughMode) { exitWalkthroughMode(); } if (!editMode) { selectedElementId.set(null); } }} />
+    </div>
 
     <!-- Interior Camera Button -->
     <button

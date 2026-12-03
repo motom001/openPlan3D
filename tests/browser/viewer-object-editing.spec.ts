@@ -19,7 +19,7 @@ async function open3D(page: Page, fixture: string, name: string) {
   const canvas = page.getByRole('region', { name: '3D floor plan viewer', exact: true }).locator('canvas').last();
   await expect(canvas).toHaveAttribute('data-rendered', 'true', { timeout: 60_000 });
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Edit Mode', exact: true }).click();
+  await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Top-Down View', exact: true }).click();
   return canvas;
 }
@@ -158,9 +158,9 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
   // Escape deselects and stays in Edit Mode; pressed again it leaves Edit Mode.
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: /Room Properties/ })).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Exit Edit Mode', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Edit Mode', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Look', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   // A drag anywhere else still orbits.
   const view = await canvas.screenshot();

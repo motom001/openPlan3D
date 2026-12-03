@@ -84,7 +84,7 @@ test('textured scene rebuilds retain a bounded number of GPU resources', async (
     // Software WebGL can spend more than 10 seconds compiling the first textured frame.
     // This checks resource retention after warmup, not initial-render performance.
     await expect.poll(async () => (await gpu(page))[0]?.draws ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'Edit Mode', exact: true }).click();
+    await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
     const canvas = page.getByRole('region', { name: '3D floor plan viewer' }).locator('canvas').last();
     const bounds = await canvas.boundingBox();
     await canvas.click({ position: { x: bounds!.width * 0.4, y: bounds!.height * 0.6 } });

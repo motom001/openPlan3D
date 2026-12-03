@@ -74,7 +74,7 @@ async function chooseTheme(page: Page, theme: 'Light' | 'Dark' | 'System') {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
   await settings.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await settings.getByRole('button', { name: theme }).click();
+  await settings.getByRole('button', { name: new RegExp(`\\s${theme}$`) }).click();
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
 }

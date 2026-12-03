@@ -132,7 +132,8 @@ test('a new floor is named in the interface language when it is created and keep
   await page.addInitScript(() => localStorage.setItem('o3d_locale', 'de'));
   await page.goto('/editor');
   // A new project opens on its ground floor, named in German.
-  const floors = page.locator('select').filter({ has: page.locator('option', { hasText: 'Erdgeschoss' }) });
+  // The floor list in the top bar; the status bar has the same list (#124).
+  const floors = page.locator('select:not([data-status-floor])').filter({ has: page.locator('option', { hasText: 'Erdgeschoss' }) });
   await expect(page.getByRole('combobox', { name: 'Aktuelles Geschoss', exact: true }).locator('option')).toHaveText(['Erdgeschoss']);
   await page.getByRole('button', { name: 'Geschoss hinzufügen', exact: true }).click();
   await page.getByRole('button', { name: 'Geschoss unten hinzufügen: Leeres Geschoss', exact: true }).click();

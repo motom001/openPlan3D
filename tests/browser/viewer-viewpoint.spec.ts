@@ -54,7 +54,7 @@ test('3D edits, Undo and unit changes keep the orbit viewpoint; stacking re-fram
   };
 
   // Placement mode stays on after a click, so a re-fit would also move where the next click lands.
-  await page.getByRole('button', { name: 'Edit Mode', exact: true }).click();
+  await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Place Furniture', exact: true }).click();
   await page.getByRole('button', { name: /Armchair/ }).click();
   const bounds = (await canvas.boundingBox())!;
@@ -63,7 +63,7 @@ test('3D edits, Undo and unit changes keep the orbit viewpoint; stacking re-fram
   await page.waitForLoadState('networkidle'); await settle();
   await keepsView(() => canvas.click({ position: center }));
   await page.getByRole('button', { name: 'Exit Furniture Placement', exact: true }).click();
-  await page.getByRole('button', { name: 'Exit Edit Mode', exact: true }).click();
+  await page.getByRole('group', { name: 'Look or edit', exact: true }).getByRole('button', { name: 'Look', exact: true }).click();
   await keepsView(() => page.getByRole('button', { name: 'Undo', exact: true }).click());
   await keepsView(async () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
