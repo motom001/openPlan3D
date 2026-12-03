@@ -6,13 +6,13 @@ import { resolve } from 'node:path';
 const fixture = resolve('tests/fixtures/native-import.openplan.json');
 const damagedFixture = resolve('tests/fixtures/damaged-native.openplan.json');
 async function exportProject(page: Page) {
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
 }
 async function importProject(page: Page, data: unknown) {
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await pending).setFiles({ name: 'project.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
@@ -131,7 +131,7 @@ test('a damaged version stays available for backup and cannot replace the curren
   await page.goto(`/editor?id=${source.id}`);
   await expect(page.getByRole('application')).toContainText('1 room');
   const before = await exportProject(page);
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await page.getByRole('button', { name: 'Version History', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Version History', exact: true });
   page.once('dialog', modal => modal.accept());
@@ -171,7 +171,7 @@ test('unreadable history remains downloadable and is not replaced by the session
   }, source);
   await page.goto(`/editor?id=${source.id}`);
   await expect(page.getByRole('application')).toContainText('1 room');
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await page.getByRole('button', { name: 'Version History', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Version History', exact: true });
   await expect(dialog.getByRole('alert')).toContainText('Version history could not be read.');

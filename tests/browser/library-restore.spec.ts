@@ -25,7 +25,7 @@ async function chooseBackup(page: Page, path = file) {
   await (await pending).setFiles(path);
 }
 async function exported(page: Page) {
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
@@ -66,7 +66,7 @@ for (const width of [1440, 390]) {
     expect(recovery.history[source.id]).toContain('{original damaged version bytes');
     await page.getByRole('link', { name: copy.name, exact: true }).click();
     if (width < 768) await page.getByRole('button', { name: 'More actions', exact: true }).click();
-    await page.getByRole('button', { name: 'Load', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     await page.getByRole('button', { name: 'Version History', exact: true }).click();
     const versionsDialog = page.getByRole('dialog', { name: 'Version History', exact: true });
     page.once('dialog', modal => modal.accept());

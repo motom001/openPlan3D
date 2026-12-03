@@ -19,7 +19,7 @@ test('room hit polygons and names stay synchronized across floor switches', asyn
   };
  });
  await page.goto('/editor');
- await page.getByRole('button', { name: 'Load', exact: true }).click();
+ await page.getByRole('button', { name: 'File', exact: true }).click();
  const chooser = page.waitForEvent('filechooser');
  await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
  const project = benchmarkProject('medium');

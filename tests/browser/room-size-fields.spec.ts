@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 type Wall = { id: string; start: { x: number; y: number }; end: { x: number; y: number } };
 async function exportedWalls(page: Page) {
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const walls = JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0].walls as Wall[];
@@ -23,7 +23,7 @@ async function loadRoom(page: Page) {
   const corners = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }];
   floor.walls = corners.map((start, i) => ({ id: `w${i}`, start, end: corners[(i + 1) % 4], thickness: 20, height: 250, color: '#eeeeee' }));
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
