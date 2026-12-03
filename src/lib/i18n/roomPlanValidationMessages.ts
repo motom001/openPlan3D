@@ -19,6 +19,7 @@ const reasons: Record<string, TranslationKey> = {
   'must have a nonnegative length': 'roomPlanValidation.length',
   'must have a nonnegative depth': 'roomPlanValidation.depthZero',
   'must be a nonnegative number in metres': 'roomPlanValidation.metres',
+  'must be a number of degrees from 0 to 90': 'roomPlanValidation.tilt',
   'must be a finite 4×4 transform with a horizontal direction': 'roomPlanValidation.transform',
   'is not supported for this opening': 'roomPlanValidation.opening',
   'is not supported by this version of the editor': 'roomPlanValidation.version',

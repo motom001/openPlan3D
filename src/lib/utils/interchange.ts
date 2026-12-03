@@ -41,6 +41,7 @@ import { INTERCHANGE_BLOCK_KEYS, getWallEndHeight, getWallStartHeight, validWall
 import { getFurnitureSize } from './furnitureCatalog';
 import { exportedFurnitureCategory } from './furnitureCategories';
 import { furnitureElevation } from './furnitureElevation';
+import { furnitureTilt } from './furnitureTilt';
 import { getRoomPolygon, resolveRooms } from './roomDetection';
 import { roomHoles, roomInteriorPoint } from './roomNesting';
 
@@ -153,6 +154,7 @@ export function projectToPreparedRoomPlan(project: Project, options: { floorIds?
         transform: transformAt(metres(item.position.x), metres(item.position.y), (item.rotation ?? 0) * Math.PI / 180, r8(metres(furnitureElevation(item)) + height / 2), (item.scale?.x ?? 1) < 0, (item.scale?.y ?? 1) < 0),
         category: { [exportedFurnitureCategory(item)]: {} },
         ...(plain(attributes) ? { attributes: structuredClone(attributes) } : {}),
+        ...(furnitureTilt(item) ? { tilt: furnitureTilt(item) } : {}),
         story,
       });
     }
