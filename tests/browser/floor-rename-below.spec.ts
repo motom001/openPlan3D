@@ -20,23 +20,26 @@ test('renames the current floor inline and adds a basement below it', async ({ p
   const switcher = page.getByRole('combobox', { name: 'Current floor', exact: true });
   await expect(switcher.locator('option')).toHaveText(['Ground Floor']);
 
-  // Escape cancels; Enter commits.
+  // Rename, add and remove live in one floor menu beside the list (#189). Escape cancels; Enter commits.
+  const options = page.getByRole('button', { name: 'Floor options', exact: true });
+  await options.click();
   await page.getByRole('button', { name: 'Rename floor', exact: true }).click();
   const field = page.getByRole('textbox', { name: 'Floor name', exact: true });
   await field.fill('Nope');
   await field.press('Escape');
   await expect(switcher.locator('option')).toHaveText(['Ground Floor']);
+  await options.click();
   await page.getByRole('button', { name: 'Rename floor', exact: true }).click();
   await field.fill('  Main level ');
   await field.press('Enter');
   await expect(switcher.locator('option')).toHaveText(['Main level']);
 
   // A floor below goes under the lowest floor and becomes the current one.
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Add Floor Below: Empty floor', exact: true }).click();
   await expect(switcher.locator('option')).toHaveText(['Basement', 'Main level']);
   await expect(switcher.locator('option:checked')).toHaveText('Basement');
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Exterior walls — current footprint', exact: true }).click();
   await expect(switcher.locator('option')).toHaveText(['Basement', 'Main level', 'Floor 1']);
 

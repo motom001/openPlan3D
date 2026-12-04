@@ -4,18 +4,21 @@
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
-  import LookEditSwitch from '../shared/LookEditSwitch.svelte';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog';
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
+  import { liveLights, glowOf } from '$lib/stores/liveLights';
+  import { viewTap, roomAt } from '$lib/stores/viewTap';
+  import { liveSun, viewerSun, skyFor } from '$lib/stores/liveSun';
+  import { litSpots as lightsOn, glowModel, roomGlowMesh } from '$lib/utils/liveLightScene';
   import { pointInPolygon as insidePolygon } from '$lib/utils/hitTesting';
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
   import { generateOpenAIRenderImage, validateOpenAIConfig, getEffectiveModel, normalizeBaseUrl } from '$lib/utils/openaiClient';
   import OpenAIModelPicker from '$lib/components/ai/OpenAIModelPicker.svelte';
   import { isEmbedded, embedHostChoices } from '$lib/services/embedMode';
-  import { activeFloor, currentProject, selectedElementId } from '$lib/stores/project';
+  import { activeFloor, currentProject, selectedElementId, viewerEditMode } from '$lib/stores/project';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import type { Floor, Wall, Door, Window as Win, Stair, Point } from '$lib/models/types';
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
@@ -61,6 +64,9 @@
   import { columnGeometry } from '$lib/utils/columnGeometry';
   import { getWallTextureCanvas, getFloorTextureCanvas, setTextureLoadCallback } from '$lib/utils/textureGenerator';
   import EditOverlay, { type EditOverlayMode, type EditViewer } from './EditOverlay.svelte';
+  import { isEmbedView } from '$lib/services/embedMode';
+  // Embedded view mode (docs/embedding.md): looking only, no editing or tools.
+  const viewOnly = isEmbedView();
   import { pickedElement, roomPickId, type PickTag } from '$lib/utils/viewerPicking';
 
   let container: HTMLDivElement;
@@ -102,8 +108,22 @@
   let selectedWallId3D: string | null = null;
   const wallHighlight = createWallHighlight();
 
-  // 3D Edit mode — enables click-to-select
+  // 3D Edit mode — enables click-to-select. The Look / Edit switch is in the top bar (#187).
   let editMode = $state(false);
+  /** Look or Edit, from the top bar or from here (Escape, the camera): one place decides what follows. */
+  function setEditMode(editing: boolean) {
+    if (editing === editMode) return;
+    editMode = editing;
+    if (editMode && walkthroughMode) exitWalkthroughMode();
+    if (!editMode) selectedElementId.set(null);
+  }
+  $effect(() => { viewerEditMode.set(editMode); });
+  const stopEditModeSync = viewerEditMode.subscribe(setEditMode);
+  onDestroy(() => {
+    stopEditModeSync();
+    // The next 3D view starts in Look again, as before.
+    viewerEditMode.set(false);
+  });
   // Wall transparency toggle
   let wallsTransparent = $state(false);
   // Multi-floor stacking
@@ -872,10 +892,15 @@
       pointerDownPos = { x: e.clientX, y: e.clientY };
     });
     renderer.domElement.addEventListener('pointerup', (e) => {
-      // Only select in edit mode, and only if mouse didn't move much (not a drag/orbit)
-      if (!editMode) return;
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
+      // View mode: a tap (not a turn) tells the host what was tapped.
+      if (viewOnly) {
+        if (Math.hypot(dx, dy) <= 8) tapInView(e);
+        return;
+      }
+      // Only select in edit mode, and only if mouse didn't move much (not a drag/orbit)
+      if (!editMode) return;
       if (Math.hypot(dx, dy) > 5) return;
       if (walkthroughMode) return;
 
@@ -1108,6 +1133,27 @@
   function pickAlongRay() {
     const hits = raycaster.intersectObjects(wallGroup.children, true).filter(hit => !(hit.object instanceof THREE.Sprite));
     return pickedElement(hits, { style: otherFloorsStyle, wallsTransparent });
+  }
+
+  /** View mode: the room, door, window or piece of furniture under a tap goes to the host (`tapped`). */
+  function tapInView(e: PointerEvent) {
+    const floor = currentFloor;
+    if (!floor) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const picked = pickAlongRay();
+    if (!picked) return;
+    const at = { x: Math.round(picked.hit.point.x), y: Math.round(picked.hit.point.z) };
+    const { kind } = picked.tag;
+    if (kind === 'door' || kind === 'window' || kind === 'furniture') {
+      viewTap.set({ element: kind, id: picked.tag.id, floorId: floor.id, level: floor.level, at });
+      return;
+    }
+    // Walls, stairs and floors count for the room they are in (scene ids of rooms are not the project's).
+    const room = roomAt(floor, at);
+    if (room) viewTap.set({ element: 'room', id: room, floorId: floor.id, level: floor.level, at });
   }
 
   /** A door or window is many scene objects. Each loop pass names its opening here first; whatever was
@@ -1858,6 +1904,9 @@
     partsOf(null);
 
     // Furniture
+    // Lights the host reports on glow, and so does the room around each (below, with the floors).
+    const lights = get(liveLights);
+    const litSpots = lightsOn(floor, lights);
     const furnitureOffsets = furnitureDepthOffsets(floor.furniture);
     for (const [i, fi] of floor.furniture.entries()) {
       const model = createPlacedFurnitureModel(fi, markSceneDirty, get(currentProject) ?? undefined, furnitureOffsets[i]);
@@ -1866,6 +1915,7 @@
         // Gate leaves (built with userData.hinge) turn as a live sensor reports them.
         const angle = leafAngle(live[fi.id], 0);
         if (angle) model.traverse((part) => { if (part.userData.hinge) part.rotation.y = -part.userData.hinge * angle; });
+        glowModel(model, glowOf(lights[fi.id]));
         wallGroup.add(model);
       }
     }
@@ -1989,6 +2039,9 @@
       mesh.receiveShadow = true;
       if (room.floorOpening) { geo.dispose(); material.dispose(); }
       else wallGroup.add(mesh);
+
+      const glowMesh = room.floorOpening ? null : roomGlowMesh(geo, poly, litSpots);
+      if (glowMesh) wallGroup.add(glowMesh);
 
       // Floating room label using sprite
       const centroid = roomLabelPosition(room, poly, holes[ri]);
@@ -2234,7 +2287,7 @@
   function rebuildScene(force = false) {
     const project = get(currentProject);
     if (!project || !currentFloor) return;
-    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings));
+    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights));
     if (!force && signature === renderedSignature) return;
     const walkingPosition = walkthroughMode ? camera.position.clone() : null;
     const walkingRotation = walkthroughMode ? camera.quaternion.clone() : null;
@@ -2294,6 +2347,19 @@
     wallHighlight.clear();
     applyWallTransparency();
     wallHighlight.apply(wallMeshMap, selectedWallId3D);
+    markSceneDirty();
+  }
+
+  /** Back to the view the plan opened with. */
+  function viewStart() {
+    if (walkthroughMode) exitWalkthroughMode();
+    orbitGlide = null;
+    const damping = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = damping;
+    frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target);
+    controls.update();
     markSceneDirty();
   }
 
@@ -2494,6 +2560,14 @@
     });
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
+    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); });
+    // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
+    const stopSun = liveSun.subscribe((sun) => {
+      if (!sun) return;
+      applyTimePreset(skyFor(sun));
+      ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north));
+      updateSunPosition();
+    });
     const stopServiceLines = serviceLineLayers.subscribe(() => rebuildServiceLines());
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
@@ -2516,6 +2590,8 @@
       unsub();
       stopSettings();
       stopLive();
+      stopLights();
+      stopSun();
       stopServiceLines();
       unsubSel();
       if (animId !== undefined) cancelAnimationFrame(animId);
@@ -2549,13 +2625,15 @@
       <p role="alert" class="max-w-md rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-white">{$t('viewerNav.webglUnavailable')}</p>
     </div>
   {:else}<!-- Every control below needs the renderer. -->
-  {#if editReady}<EditOverlay bind:this={editOverlay} viewer={editViewer} mode={editOverlayMode} />{/if}
+  {#if editReady && !viewOnly}<EditOverlay bind:this={editOverlay} viewer={editViewer} mode={editOverlayMode} />{/if}
+  {#if !viewOnly}
   <div class="absolute bottom-16 left-4 z-10 max-w-xs">
     {#if renderExportMessage}<p role="status" class="mb-2 rounded bg-black/80 p-2 text-xs text-white">{renderExportLabels[renderExportMessage] ? $t(renderExportLabels[renderExportMessage]) : renderExportMessage}</p>{/if}
     <button class="rounded bg-black/70 px-3 py-2 text-sm text-white hover:bg-black/80" onclick={exportBlenderScene}
       title={$t('viewerExport.help')}>{$t('viewerExport.button')}</button>
   </div>
-  {#if showAllFloors && currentFloor}
+  {/if}
+  {#if showAllFloors && currentFloor && !viewOnly}
     <div class="absolute bottom-4 right-4 z-10 flex flex-col items-end gap-1.5 pointer-events-none">
       <!-- The visible caption gives way on phones so the control clears Export Blender Scene. -->
       <div role="group" aria-label={$t('viewerNav.otherFloors')} class="pointer-events-auto flex items-center gap-1 rounded bg-black/70 p-1 text-xs text-white">
@@ -2574,6 +2652,19 @@
   <!-- 3D Toolbar Row -->
 <!-- Each button says what it does in a word, so it needs no hovering, on touch too (#30). -->
   <div class="absolute top-4 right-4 z-50 flex gap-1.5">
+    {#if viewOnly}
+      <!-- Back to the view the plan opened with, after turning and zooming by touch. -->
+      <button
+        onclick={viewStart}
+        class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
+        title={$t('viewerNav.start')}
+        aria-label={$t('viewerNav.start')}
+        data-testid="view-start"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.start')}</span>
+      </button>
+    {/if}
     <!-- Multi-Floor Stacking Toggle -->
     <button
       onclick={() => { showAllFloors = !showAllFloors; rebuildScene(); }}
@@ -2621,10 +2712,7 @@
       <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.seeThrough')}</span>
     </button>
 
-    <!-- Look / Edit: the same switch and words as in 2D (#129). -->
-    <div class="self-center">
-      <LookEditSwitch tone="viewer" editing={editMode} onchange={(editing) => { if (editing === editMode) return; editMode = editing; if (editMode && walkthroughMode) { exitWalkthroughMode(); } if (!editMode) { selectedElementId.set(null); } }} />
-    </div>
+    {#if !viewOnly}
 
     <!-- Interior Camera Button -->
     <button
@@ -2689,6 +2777,7 @@
     {/if}
       <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.walk')}</span>
     </button>
+    {/if}
   </div><!-- end 3D toolbar row -->
 
   {#if cameraPlacementMode && !cameraPlaced}
@@ -2997,6 +3086,7 @@
   {/if}
 
   <!-- Lighting Controls Toggle Button -->
+  {#if !viewOnly}
   <button
     onclick={() => { lightingPanelOpen = !lightingPanelOpen; }}
     class="absolute bottom-4 left-4 md:left-14 z-50 p-2 rounded-lg transition-colors {lightingPanelOpen ? 'bg-amber-500 text-white ring-2 ring-amber-300' : 'bg-black/70 text-white hover:bg-black/80'}"
@@ -3012,6 +3102,7 @@
       <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
     </svg>
   </button>
+  {/if}
 
   <!-- Lighting Controls Panel -->
   {#if lightingPanelOpen}

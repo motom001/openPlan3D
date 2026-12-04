@@ -15,7 +15,7 @@
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
-  import { isEmbedded, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
+  import { isEmbedded, isEmbedView, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
   import { startEmbedHost } from '$lib/services/embedHost';
   import * as env from '$app/env/public';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
@@ -23,10 +23,11 @@
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
   import PropertiesPanel from '$lib/components/sidebar/PropertiesPanel.svelte';
   import LayersPanel from '$lib/components/sidebar/LayersPanel.svelte';
+  import ElementsButton from '$lib/components/editor/ElementsButton.svelte';
+  import { elementsOpen } from '$lib/stores/panelState';
   import PropertiesTab from '$lib/components/sidebar/PropertiesTab.svelte';
   import PropertiesEmpty from '$lib/components/sidebar/PropertiesEmpty.svelte';
 
-  let showLayers = $state(false);
   import FloorPlanCanvas from '$lib/components/editor/FloorPlanCanvas.svelte';
   import AlignmentToolbar from '$lib/components/editor/AlignmentToolbar.svelte';
   import UndoHistoryPanel from '$lib/components/editor/UndoHistoryPanel.svelte';
@@ -34,6 +35,10 @@
   import ElevationView from '$lib/components/editor/ElevationView.svelte';
   import PrintLayout from '$lib/components/editor/PrintLayout.svelte';
   import OnboardingTooltip from '$lib/components/OnboardingTooltip.svelte';
+
+  // Embedded view mode: the plan in 3D only, nothing to edit (docs/embedding.md).
+  const viewOnly = isEmbedView();
+  if (viewOnly) viewMode.set('3d');
 
   let commandPaletteOpen = $state(false);
   let printOpen = $state(false);
@@ -237,7 +242,7 @@
     };
   });
   function onEditorKeydown(e: KeyboardEvent) {
-    if (hasOpenModal()) return;
+    if (viewOnly || hasOpenModal()) return;
     const target = e.target as HTMLElement | null;
     const typing = !!target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
     const mod = e.ctrlKey || e.metaKey;
@@ -247,15 +252,24 @@
     }
     if (e.key === '?' && !mod && !e.altKey && !typing) { showHelp = !showHelp; e.preventDefault(); }
     if (e.key === 'Escape' && showHelp) showHelp = false;
-    if (e.key === 'l' && !mod && !e.altKey && !typing) showLayers = !showLayers;
+    if (e.key === 'l' && !mod && !e.altKey && !typing) elementsOpen.update(v => !v);
   }
 </script>
 
 <svelte:window on:keydown={onEditorKeydown} />
 
-{#if ready}
+{#if ready && viewOnly}
+  <!-- View mode: only the 3D view, with its own few controls. -->
+  <main class="h-screen overflow-hidden" data-view-only>
+    {#if ThreeViewer}
+      <ThreeViewer />
+    {:else}
+      <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
+    {/if}
+  </main>
+{:else if ready}
   <div class="h-screen flex flex-col overflow-hidden">
-    <TopBar onToggleLayers={() => showLayers = !showLayers} layersOpen={showLayers} onToggleHistory={toggleHistory} historyOpen={showUndoHistory} />
+    <TopBar onToggleHistory={toggleHistory} historyOpen={showUndoHistory} />
     <!-- Keep canvas/viewer controls beneath toolbar menus and project dialogs. -->
     <div class="flex flex-1 overflow-hidden isolate">
       {#if mode === '2d'}
@@ -285,11 +299,16 @@
           {:else}
             <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
           {/if}
+          <!-- The same place as at the right end of the 2D status bar, so it does not move (#193). -->
+          <div class="absolute bottom-2 right-2 z-10 bg-white/80 rounded px-2 py-1 text-xs flex items-center">
+            <ElementsButton />
+          </div>
         {/if}
         <PropertiesTab />
       </div>
-      {#if showLayers && mode === '2d'}
-        <LayersPanel onclose={() => showLayers = false} />
+      <!-- Elements, in 2D and 3D: what the plan holds and shows (#193). -->
+      {#if $elementsOpen}
+        <LayersPanel onclose={() => elementsOpen.set(false)} />
       {/if}
       <PropertiesPanel is3D={mode === '3d'} />
       <PropertiesEmpty is3D={mode === '3d'} />
@@ -309,24 +328,6 @@
     </button>
   {/if}
 
-  <!-- Layers toggle button -->
-  {#if mode === '2d'}
-    <!-- A labelled button people can find, not a bare icon (#130). -->
-    <button
-      class="max-md:hidden fixed bottom-4 left-14 h-8 px-3 inline-flex items-center gap-1.5 rounded-full border shadow-lg transition-colors z-50 text-sm font-medium"
-      class:bg-blue-600={showLayers}
-      class:border-blue-600={showLayers}
-      class:text-white={showLayers}
-      class:bg-white={!showLayers}
-      class:border-gray-300={!showLayers}
-      class:text-gray-700={!showLayers}
-      class:hover:bg-gray-50={!showLayers}
-      onclick={() => showLayers = !showLayers}
-      title={$t('editorPanels.layersTitle')}
-      aria-expanded={showLayers}
-      data-elements-toggle
-    ><span aria-hidden="true">🗂</span>{$t('elements.title')}</button>
-  {/if}
 
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
 

@@ -16,7 +16,7 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
     await expect(page.getByRole('button', { name: /Redefinir zoom/ })).toContainText('125%');
     await page.getByRole('button', { name: /Redefinir zoom/ }).click();
     await expect(page.getByRole('button', { name: /Redefinir zoom/ })).toContainText('100%');
-    await expect(page.getByTitle('Visibilidade das camadas', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-elements-toggle]')).toBeVisible();
   } else {
     // Snapping is set in the status bar (#126), in Portuguese too.
     const snap = page.locator('[data-snap-button]');
@@ -25,9 +25,9 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
     await page.getByRole('radio', { name: 'Desativado: posicionar livremente', exact: true }).check();
     await expect(snap).toHaveText('🧲 Ajuste desativado');
     await page.keyboard.press('Escape');
-    // Furniture is one of the layers in the top bar's Layers menu (#24).
-    await page.getByTitle('Visibilidade das camadas', { exact: true }).click();
-    const furniture = page.getByRole('checkbox', { name: 'Móveis', exact: true });
+    // Objects are one of the groups in the Elements list (#193).
+    await page.locator('[data-elements-toggle]').click();
+    const furniture = page.getByRole('checkbox', { name: 'Objetos', exact: true });
     const furnitureBefore = await furniture.isChecked();
     await furniture.click();
     await expect(furniture).toBeChecked({ checked: !furnitureBefore });

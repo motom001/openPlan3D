@@ -31,6 +31,8 @@ An unknown handoff version is rejected before replacing the current project.
 - Integer `story` values select floors; absent values mean zero. `stories` carries
   `{ index, name }` records, including intentionally empty floors. Gaps and negative
   levels are retained. This does not introduce configurable physical floor heights.
+- A top-level integer `story` names the floor the editor opens on, when a floor of
+  that level exists; otherwise it opens on the ground floor.
 
 ## Supported geometry and presentation fields
 

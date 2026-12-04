@@ -3,7 +3,7 @@
   const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
-  let { onToggleLayers, layersOpen = false, onToggleHistory, historyOpen = false }: { onToggleLayers?: () => void; layersOpen?: boolean; onToggleHistory?: (trigger: HTMLButtonElement) => void; historyOpen?: boolean } = $props();
+  let { onToggleHistory, historyOpen = false }: { onToggleHistory?: (trigger: HTMLButtonElement) => void; historyOpen?: boolean } = $props();
   import { captureMain3DPNG } from '$lib/utils/captureMain3D';
   import ExportNotice from '$lib/components/ExportNotice.svelte';
   import { exportNotice, exportPNGWithFeedback, exportPDFWithFeedback as exportPDF, exportSVGWithFeedback, exportDXFWithFeedback, exportDWGWithFeedback, downloadInterchangeJson, openInSiblingPlanner, USER_GUIDE_URL } from '$lib/stores/exportNotice';
@@ -23,7 +23,7 @@
   import { resolve } from '$app/paths';
   import { orderedFloors } from '$lib/utils/floors';
   import type { FloorPosition, FloorSeed } from '$lib/stores/project';
-  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, canvasZoom, canvasMinimumZoom, panMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
+  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, canvasZoom, canvasMinimumZoom, panMode, viewerEditMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { get } from 'svelte/store';
   import { laserMeter, laserMeterSupported, connect as connectLaser, disconnect as disconnectLaser } from '$lib/stores/laserMeter';
   import { projectSettings, formatLength } from '$lib/stores/settings';
@@ -36,10 +36,10 @@
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
   import LookEditSwitch from '../shared/LookEditSwitch.svelte';
-  import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
+  import FloorMenu from './FloorMenu.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
-  import { areaSummaryOpen, layerMenuOpen } from '$lib/stores/panelState';
+  import { areaSummaryOpen, elementsOpen } from '$lib/stores/panelState';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -61,15 +61,11 @@
   let activeFloorId = $state('');
   let editingName = $state(false);
   let exportOpen = $state(false);
-  let layerMenuRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
   // Mobile (< md) overflow menu for secondary actions
   let moreOpen = $state(false);
   let moreRef: HTMLDivElement | undefined = $state();
   let moreButton: HTMLButtonElement;
-  // Floor-seed menu on the desktop + button
-  let floorMenuOpen = $state(false);
-  let floorMenuRef: HTMLDivElement | undefined = $state();
   // Inline rename of the current floor (the desktop selector, or the mobile overflow menu)
   let editingFloorName = $state(false);
   let floorName = $state('');
@@ -157,7 +153,6 @@
 
   function onAddFloor(seed: FloorSeed = 'outer', position: FloorPosition = 'top') {
     addFloor(undefined, seed, position);
-    floorMenuOpen = false;
     moreOpen = false;
   }
 
@@ -347,23 +342,15 @@
       if (exportOpen && exportRef && !exportRef.contains(e.target as Node)) {
         exportOpen = false;
       }
-      if ($layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
-        $layerMenuOpen = false;
-      }
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
-      }
-      if (floorMenuOpen && floorMenuRef && !floorMenuRef.contains(e.target as Node)) {
-        floorMenuOpen = false;
       }
     }
     function handleKeydown(e: KeyboardEvent) {
       if (hasOpenModal()) return;
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
-      if ($layerMenuOpen) $layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
-      if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
       if (e.key === 'Escape' && $areaSummaryOpen) areaSummaryOpen.set(false);
     }
@@ -471,87 +458,11 @@
     >{projectName}</button>
   {/if}
 
-  <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
-
-  <!-- Floor selector as buttons (in overflow menu on mobile) -->
-  <div class="flex items-center gap-1 max-xl:hidden">
-    {#if editingFloorName && !moreOpen}
-      <input
-        use:focusInlineEditor={{ select: true }}
-        type="text"
-        maxlength={MAX_FLOOR_NAME_LENGTH}
-        aria-label={$t('floorControls.name')}
-        bind:value={floorName}
-        onblur={onFloorNameBlur}
-        onkeydown={onFloorNameKeydown}
-        class="w-32 rounded bg-white/20 px-2 py-1 text-xs text-white border border-white/30 outline-none"
-      />
-    {:else}
-      <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
-        class="w-32 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('floorControls.switch')}>
-        <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
-        <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
-          {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
-        </optgroup>
-      </select>
-      <button
-        onclick={startFloorRename}
-        class="p-1 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors"
-        title={$t('floorControls.rename')}
-        aria-label={$t('floorControls.rename')}
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-      </button>
-      <!-- Removing a floor is its own button, not hidden in the add menu (#21). -->
-      <button
-        onclick={() => onRemoveFloor(activeFloorId)}
-        disabled={floors.length <= 1}
-        class="p-1 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
-        title={$t('floorControls.remove')}
-        aria-label={$t('floorControls.remove')}
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-      </button>
-    {/if}
-    <div class="relative" bind:this={floorMenuRef}>
-      <button
-        onclick={() => floorMenuOpen = !floorMenuOpen}
-        class="text-white/80 hover:text-white text-xs hover:bg-white/10 px-1.5 py-0.5 rounded transition-colors"
-        title={$t('floorControls.add')}
-        aria-label={$t('floorControls.add')}
-        aria-expanded={floorMenuOpen}
-      >+</button>
-      {#if floorMenuOpen}
-        <div data-popup="menu" class="absolute left-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-64 z-50">
-          <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.top')}</div>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onAddFloor('outer')}>
-            {$t('floorControls.exterior')} <span class="text-gray-400">{$t('floorControls.footprint')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onAddFloor('copy')}>
-            {$t('floorControls.all')} <span class="text-gray-400">{$t('floorControls.partitions')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onAddFloor('empty')}>
-            {$t('floorControls.empty')}
-          </button>
-          <hr class="my-1 border-gray-100" />
-          <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.below')}</div>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.exterior') })} onclick={() => onAddFloor('outer', 'below')}>
-            {$t('floorControls.exterior')} <span class="text-gray-400">{$t('floorControls.footprint')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.all') })} onclick={() => onAddFloor('copy', 'below')}>
-            {$t('floorControls.all')} <span class="text-gray-400">{$t('floorControls.partitions')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.empty') })} onclick={() => onAddFloor('empty', 'below')}>
-            {$t('floorControls.empty')}
-          </button>
-          <hr class="my-1 border-gray-100" />
-          <!-- Storey height, elevation and slab of every floor (#27). -->
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" title={$t('floorsDialog.hint')} onclick={() => { floorsOpen = true; floorMenuOpen = false; }}>
-            {$t('floorsDialog.title')}…
-          </button>
-        </div>
-      {/if}
-    </div>
+  <!-- The floor, in one place: switched and managed here only, in 2D and 3D (#189). Phones use the
+       overflow menu. -->
+  <span class="text-white/40 text-sm max-md:hidden" aria-hidden="true">›</span>
+  <div class="max-md:hidden">
+    <FloorMenu />
   </div>
 
   <div class="flex-1"></div>
@@ -606,6 +517,16 @@
     </div>
   {/if}
 
+  <!-- Look / Edit is a mode, not a view option: it stays here, left of 2D/3D, in both views, so
+       neither switch moves when the view changes (#129, #187). Phones reach it in the overflow menu. -->
+  <div data-pan-switch class="max-md:hidden">
+    {#if mode === '2d'}
+      <LookEditSwitch editing={!$panMode} onchange={(editing) => panMode.set(!editing)} keys={{ look: 'H', edit: 'V' }} />
+    {:else}
+      <LookEditSwitch editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} />
+    {/if}
+  </div>
+
   <!-- 2D/3D pill toggle -->
   <div class="flex bg-white/15 rounded-full p-0.5">
     <button
@@ -622,32 +543,8 @@
     >3D</button>
   </div>
 
-  <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
-  <div class="relative" bind:this={layerMenuRef}>
-    <button
-      onclick={() => { $layerMenuOpen = !$layerMenuOpen; exportOpen = false; }}
-      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {$layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
-      title={$t('layerVisibility.title')}
-      aria-expanded={$layerMenuOpen}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-      <span class="max-2xl:hidden">{$t('layers.title')}</span>
-    </button>
-    {#if $layerMenuOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
-        <LayerVisibilityMenu />
-      </div>
-    {/if}
-  </div>
 
 
-  <!-- Look / Edit: the same switch and words as in 3D (#129). Phones pan with two fingers and
-       reach it in the overflow menu. -->
-  {#if mode === '2d'}
-  <div data-pan-switch class="max-xl:hidden">
-    <LookEditSwitch editing={!$panMode} onchange={(editing) => panMode.set(!editing)} keys={{ look: 'H', edit: 'V' }} />
-  </div>
-  {/if}
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
@@ -757,7 +654,19 @@
       aria-label={$t('laserMeter.label')}
       data-testid="laser-meter"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="12" height="8" rx="1.5"/><path d="M15 12h6"/><path d="M19 10l2 2-2 2"/></svg>
+      {#if embedded}
+        <!-- Embedded in DomusVox: the laserlog mark, so it reads as the same laser
+             connection as in laserlog (domusvox#291). Its own tile keeps it legible in
+             light and dark designs; the dot carries the state colour. -->
+        <span class="relative inline-flex" data-testid="laser-meter-laserlog">
+          <svg width="16" height="16" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><rect width="96" height="96" rx="21" fill="#1F4E79"/><rect x="14" y="36" width="22" height="26" rx="5" fill="#FFFFFF"/><path d="M36 49H66" stroke="#E8A33D" stroke-width="5" stroke-linecap="round"/><circle cx="68" cy="49" r="7" fill="#E8A33D"/><rect x="76" y="18" width="7" height="62" rx="3.5" fill="#FFFFFF"/></svg>
+          {#if $laserMeter.status !== 'idle'}
+            <span class="absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full bg-current ring-1 ring-black/30"></span>
+          {/if}
+        </span>
+      {:else}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="12" height="8" rx="1.5"/><path d="M15 12h6"/><path d="M19 10l2 2-2 2"/></svg>
+      {/if}
       {#if $laserMeter.status === 'connected' && laserReadingText}
         <span class="text-[11px] font-medium tabular-nums max-md:hidden">{laserReadingText}</span>
       {/if}
@@ -798,6 +707,8 @@
     {#if moreOpen}
       <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-56 z-50 max-h-[70vh] overflow-y-auto">
         {#if floors.length > 1 || mode === '2d'}
+          <!-- Phones only: from md up the floor menu sits top left (#189). -->
+          <div class="md:hidden">
           <div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.floors')}</div>
           {#each floors as fl}
             <button class="w-full px-3 py-2 text-sm hover:bg-gray-100 text-left flex items-center gap-2 {fl.id === activeFloorId ? 'text-blue-600 font-semibold' : 'text-gray-700'}" onclick={() => { setActiveFloor(fl.id); moreOpen = false; }}>
@@ -827,17 +738,22 @@
             onclick={() => { onRemoveFloor(activeFloorId); moreOpen = false; }}>{$t('floorControls.remove')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { floorsOpen = true; moreOpen = false; }}>{$t('floorsDialog.title')}</button>
           <div class="h-px bg-gray-100 my-1"></div>
+          </div>
         {/if}
         {#if mode === '2d'}
           <div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('toolbarView.view')}</div>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.min(10, z * 1.25))}>{$t('toolbarView.zoomIn')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.max($canvasMinimumZoom, z / 1.25))}>{$t('toolbarView.zoomOut')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.set(1)}>{$t('toolbarView.resetZoom')} ({$canvasZoom < 0.01 ? ($canvasZoom * 100).toPrecision(2) : Math.round($canvasZoom * 100)}%)</button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>
-          {#if onToggleLayers}
-            <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('elements.title')}</button>
-          {/if}
           <div class="h-px bg-gray-100 my-1"></div>
+        {/if}
+        <!-- Elements on phones, where the status bar scrolls (#193). -->
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left md:hidden" aria-pressed={$elementsOpen} onclick={() => { elementsOpen.update(v => !v); moreOpen = false; }}>{$t('elements.title')}</button>
+        <!-- Look / Edit on phones, in 2D and 3D (#187). -->
+        {#if mode === '2d'}
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>
+        {:else}
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => viewerEditMode.update(v => !v)}>{$viewerEditMode ? '' : '✓ '}{$t('lookEdit.lookOnly')}</button>
         {/if}
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={toggleElevationView}>{$elevationWallId ? '✓ ' : ''}{$t('toolbarView.elevationView')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaSummaryOpen.set(true); moreOpen = false; }}>{$t('areaSummary.title')}</button>
@@ -929,13 +845,6 @@
     [data-top-bar] > button,
     [data-top-bar] > div > button {
       min-width: 40px;
-    }
-  }
-  /* The wall tablet (1280 px, touch) pans with two fingers, so the select/pan switch
-     gives its room to Save, Load and Export there (#21). */
-  @media (pointer: coarse) and (max-width: 1535px) {
-    [data-top-bar] [data-pan-switch] {
-      display: none;
     }
   }
 </style>

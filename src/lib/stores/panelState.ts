@@ -18,8 +18,8 @@ export function rememberedFlag(key: string): Writable<boolean> {
 /** True while the Properties panel has a selection (or a tracing image) to show. Set by PropertiesPanel. */
 export const propertiesInUse = writable(false);
 
-/** The top-bar Layers menu: the one place to show and hide layers. The Elements panel opens it too (#130). */
-export const layerMenuOpen = writable(false);
+/** The Elements list: what the plan holds and what it shows, opened from the status bar or with L (#193). */
+export const elementsOpen = writable(false);
 
 /**
  * The Properties panel closes itself when nothing is selected (issue #164: "the right toolbar
