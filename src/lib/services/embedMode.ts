@@ -8,6 +8,14 @@ export function isEmbedded(url: URL | Location | undefined = typeof window === '
   return !!url && new URLSearchParams(url.search).get('embed') === '1';
 }
 
+/**
+ * View mode (`/editor?embed=1&view=1`): the host shows the plan in 3D only, for looking at it on a
+ * wall tablet. No tool bars, no editing, touch to turn and zoom, a button back to the start view.
+ */
+export function isEmbedView(url: URL | Location | undefined = typeof window === 'undefined' ? undefined : window.location): boolean {
+  return isEmbedded(url) && new URLSearchParams(url!.search).get('view') === '1';
+}
+
 /** The running embed session: `done` saves and hands the plan back to the host app. */
 export const embedSession = writable<{ done: () => Promise<void> } | null>(null);
 

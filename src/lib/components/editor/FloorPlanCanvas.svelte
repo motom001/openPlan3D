@@ -23,7 +23,8 @@
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow, orderedFloors } from '$lib/utils/floors';
+  import { getFloorBelow } from '$lib/utils/floors';
+  import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
@@ -4662,7 +4663,6 @@
 
   /** The furniture or stair handle being dragged, for the cursor. */
   /** The floors for the switcher in the status bar, in the same order as in the top bar (#124). */
-  let statusFloors = $derived(orderedFloors($currentProject?.floors ?? []).map(entry => entry.floor));
 
   let activeHandle = $derived(draggingHandle ?? stairHandleDrag?.handle ?? null);
   let cursorStyle = $derived(
@@ -4855,19 +4855,7 @@
   {/if}
   <!-- Keep controls above classic horizontal scrollbars, which consume height on Linux. -->
   <div style:--visible-bottom={`${zoomControlsBottom}px`} class="absolute bottom-2 right-2 max-md:bottom-[calc(var(--visible-bottom)+3rem)] max-md:left-2 max-md:overflow-x-auto max-md:min-h-12 max-md:items-center whitespace-nowrap [&>*]:shrink-0 md:max-w-[calc(100%-19rem)] md:justify-end md:overflow-hidden bg-white/80 rounded px-2 py-1 text-xs text-gray-500 flex items-center gap-3">
-    <!-- The current floor is a fact about the plan too, and is never cut off (#124). -->
-    {#if statusFloors.length > 0}
-      <select
-        aria-label={$t('canvasStatus.floor')}
-        title={$t('floorControls.switch')}
-        data-status-floor
-        value={currentFloor?.id}
-        onchange={(e) => setActiveFloor(e.currentTarget.value)}
-        class="shrink-0 max-w-36 truncate rounded border border-gray-200 bg-white/90 h-5 px-1 py-0 text-xs leading-none font-medium text-gray-700 hover:border-gray-400"
-      >
-        {#each statusFloors as floor (floor.id)}<option value={floor.id}>{floor.name}</option>{/each}
-      </select>
-    {/if}
+    <!-- The floor is chosen in one place, top left in the top bar (#189). -->
     <!-- Facts about the plan, apart from the switches that change the view (#124). -->
     <div role="group" aria-label={$t('canvasStatus.facts')} data-status-facts class="flex items-center gap-3 md:min-w-0 md:shrink! md:overflow-hidden [&>*]:shrink-0">
       {#if detectedRooms.length > 0}
@@ -4875,17 +4863,14 @@
         <!-- The area opens the summary of all areas, where it already is (#132). -->
         <button data-status-area class="underline decoration-dotted underline-offset-2 hover:text-gray-700" onclick={() => areaSummaryOpen.set(true)} title={$t('areaSummary.open')}>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</button>
       {/if}
+      <!-- The counts are read out, and seen as one number on the Elements button (#193). -->
       {#if currentFloor}
-        <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>
-        {#if currentFloor.doors.length > 0}
-          <span>{$t(currentFloor.doors.length === 1 ? 'canvasStatus.doorsOne' : 'canvasStatus.doorsMany', { count: currentFloor.doors.length })}</span>
-        {/if}
-        {#if currentFloor.windows.length > 0}
-          <span>{$t(currentFloor.windows.length === 1 ? 'canvasStatus.windowsOne' : 'canvasStatus.windowsMany', { count: currentFloor.windows.length })}</span>
-        {/if}
-        {#if currentFloor.furniture.length > 0}
-          <span>{$t(currentFloor.furniture.length === 1 ? 'canvasStatus.objectsOne' : 'canvasStatus.objectsMany', { count: currentFloor.furniture.length })}</span>
-        {/if}
+        <span class="sr-only" data-status-counts>
+          <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>
+          {#if currentFloor.doors.length}<span>{$t(currentFloor.doors.length === 1 ? 'canvasStatus.doorsOne' : 'canvasStatus.doorsMany', { count: currentFloor.doors.length })}</span>{/if}
+          {#if currentFloor.windows.length}<span>{$t(currentFloor.windows.length === 1 ? 'canvasStatus.windowsOne' : 'canvasStatus.windowsMany', { count: currentFloor.windows.length })}</span>{/if}
+          {#if currentFloor.furniture.length}<span>{$t(currentFloor.furniture.length === 1 ? 'canvasStatus.objectsOne' : 'canvasStatus.objectsMany', { count: currentFloor.furniture.length })}</span>{/if}
+        </span>
       {/if}
       {#if currentSelectedIds.size > 1}
         <span class="text-blue-600 font-medium">{$t('canvasStatus.selected', { count: currentSelectedIds.size })}</span>
@@ -4906,6 +4891,8 @@
         {showMinimap ? '🗺' : '🗺'} {$t('canvasDisplay.map')}
       </button>
     </div>
+    <!-- Everything on the floor, counted once: opens the Elements list, at the right end in 2D and 3D (#193). -->
+    <ElementsButton />
   </div>
   <!-- Measurements and dimensions have no Properties panel, so their actions live on this toolbar. -->
   {#if currentTool === 'select' && !elevationOpen && !draggingDimension && !editingDimensionId}

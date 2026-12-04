@@ -68,6 +68,9 @@ export function activateMeasurementTool(tool: 'measure' | 'annotate') {
 export const snapEnabled = writable<boolean>(true);
 /** When true, left-click drag pans the canvas instead of selecting */
 export const panMode = writable<boolean>(false);
+/** 3D: true while the 3D view edits (Edit), false while it only shows the plan (Look). The switch
+ *  lives in the top bar next to 2D/3D, so it stays put when the view changes (#187). */
+export const viewerEditMode = writable<boolean>(false);
 export const showFurnitureStore = writable<boolean>(true);
 export const selectedElementId = writable<string | null>(null);
 /** Multi-select: set of element IDs currently selected (used alongside selectedElementId for marquee/shift-click) */

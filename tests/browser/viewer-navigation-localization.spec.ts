@@ -24,8 +24,8 @@ test('Portuguese 3D navigation preserves project data and exports a screenshot',
   await viewer.getByRole('button', { name: 'Vista superior', exact: true }).click();
   await viewer.getByRole('button', { name: 'Tornar paredes transparentes', exact: true }).click();
   await viewer.getByRole('button', { name: 'Mostrar paredes sólidas', exact: true }).click();
-  await viewer.getByRole('group', { name: 'Ver ou editar', exact: true }).getByRole('button', { name: 'Editar', exact: true }).click();
-  await viewer.getByRole('group', { name: 'Ver ou editar', exact: true }).getByRole('button', { name: 'Ver', exact: true }).click();
+  await page.locator('[data-top-bar]').getByRole('group', { name: 'Ver ou editar', exact: true }).getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.locator('[data-top-bar]').getByRole('group', { name: 'Ver ou editar', exact: true }).getByRole('button', { name: 'Ver', exact: true }).click();
   const camera = viewer.getByRole('button', { name: 'Posicionar câmera interna', exact: true });
   await camera.click();
   await expect(viewer.getByText('📷 Clique no piso para posicionar a câmera', { exact: true })).toBeVisible();

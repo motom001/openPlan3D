@@ -209,7 +209,7 @@ test('room slabs preserve recesses and separate rooms across active-floor switch
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/room-slabs.openplan.json'));
   // Slabs are set per floor in the Floors dialog (#27).
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Floors…', exact: true }).click();
   const thickness = page.getByRole('spinbutton', { name: 'Slab Floor 1 slab thickness (cm)', exact: true });
   await expect(thickness).toHaveValue('5');

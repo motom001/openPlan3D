@@ -118,7 +118,7 @@ test('the plan keeps its pan and zoom across floors only with the option on', as
   await noteAt(1, moved);
 
   // Adding a floor keeps the view as well (an empty floor has nothing to show it, so come back).
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: /^Empty floor/ }).click();
   await expect(page.getByRole('combobox', { name: 'Current floor', exact: true })).not.toHaveValue('floor-0');
   expect(await zoom()).toBe(zoomedIn);

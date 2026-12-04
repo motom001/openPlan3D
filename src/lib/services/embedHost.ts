@@ -14,6 +14,9 @@ import { localStore } from '$lib/services/datastore';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 import { hostCatalog, readHostCatalog } from './hostCatalog';
 import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
+import { liveLights, readLiveLights } from '$lib/stores/liveLights';
+import { viewTap, type ViewTap } from '$lib/stores/viewTap';
+import { liveSun, readLiveSun } from '$lib/stores/liveSun';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizedNorth } from '$lib/utils/northArrow';
@@ -87,6 +90,8 @@ export type EmbedOptions = { done: boolean; ai: boolean; language: boolean; them
 
 export type EditorMessage =
   | { type: 'openplan3d'; version: number; kind: 'ready' }
+  /** View mode: what someone tapped (docs/embedding.md). */
+  | ({ type: 'openplan3d'; version: number; kind: 'tapped' } & ViewTap)
   | {
       type: 'openplan3d'; version: number; kind: 'changed' | 'done'; project: unknown;
       /** Each room's outline and a point inside it, in cm, as the editor sees them (issue #19). */
@@ -266,6 +271,8 @@ export function startEmbedHost(
     const states = readStatesMessage(event.data);
     if (states) {
       liveOpenings.set(states);
+      liveLights.set(readLiveLights((event.data as { lights?: unknown }).lights));
+      liveSun.set(readLiveSun((event.data as { sun?: unknown }).sun));
       return;
     }
     // Marks point at something in the plan; like live states they are only drawn.
@@ -321,6 +328,10 @@ export function startEmbedHost(
     if (project) void snapshotAfterSave(project);
   });
 
+  const stopTaps = viewTap.subscribe(tap => {
+    if (tap && loaded) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'tapped', ...tap });
+  });
+
   send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'ready' });
 
   return {
@@ -331,6 +342,7 @@ export function startEmbedHost(
     stop() {
       window.removeEventListener('message', listener);
       stopSaves();
+      stopTaps();
     },
   };
 }

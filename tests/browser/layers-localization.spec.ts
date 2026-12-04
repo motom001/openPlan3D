@@ -11,7 +11,9 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'layers.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-  for (const text of ['4 paredes', '1 porta', '1 janela', '1 ambiente']) await expect(page.getByText(text, { exact: true })).toBeVisible();
+  // The status bar counts everything once and opens the Elements list with it (#193).
+  await expect(page.getByText('1 ambiente', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-elements-toggle]')).toHaveText(/^\d+ elementos$/);
   async function exported() {
     await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
     const pending = page.waitForEvent('download');
@@ -49,51 +51,50 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
       }
     }
   }
-  // One Layers menu in the top bar at every width (#24).
-  const visibility = page.getByTitle('Visibilidade das camadas', { exact: true });
-  {
-    await visibility.click();
-    const walls = page.getByRole('checkbox', { name: 'Paredes', exact: true });
-    await expect(walls).toBeChecked();
-    await walls.click();
-    await expect(walls).not.toBeChecked();
-    await walls.click();
-    await expect(page.getByRole('checkbox', { name: 'Pavimento abaixo', exact: true })).toBeDisabled();
-    const labels = page.getByRole('checkbox', { name: 'Nomes dos ambientes', exact: true });
-    const wasChecked = await labels.isChecked();
-    await labels.click();
-    await expect(labels).toBeChecked({ checked: !wasChecked });
-    await labels.click();
-    const furniture = page.getByRole('checkbox', { name: 'Móveis', exact: true });
-    await page.getByRole('button', { name: 'Só a planta', exact: true }).click();
-    await expect(furniture).not.toBeChecked();
-    await expect(walls).toBeChecked();
-    await expect(page.getByRole('button', { name: 'Só a planta', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Tudo', exact: true }).click();
-    await expect(furniture).toBeChecked();
-    await page.keyboard.press('Escape');
-    await expect(walls).toHaveCount(0);
-  }
-  if (width < 768) {
-    await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
-    await page.getByRole('button', { name: 'Elementos', exact: true }).click();
-  } else {
-    const layers = page.locator('[data-elements-toggle]');
-    await expect(layers).toHaveAttribute('aria-expanded', 'false');
-    await layers.click();
-    await expect(layers).toHaveAttribute('aria-expanded', 'true');
-  }
-  await expect(page.getByRole('button', { name: 'Fechar o painel de elementos', exact: true })).toBeVisible();
-  // Hiding lives in the one Layers menu, which the panel opens (#130).
-  await page.getByRole('button', { name: 'Abrir Camadas', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Paredes', exact: true }).uncheck();
-  await page.getByTitle('Visibilidade das camadas', { exact: true }).click();
-  const hidden = page.getByText('oculto', { exact: true });
-  await expect(hidden).toBeVisible();
+  // Showing and hiding lives in the Elements list, in groups with ticks (#193).
+  const openElements = async () => {
+    if (width < 768) {
+      await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
+      await page.getByRole('button', { name: 'Elementos', exact: true }).click();
+    } else {
+      const layers = page.locator('[data-elements-toggle]');
+      await expect(layers).toHaveAttribute('aria-expanded', 'false');
+      await layers.click();
+      await expect(layers).toHaveAttribute('aria-expanded', 'true');
+    }
+  };
+  await openElements();
+  const close = page.getByRole('button', { name: 'Fechar o painel de elementos', exact: true });
+  await expect(close).toBeVisible();
+  const walls = page.getByRole('checkbox', { name: 'Paredes', exact: true });
+  await expect(walls).toBeChecked();
+  await walls.click();
+  await expect(walls).not.toBeChecked();
+  await walls.click();
+  await expect(page.getByRole('checkbox', { name: 'Pavimento abaixo', exact: true })).toBeDisabled();
+  const labels = page.getByRole('checkbox', { name: 'Nomes dos ambientes', exact: true });
+  const wasChecked = await labels.isChecked();
+  await labels.click();
+  await expect(labels).toBeChecked({ checked: !wasChecked });
+  await labels.click();
+  // A group's tick switches all of it.
+  const planTick = page.getByRole('checkbox', { name: 'Planta', exact: true });
+  await expect(planTick).toBeChecked();
+  await planTick.click();
+  await expect(walls).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Portas', exact: true })).not.toBeChecked();
+  await planTick.click();
+  await expect(walls).toBeChecked();
+  // Picking a hidden wall shows its kind again and selects it.
+  await walls.uncheck();
+  const wallKind = page.getByRole('button', { name: /^Paredes \d/ });
+  if (await wallKind.getAttribute('aria-expanded') !== 'true') await wallKind.click();
   const wall = page.getByRole('button', { name: /Parede 1$/, exact: false });
   await wall.click();
-  await expect(hidden).toHaveCount(0);
+  await expect(walls).toBeChecked();
   await expect(wall).toHaveClass(/bg-blue-100/);
+  const noteKind = page.getByRole('button', { name: /^Notas de texto \d/ });
+  if (await noteKind.getAttribute('aria-expanded') !== 'true') await noteKind.click();
   const note = page.getByRole('button', { name: 'T Nota 1 (Original {number} note)', exact: true });
   await note.click();
   await expect(note).toHaveClass(/bg-blue-100/);
