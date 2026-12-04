@@ -24,6 +24,7 @@
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
   import { getFloorBelow, orderedFloors } from '$lib/utils/floors';
+  import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
@@ -4875,17 +4876,14 @@
         <!-- The area opens the summary of all areas, where it already is (#132). -->
         <button data-status-area class="underline decoration-dotted underline-offset-2 hover:text-gray-700" onclick={() => areaSummaryOpen.set(true)} title={$t('areaSummary.open')}>{formatArea(detectedRooms.reduce((s, r) => s + r.area, 0), $projectSettings.units)}</button>
       {/if}
+      <!-- The counts are read out, and seen as one number on the Elements button (#193). -->
       {#if currentFloor}
-        <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>
-        {#if currentFloor.doors.length > 0}
-          <span>{$t(currentFloor.doors.length === 1 ? 'canvasStatus.doorsOne' : 'canvasStatus.doorsMany', { count: currentFloor.doors.length })}</span>
-        {/if}
-        {#if currentFloor.windows.length > 0}
-          <span>{$t(currentFloor.windows.length === 1 ? 'canvasStatus.windowsOne' : 'canvasStatus.windowsMany', { count: currentFloor.windows.length })}</span>
-        {/if}
-        {#if currentFloor.furniture.length > 0}
-          <span>{$t(currentFloor.furniture.length === 1 ? 'canvasStatus.objectsOne' : 'canvasStatus.objectsMany', { count: currentFloor.furniture.length })}</span>
-        {/if}
+        <span class="sr-only" data-status-counts>
+          <span>{$t(currentFloor.walls.length === 1 ? 'canvasStatus.wallsOne' : 'canvasStatus.wallsMany', { count: currentFloor.walls.length })}</span>
+          {#if currentFloor.doors.length}<span>{$t(currentFloor.doors.length === 1 ? 'canvasStatus.doorsOne' : 'canvasStatus.doorsMany', { count: currentFloor.doors.length })}</span>{/if}
+          {#if currentFloor.windows.length}<span>{$t(currentFloor.windows.length === 1 ? 'canvasStatus.windowsOne' : 'canvasStatus.windowsMany', { count: currentFloor.windows.length })}</span>{/if}
+          {#if currentFloor.furniture.length}<span>{$t(currentFloor.furniture.length === 1 ? 'canvasStatus.objectsOne' : 'canvasStatus.objectsMany', { count: currentFloor.furniture.length })}</span>{/if}
+        </span>
       {/if}
       {#if currentSelectedIds.size > 1}
         <span class="text-blue-600 font-medium">{$t('canvasStatus.selected', { count: currentSelectedIds.size })}</span>
@@ -4906,6 +4904,8 @@
         {showMinimap ? '🗺' : '🗺'} {$t('canvasDisplay.map')}
       </button>
     </div>
+    <!-- Everything on the floor, counted once: opens the Elements list, at the right end in 2D and 3D (#193). -->
+    <ElementsButton />
   </div>
   <!-- Measurements and dimensions have no Properties panel, so their actions live on this toolbar. -->
   {#if currentTool === 'select' && !elevationOpen && !draggingDimension && !editingDimensionId}

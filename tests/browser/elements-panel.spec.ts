@@ -19,13 +19,13 @@ test('the Elements panel starts folded, groups furniture and closes itself', asy
   await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
 
   await page.locator('[data-elements-toggle]').click();
-  const walls = page.getByRole('button', { name: /^🧱 Walls/ });
+  const walls = page.getByRole('button', { name: /^Walls \d/ });
   await expect(walls).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: '─ Wall 1', exact: true })).toHaveCount(0);
   await walls.click();
   await expect(page.getByRole('button', { name: '─ Wall 1', exact: true })).toBeVisible();
 
-  const furniture = page.getByRole('button', { name: /^🪑 Furniture/ });
+  const furniture = page.getByRole('button', { name: /^Furniture \d/ });
   await furniture.click();
   await expect(page.getByRole('button', { name: /^Living Room/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('button', { name: /^Lighting/ })).toBeVisible();
@@ -33,23 +33,37 @@ test('the Elements panel starts folded, groups furniture and closes itself', asy
   // The choice is remembered.
   await page.reload();
   await page.locator('[data-elements-toggle]').click();
-  await expect(page.getByRole('button', { name: /^🧱 Walls/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: /^Walls \d/ })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Close elements panel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Close elements panel', exact: true })).toHaveCount(0);
 });
 
-// One place to show and hide layers: the top-bar Layers menu. The Elements panel only lists and
-// selects, and its corner button carries a label (#130).
-test('the Elements panel lists only and points to Layers for hiding', async ({ page }) => {
+// Elements and layers are one list (#193): the status bar counts everything and opens it, at the
+// same place in 2D and 3D; ticks show and hide, groups switch all of their kinds; no Layers menu.
+test('one Elements list shows, hides and finds, opened from the status bar in 2D and 3D', async ({ page }) => {
   await page.goto('/editor');
   const toggle = page.locator('[data-elements-toggle]');
-  await expect(toggle).toHaveText(/Elements/);
-  const box = await toggle.boundingBox();
-  expect(box!.width).toBeGreaterThan(60);
+  await expect(toggle).toHaveText(/^\d+ elements?$/);
+  await expect(page.locator('[data-top-bar]').getByRole('button', { name: /Layers/ })).toHaveCount(0);
   await toggle.click();
-  await expect(page.getByText('Show and hide walls, doors, furniture and more in one place: Layers.')).toBeVisible();
-  await page.getByRole('button', { name: 'Open Layers', exact: true }).click();
-  await expect(page.getByRole('checkbox', { name: 'Walls', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Hide / })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Show .+/ }).filter({ hasText: '👁' })).toHaveCount(0);
+  const in2D = await toggle.boundingBox();
+  // A new plan has no walls yet: kinds with nothing in them stay out of the list, groups stay.
+  await expect(page.getByRole('checkbox', { name: 'Walls', exact: true })).toHaveCount(0);
+  const walls = page.getByRole('checkbox', { name: 'Floor plan', exact: true });
+  await expect(walls).toBeChecked();
+  const helpers = page.getByRole('checkbox', { name: 'Helpers', exact: true });
+  await expect(helpers).toBeChecked();
+  await helpers.click();
+  await expect(page.getByRole('checkbox', { name: 'Automatic dimensions', exact: true })).not.toBeChecked();
+  await helpers.click();
+  await expect(page.getByRole('checkbox', { name: 'Automatic dimensions', exact: true })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Open Layers', exact: true })).toHaveCount(0);
+
+  await page.locator('[data-top-bar]').getByRole('button', { name: '3D', exact: true }).click();
+  await expect(walls).toBeVisible();
+  expect(await toggle.boundingBox()).toEqual(in2D);
+  await walls.uncheck();
+  await expect(walls).not.toBeChecked();
+  await page.getByRole('button', { name: 'Close elements panel', exact: true }).click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });

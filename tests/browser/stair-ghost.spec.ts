@@ -45,9 +45,9 @@ for (const width of [1440,390]) {
     await page.mouse.click(painted[0].x,painted[0].y);
     await expect(page.getByText('Stair Properties', { exact: true })).toHaveCount(0);
     await testInfo.attach(`stair-ghost-${width}`, { body: await page.screenshot(),contentType: 'image/png' });
-    await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
+    await page.locator('[data-elements-toggle]').press('Enter');
     await page.getByRole('checkbox', { name: 'Floor Below (Ground Floor)',exact: true }).uncheck();
-    await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
+    await page.locator('[data-elements-toggle]').press('Enter');
     await expect.poll(async () => (await labels())?.length).toBe(0);
     await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await expect(page.getByRole('button', { name: 'Zoom to 100%',exact: true })).toHaveText('100%');
