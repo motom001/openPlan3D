@@ -4,10 +4,9 @@
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
-  import LookEditSwitch from '../shared/LookEditSwitch.svelte';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog';
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
   import { liveLights, glowOf } from '$lib/stores/liveLights';
@@ -19,7 +18,7 @@
   import { generateOpenAIRenderImage, validateOpenAIConfig, getEffectiveModel, normalizeBaseUrl } from '$lib/utils/openaiClient';
   import OpenAIModelPicker from '$lib/components/ai/OpenAIModelPicker.svelte';
   import { isEmbedded, embedHostChoices } from '$lib/services/embedMode';
-  import { activeFloor, currentProject, selectedElementId } from '$lib/stores/project';
+  import { activeFloor, currentProject, selectedElementId, viewerEditMode } from '$lib/stores/project';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import type { Floor, Wall, Door, Window as Win, Stair, Point } from '$lib/models/types';
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
@@ -109,8 +108,22 @@
   let selectedWallId3D: string | null = null;
   const wallHighlight = createWallHighlight();
 
-  // 3D Edit mode — enables click-to-select
+  // 3D Edit mode — enables click-to-select. The Look / Edit switch is in the top bar (#187).
   let editMode = $state(false);
+  /** Look or Edit, from the top bar or from here (Escape, the camera): one place decides what follows. */
+  function setEditMode(editing: boolean) {
+    if (editing === editMode) return;
+    editMode = editing;
+    if (editMode && walkthroughMode) exitWalkthroughMode();
+    if (!editMode) selectedElementId.set(null);
+  }
+  $effect(() => { viewerEditMode.set(editMode); });
+  const stopEditModeSync = viewerEditMode.subscribe(setEditMode);
+  onDestroy(() => {
+    stopEditModeSync();
+    // The next 3D view starts in Look again, as before.
+    viewerEditMode.set(false);
+  });
   // Wall transparency toggle
   let wallsTransparent = $state(false);
   // Multi-floor stacking
@@ -2700,10 +2713,6 @@
     </button>
 
     {#if !viewOnly}
-    <!-- Look / Edit: the same switch and words as in 2D (#129). -->
-    <div class="self-center">
-      <LookEditSwitch tone="viewer" editing={editMode} onchange={(editing) => { if (editing === editMode) return; editMode = editing; if (editMode && walkthroughMode) { exitWalkthroughMode(); } if (!editMode) { selectedElementId.set(null); } }} />
-    </div>
 
     <!-- Interior Camera Button -->
     <button

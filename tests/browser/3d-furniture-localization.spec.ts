@@ -18,7 +18,7 @@ test('Portuguese 3D furniture placement preserves catalog identity and undo', as
   const canvas = viewer.locator('canvas').last();
   // The first production navigation loads the 3D bundle before creating canvas.
   await expect(canvas).toBeVisible({ timeout: 60_000 });
-  await viewer.getByRole('group', { name: 'Ver ou editar', exact: true }).getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.locator('[data-top-bar]').getByRole('group', { name: 'Ver ou editar', exact: true }).getByRole('button', { name: 'Editar', exact: true }).click();
   await viewer.getByRole('button', { name: 'Posicionar móveis', exact: true }).click();
   const living = viewer.getByRole('button', { name: 'Sala de estar', exact: true });
   await expect(living).toHaveAttribute('aria-pressed', 'true');
