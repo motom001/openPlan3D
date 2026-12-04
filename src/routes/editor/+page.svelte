@@ -23,10 +23,11 @@
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
   import PropertiesPanel from '$lib/components/sidebar/PropertiesPanel.svelte';
   import LayersPanel from '$lib/components/sidebar/LayersPanel.svelte';
+  import ElementsButton from '$lib/components/editor/ElementsButton.svelte';
+  import { elementsOpen } from '$lib/stores/panelState';
   import PropertiesTab from '$lib/components/sidebar/PropertiesTab.svelte';
   import PropertiesEmpty from '$lib/components/sidebar/PropertiesEmpty.svelte';
 
-  let showLayers = $state(false);
   import FloorPlanCanvas from '$lib/components/editor/FloorPlanCanvas.svelte';
   import AlignmentToolbar from '$lib/components/editor/AlignmentToolbar.svelte';
   import UndoHistoryPanel from '$lib/components/editor/UndoHistoryPanel.svelte';
@@ -251,7 +252,7 @@
     }
     if (e.key === '?' && !mod && !e.altKey && !typing) { showHelp = !showHelp; e.preventDefault(); }
     if (e.key === 'Escape' && showHelp) showHelp = false;
-    if (e.key === 'l' && !mod && !e.altKey && !typing) showLayers = !showLayers;
+    if (e.key === 'l' && !mod && !e.altKey && !typing) elementsOpen.update(v => !v);
   }
 </script>
 
@@ -268,7 +269,7 @@
   </main>
 {:else if ready}
   <div class="h-screen flex flex-col overflow-hidden">
-    <TopBar onToggleLayers={() => showLayers = !showLayers} layersOpen={showLayers} onToggleHistory={toggleHistory} historyOpen={showUndoHistory} />
+    <TopBar onToggleHistory={toggleHistory} historyOpen={showUndoHistory} />
     <!-- Keep canvas/viewer controls beneath toolbar menus and project dialogs. -->
     <div class="flex flex-1 overflow-hidden isolate">
       {#if mode === '2d'}
@@ -298,11 +299,16 @@
           {:else}
             <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
           {/if}
+          <!-- The same place as at the right end of the 2D status bar, so it does not move (#193). -->
+          <div class="absolute bottom-2 right-2 z-10 bg-white/80 rounded px-2 py-1 text-xs flex items-center">
+            <ElementsButton />
+          </div>
         {/if}
         <PropertiesTab />
       </div>
-      {#if showLayers && mode === '2d'}
-        <LayersPanel onclose={() => showLayers = false} />
+      <!-- Elements, in 2D and 3D: what the plan holds and shows (#193). -->
+      {#if $elementsOpen}
+        <LayersPanel onclose={() => elementsOpen.set(false)} />
       {/if}
       <PropertiesPanel is3D={mode === '3d'} />
       <PropertiesEmpty is3D={mode === '3d'} />
@@ -322,24 +328,6 @@
     </button>
   {/if}
 
-  <!-- Layers toggle button -->
-  {#if mode === '2d'}
-    <!-- A labelled button people can find, not a bare icon (#130). -->
-    <button
-      class="max-md:hidden fixed bottom-4 left-14 h-8 px-3 inline-flex items-center gap-1.5 rounded-full border shadow-lg transition-colors z-50 text-sm font-medium"
-      class:bg-blue-600={showLayers}
-      class:border-blue-600={showLayers}
-      class:text-white={showLayers}
-      class:bg-white={!showLayers}
-      class:border-gray-300={!showLayers}
-      class:text-gray-700={!showLayers}
-      class:hover:bg-gray-50={!showLayers}
-      onclick={() => showLayers = !showLayers}
-      title={$t('editorPanels.layersTitle')}
-      aria-expanded={showLayers}
-      data-elements-toggle
-    ><span aria-hidden="true">🗂</span>{$t('elements.title')}</button>
-  {/if}
 
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
 

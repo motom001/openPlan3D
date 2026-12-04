@@ -3,7 +3,7 @@
   const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
-  let { onToggleLayers, layersOpen = false, onToggleHistory, historyOpen = false }: { onToggleLayers?: () => void; layersOpen?: boolean; onToggleHistory?: (trigger: HTMLButtonElement) => void; historyOpen?: boolean } = $props();
+  let { onToggleHistory, historyOpen = false }: { onToggleHistory?: (trigger: HTMLButtonElement) => void; historyOpen?: boolean } = $props();
   import { captureMain3DPNG } from '$lib/utils/captureMain3D';
   import ExportNotice from '$lib/components/ExportNotice.svelte';
   import { exportNotice, exportPNGWithFeedback, exportPDFWithFeedback as exportPDF, exportSVGWithFeedback, exportDXFWithFeedback, exportDWGWithFeedback, downloadInterchangeJson, openInSiblingPlanner, USER_GUIDE_URL } from '$lib/stores/exportNotice';
@@ -36,11 +36,10 @@
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
   import LookEditSwitch from '../shared/LookEditSwitch.svelte';
-  import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
   import FloorMenu from './FloorMenu.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
-  import { areaSummaryOpen, layerMenuOpen } from '$lib/stores/panelState';
+  import { areaSummaryOpen, elementsOpen } from '$lib/stores/panelState';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -62,7 +61,6 @@
   let activeFloorId = $state('');
   let editingName = $state(false);
   let exportOpen = $state(false);
-  let layerMenuRef: HTMLDivElement;
   let exportRef: HTMLDivElement;
   // Mobile (< md) overflow menu for secondary actions
   let moreOpen = $state(false);
@@ -344,9 +342,6 @@
       if (exportOpen && exportRef && !exportRef.contains(e.target as Node)) {
         exportOpen = false;
       }
-      if ($layerMenuOpen && layerMenuRef && !layerMenuRef.contains(e.target as Node)) {
-        $layerMenuOpen = false;
-      }
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
       }
@@ -355,7 +350,6 @@
       if (hasOpenModal()) return;
       if (e.key !== 'Escape') return;
       if (exportOpen) exportOpen = false;
-      if ($layerMenuOpen) $layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
       if (e.key === 'Escape' && $areaSummaryOpen) areaSummaryOpen.set(false);
@@ -549,23 +543,6 @@
     >3D</button>
   </div>
 
-  <!-- One place for what the plan shows, in 2D, 3D and exports (#24). -->
-  <div class="relative" bind:this={layerMenuRef}>
-    <button
-      onclick={() => { $layerMenuOpen = !$layerMenuOpen; exportOpen = false; }}
-      class="px-2 py-1.5 text-sm rounded transition-colors flex items-center gap-1.5 {$layerMenuOpen ? 'text-white bg-white/20' : 'text-white/80 hover:text-white hover:bg-white/10'}"
-      title={$t('layerVisibility.title')}
-      aria-expanded={$layerMenuOpen}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-      <span class="max-2xl:hidden">{$t('layers.title')}</span>
-    </button>
-    {#if $layerMenuOpen}
-      <div data-popup="menu" class="absolute right-0 top-full mt-1 max-md:fixed max-md:right-auto max-md:left-2 max-md:top-12 bg-white rounded-lg shadow-lg border border-gray-200 p-3 w-60 max-w-[calc(100vw-1rem)] z-50 max-h-[70vh] overflow-y-auto">
-        <LayerVisibilityMenu />
-      </div>
-    {/if}
-  </div>
 
 
 
@@ -768,11 +745,10 @@
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.min(10, z * 1.25))}>{$t('toolbarView.zoomIn')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.max($canvasMinimumZoom, z / 1.25))}>{$t('toolbarView.zoomOut')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.set(1)}>{$t('toolbarView.resetZoom')} ({$canvasZoom < 0.01 ? ($canvasZoom * 100).toPrecision(2) : Math.round($canvasZoom * 100)}%)</button>
-          {#if onToggleLayers}
-            <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('elements.title')}</button>
-          {/if}
           <div class="h-px bg-gray-100 my-1"></div>
         {/if}
+        <!-- Elements on phones, where the status bar scrolls (#193). -->
+        <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left md:hidden" aria-pressed={$elementsOpen} onclick={() => { elementsOpen.update(v => !v); moreOpen = false; }}>{$t('elements.title')}</button>
         <!-- Look / Edit on phones, in 2D and 3D (#187). -->
         {#if mode === '2d'}
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>

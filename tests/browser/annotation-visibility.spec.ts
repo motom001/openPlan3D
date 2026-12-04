@@ -28,10 +28,12 @@ for(const [key,category,label,layer] of [['textAnnotations','Text notes','Note 1
   const before=await exported();await save.press('f');
   await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
   const point=await page.evaluate(()=>(window as any).__annotationPoint);
-  await save.press('l');await page.getByRole('button',{name:new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))}).click();
-  // Hiding happens in the one Layers menu, reached from the Elements panel (#130).
-  await page.getByRole('button',{name:'Open Layers',exact:true}).click();
-  await page.getByRole('checkbox',{name:layer,exact:true}).uncheck();await page.getByTitle('Layer Visibility',{exact:true}).click();await save.press('l');
+  // Showing, hiding and finding are one Elements list (#193): open the kind, pick the item, untick the kind.
+  async function pick(){await save.press('l');const kind=page.getByRole('button',{name:new RegExp(`${category} \\d+$`)});
+   if(await kind.getAttribute('aria-expanded')!=='true')await kind.click();
+   await page.getByRole('button',{name:new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))}).click();}
+  await pick();
+  await page.getByRole('checkbox',{name:layer,exact:true}).uncheck();await save.press('l');
   await save.press('Delete');expect(await exported()).toEqual(before);
   await page.mouse.click(point.x,point.y);await save.press('Delete');expect(await exported()).toEqual(before);
   await page.evaluate(()=>{(window as any).__annotationDraws=0;});await save.press('f');
@@ -41,9 +43,8 @@ for(const [key,category,label,layer] of [['textAnnotations','Text notes','Note 1
   await save.press('ControlOrMeta+a');await save.press('Delete');
   const deleted=await exported();expect(deleted[key]).toEqual(before[key]);expect(deleted.furniture).toEqual([]);
   await page.getByRole('button',{name:'Undo',exact:true}).click();expect(await exported()).toEqual(before);
-  await save.press('l');await page.getByRole('button',{name:new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))}).click();
-  await page.getByRole('button',{name:'Open Layers',exact:true}).click();
-  await expect(page.getByRole('checkbox',{name:layer,exact:true})).toBeChecked();await page.getByTitle('Layer Visibility',{exact:true}).click();await save.press('l');await save.press('f');
+  await pick();
+  await expect(page.getByRole('checkbox',{name:layer,exact:true})).toBeChecked();await save.press('l');await save.press('f');
   await expect.poll(()=>page.evaluate(()=>(window as any).__annotationDraws)).toBeGreaterThan(0);
   expect(await exported()).toEqual(before);
  });
