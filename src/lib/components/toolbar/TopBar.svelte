@@ -951,11 +951,4 @@
       min-width: 40px;
     }
   }
-  /* The wall tablet (1280 px, touch) pans with two fingers, so the select/pan switch
-     gives its room to Save, Load and Export there (#21). */
-  @media (pointer: coarse) and (max-width: 1535px) {
-    [data-top-bar] [data-pan-switch] {
-      display: none;
-    }
-  }
 </style>
