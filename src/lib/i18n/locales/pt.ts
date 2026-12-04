@@ -552,6 +552,7 @@ export const pt = {
   "floorControls.all": "Todas as paredes",
   "floorControls.partitions": "— inclui divisórias",
   "floorControls.empty": "Pavimento vazio",
+  "floorControls.options": "Opções do pavimento",
   "floorControls.remove": "Remover pavimento atual",
   "floorControls.floors": "Pavimentos",
   "floorControls.outerHint": "(paredes externas)",

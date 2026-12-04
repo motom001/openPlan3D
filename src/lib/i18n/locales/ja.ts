@@ -552,6 +552,7 @@ export const ja = {
   "floorControls.all": "すべての壁",
   "floorControls.partitions": "— 間仕切り壁を含む",
   "floorControls.empty": "空の階",
+  "floorControls.options": "階の操作",
   "floorControls.remove": "現在の階を削除",
   "floorControls.floors": "階",
   "floorControls.outerHint": "（外壁）",

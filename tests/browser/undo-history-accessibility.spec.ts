@@ -23,7 +23,7 @@ for (const width of [1440, 390]) for (const language of ['en', 'pt'] as const) t
     await more.click();
     await page.getByRole('button', { name: /^\+ (Add Floor \(empty\)|Adicionar pavimento \(vazio\))$/ }).click();
   } else {
-    await page.getByRole('button', { name: /^(?:Add Floor|Adicionar pavimento)$/, exact: true }).click();
+    await page.getByRole('button', { name: /^(?:Floor options|Opções do pavimento)$/, exact: true }).click();
     await page.getByRole('button', { name: /^(?:Empty floor|Pavimento vazio)$/, exact: true }).click();
   }
   expect((await exported()).floors).toHaveLength(before.floors.length + 1);

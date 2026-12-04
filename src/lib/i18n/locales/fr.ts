@@ -552,6 +552,7 @@ export const fr = {
   "floorControls.all": "Tous les murs",
   "floorControls.partitions": "— cloisons comprises",
   "floorControls.empty": "Niveau vide",
+  "floorControls.options": "Options du niveau",
   "floorControls.remove": "Supprimer le niveau actuel",
   "floorControls.floors": "Niveaux",
   "floorControls.outerHint": "(murs extérieurs)",

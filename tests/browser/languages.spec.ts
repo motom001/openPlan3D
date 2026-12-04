@@ -132,12 +132,12 @@ test('a new floor is named in the interface language when it is created and keep
   await page.addInitScript(() => localStorage.setItem('o3d_locale', 'de'));
   await page.goto('/editor');
   // A new project opens on its ground floor, named in German.
-  // The floor list in the top bar; the status bar has the same list (#124).
-  const floors = page.locator('select:not([data-status-floor])').filter({ has: page.locator('option', { hasText: 'Erdgeschoss' }) });
+  // The floor list, in the top bar only (#189).
+  const floors = page.locator('select').filter({ has: page.locator('option', { hasText: 'Erdgeschoss' }) });
   await expect(page.getByRole('combobox', { name: 'Aktuelles Geschoss', exact: true }).locator('option')).toHaveText(['Erdgeschoss']);
-  await page.getByRole('button', { name: 'Geschoss hinzufügen', exact: true }).click();
+  await page.getByRole('button', { name: 'Geschoss bearbeiten', exact: true }).click();
   await page.getByRole('button', { name: 'Geschoss unten hinzufügen: Leeres Geschoss', exact: true }).click();
-  await page.getByRole('button', { name: 'Geschoss hinzufügen', exact: true }).click();
+  await page.getByRole('button', { name: 'Geschoss bearbeiten', exact: true }).click();
   await page.getByRole('button', { name: 'Leeres Geschoss', exact: true }).click();
   await expect(floors.locator('option')).toHaveText(['Untergeschoss', 'Erdgeschoss', '1. Obergeschoss']);
 
@@ -149,7 +149,7 @@ test('a new floor is named in the interface language when it is created and keep
   await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('combobox', { name: 'Current floor', exact: true }).locator('option')).toHaveText(['Untergeschoss', 'Erdgeschoss', '1. Obergeschoss']);
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Empty floor', exact: true }).click();
   await expect(floors.locator('option')).toHaveText(['Untergeschoss', 'Erdgeschoss', '1. Obergeschoss', 'Floor 2']);
   await page.getByRole('button', { name: 'File', exact: true }).click();
