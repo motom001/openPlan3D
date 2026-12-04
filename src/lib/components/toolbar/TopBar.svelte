@@ -23,7 +23,7 @@
   import { resolve } from '$app/paths';
   import { orderedFloors } from '$lib/utils/floors';
   import type { FloorPosition, FloorSeed } from '$lib/stores/project';
-  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, canvasZoom, canvasMinimumZoom, panMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
+  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, canvasZoom, canvasMinimumZoom, panMode, viewerEditMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { get } from 'svelte/store';
   import { laserMeter, laserMeterSupported, connect as connectLaser, disconnect as disconnectLaser } from '$lib/stores/laserMeter';
   import { projectSettings, formatLength } from '$lib/stores/settings';
@@ -606,6 +606,16 @@
     </div>
   {/if}
 
+  <!-- Look / Edit is a mode, not a view option: it stays here, left of 2D/3D, in both views, so
+       neither switch moves when the view changes (#129, #187). Phones reach it in the overflow menu. -->
+  <div data-pan-switch class="max-md:hidden">
+    {#if mode === '2d'}
+      <LookEditSwitch editing={!$panMode} onchange={(editing) => panMode.set(!editing)} keys={{ look: 'H', edit: 'V' }} />
+    {:else}
+      <LookEditSwitch editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} />
+    {/if}
+  </div>
+
   <!-- 2D/3D pill toggle -->
   <div class="flex bg-white/15 rounded-full p-0.5">
     <button
@@ -641,13 +651,6 @@
   </div>
 
 
-  <!-- Look / Edit: the same switch and words as in 3D (#129). Phones pan with two fingers and
-       reach it in the overflow menu. -->
-  {#if mode === '2d'}
-  <div data-pan-switch class="max-xl:hidden">
-    <LookEditSwitch editing={!$panMode} onchange={(editing) => panMode.set(!editing)} keys={{ look: 'H', edit: 'V' }} />
-  </div>
-  {/if}
 
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
@@ -845,11 +848,16 @@
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.min(10, z * 1.25))}>{$t('toolbarView.zoomIn')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.max($canvasMinimumZoom, z / 1.25))}>{$t('toolbarView.zoomOut')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.set(1)}>{$t('toolbarView.resetZoom')} ({$canvasZoom < 0.01 ? ($canvasZoom * 100).toPrecision(2) : Math.round($canvasZoom * 100)}%)</button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>
           {#if onToggleLayers}
             <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-pressed={layersOpen} onclick={() => { onToggleLayers?.(); moreOpen = false; }}>{$t('elements.title')}</button>
           {/if}
           <div class="h-px bg-gray-100 my-1"></div>
+        {/if}
+        <!-- Look / Edit on phones, in 2D and 3D (#187). -->
+        {#if mode === '2d'}
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>
+        {:else}
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => viewerEditMode.update(v => !v)}>{$viewerEditMode ? '' : '✓ '}{$t('lookEdit.lookOnly')}</button>
         {/if}
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={toggleElevationView}>{$elevationWallId ? '✓ ' : ''}{$t('toolbarView.elevationView')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaSummaryOpen.set(true); moreOpen = false; }}>{$t('areaSummary.title')}</button>
