@@ -24,7 +24,7 @@
   import PropertiesPanel from '$lib/components/sidebar/PropertiesPanel.svelte';
   import LayersPanel from '$lib/components/sidebar/LayersPanel.svelte';
   import ElementsButton from '$lib/components/editor/ElementsButton.svelte';
-  import { elementsOpen } from '$lib/stores/panelState';
+  import { elementsOpen, helpOpen } from '$lib/stores/panelState';
   import PropertiesTab from '$lib/components/sidebar/PropertiesTab.svelte';
   import PropertiesEmpty from '$lib/components/sidebar/PropertiesEmpty.svelte';
 
@@ -56,13 +56,12 @@
 
   let mode = $state<'2d' | '3d'>('2d');
   let ready = $state(false);
-  let showHelp = $state(false);
   // A wall tablet has no keyboard: the shortcuts start folded there (#30).
   const touchScreen = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
   let shortcutCopyState = $state<'idle' | 'copying' | 'copied' | 'failed'>('idle');
   let shortcutCopyGeneration = 0;
   $effect(() => {
-    showHelp;
+    $helpOpen;
     shortcutCopyGeneration++;
     shortcutCopyState = 'idle';
   });
@@ -250,8 +249,8 @@
     if ((e.key === 'k' && mod) || (e.key === '/' && !mod && !e.altKey && !typing)) {
       e.preventDefault(); commandPaletteOpen = !commandPaletteOpen;
     }
-    if (e.key === '?' && !mod && !e.altKey && !typing) { showHelp = !showHelp; e.preventDefault(); }
-    if (e.key === 'Escape' && showHelp) showHelp = false;
+    if (e.key === '?' && !mod && !e.altKey && !typing) { $helpOpen = !$helpOpen; e.preventDefault(); }
+    if (e.key === 'Escape' && $helpOpen) $helpOpen = false;
     if (e.key === 'l' && !mod && !e.altKey && !typing) elementsOpen.update(v => !v);
   }
 </script>
@@ -331,18 +330,10 @@
 
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
 
-  <!-- Help: a short how-to first, keyboard shortcuts as one section (#30). Phones reach the
-       tools button in this corner instead. -->
-  <button
-    class="max-md:hidden fixed bottom-4 left-4 w-8 h-8 rounded-full bg-slate-700 text-white text-sm font-bold shadow-lg hover:bg-slate-600 transition-colors z-50"
-    onclick={() => showHelp = !showHelp}
-    title={`${$t('help.title')} (?)`}
-    aria-label={$t('help.title')}
-  >?</button>
-
+  <!-- Help opens from the top bar beside Settings, or with ? (#196). -->
   <!-- Shortcuts overlay -->
-  {#if showHelp}
-    <dialog use:modalDialog class="modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick={(e) => { if (e.target === e.currentTarget) showHelp = false; }} oncancel={(e) => { e.preventDefault(); showHelp = false; }} onkeydown={(e) => { if (e.key === '?') { e.preventDefault(); showHelp = false; } }} aria-label={$t('help.title')}>
+  {#if $helpOpen}
+    <dialog use:modalDialog class="modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick={(e) => { if (e.target === e.currentTarget) $helpOpen = false; }} oncancel={(e) => { e.preventDefault(); $helpOpen = false; }} onkeydown={(e) => { if (e.key === '?') { e.preventDefault(); $helpOpen = false; } }} aria-label={$t('help.title')}>
       <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full min-w-0 mx-4 max-h-[85vh] flex flex-col">
         <!-- Header: on a phone the buttons move under a long title instead of pushing Close off the screen. -->
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-6 pt-5 pb-3 border-b border-gray-100">
@@ -421,7 +412,7 @@
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
               {$t('shortcuts.copyAll')}
             </button>
-            <button class="text-gray-400 hover:text-gray-600 text-xl leading-none" onclick={() => showHelp = false} aria-label={$t('shortcuts.close')}>✕</button>
+            <button class="text-gray-400 hover:text-gray-600 text-xl leading-none" onclick={() => $helpOpen = false} aria-label={$t('shortcuts.close')}>✕</button>
           </div>
         </div>
 
