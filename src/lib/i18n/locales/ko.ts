@@ -552,6 +552,7 @@ export const ko = {
   "floorControls.all": "모든 벽",
   "floorControls.partitions": "— 칸막이벽 포함",
   "floorControls.empty": "빈 층",
+  "floorControls.options": "층 옵션",
   "floorControls.remove": "현재 층 제거",
   "floorControls.floors": "층",
   "floorControls.outerHint": "(외벽)",

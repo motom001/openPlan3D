@@ -552,6 +552,7 @@ export const es = {
   "floorControls.all": "Todas las paredes",
   "floorControls.partitions": "— incluye tabiques",
   "floorControls.empty": "Planta vacía",
+  "floorControls.options": "Opciones de planta",
   "floorControls.remove": "Eliminar planta actual",
   "floorControls.floors": "Plantas",
   "floorControls.outerHint": "(paredes exteriores)",

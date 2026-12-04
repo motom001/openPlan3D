@@ -552,6 +552,7 @@ export const zh = {
   "floorControls.all": "所有墙体",
   "floorControls.partitions": "（含隔墙）",
   "floorControls.empty": "空楼层",
+  "floorControls.options": "楼层选项",
   "floorControls.remove": "删除当前楼层",
   "floorControls.floors": "楼层",
   "floorControls.outerHint": "（外墙）",

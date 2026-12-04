@@ -552,6 +552,7 @@ export const de = {
   "floorControls.all": "Alle Wände",
   "floorControls.partitions": "– einschließlich Trennwände",
   "floorControls.empty": "Leeres Geschoss",
+  "floorControls.options": "Geschoss bearbeiten",
   "floorControls.remove": "Aktuelles Geschoss entfernen",
   "floorControls.floors": "Geschosse",
   "floorControls.outerHint": "(Außenwände)",

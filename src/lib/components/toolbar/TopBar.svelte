@@ -38,6 +38,7 @@
   import LookEditSwitch from '../shared/LookEditSwitch.svelte';
   import LayerVisibilityMenu from './LayerVisibilityMenu.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
+  import FloorMenu from './FloorMenu.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import { areaSummaryOpen, layerMenuOpen } from '$lib/stores/panelState';
 
@@ -67,9 +68,6 @@
   let moreOpen = $state(false);
   let moreRef: HTMLDivElement | undefined = $state();
   let moreButton: HTMLButtonElement;
-  // Floor-seed menu on the desktop + button
-  let floorMenuOpen = $state(false);
-  let floorMenuRef: HTMLDivElement | undefined = $state();
   // Inline rename of the current floor (the desktop selector, or the mobile overflow menu)
   let editingFloorName = $state(false);
   let floorName = $state('');
@@ -157,7 +155,6 @@
 
   function onAddFloor(seed: FloorSeed = 'outer', position: FloorPosition = 'top') {
     addFloor(undefined, seed, position);
-    floorMenuOpen = false;
     moreOpen = false;
   }
 
@@ -353,9 +350,6 @@
       if (moreOpen && moreRef && !moreRef.contains(e.target as Node)) {
         moreOpen = false;
       }
-      if (floorMenuOpen && floorMenuRef && !floorMenuRef.contains(e.target as Node)) {
-        floorMenuOpen = false;
-      }
     }
     function handleKeydown(e: KeyboardEvent) {
       if (hasOpenModal()) return;
@@ -363,7 +357,6 @@
       if (exportOpen) exportOpen = false;
       if ($layerMenuOpen) $layerMenuOpen = false;
       if (e.key === 'Escape' && moreOpen) moreOpen = false;
-      if (e.key === 'Escape' && floorMenuOpen) floorMenuOpen = false;
       if (e.key === 'Escape' && versionHistoryOpen) versionHistoryOpen = false;
       if (e.key === 'Escape' && $areaSummaryOpen) areaSummaryOpen.set(false);
     }
@@ -471,87 +464,11 @@
     >{projectName}</button>
   {/if}
 
-  <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
-
-  <!-- Floor selector as buttons (in overflow menu on mobile) -->
-  <div class="flex items-center gap-1 max-xl:hidden">
-    {#if editingFloorName && !moreOpen}
-      <input
-        use:focusInlineEditor={{ select: true }}
-        type="text"
-        maxlength={MAX_FLOOR_NAME_LENGTH}
-        aria-label={$t('floorControls.name')}
-        bind:value={floorName}
-        onblur={onFloorNameBlur}
-        onkeydown={onFloorNameKeydown}
-        class="w-32 rounded bg-white/20 px-2 py-1 text-xs text-white border border-white/30 outline-none"
-      />
-    {:else}
-      <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
-        class="w-32 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('floorControls.switch')}>
-        <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
-        <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
-          {#each floors as fl}<option value={fl.id}>{fl.name}</option>{/each}
-        </optgroup>
-      </select>
-      <button
-        onclick={startFloorRename}
-        class="p-1 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors"
-        title={$t('floorControls.rename')}
-        aria-label={$t('floorControls.rename')}
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-      </button>
-      <!-- Removing a floor is its own button, not hidden in the add menu (#21). -->
-      <button
-        onclick={() => onRemoveFloor(activeFloorId)}
-        disabled={floors.length <= 1}
-        class="p-1 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
-        title={$t('floorControls.remove')}
-        aria-label={$t('floorControls.remove')}
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-      </button>
-    {/if}
-    <div class="relative" bind:this={floorMenuRef}>
-      <button
-        onclick={() => floorMenuOpen = !floorMenuOpen}
-        class="text-white/80 hover:text-white text-xs hover:bg-white/10 px-1.5 py-0.5 rounded transition-colors"
-        title={$t('floorControls.add')}
-        aria-label={$t('floorControls.add')}
-        aria-expanded={floorMenuOpen}
-      >+</button>
-      {#if floorMenuOpen}
-        <div data-popup="menu" class="absolute left-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-64 z-50">
-          <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.top')}</div>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onAddFloor('outer')}>
-            {$t('floorControls.exterior')} <span class="text-gray-400">{$t('floorControls.footprint')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onAddFloor('copy')}>
-            {$t('floorControls.all')} <span class="text-gray-400">{$t('floorControls.partitions')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => onAddFloor('empty')}>
-            {$t('floorControls.empty')}
-          </button>
-          <hr class="my-1 border-gray-100" />
-          <div class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.below')}</div>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.exterior') })} onclick={() => onAddFloor('outer', 'below')}>
-            {$t('floorControls.exterior')} <span class="text-gray-400">{$t('floorControls.footprint')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.all') })} onclick={() => onAddFloor('copy', 'below')}>
-            {$t('floorControls.all')} <span class="text-gray-400">{$t('floorControls.partitions')}</span>
-          </button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" aria-label={$t('floorControls.belowChoice', { action: $t('floorControls.below'), choice: $t('floorControls.empty') })} onclick={() => onAddFloor('empty', 'below')}>
-            {$t('floorControls.empty')}
-          </button>
-          <hr class="my-1 border-gray-100" />
-          <!-- Storey height, elevation and slab of every floor (#27). -->
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" title={$t('floorsDialog.hint')} onclick={() => { floorsOpen = true; floorMenuOpen = false; }}>
-            {$t('floorsDialog.title')}…
-          </button>
-        </div>
-      {/if}
-    </div>
+  <!-- The floor, in one place: switched and managed here only, in 2D and 3D (#189). Phones use the
+       overflow menu. -->
+  <span class="text-white/40 text-sm max-md:hidden" aria-hidden="true">›</span>
+  <div class="max-md:hidden">
+    <FloorMenu />
   </div>
 
   <div class="flex-1"></div>
@@ -813,6 +730,8 @@
     {#if moreOpen}
       <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-56 z-50 max-h-[70vh] overflow-y-auto">
         {#if floors.length > 1 || mode === '2d'}
+          <!-- Phones only: from md up the floor menu sits top left (#189). -->
+          <div class="md:hidden">
           <div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.floors')}</div>
           {#each floors as fl}
             <button class="w-full px-3 py-2 text-sm hover:bg-gray-100 text-left flex items-center gap-2 {fl.id === activeFloorId ? 'text-blue-600 font-semibold' : 'text-gray-700'}" onclick={() => { setActiveFloor(fl.id); moreOpen = false; }}>
@@ -842,6 +761,7 @@
             onclick={() => { onRemoveFloor(activeFloorId); moreOpen = false; }}>{$t('floorControls.remove')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { floorsOpen = true; moreOpen = false; }}>{$t('floorsDialog.title')}</button>
           <div class="h-px bg-gray-100 my-1"></div>
+          </div>
         {/if}
         {#if mode === '2d'}
           <div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('toolbarView.view')}</div>

@@ -259,11 +259,11 @@ for (const width of [1440, 390]) {
     });
     // Floor heights live in the Floors dialog, opened from the floor menu (#27).
     const settings = async () => {
-      if (width < 1280) {
+      if (width < 768) {
         await page.getByRole('button', { name: 'More actions', exact: true }).click();
         await page.getByRole('button', { name: 'Floors', exact: true }).click();
       } else {
-        await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+        await page.getByRole('button', { name: 'Floor options', exact: true }).click();
         await page.getByRole('button', { name: 'Floors…', exact: true }).click();
       }
       await expect(page.getByRole('dialog', { name: 'Floors', exact: true })).toBeVisible();

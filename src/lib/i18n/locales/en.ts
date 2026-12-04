@@ -552,6 +552,7 @@ export const en = {
   "floorControls.all": "All walls",
   "floorControls.partitions": "— includes partitions",
   "floorControls.empty": "Empty floor",
+  "floorControls.options": "Floor options",
   "floorControls.remove": "Remove current floor",
   "floorControls.floors": "Floors",
   "floorControls.outerHint": "(outer walls)",

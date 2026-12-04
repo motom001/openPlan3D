@@ -31,7 +31,7 @@ test('Portuguese settings edit floor values and configure a provider', async ({ 
   }));
   await page.goto('/editor');
   // Floor values live in the Floors dialog (#27).
-  await page.getByRole('button', { name: 'Adicionar pavimento', exact: true }).click();
+  await page.getByRole('button', { name: 'Opções do pavimento', exact: true }).click();
   await page.getByRole('button', { name: 'Pavimentos…', exact: true }).click();
   const floors = page.getByRole('dialog', { name: 'Pavimentos', exact: true }).getByRole('region', { name: 'Elevações dos pisos' });
   const elevation = floors.getByRole('spinbutton', { name: /^Elevação de / }).first();
@@ -53,7 +53,7 @@ test('Portuguese settings edit floor values and configure a provider', async ({ 
   await provider.getByRole('button', { name: 'Remover configurações OpenAI' }).click();
   await expect(provider.getByRole('status').filter({ hasText: 'Configurações OpenAI removidas.' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Adicionar pavimento', exact: true }).click();
+  await page.getByRole('button', { name: 'Opções do pavimento', exact: true }).click();
   await page.getByRole('button', { name: 'Pavimentos…', exact: true }).click();
   await expect(floors.getByRole('spinbutton', { name: /^Elevação de / }).first()).toHaveValue('125.5');
 });
