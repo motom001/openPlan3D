@@ -23,7 +23,9 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: '🪜 Stair 1 (up)', exact: true }).click();
     async function edit(name: string, value: string) {
       const field = page.getByRole('spinbutton', { name, exact: true });
-      await field.fill(value); await field.press('Tab');
+      // Leaving the field commits or reverts the draft. Blur directly: Tab from the last field
+      // can leave the page, and Firefox then keeps the focus in the field (#196).
+      await field.fill(value); await field.blur();
       return field;
     }
     for (const [name, saved, invalid] of [
