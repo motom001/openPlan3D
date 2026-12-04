@@ -18,6 +18,9 @@ export function rememberedFlag(key: string): Writable<boolean> {
 /** True while the Properties panel has a selection (or a tracing image) to show. Set by PropertiesPanel. */
 export const propertiesInUse = writable(false);
 
+/** Help: how-to, shortcuts and the user guide; opened from the top bar or with ? (#196). */
+export const helpOpen = writable(false);
+
 /** The Elements list: what the plan holds and what it shows, opened from the status bar or with L (#193). */
 export const elementsOpen = writable(false);
 
