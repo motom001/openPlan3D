@@ -194,13 +194,13 @@ test('slab thickness edits reach the native package in metres', async ({ page })
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('Project imported.');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('link', { name: 'QA Project Package (Imported copy)', exact: true }).click();
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Floors…', exact: true }).click();
   const depth = page.getByRole('spinbutton', { name: 'Entry slab thickness (cm)', exact: true });
   await expect(depth).toHaveValue('10');
   await depth.fill('32.5'); await depth.press('Tab');
   await page.getByRole('button', { name: 'Close floors', exact: true }).click();
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Floors…', exact: true }).click();
   const elevation = page.getByRole('spinbutton', { name: 'Entry elevation (cm)', exact: true });
   await elevation.fill('-52.5'); await elevation.press('Tab');
