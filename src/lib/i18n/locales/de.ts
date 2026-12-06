@@ -538,7 +538,7 @@ export const de = {
   "toolbarView.visible": "Sichtbar",
   "toolbarView.hidden": "Ausgeblendet",
   "buildings.current": "Aktuelles Gebäude", "buildings.switch": "Gebäude wechseln", "buildings.options": "Gebäude-Optionen", "buildings.add": "Gebäude hinzufügen", "buildings.rename": "Gebäude umbenennen", "buildings.remove": "Gebäude entfernen",
-  "buildings.name": "Name des Gebäudes", "buildings.count": "{count} Gebäude", "buildings.locked": "{name} (gesperrt)", "buildings.newName": "Gebäude {number}", "buildings.firstName": "Hauptgebäude", "site.boundary": "Grundstücksgrenze", "undoAction.addBuilding": "Gebäude hinzugefügt", "undoAction.removeBuilding": "Gebäude entfernt", "undoAction.renameBuilding": "Gebäude umbenannt", "site.label": "Grundstück", "site.edit": "Grundstück bearbeiten", "undoAction.editSite": "Grundstück bearbeitet",
+  "buildings.name": "Name des Gebäudes", "buildings.count": "{count} Gebäude", "buildings.locked": "{name} (gesperrt)", "buildings.newName": "Gebäude {number}", "buildings.firstName": "Hauptgebäude", "site.boundary": "Grundstücksgrenze", "undoAction.addBuilding": "Gebäude hinzugefügt", "undoAction.removeBuilding": "Gebäude entfernt", "undoAction.renameBuilding": "Gebäude umbenannt", "site.label": "Grundstück", "site.edit": "Grundstück bearbeiten", "undoAction.editSite": "Grundstück bearbeitet", "site.startBoundary": "Grundstücksgrenze anlegen", "undoAction.moveBoundary": "Grundstücksgrenze geändert",
   "toolbarView.split": "Plan + 3D",
   "toolbarView.splitHint": "Plan und 3D nebeneinander: links änderst du etwas, rechts siehst du es gleich in 3D",
   "splitView.divider": "Trennlinie zwischen Plan und 3D: ziehen oder mit den Pfeiltasten verschieben",

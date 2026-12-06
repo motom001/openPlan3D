@@ -538,7 +538,7 @@ export const ja = {
   "toolbarView.visible": "表示",
   "toolbarView.hidden": "非表示",
   "buildings.current": "現在の建物", "buildings.switch": "建物を切り替え", "buildings.options": "建物のオプション", "buildings.add": "建物を追加", "buildings.rename": "建物の名前を変更", "buildings.remove": "建物を削除",
-  "buildings.name": "建物の名前", "buildings.count": "{count} 棟", "buildings.locked": "{name}（ロック中）", "buildings.newName": "建物 {number}", "buildings.firstName": "主屋", "site.boundary": "敷地境界", "undoAction.addBuilding": "建物を追加", "undoAction.removeBuilding": "建物を削除", "undoAction.renameBuilding": "建物の名前を変更", "site.label": "敷地", "site.edit": "敷地を編集", "undoAction.editSite": "敷地を編集しました",
+  "buildings.name": "建物の名前", "buildings.count": "{count} 棟", "buildings.locked": "{name}（ロック中）", "buildings.newName": "建物 {number}", "buildings.firstName": "主屋", "site.boundary": "敷地境界", "undoAction.addBuilding": "建物を追加", "undoAction.removeBuilding": "建物を削除", "undoAction.renameBuilding": "建物の名前を変更", "site.label": "敷地", "site.edit": "敷地を編集", "undoAction.editSite": "敷地を編集しました", "site.startBoundary": "敷地境界を追加", "undoAction.moveBoundary": "敷地境界を変更",
   "toolbarView.split": "図面＋3D",
   "toolbarView.splitHint": "図面と3Dを並べて表示：左で変更すると右の3Dにすぐ反映されます",
   "splitView.divider": "図面と3Dの境界：ドラッグまたは矢印キーで移動",
