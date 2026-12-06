@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { activeBuildingFloors } from '$lib/utils/buildings';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -2303,7 +2303,7 @@
       buildWalls(currentFloor);
       buildStairwell(stairwellView(project.floors, currentFloor.id));
     } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } // Other buildings, grey (#203)
-    // Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
+    for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof); // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
     const context = framingContext(project, currentFloor, showAllFloors);
     // With "Keep the view when changing floors", another floor keeps the viewpoint and only follows the floor's height.

@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import type { Floor, Project } from '$lib/models/types';
+import { createDefaultFloor, createDefaultProject } from '$lib/stores/project';
+import { newRoof, readRoofs, ridgeAxis, roofBaseHeight, roofFootprint, ROOF_SHAPES } from '$lib/utils/roof';
+import { roofHeight, roofTriangles } from '$lib/utils/roofGeometry';
+import { roofMeshes } from '$lib/utils/roof3d';
+import { readProject } from '$lib/utils/projectValidation';
+
+function box(floor: Floor, width: number, depth: number, height = 280) {
+  const c = [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: depth }, { x: 0, y: depth }];
+  floor.walls = c.map((start, i) => ({ id: `w${i}`, start, end: c[(i + 1) % 4], thickness: 20, height, color: '#fff' }));
+  return floor;
+}
+
+describe('roofs (#230)', () => {
+  const area = { minX: -10, minY: -10, maxX: 1010, maxY: 610 };
+
+  it('covers the outside of the walls and starts on top of them', () => {
+    const floor = box(createDefaultFloor(0), 1000, 600, 290);
+    expect(roofFootprint(floor)).toEqual(area);
+    expect(roofBaseHeight(floor)).toBe(290);
+    expect(ridgeAxis({}, area)).toBe('x');
+    expect(ridgeAxis({ ridge: 'y' }, area)).toBe('y');
+  });
+
+  it('builds every shape, with the ridge as high as the pitch says', () => {
+    for (const shape of ROOF_SHAPES) expect(roofTriangles(newRoof(shape), area).length).toBeGreaterThan(1);
+    // Half of 620 cm across at 45° rises 310 cm, whatever the overhang.
+    expect(roofHeight({ shape: 'gable', pitch: 45, overhang: 50 }, area)).toBeCloseTo(310);
+    expect(roofHeight({ shape: 'hip', pitch: 45, overhang: 0 }, area)).toBeCloseTo(310);
+    expect(roofHeight({ shape: 'shed', pitch: 45, overhang: 0 }, area)).toBeCloseTo(620);
+    expect(roofHeight({ shape: 'flat', pitch: 0 }, area)).toBe(25);
+    // Turning the ridge swaps which side the gable rises across.
+    expect(roofHeight({ shape: 'gable', pitch: 45, overhang: 0, ridge: 'y' }, area)).toBeCloseTo(510);
+  });
+
+  it('reaches past the walls by the overhang', () => {
+    const xs = roofTriangles({ shape: 'hip', pitch: 30, overhang: 60 }, area).flat().map(p => p[0]);
+    expect(Math.min(...xs)).toBeCloseTo(-70);
+    expect(Math.max(...xs)).toBeCloseTo(1070);
+  });
+
+  it('shows the roofs of the stacked building and of the other buildings, not over a single floor being edited', () => {
+    const project: Project = createDefaultProject('Mine');
+    const house = box(project.floors[0], 1000, 600);
+    house.roof = newRoof('gable');
+    expect(roofMeshes(project, house, true)).toHaveLength(1);
+    expect(roofMeshes(project, house, false)).toHaveLength(0);
+    const garage = { ...box(createDefaultFloor(0), 300, 600), buildingId: 'garage', roof: newRoof('flat') };
+    project.buildings = [{ id: 'house', name: 'House' }, { id: 'garage', name: 'Garage' }];
+    house.buildingId = 'house';
+    project.floors = [house, garage];
+    expect(roofMeshes(project, house, false).map(m => m.userData.roof)).toEqual([garage.id]);
+  });
+
+  it('reads roofs from a file and refuses odd values', () => {
+    const project = createDefaultProject('Mine');
+    project.floors[0].roof = { ...newRoof('mansard'), ridge: 'y', color: '#334155', vendor: 'kept' };
+    const saved = JSON.parse(JSON.stringify(project));
+    expect(readProject(saved).floors[0].roof).toEqual(project.floors[0].roof);
+    const fail = (path: string, reason: string): never => { throw new Error(`${path} ${reason}`); };
+    expect(() => readRoofs([{ roof: { shape: 'dome', pitch: 30 } }], fail)).toThrow(/shape/);
+    expect(() => readRoofs([{ roof: { shape: 'gable', pitch: 89 } }], fail)).toThrow(/pitch/);
+    expect(() => readRoofs([{ roof: { shape: 'gable', pitch: 30, ridge: 'z' } }], fail)).toThrow(/ridge/);
+  });
+});

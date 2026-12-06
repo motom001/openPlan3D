@@ -1,0 +1,76 @@
+import type { Floor } from '$lib/models/types';
+import { wallPlanBounds } from './wallPlanGeometry';
+
+/**
+ * Roofs (#230): a floor may carry a roof on top of its walls, set by a few values instead of drawn.
+ * It belongs to a floor, so each building has its own, and a plan without buildings can have one
+ * too. Hosts that keep the plot as IFC map it to an IfcRoof in that storey.
+ */
+export const ROOF_SHAPES = ['gable', 'hip', 'shed', 'flat', 'pyramid', 'mansard'] as const;
+export type RoofShape = (typeof ROOF_SHAPES)[number];
+
+export interface Roof {
+  shape: RoofShape;
+  /** Pitch in degrees; for a mansard, the steep lower part. Ignored for flat roofs. */
+  pitch: number;
+  /** Mansard only: the pitch of the upper part, in degrees. */
+  upperPitch?: number;
+  /** How far the roof reaches past the walls, in cm. */
+  overhang?: number;
+  /** The direction of the ridge on the plan; by default along the longer side. */
+  ridge?: 'x' | 'y';
+  /** Colour of the roof covering, as #rrggbb. */
+  color?: string;
+  /** Fields of hosts are kept as they are. */
+  [key: string]: unknown;
+}
+
+export const ROOF_DEFAULTS = { pitch: 35, upperPitch: 25, overhang: 40, color: '#9a3412', flatThickness: 25 } as const;
+/** The plan steepness of a roof that would be a wall: pitches are kept below this. */
+export const MAX_PITCH = 80;
+
+/** A new roof of `shape` with the usual values. */
+export function newRoof(shape: RoofShape): Roof {
+  return shape === 'mansard'
+    ? { shape, pitch: 70, upperPitch: ROOF_DEFAULTS.upperPitch, overhang: ROOF_DEFAULTS.overhang }
+    : { shape, pitch: shape === 'flat' ? 0 : shape === 'shed' ? 15 : ROOF_DEFAULTS.pitch, overhang: ROOF_DEFAULTS.overhang };
+}
+
+/** The rectangle the roof covers: the outside of the floor's walls, in plan cm. */
+export function roofFootprint(floor: Pick<Floor, 'walls'>): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  if (!floor.walls.length) return null;
+  const boxes = floor.walls.map(wallPlanBounds);
+  return {
+    minX: Math.min(...boxes.map(b => b.minX)), minY: Math.min(...boxes.map(b => b.minY)),
+    maxX: Math.max(...boxes.map(b => b.maxX)), maxY: Math.max(...boxes.map(b => b.maxY)),
+  };
+}
+
+/** Where the roof starts: the top of the floor's highest wall above the floor surface, in cm. */
+export function roofBaseHeight(floor: Pick<Floor, 'walls' | 'wallHeight'>): number {
+  return Math.max(0, ...floor.walls.map(w => Math.max(w.height, w.endHeight ?? 0))) || (floor.wallHeight ?? 280);
+}
+
+/** The ridge direction in use: as set, or along the longer side of the footprint. */
+export function ridgeAxis(roof: Pick<Roof, 'ridge'>, box: { minX: number; minY: number; maxX: number; maxY: number }): 'x' | 'y' {
+  return roof.ridge ?? (box.maxX - box.minX >= box.maxY - box.minY ? 'x' : 'y');
+}
+
+/** Checks `roof` of each floor read from a file or a host. Unknown fields stay. */
+export function readRoofs(floors: unknown, fail: (path: string, reason: string) => never) {
+  if (!Array.isArray(floors)) return;
+  floors.forEach((floor: any, i: number) => {
+    const roof = floor?.roof, path = `floors[${i}].roof`;
+    if (roof === undefined) return;
+    if (!roof || typeof roof !== 'object' || Array.isArray(roof)) fail(path, 'must be an object');
+    if (!ROOF_SHAPES.includes(roof.shape)) fail(`${path}.shape`, 'has an unsupported value');
+    const angle = (value: unknown, key: string) => {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_PITCH) fail(`${path}.${key}`, `must be a number from 0 to ${MAX_PITCH}`);
+    };
+    angle(roof.pitch, 'pitch');
+    if (roof.upperPitch !== undefined) angle(roof.upperPitch, 'upperPitch');
+    if (roof.overhang !== undefined && (typeof roof.overhang !== 'number' || !Number.isFinite(roof.overhang) || roof.overhang < 0 || roof.overhang > 300)) fail(`${path}.overhang`, 'must be a number from 0 to 300');
+    if (roof.ridge !== undefined && roof.ridge !== 'x' && roof.ridge !== 'y') fail(`${path}.ridge`, 'must be x or y');
+    if (roof.color !== undefined && (typeof roof.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(roof.color))) fail(`${path}.color`, 'must be a colour like #9a3412');
+  });
+}
