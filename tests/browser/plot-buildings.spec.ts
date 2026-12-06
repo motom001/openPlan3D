@@ -67,3 +67,22 @@ test('edits the plot as a level of its own and goes back to the house', async ({
   expect(ground).toMatchObject({ name: 'Plot', level: 0 });
   expect(errors).toEqual([]);
 });
+
+test('a covered walkway joins the house and the garage', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/editor');
+  for (const name of ['Garage', 'Empty building']) {
+    await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Building options', exact: true }).click();
+  const joins = page.getByRole('combobox', { name: 'Joins', exact: true });
+  await joins.nth(0).selectOption({ label: 'Main building' });
+  await joins.nth(1).selectOption({ label: 'Garage' });
+
+  const project = await exportJSON(page);
+  const [main, garage, walkway] = project.buildings;
+  expect(walkway.links).toEqual([main.id, garage.id]);
+  expect(errors).toEqual([]);
+});

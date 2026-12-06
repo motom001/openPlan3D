@@ -3,6 +3,7 @@ import type { Project } from '$lib/models/types';
 import { currentProject, createDefaultFloor, beginUndoGroup, endUndoGroup, setActiveFloor } from './project';
 import { activeBuilding, floorForBuilding, siteFloor, type Building } from '$lib/utils/buildings';
 import { MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
+import { withLinks, withoutLinksTo, canLink } from '$lib/utils/buildingLinks';
 import { movedFloor, placeBeside, templateContent, type BuildingTemplate } from '$lib/utils/buildingTemplates';
 
 /** Building actions for the whole plot (#203). Each is one undo step. */
@@ -96,7 +97,7 @@ export function removeBuilding(buildingId: string) {
     if (floor) setActiveFloor(floor.id);
   }
   const q = get(currentProject)!;
-  q.buildings = rest;
+  q.buildings = withoutLinksTo(rest, buildingId);
   q.floors = q.floors.filter(f => f.buildingId !== buildingId);
   if (!q.floors.some(f => f.id === q.activeFloorId)) {
     const floor = { ...createDefaultFloor(0), buildingId: target.id };
@@ -107,4 +108,18 @@ export function removeBuilding(buildingId: string) {
   q.updatedAt = new Date();
   currentProject.set({ ...q });
   endUndoGroup('Removed building');
+}
+
+/** Make `buildingId` join two other buildings (#204), or join nothing with `undefined`. */
+export function linkBuilding(buildingId: string, links: [string, string] | undefined) {
+  const p = get(currentProject);
+  const building = p?.buildings?.find(b => b.id === buildingId);
+  if (!p || !building || building.locked) return;
+  if (links && !canLink(p.buildings!, buildingId, links)) return;
+  if (String(building.links) === String(links)) return;
+  beginUndoGroup();
+  p.buildings = withLinks(p.buildings!, buildingId, links);
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+  endUndoGroup('Linked buildings');
 }

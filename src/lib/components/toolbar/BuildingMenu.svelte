@@ -10,7 +10,7 @@
   import { MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
   import { currentProject } from '$lib/stores/project';
   import { activeBuilding, activeKey, hasSeveralBuildings, onSite } from '$lib/utils/buildings';
-  import { setActiveBuilding, renameBuilding, removeBuilding } from '$lib/stores/buildings';
+  import { setActiveBuilding, renameBuilding, removeBuilding, linkBuilding } from '$lib/stores/buildings';
 
   const buildings = $derived(($currentProject?.buildings ?? []).map(b => ({ id: b.id, name: b.name, locked: b.locked === true })));
   // The plot comes first once it has a level of its own (#204).
@@ -18,6 +18,17 @@
   const editingSite = $derived(onSite($currentProject));
   const shown = $derived(hasSeveralBuildings($currentProject));
   const active = $derived(activeBuilding($currentProject));
+
+  // A link building (#204) joins two of the others; both choices together make the link.
+  const others = $derived(buildings.filter(b => b.id !== active?.id));
+  const activeEntry = $derived($currentProject?.buildings?.find(b => b.id === active?.id));
+  let linkA = $state(''), linkB = $state('');
+  $effect(() => { linkA = activeEntry?.links?.[0] ?? ''; linkB = activeEntry?.links?.[1] ?? ''; });
+  function chooseLink() {
+    if (!active) return;
+    if (!linkA || !linkB) { if (activeEntry?.links) linkBuilding(active.id, undefined); return; }
+    linkBuilding(active.id, [linkA, linkB]);
+  }
 
   let open = $state(false);
   let renaming = $state(false);
@@ -84,6 +95,20 @@
           />
         {:else}
           <button class={item} disabled={!active || active.locked} onclick={() => { name = active?.name ?? ''; renaming = true; }}>{$t('buildings.rename')}</button>
+        {/if}
+        {#if others.length >= 2}
+          <div class="px-3 py-2 text-xs text-gray-500" data-building-links>
+            <span id="building-links-label">{$t('buildings.links')}</span>
+            {#each [0, 1] as side (side)}
+              <select aria-labelledby="building-links-label" disabled={active?.locked}
+                class="mt-1 w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-800"
+                value={side === 0 ? linkA : linkB}
+                onchange={(e) => { if (side === 0) linkA = e.currentTarget.value; else linkB = e.currentTarget.value; chooseLink(); }}>
+                <option value="">{$t('buildings.linkNone')}</option>
+                {#each others as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+              </select>
+            {/each}
+          </div>
         {/if}
         <hr class="my-1 border-gray-100" />
         <button class="{item} text-red-700! disabled:opacity-40" disabled={!active || active.locked || buildings.length <= 1}
