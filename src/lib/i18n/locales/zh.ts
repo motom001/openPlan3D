@@ -1646,6 +1646,7 @@ export const zh = {
   "undoAction.floor": "添加楼层",
   "undoAction.stair": "添加楼梯",
   "undoAction.wall": "添加墙体",
+  "undoAction.template": "从模板开始",
   "undoAction.elevation": "更改楼层标高",
   "undoAction.slab": "更改楼板厚度",
   "undoAction.deleteElement": "删除元素",

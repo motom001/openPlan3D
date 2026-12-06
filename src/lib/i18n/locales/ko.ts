@@ -1646,6 +1646,7 @@ export const ko = {
   "undoAction.floor": "층 추가",
   "undoAction.stair": "계단 추가",
   "undoAction.wall": "벽 추가",
+  "undoAction.template": "템플릿으로 시작",
   "undoAction.elevation": "층 높이 변경",
   "undoAction.slab": "슬래브 두께 변경",
   "undoAction.deleteElement": "요소 삭제",

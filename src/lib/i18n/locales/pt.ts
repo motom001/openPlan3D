@@ -1646,6 +1646,7 @@ export const pt = {
   "undoAction.floor": "Pavimento adicionado",
   "undoAction.stair": "Escada adicionada",
   "undoAction.wall": "Parede adicionada",
+  "undoAction.template": "Iniciado a partir de um modelo",
   "undoAction.elevation": "Elevação do pavimento alterada",
   "undoAction.slab": "Espessura da laje alterada",
   "undoAction.deleteElement": "Elemento excluído",

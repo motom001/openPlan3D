@@ -1646,6 +1646,7 @@ export const en = {
   "undoAction.floor": "Added floor",
   "undoAction.stair": "Added stair",
   "undoAction.wall": "Added wall",
+  "undoAction.template": "Started from a template",
   "undoAction.elevation": "Changed floor elevation",
   "undoAction.slab": "Changed slab thickness",
   "undoAction.deleteElement": "Deleted element",

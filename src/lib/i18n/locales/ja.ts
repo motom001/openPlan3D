@@ -1646,6 +1646,7 @@ export const ja = {
   "undoAction.floor": "階を追加",
   "undoAction.stair": "階段を追加",
   "undoAction.wall": "壁を追加",
+  "undoAction.template": "テンプレートから開始",
   "undoAction.elevation": "階の高さを変更",
   "undoAction.slab": "スラブの厚さを変更",
   "undoAction.deleteElement": "要素を削除",

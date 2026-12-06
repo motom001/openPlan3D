@@ -1646,6 +1646,7 @@ export const de = {
   "undoAction.floor": "Geschoss hinzugefügt",
   "undoAction.stair": "Treppe hinzugefügt",
   "undoAction.wall": "Wand hinzugefügt",
+  "undoAction.template": "Mit Vorlage begonnen",
   "undoAction.elevation": "Höhenlage des Geschosses geändert",
   "undoAction.slab": "Deckenstärke geändert",
   "undoAction.deleteElement": "Element gelöscht",

@@ -1646,6 +1646,7 @@ export const fr = {
   "undoAction.floor": "Niveau ajouté",
   "undoAction.stair": "Escalier ajouté",
   "undoAction.wall": "Mur ajouté",
+  "undoAction.template": "Commencé à partir d’un modèle",
   "undoAction.elevation": "Altitude du niveau modifiée",
   "undoAction.slab": "Épaisseur de dalle modifiée",
   "undoAction.deleteElement": "Élément supprimé",

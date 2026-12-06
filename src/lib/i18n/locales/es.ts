@@ -1646,6 +1646,7 @@ export const es = {
   "undoAction.floor": "Planta añadida",
   "undoAction.stair": "Escalera añadida",
   "undoAction.wall": "Pared añadida",
+  "undoAction.template": "Empezado desde una plantilla",
   "undoAction.elevation": "Altura de planta cambiada",
   "undoAction.slab": "Grosor de losa cambiado",
   "undoAction.deleteElement": "Elemento eliminado",

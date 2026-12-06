@@ -397,7 +397,7 @@ export function fillFloorFromTemplate(template: Project) {
     const { id, name, level, elevation } = floor;
     Object.assign(floor, structuredClone(source), { id, name, level, elevation });
     if (elevation === undefined) delete floor.elevation;
-  }, 'Template');
+  }, 'Started from a template');
 }
 
 const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
