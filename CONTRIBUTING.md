@@ -12,8 +12,10 @@ Every change to this fork starts with an issue here:
    `severity:*`) and a milestone.
 2. Label it **`upstream`** when it is a general bug fix or improvement that
    laanlabs could take as is, or **`domusvox`** when only the DomusVox embedding needs it.
-3. Work on a branch and open a pull request against `embed-mode` that names the
-   issue ("Closes #<n>"). No direct commits on `embed-mode`.
+3. Work on a branch named after the issue, `issue-<n>-<short-topic>` (for example
+   `issue-206-plan-and-3d`; several issues `issue-205-206-<topic>`), and open a pull
+   request against `embed-mode` that names the issue ("Closes #<n>"). No direct
+   commits on `embed-mode`. The branch is deleted after the merge.
 4. Keep `upstream` changes free of DomusVox specifics, so the same commits can later
    go to laanlabs as an issue plus a linked pull request. Nothing is offered upstream
    until the maintainer of this fork decides so.
