@@ -2,8 +2,9 @@
   import { t } from '$lib/i18n';
   import { currentProject, updateFloorElevation, updateFloorSlabThickness, updateFloorWallHeight, DEFAULT_WALL_HEIGHT } from '$lib/stores/project';
   import { floorElevations, DEFAULT_FLOOR_SPACING } from '$lib/utils/floors';
+  import { activeBuildingFloors } from '$lib/utils/buildings';
 
-  const entries = $derived(floorElevations($currentProject?.floors ?? []));
+  const entries = $derived(floorElevations(activeBuildingFloors($currentProject)));
 
   function editElevation(event: Event, floorId: string) {
     const input = event.currentTarget as HTMLInputElement;

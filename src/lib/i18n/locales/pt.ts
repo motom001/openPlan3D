@@ -536,6 +536,8 @@ export const pt = {
   "toolbarView.off": "Desativado",
   "toolbarView.visible": "Visível",
   "toolbarView.hidden": "Oculto",
+  "buildings.current": "Edificação atual", "buildings.switch": "Trocar de edificação", "buildings.options": "Opções da edificação", "buildings.add": "Adicionar edificação", "buildings.rename": "Renomear edificação", "buildings.remove": "Remover edificação",
+  "buildings.name": "Nome da edificação", "buildings.count": "{count} edificações", "buildings.locked": "{name} (bloqueada)", "buildings.newName": "Edificação {number}", "buildings.firstName": "Edificação principal", "site.boundary": "Limite do lote", "undoAction.addBuilding": "Edificação adicionada", "undoAction.removeBuilding": "Edificação removida", "undoAction.renameBuilding": "Edificação renomeada",
   "toolbarView.split": "Planta + 3D",
   "toolbarView.splitHint": "Planta e 3D lado a lado: altere à esquerda e veja em 3D à direita",
   "splitView.divider": "Divisor entre planta e 3D: arraste ou use as setas",

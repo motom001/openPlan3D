@@ -1,3 +1,4 @@
+import { sameBuildingFloors } from './buildings';
 import type { Floor, Stair } from '$lib/models/types';
 import { floorElevations } from './floors';
 
@@ -10,6 +11,7 @@ export interface StairRises { up: number; down: number }
  * surface; a down stair descends to the floor below. Missing or non-ascending neighbours fall back
  * to the default rise, so single-floor plans keep their existing stairs. */
 export function stairRises(floors: Floor[], floorId: string): StairRises {
+  floors = sameBuildingFloors(floors, floorId);
   const entries = floorElevations(floors);
   const index = entries.findIndex(entry => entry.floor.id === floorId);
   if (index < 0) return { up: DEFAULT_STAIR_RISE, down: DEFAULT_STAIR_RISE };
@@ -48,6 +50,7 @@ export function stairSpan(stair: Pick<Stair, 'direction' | 'height'>, rises: Sta
 
 /** Whether there is a floor for the stair's automatic rise to reach (otherwise it is the default rise). */
 export function stairReachesFloor(floors: Floor[], floorId: string, direction: Stair['direction']): boolean {
+  floors = sameBuildingFloors(floors, floorId);
   const entries = floorElevations(floors);
   const index = entries.findIndex(entry => entry.floor.id === floorId);
   if (index < 0) return false;
@@ -57,6 +60,7 @@ export function stairReachesFloor(floors: Floor[], floorId: string, direction: S
 
 /** The floor directly below, by elevation. */
 export function floorBelow(floors: Floor[], floorId: string): Floor | undefined {
+  floors = sameBuildingFloors(floors, floorId);
   const entries = floorElevations(floors);
   const index = entries.findIndex(entry => entry.floor.id === floorId);
   return index > 0 ? entries[index - 1].floor : undefined;

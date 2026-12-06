@@ -536,6 +536,8 @@ export const es = {
   "toolbarView.off": "Desactivado",
   "toolbarView.visible": "Visibles",
   "toolbarView.hidden": "Ocultos",
+  "buildings.current": "Edificio actual", "buildings.switch": "Cambiar de edificio", "buildings.options": "Opciones del edificio", "buildings.add": "Añadir edificio", "buildings.rename": "Renombrar edificio", "buildings.remove": "Quitar edificio",
+  "buildings.name": "Nombre del edificio", "buildings.count": "{count} edificios", "buildings.locked": "{name} (bloqueado)", "buildings.newName": "Edificio {number}", "buildings.firstName": "Edificio principal", "site.boundary": "Límite de la parcela", "undoAction.addBuilding": "Edificio añadido", "undoAction.removeBuilding": "Edificio quitado", "undoAction.renameBuilding": "Edificio renombrado",
   "toolbarView.split": "Plano + 3D",
   "toolbarView.splitHint": "Plano y 3D lado a lado: cambia algo a la izquierda y míralo en 3D a la derecha",
   "splitView.divider": "Divisor entre plano y 3D: arrástralo o usa las flechas",

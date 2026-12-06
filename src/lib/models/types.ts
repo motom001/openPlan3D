@@ -1,3 +1,4 @@
+import type { Building, Site } from '$lib/utils/buildings';
 export interface Point { x: number; y: number; }
 
 /** Shared item metadata. Null explicitly clears a retained native value. */
@@ -287,6 +288,8 @@ export interface Floor {
   entourage?: EntourageItem[];
   /** Pipes, cables and conduits (#83); omitted when the floor has none. */
   serviceLines?: ServiceLine[];
+  /** The building this floor belongs to (#203); only set when the project lists `buildings`. */
+  buildingId?: string;
 }
 
 export interface CustomModelDef {
@@ -345,4 +348,10 @@ export interface Project {
   customEntourage?: CustomEntourageDef[];
   /** Where north is on the plan, in degrees clockwise from plan-up (0: north is up). Unset: unknown (#80). */
   north?: number;
+  /** The buildings on the plot (#203); unset: the project is one building. See utils/buildings.ts. */
+  buildings?: Building[];
+  /** The building being edited; follows the active floor. */
+  activeBuildingId?: string;
+  /** The plot: its boundary on the plan, in cm (#203). */
+  site?: Site;
 }

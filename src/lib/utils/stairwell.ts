@@ -1,3 +1,4 @@
+import { sameBuildingFloors } from './buildings';
 import * as THREE from 'three';
 import type { Floor, Point, Stair } from '$lib/models/types';
 import { floorElevations } from './floors';
@@ -47,6 +48,7 @@ function reachesNeighbour(floors: Floor[], floorId: string, stair: Stair): boole
  * directly above them; a stair with nothing above keeps the tall space over it up to the next ceiling.
  */
 export function stairOpenings(floors: Floor[], floorId: string): Point[][] {
+  floors = sameBuildingFloors(floors, floorId);
   const floor = floors.find(f => f.id === floorId), below = floorBelow(floors, floorId);
   if (!floor || !below) return [];
   const footprints = [
@@ -82,6 +84,7 @@ export function openingsFromBelow(floors: Floor[], floorId: string): Point[][] {
 
 /** The holes in this floor's ceiling: the footprints of its Up stairs that reach the floor above. */
 export function ceilingOpenings(floors: Floor[], floorId: string): Point[][] {
+  floors = sameBuildingFloors(floors, floorId);
   const floor = floors.find(f => f.id === floorId);
   return (floor?.stairs ?? []).filter(s => s.direction !== 'down' && reachesNeighbour(floors, floorId, s)).map(stairFootprint);
 }
@@ -135,6 +138,7 @@ export function slabPieces(polygon: Point[], openings: Point[][]): Point[][] {
 
 /** Null unless the floor has an opening (a room open to the floor below, or a stair) and a floor below it. */
 export function stairwellView(floors: Floor[], floorId: string): StairwellView | null {
+  floors = sameBuildingFloors(floors, floorId);
   const entries = floorElevations(floors);
   const index = entries.findIndex(entry => entry.floor.id === floorId);
   if (index < 1) return null;

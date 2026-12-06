@@ -1,0 +1,43 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+// A plot with several buildings (#203): add one, switch between them, each keeps its own floors.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('o3d_tips_seen', JSON.stringify(['first-3d', 'first-export'])));
+});
+
+async function exportJSON(page: Page) {
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
+  return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
+}
+
+test('adds a building beside the house and switches between them', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/editor');
+  const buildings = page.getByRole('combobox', { name: 'Current building', exact: true });
+  const floors = page.getByRole('combobox', { name: 'Current floor', exact: true });
+  // One building: no building list.
+  await expect(buildings).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.getByRole('button', { name: 'Add building', exact: true }).click();
+  await expect(buildings.locator('option')).toHaveText(['Main building', 'Building 2']);
+  await expect(buildings).toHaveValue(await buildings.locator('option').nth(1).getAttribute('value') ?? '');
+
+  // A floor added now belongs to the new building only.
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.getByRole('button', { name: 'Empty floor', exact: true }).click();
+  await expect(floors.locator('option')).toHaveText(['Ground Floor', 'Floor 1']);
+  await buildings.selectOption({ label: 'Main building' });
+  await expect(floors.locator('option')).toHaveText(['Ground Floor']);
+
+  const project = await exportJSON(page);
+  expect(project.buildings.map((b: { name: string }) => b.name)).toEqual(['Main building', 'Building 2']);
+  const [main, second] = project.buildings.map((b: { id: string }) => b.id);
+  expect(project.floors.map((f: { buildingId: string }) => f.buildingId)).toEqual([main, second, second]);
+  expect(project.activeBuildingId).toBe(main);
+  expect(errors).toEqual([]);
+});

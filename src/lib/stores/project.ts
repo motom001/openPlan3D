@@ -16,7 +16,7 @@ import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, val
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight } from '$lib/models/types';
 import type { DetailTarget, ItemDetails } from '$lib/models/types';
 import { detailItem, itemDetails, validateItemDetails } from '$lib/utils/itemDetails';
-import { readProject } from '$lib/utils/projectValidation';
+import { readProject } from '$lib/utils/projectValidation'; import { activeBuilding, activeBuildingFloors } from '$lib/utils/buildings';
 import { mergeRoomPlanFloors, selectableContentIds, type AddedContent } from '$lib/utils/roomplanMerge';
 import { movePlanSelection } from '$lib/utils/moveToFloor';
 import { doorJoin } from '$lib/utils/scanAlignment';
@@ -1092,10 +1092,10 @@ export function addFloor(name?: string, seed: FloorSeed = 'outer', position: Flo
   // Levels drive the 3D stacking order, so derive from the highest (or lowest)
   // existing level rather than the floor count — removing a middle floor would
   // otherwise hand the next storey a level that is already taken.
-  const level = position === 'top' ? nextFloorLevel(p.floors) : floorLevelBelow(p.floors);
-  const floor = createDefaultFloor(level);
+  const own = activeBuildingFloors(p), level = position === 'top' ? nextFloorLevel(own) : floorLevelBelow(own);
+  const floor = { ...createDefaultFloor(level), ...(p.buildings ? { buildingId: activeBuilding(p)!.id } : {}) };
   // Continue from the neighbouring floor's adjusted elevation, retaining any skipped levels.
-  const entries = floorElevations(p.floors);
+  const entries = floorElevations(own);
   const neighbour = position === 'top' ? entries.at(-1) : entries[0];
   if (neighbour) {
     const elevation = neighbour.elevation + (level - neighbour.level) * DEFAULT_FLOOR_SPACING;
@@ -1134,13 +1134,12 @@ export function renameFloor(floorId: string, name: string) {
 
 export function removeFloor(id: string) {
   const p = get(currentProject);
-  if (!p || p.floors.length <= 1 || !p.floors.some(f => f.id === id)) return;
+  if (!p || activeBuildingFloors(p).length <= 1 || !p.floors.some(f => f.id === id)) return;
   snapshot('Removed floor');
   if (p.activeFloorId === id) clearFloorContext();
+  const next = activeBuildingFloors(p).find(f => f.id !== id) ?? p.floors.find(f => f.id !== id)!;
   p.floors = p.floors.filter(f => f.id !== id);
-  if (p.activeFloorId === id) {
-    p.activeFloorId = p.floors[0].id;
-  }
+  if (p.activeFloorId === id) p.activeFloorId = next.id;
   p.updatedAt = new Date();
   currentProject.set({ ...p });
 }
@@ -1150,7 +1149,7 @@ export function setActiveFloor(floorId: string) {
   if (!p) return;
   if (p.activeFloorId !== floorId && p.floors.some((f) => f.id === floorId)) {
     clearFloorContext();
-    p.activeFloorId = floorId;
+    p.activeFloorId = floorId; if (p.buildings) p.activeBuildingId = activeBuilding(p)!.id;
     currentProject.set({ ...p });
   }
 }

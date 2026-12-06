@@ -10,9 +10,12 @@
   import { MAX_FLOOR_NAME_LENGTH, orderedFloors } from '$lib/utils/floors';
   import { currentProject, addFloor, removeFloor, renameFloor, setActiveFloor, type FloorPosition, type FloorSeed } from '$lib/stores/project';
   import FloorsDialog from './FloorsDialog.svelte';
+  import BuildingMenu from './BuildingMenu.svelte';
+  import { addBuilding } from '$lib/stores/buildings';
+  import { activeBuildingFloors } from '$lib/utils/buildings';
 
   // Plain copies: the store renames a floor in place, and a keyed list would keep the old name.
-  const floors = $derived(orderedFloors($currentProject?.floors ?? []).map(({ floor }) => ({ id: floor.id, name: floor.name })));
+  const floors = $derived(orderedFloors(activeBuildingFloors($currentProject)).map(({ floor }) => ({ id: floor.id, name: floor.name })));
   const activeFloorId = $derived($currentProject?.activeFloorId ?? '');
 
   let open = $state(false);
@@ -74,6 +77,8 @@
 </script>
 
 <div class="relative flex items-center gap-1" bind:this={root} data-floor-menu>
+  <!-- The buildings on the plot (#203), left of their floors; hidden while there is only one. -->
+  <BuildingMenu />
   <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
   <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
     class="w-32 max-xl:w-24 max-lg:w-20 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('floorControls.switch')}>
@@ -125,6 +130,8 @@
       <button class={item} title={$t('floorsDialog.hint')} onclick={() => { heightsOpen = true; open = false; }}>{$t('floorsDialog.title')}…</button>
       <hr class="my-1 border-gray-100" />
       <button class="{item} text-red-700! disabled:opacity-40" disabled={floors.length <= 1} onclick={remove}>{$t('floorControls.remove')}</button>
+      <hr class="my-1 border-gray-100" />
+      <button class={item} data-add-building onclick={() => { open = false; addBuilding($t('buildings.newName', { number: ($currentProject?.buildings?.length || 1) + 1 }), $t('buildings.firstName')); }}>{$t('buildings.add')}</button>
     </div>
   {/if}
 </div>

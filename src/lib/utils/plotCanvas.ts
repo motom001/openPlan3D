@@ -1,0 +1,116 @@
+import { get } from 'svelte/store';
+import type { Floor, Point } from '$lib/models/types';
+import { currentProject } from '$lib/stores/project';
+import { locale, translate } from '$lib/i18n';
+import { worldToScreen, type CanvasState } from './canvasInteraction';
+import { drawFloorBelowGhost } from './canvasRenderer';
+import { detectOuterWalls } from './outerWalls';
+import { resolveRoomGeometry } from './roomDetection';
+import { wallPlanBounds } from './wallPlanGeometry';
+import { otherBuildingFloors } from './buildings';
+
+/**
+ * The rest of the plot around the floor being edited (#203): the plot boundary and the other
+ * buildings, grey and out of reach, each with its name. Nothing here is selectable or exported.
+ */
+
+type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
+
+const OTHER_ROOM_FILL = 'rgba(100, 116, 139, 0.10)';
+const BOUNDARY_STROKE = '#15803d';
+
+const outerCache = new WeakMap<Floor, Set<string>>();
+function outerIds(floor: Floor): Set<string> {
+  let ids = outerCache.get(floor);
+  if (!ids) outerCache.set(floor, ids = detectOuterWalls(floor.walls));
+  return ids;
+}
+
+/** Points of a floor's walls and rooms, for its middle and for fitting the view. */
+function floorPoints(floor: Floor): Point[] {
+  return floor.walls.flatMap(w => {
+    const b = wallPlanBounds(w);
+    return [{ x: b.minX, y: b.minY }, { x: b.maxX, y: b.maxY }];
+  });
+}
+
+function label(cs: CanvasState, text: string, at: Point, color: string) {
+  const { ctx } = cs, p = worldToScreen(cs, at.x, at.y);
+  ctx.save();
+  ctx.font = '600 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(p.x - w / 2, p.y - 10, w, 20, 6);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillText(text, p.x, p.y);
+  ctx.restore();
+}
+
+function drawBoundary(cs: CanvasState, boundary: Point[]) {
+  if (boundary.length < 3) return;
+  const { ctx } = cs;
+  ctx.save();
+  ctx.beginPath();
+  boundary.forEach((point, i) => {
+    const p = worldToScreen(cs, point.x, point.y);
+    if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  });
+  ctx.closePath();
+  ctx.strokeStyle = BOUNDARY_STROKE;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([12, 4, 2, 4]);
+  ctx.stroke();
+  ctx.restore();
+  const top = boundary.reduce((a, b) => (b.y < a.y || (b.y === a.y && b.x < a.x) ? b : a));
+  label(cs, translate(get(locale), 'site.boundary'), { x: top.x, y: top.y - 18 / cs.zoom }, BOUNDARY_STROKE);
+}
+
+function drawOtherBuilding(cs: CanvasState, name: string, floor: Floor) {
+  const { ctx } = cs;
+  ctx.save();
+  ctx.fillStyle = OTHER_ROOM_FILL;
+  for (const { polygon } of resolveRoomGeometry(floor)) {
+    if (polygon.length < 3) continue;
+    ctx.beginPath();
+    polygon.forEach((point, i) => {
+      const p = worldToScreen(cs, point.x, point.y);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    });
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  drawFloorBelowGhost(cs, floor, outerIds(floor));
+  const points = floorPoints(floor);
+  if (!points.length) return;
+  const mid = points.reduce((m, p) => ({ x: m.x + p.x / points.length, y: m.y + p.y / points.length }), { x: 0, y: 0 });
+  label(cs, name, mid, '#475569');
+}
+
+/** Draws the plot boundary and the other buildings under the floor being edited. */
+export function drawPlotContext(cs: CanvasState): void {
+  const project = get(currentProject);
+  if (!project) return;
+  for (const { building, floor } of otherBuildingFloors(project)) drawOtherBuilding(cs, building.name, floor);
+  if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
+}
+
+/** `bounds` grown to take in the plot boundary and the other buildings, so "fit" shows the whole plot. */
+export function withPlotBounds(bounds: Bounds | null | undefined | false): Bounds | null {
+  const project = get(currentProject);
+  const points = [
+    ...(project?.site?.boundary ?? []),
+    ...otherBuildingFloors(project).flatMap(({ floor }) => floorPoints(floor)),
+  ].filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (!points.length) return bounds || null;
+  const out = bounds ? { ...bounds } : { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  for (const p of points) {
+    out.minX = Math.min(out.minX, p.x); out.minY = Math.min(out.minY, p.y);
+    out.maxX = Math.max(out.maxX, p.x); out.maxY = Math.max(out.maxY, p.y);
+  }
+  return out;
+}
