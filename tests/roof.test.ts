@@ -28,6 +28,7 @@ describe('roofs (#230)', () => {
     // Half of 620 cm across at 45° rises 310 cm, whatever the overhang.
     expect(roofHeight({ shape: 'gable', pitch: 45, overhang: 50 }, area)).toBeCloseTo(310);
     expect(roofHeight({ shape: 'hip', pitch: 45, overhang: 0 }, area)).toBeCloseTo(310);
+    expect(roofHeight({ shape: 'halfHip', pitch: 45, overhang: 30 }, area)).toBeCloseTo(310);
     expect(roofHeight({ shape: 'shed', pitch: 45, overhang: 0 }, area)).toBeCloseTo(620);
     expect(roofHeight({ shape: 'flat', pitch: 0 }, area)).toBe(25);
     // Turning the ridge swaps which side the gable rises across.
@@ -55,7 +56,7 @@ describe('roofs (#230)', () => {
 
   it('reads roofs from a file and refuses odd values', () => {
     const project = createDefaultProject('Mine');
-    project.floors[0].roof = { ...newRoof('mansard'), ridge: 'y', color: '#334155', vendor: 'kept' };
+    project.floors[0].roof = { ...newRoof('mansard'), ridge: 'y', color: '#334155', provenance: 'estimated' };
     const saved = JSON.parse(JSON.stringify(project));
     expect(readProject(saved).floors[0].roof).toEqual(project.floors[0].roof);
     const fail = (path: string, reason: string): never => { throw new Error(`${path} ${reason}`); };

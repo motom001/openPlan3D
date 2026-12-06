@@ -1,0 +1,81 @@
+<script lang="ts">
+  /**
+   * The roof on the active floor (#230): shape, pitch, overhang, ridge direction and colour. Each
+   * change shows at once in 3D and is one undo step; "No roof" takes it off.
+   */
+  import { t } from '$lib/i18n';
+  import { modalDialog } from '$lib/utils/modalDialog';
+  import { currentProject } from '$lib/stores/project';
+  import { setRoof } from '$lib/stores/roofs';
+  import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, type Roof, type RoofShape } from '$lib/utils/roof';
+
+  let { open = $bindable(false) }: { open: boolean } = $props();
+  const close = () => { open = false; };
+
+  const floor = $derived($currentProject?.floors.find(f => f.id === $currentProject?.activeFloorId));
+  const roof = $derived(floor?.roof);
+
+  function change(next: Partial<Roof>) {
+    if (!floor || !roof) return;
+    setRoof(floor.id, { ...roof, ...next });
+  }
+  function chooseShape(value: string) {
+    if (!floor) return;
+    if (!value) { setRoof(floor.id, undefined); return; }
+    const shape = value as RoofShape;
+    // Keep what was set when only the shape changes; a new roof starts from the usual values.
+    setRoof(floor.id, roof ? { ...newRoof(shape), ...roof, shape, ...(shape === 'mansard' && !roof.upperPitch ? { pitch: 70, upperPitch: ROOF_DEFAULTS.upperPitch } : {}) } : newRoof(shape));
+  }
+  const number = (value: string, min: number, max: number) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : undefined;
+  };
+
+  const field = 'w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-800 dark:bg-gray-700 dark:text-gray-100';
+  const label = 'block text-xs text-gray-500 dark:text-gray-400 mb-1';
+</script>
+
+{#if open && floor}
+  <dialog use:modalDialog class="modal-overlay fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onclick={(e) => { if (e.target === e.currentTarget) close(); }} oncancel={(e) => { e.preventDefault(); close(); }} aria-label={$t('roof.title')}>
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-[380px] max-w-[calc(100vw-1rem)] max-h-[80vh] flex flex-col" data-roof-dialog>
+      <div class="flex items-center justify-between px-5 pt-4 pb-2">
+        <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100">{$t('roof.title')}</h2>
+        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none" onclick={close} aria-label={$t('floorsDialog.close')}>✕</button>
+      </div>
+      <div class="overflow-y-auto px-5 pb-5 grid grid-cols-2 gap-3">
+        <p class="col-span-2 text-xs text-gray-500 dark:text-gray-400">{$t('roof.hint', { floor: floor.name })}</p>
+        <label class="col-span-2"><span class={label}>{$t('roof.shape')}</span>
+          <select class={field} value={roof?.shape ?? ''} onchange={(e) => chooseShape(e.currentTarget.value)}>
+            <option value="">{$t('roof.none')}</option>
+            {#each ROOF_SHAPES as shape (shape)}<option value={shape}>{$t(`roof.shapes.${shape}`)}</option>{/each}
+          </select>
+        </label>
+        {#if roof}
+          {#if roof.shape !== 'flat'}
+            <label><span class={label}>{$t(roof.shape === 'mansard' ? 'roof.lowerPitch' : 'roof.pitch')}</span>
+              <input class={field} type="number" min="0" max={MAX_PITCH} step="1" value={roof.pitch}
+                onchange={(e) => { const pitch = number(e.currentTarget.value, 0, MAX_PITCH); if (pitch !== undefined) change({ pitch }); }} /></label>
+          {/if}
+          {#if roof.shape === 'mansard'}
+            <label><span class={label}>{$t('roof.upperPitch')}</span>
+              <input class={field} type="number" min="0" max={MAX_PITCH} step="1" value={roof.upperPitch ?? ROOF_DEFAULTS.upperPitch}
+                onchange={(e) => { const upperPitch = number(e.currentTarget.value, 0, MAX_PITCH); if (upperPitch !== undefined) change({ upperPitch }); }} /></label>
+          {/if}
+          <label><span class={label}>{$t('roof.overhang')}</span>
+            <input class={field} type="number" min="0" max="300" step="5" value={roof.overhang ?? ROOF_DEFAULTS.overhang}
+              onchange={(e) => { const overhang = number(e.currentTarget.value, 0, 300); if (overhang !== undefined) change({ overhang }); }} /></label>
+          {#if roof.shape !== 'flat' && roof.shape !== 'pyramid'}
+            <label><span class={label}>{$t('roof.ridge')}</span>
+              <select class={field} value={roof.ridge ?? ''} onchange={(e) => { const v = e.currentTarget.value; const { ridge: _r, ...rest } = roof; setRoof(floor.id, v ? { ...rest, ridge: v as 'x' | 'y' } : rest as Roof); }}>
+                <option value="">{$t('roof.ridgeLong')}</option>
+                <option value="x">{$t('roof.ridgeX')}</option>
+                <option value="y">{$t('roof.ridgeY')}</option>
+              </select></label>
+          {/if}
+          <label><span class={label}>{$t('roof.color')}</span>
+            <input class="h-8 w-full rounded border border-gray-300" type="color" value={roof.color ?? ROOF_DEFAULTS.color} onchange={(e) => change({ color: e.currentTarget.value })} /></label>
+        {/if}
+      </div>
+    </div>
+  </dialog>
+{/if}

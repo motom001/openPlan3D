@@ -6,7 +6,7 @@ import { wallPlanBounds } from './wallPlanGeometry';
  * It belongs to a floor, so each building has its own, and a plan without buildings can have one
  * too. Hosts that keep the plot as IFC map it to an IfcRoof in that storey.
  */
-export const ROOF_SHAPES = ['gable', 'hip', 'shed', 'flat', 'pyramid', 'mansard'] as const;
+export const ROOF_SHAPES = ['gable', 'halfHip', 'hip', 'shed', 'flat', 'pyramid', 'mansard'] as const;
 export type RoofShape = (typeof ROOF_SHAPES)[number];
 
 export interface Roof {

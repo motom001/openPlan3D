@@ -3,7 +3,7 @@ import { ROOF_DEFAULTS, MAX_PITCH, ridgeAxis, type Roof } from './roof';
 /**
  * The faces of a roof (#230) as triangles, from its values and the rectangle it covers. Worked out
  * along the ridge (u), across it (v) and up (z, from the top of the walls), then turned onto the
- * plan. Shapes after the usual parametric roofs: gable, hip, shed, flat, pyramid, mansard.
+ * plan. Shapes after the usual parametric roofs: gable, half-hip, hip, shed, flat, pyramid, mansard.
  */
 
 type P = [number, number, number];
@@ -50,6 +50,20 @@ export function roofFaces(roof: Roof, length: number, width: number): P[][] {
       quad(out, [a, b, z0], [-a, b, z0], [-a, 0, zr], [a, 0, zr]);
       // The gable walls up to the ridge, flush with the walls below.
       for (const u of [-l, l]) out.push([[u, -w, 0], [u, w, 0], [u, 0, zr]]);
+      break;
+    }
+    case 'halfHip': {
+      // A gable whose top is hipped back: the upper part of each gable end slopes like the sides.
+      const zr = w * t, f = 0.35, zc = zr - f * b * t, r = a - f * b;
+      for (const side of [-1, 1]) {
+        const s = (u: number, v: number, z: number): P => [u, side * v, z];
+        const face: P[] = [s(-a, -b, z0), s(a, -b, z0), s(a, -f * b, zc), s(r, 0, zr), s(-r, 0, zr), s(-a, -f * b, zc)];
+        for (let i = 1; i < face.length - 1; i++) out.push(side < 0 ? [face[0], face[i], face[i + 1]] : [face[0], face[i + 1], face[i]]);
+      }
+      for (const u of [-1, 1]) {
+        out.push([[u * a, -f * b, zc], [u * a, f * b, zc], [u * r, 0, zr]]);
+        quad(out, [u * l, -w, 0], [u * l, w, 0], [u * l, f * b, zc], [u * l, -f * b, zc]);
+      }
       break;
     }
     case 'shed': {
