@@ -9,7 +9,7 @@
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { reportLoadingFailure } from '$lib/services/deployment';
-  import { currentProject, viewMode, selectedElementId, selectedRoomId, createDefaultProject, loadProject, selectedTool, placingFurnitureId, placingEntourageId, elevationWallId, elevationPickMode } from '$lib/stores/project';
+  import { currentProject, viewMode, selectedElementId, selectedRoomId, createDefaultProject, loadProject, selectedTool, placingFurnitureId, placingEntourageId, elevationWallId, elevationPickMode, viewerEditMode } from '$lib/stores/project';
   import { USER_GUIDE_URL } from '$lib/stores/exportNotice';
   import { interchangeProjectName } from '$lib/utils/interchange';
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
@@ -34,6 +34,9 @@
   import CommandPalette from '$lib/components/editor/CommandPalette.svelte';
   import ElevationView from '$lib/components/editor/ElevationView.svelte';
   import PrintLayout from '$lib/components/editor/PrintLayout.svelte';
+  import SplitView from '$lib/components/editor/SplitView.svelte';
+  import LookEditSwitch from '$lib/components/shared/LookEditSwitch.svelte';
+  import { splitPreferred, wideScreen } from '$lib/stores/splitView';
   import OnboardingTooltip from '$lib/components/OnboardingTooltip.svelte';
 
   // Embedded view mode: the plan in 3D only, nothing to edit (docs/embedding.md).
@@ -46,7 +49,7 @@
   // Lazy-load ThreeViewer to avoid loading Three.js (~1.4MB) until 3D mode is activated
   let ThreeViewer: any = $state(null);
   $effect(() => {
-    if (mode === '3d' && !ThreeViewer) {
+    if ((mode === '3d' || split) && !ThreeViewer) {
       import('$lib/components/viewer3d/ThreeViewer.svelte').then(m => { ThreeViewer = m.default; }).catch(() => {
         viewMode.set('2d');
         reportLoadingFailure();
@@ -55,6 +58,8 @@
   });
 
   let mode = $state<'2d' | '3d'>('2d');
+  // Plan and 3D side by side on a wide screen (#206); narrower screens show the plan alone.
+  let split = $derived(mode === '2d' && !viewOnly && $splitPreferred && $wideScreen);
   let ready = $state(false);
   // A wall tablet has no keyboard: the shortcuts start folded there (#30).
   const touchScreen = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
@@ -285,13 +290,27 @@
         </div>
       {/if}
       <div class="flex-1 min-w-0 relative">
-        {#if mode === '2d'}
+        {#snippet planArea()}
           <FloorPlanCanvas />
           <AlignmentToolbar />
           {#if $elevationWallId}
             <!-- Integrated elevation view replaces the plan canvas area (sidebars stay) -->
             <ElevationView />
           {/if}
+        {/snippet}
+        {#snippet viewerArea()}
+          {#if ThreeViewer}
+            <ThreeViewer />
+            <!-- The top bar's Look / Edit belongs to the plan here; the 3D side has its own. -->
+            <div class="absolute top-2 left-2 z-10"><LookEditSwitch tone="viewer" editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} /></div>
+          {:else}
+            <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
+          {/if}
+        {/snippet}
+        {#if split}
+          <SplitView left={planArea} right={viewerArea} />
+        {:else if mode === '2d'}
+          {@render planArea()}
         {:else}
           {#if ThreeViewer}
             <ThreeViewer />
