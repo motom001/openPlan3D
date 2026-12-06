@@ -9,6 +9,8 @@ import { resolveRoomGeometry } from './roomDetection';
 import { wallPlanBounds } from './wallPlanGeometry';
 import { otherBuildingFloors } from './buildings';
 import { linkLines } from './buildingLinks';
+import { terrainPoints, triangulate, type TerrainPoint } from './terrain';
+import { terrainEditable, TERRAIN_HANDLE_RADIUS } from './terrainEditing';
 import { boundaryEditable, boundaryHandles, BOUNDARY_HANDLE_RADIUS } from './boundaryEditing';
 
 /**
@@ -100,6 +102,7 @@ export function drawPlotContext(cs: CanvasState): void {
   if (!project) return;
   for (const { building, floor } of otherBuildingFloors(project)) drawOtherBuilding(cs, building.name, floor);
   drawLinks(cs, linkLines(project));
+  drawTerrain(cs, terrainPoints(project), terrainEditable());
   if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
   if (project.site?.boundary && boundaryEditable()) drawBoundaryHandles(cs, project.site.boundary);
 }
@@ -155,4 +158,31 @@ function drawLinks(cs: CanvasState, lines: [Point, Point][]) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+const TERRAIN_STROKE = '#92400e';
+
+/** The ground's triangles faintly, and each height point with its height in metres (#204). */
+function drawTerrain(cs: CanvasState, points: TerrainPoint[], editable: boolean) {
+  if (!points.length) return;
+  const { ctx } = cs;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(146, 64, 14, 0.25)';
+  ctx.lineWidth = 1;
+  for (const tri of triangulate(points)) {
+    ctx.beginPath();
+    tri.forEach((k, i) => { const p = worldToScreen(cs, points[k].x, points[k].y); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.fillStyle = TERRAIN_STROKE;
+  for (const point of points) {
+    const p = worldToScreen(cs, point.x, point.y);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, editable ? TERRAIN_HANDLE_RADIUS - 2 : 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  const format = new Intl.NumberFormat(get(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+  for (const point of points) label(cs, `${format.format(point.z / 100)} m`, { x: point.x, y: point.y + 18 / cs.zoom }, TERRAIN_STROKE);
 }

@@ -1,6 +1,7 @@
 import type { Floor, Point, Project } from '$lib/models/types';
 import { orderedFloors } from './floors';
 import { readLinks } from './buildingLinks';
+import { readTerrain } from './terrain';
 
 /**
  * The whole plot (#203): a project may hold several buildings (house, carport, outbuilding), each
@@ -181,4 +182,5 @@ function readSite(project: Record<string, any>, text: (v: unknown, p: string) =>
     finite(p.x, `site.boundary[${i}].x`); finite(p.y, `site.boundary[${i}].y`);
   });
   if (site.referenceHeight !== undefined) finite(site.referenceHeight, 'site.referenceHeight');
+  readTerrain(site, fail);
 }

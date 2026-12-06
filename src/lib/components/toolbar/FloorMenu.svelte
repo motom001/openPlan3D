@@ -12,7 +12,7 @@
   import FloorsDialog from './FloorsDialog.svelte';
   import BuildingMenu from './BuildingMenu.svelte';
   import { addBuilding, editSite } from '$lib/stores/buildings';
-  import { startBoundary } from '$lib/utils/boundaryEditing';
+  import SiteMenu from './SiteMenu.svelte';
   import { BUILDING_TEMPLATES } from '$lib/utils/buildingTemplates';
   import { activeBuildingFloors, onSite } from '$lib/utils/buildings';
 
@@ -142,9 +142,9 @@
       {/each}
     </div>
   {/if}
-  {:else if ($currentProject?.site?.boundary.length ?? 0) < 3}
-    <!-- A plot without a boundary starts from a rectangle around everything; its corners are then dragged (#204). -->
-    <button class="rounded px-2 py-1 text-xs text-white/80 hover:bg-white/10 hover:text-white" data-start-boundary onclick={startBoundary}>{$t('site.startBoundary')}</button>
+  {:else}
+    <!-- The plot's own level (#204): boundary, ground heights, new buildings. -->
+    <SiteMenu />
   {/if}
 </div>
 

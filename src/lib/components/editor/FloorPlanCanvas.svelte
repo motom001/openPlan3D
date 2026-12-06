@@ -23,7 +23,7 @@
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag';
+  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
   import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
@@ -2648,7 +2648,7 @@
 
     const rect = canvas.getBoundingClientRect();
     const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-    const tool = currentTool; if (boundaryPointerDown(wp, zoom, e.detail) || buildingPointerDown(wp)) return; // The plot boundary and buildings (#204)
+    const tool = currentTool; if (boundaryPointerDown(wp, zoom, e.detail) || terrainPointerDown(wp, zoom, e.detail) || buildingPointerDown(wp)) return; // The plot boundary, ground and buildings (#204)
     if (tool === 'select' && currentFloor && e.detail === 1) {
       selectionPress = { floorId: currentFloor.id, x: e.clientX, y: e.clientY, world: wp };
     }
@@ -3134,7 +3134,7 @@
     const sy = e.clientY - rect.top;
     const R = RULER_SIZE;
     const selectionPoint = e.detail >= 2 && sameSelectionPress(e) ? selectionPress!.world : screenToWorld(sx, sy);
-    selectionPress = null;
+    selectionPress = null; if (sx > RULER_SIZE && sy > RULER_SIZE && terrainDoubleClick(selectionPoint)) return; // A ground height point (#204)
 
     // Double-click on horizontal ruler → add horizontal guide
     if (sy < R && sx > R) {
@@ -3225,7 +3225,7 @@
     markDirty();
     const rect = canvas.getBoundingClientRect();
     mousePos = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-    keyboardCursor = false; if (boundaryPointerMove(mousePos) || buildingPointerMove(mousePos)) return;
+    keyboardCursor = false; if (boundaryPointerMove(mousePos) || terrainPointerMove(mousePos) || buildingPointerMove(mousePos)) return;
     if (roomDragStart) roomDragEnd = { x: snap(mousePos.x), y: snap(mousePos.y) };
 
     if ((draggingFurnitureId || draggingHandle) && !furnitureGestureStarted) {
@@ -3563,7 +3563,7 @@
 
   function onMouseUp(e: MouseEvent) {
     markDirty();
-    canvasGestureActive = false; if (boundaryPointerUp() || buildingPointerUp()) return;
+    canvasGestureActive = false; if (boundaryPointerUp() || terrainPointerUp() || buildingPointerUp()) return;
     if (roomDragStart) {
       const room = roomFromDrag(roomDragStart, roomDragEnd ?? roomDragStart);
       roomDragStart = null;

@@ -86,3 +86,23 @@ test('a covered walkway joins the house and the garage', async ({ page }) => {
   expect(walkway.links).toEqual([main.id, garage.id]);
   expect(errors).toEqual([]);
 });
+
+test('sets ground heights on the plot level', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/editor');
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit plot', exact: true }).click();
+  const canvas = page.locator('[data-plan-canvas]');
+  const box = (await canvas.boundingBox())!;
+  await canvas.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  await canvas.dblclick({ position: { x: box.width / 2 + 120, y: box.height / 2 } });
+  await page.getByRole('button', { name: 'Plot options', exact: true }).click();
+  const second = page.getByRole('spinbutton', { name: 'Point 2', exact: true });
+  await second.fill('0.6');
+  await second.press('Enter');
+
+  const project = await exportJSON(page);
+  expect(project.site.terrain.points.map((p: { z: number }) => p.z)).toEqual([0, 60]);
+  expect(errors).toEqual([]);
+});
