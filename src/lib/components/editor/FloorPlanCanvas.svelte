@@ -41,7 +41,7 @@
   import { planClipboard, copyPlanSelection, pastePlanClipboard, pasteWallTarget, pasteClipboardProperties, dismissClipboardNotice } from '$lib/stores/planClipboard';
   import MoveToFloorMenu from './MoveToFloorMenu.svelte';
   import { roomPresets, placePreset } from '$lib/utils/roomPresets';
-  import { roomFromDrag, ROOM_WALL_THICKNESS } from '$lib/utils/roomDrag';
+  import { roomFromDrag, roomWalls, ROOM_WALL_THICKNESS } from '$lib/utils/roomDrag';
   import { markTipSeen } from '$lib/stores/onboarding.svelte';
   import { roomTemplates, placeRoomTemplate } from '$lib/utils/roomTemplates';
   import { openingDropTarget } from '$lib/utils/openingDrop';
@@ -3568,12 +3568,15 @@
       const room = roomFromDrag(roomDragStart, roomDragEnd ?? roomDragStart);
       roomDragStart = null;
       roomDragEnd = null;
-      const rectangle = roomPresets.find(p => p.id === 'rectangle');
       // The room is already closed: the tip to connect walls into rooms would only confuse.
       markTipSeen('first-wall');
       // Measured face to face, the dragged size is the room inside, so the walls go around it.
       const grow = dimSettings.wallMeasureMode === 'edge' ? ROOM_WALL_THICKNESS : 0;
-      if (rectangle) placePreset(rectangle, room.center, room.width + grow, room.depth + grow);
+      // Beside a room that is already there, the two share a wall (#226).
+      const pieces = roomWalls(room.center, room.width + grow, room.depth + grow, currentFloor?.walls ?? []);
+      beginUndoGroup();
+      for (const piece of pieces) addWall(piece.start, piece.end);
+      endUndoGroup();
       return;
     }
     isPanning = false;
