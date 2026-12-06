@@ -24,6 +24,26 @@ const packs: Partial<Record<Locale, LanguagePack>> = { en: { dictionary: en, fur
 const pending: Partial<Record<Locale, Promise<void>>> = {};
 const preference = writable<Locale>('en');
 
+/**
+ * Words a host puts over the dictionary (#225), per language: the informal German of de-informal.ts
+ * and the host's own terms (`words` in `load`). Empty in the standalone app.
+ */
+let overrides: Partial<Record<Locale, Partial<Record<TranslationKey, string>>>> = {};
+const overridesChanged = writable(0);
+
+/** Replace the host's words. Keys that are not in the dictionary and empty texts are left out. */
+export function setHostWords(next: Partial<Record<Locale, Record<string, unknown>>>): void {
+  const clean: typeof overrides = {};
+  for (const [language, words] of Object.entries(next)) {
+    if (!isLocale(language) || !words) continue;
+    const entries = Object.entries(words).filter((entry): entry is [TranslationKey, string] =>
+      Object.hasOwn(en, entry[0]) && typeof entry[1] === 'string' && entry[1].trim() !== '' && entry[1].length <= 500);
+    if (entries.length) clean[language] = Object.fromEntries(entries) as Partial<Record<TranslationKey, string>>;
+  }
+  overrides = clean;
+  overridesChanged.update(n => n + 1);
+}
+
 /** Fetch a language once. A failed fetch (offline, or a build replaced on the server) can be retried. */
 export function loadLocale(language: Locale): Promise<void> {
   if (!isLocale(language) || language === 'en' || packs[language]) return Promise.resolve();
@@ -42,7 +62,7 @@ export const furnitureNamesFor = (language: Locale): Readonly<Record<string, str
 /** Synchronous for callers outside components: a language that is not loaded yet reads as English. */
 export function translate(language: Locale, key: TranslationKey, variables: Record<string, string | number> = {}): string {
   // Single-pass substitution preserves literal braces in user-provided values.
-  return (packs[language]?.dictionary[key] ?? en[key]).replace(/\{(\w+)\}/g, (token, name) =>
+  return (overrides[language]?.[key] ?? packs[language]?.dictionary[key] ?? en[key]).replace(/\{(\w+)\}/g, (token, name) =>
     Object.hasOwn(variables, name) ? String(variables[name]) : token);
 }
 
@@ -99,5 +119,5 @@ export function initializeLocale(): Promise<boolean> {
 }
 
 /** Svelte's $t subscription updates labels without remounting dialogs or inputs. */
-export const t = derived(preference, (language) =>
+export const t = derived([preference, overridesChanged], ([language]) =>
   (key: TranslationKey, variables?: Record<string, string | number>) => translate(language, key, variables));
