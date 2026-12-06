@@ -1,6 +1,7 @@
 <script>
   import '../app.css';
   import '$lib/i18n/languages.css';
+  import '$lib/embed/hostLook.css';
   import { initializeLocale } from '$lib/i18n';
   // A saved or detected language that cannot be fetched leaves English on screen; say why.
   onMount(() => { void initializeLocale().then(loaded => { if (!loaded) reportLoadingFailure(); }); });

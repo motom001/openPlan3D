@@ -20,6 +20,7 @@ import { liveSun, readLiveSun } from '$lib/stores/liveSun';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizedNorth } from '$lib/utils/northArrow';
+import { applyHostLook, readHostLook } from '$lib/services/hostLook';
 
 /**
  * Embed mode (`/editor?embed=1`): another app shows the editor in an iframe, hands it a plan and
@@ -27,7 +28,7 @@ import { normalizedNorth } from '$lib/utils/northArrow';
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
- *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? },
+ *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? },
  *                  `states` { openings }, `marks` { marks, focus? } (drawn over the plan, never saved)
  */
 export const EMBED_PROTOCOL = 1;
@@ -53,6 +54,8 @@ export type HostMessage = {
   name?: string;
   language?: string;
   theme?: EmbedTheme;
+  /** The host's colours (#208), so the editor looks like part of the host; see hostLook.ts. */
+  look?: unknown;
   /** Objects the host offers beside the built-in catalog (hostCatalog.ts); checked entry by entry. */
   catalog?: unknown;
   /** The heading for those objects, in the host's language. */
@@ -286,6 +289,7 @@ export function startEmbedHost(
     hostOrigin = event.origin;
     if (message.language && isLocale(message.language)) void locale.set(message.language);
     if (message.theme) themePreference.set(message.theme);
+    if (message.look !== undefined) applyHostLook(readHostLook(message.look));
     if (message.wallMeasure === 'edge' || message.wallMeasure === 'centerline') {
       const mode = message.wallMeasure;
       projectSettings.update(settings => ({ ...settings, wallMeasureMode: mode }));
