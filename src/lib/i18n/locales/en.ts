@@ -538,7 +538,7 @@ export const en = {
   "toolbarView.visible": "Visible",
   "toolbarView.hidden": "Hidden",
   "buildings.current": "Current building", "buildings.switch": "Switch building", "buildings.options": "Building options", "buildings.add": "Add building", "buildings.rename": "Rename building", "buildings.remove": "Remove building",
-  "buildings.name": "Building name", "buildings.count": "{count} buildings", "buildings.locked": "{name} (locked)", "buildings.newName": "Building {number}", "buildings.firstName": "Main building", "site.boundary": "Plot boundary", "undoAction.addBuilding": "Added building", "undoAction.removeBuilding": "Removed building", "undoAction.renameBuilding": "Renamed building",
+  "buildings.name": "Building name", "buildings.count": "{count} buildings", "buildings.locked": "{name} (locked)", "buildings.newName": "Building {number}", "buildings.firstName": "Main building", "site.boundary": "Plot boundary", "undoAction.addBuilding": "Added building", "undoAction.removeBuilding": "Removed building", "undoAction.renameBuilding": "Renamed building", "site.label": "Plot", "site.edit": "Edit plot", "undoAction.editSite": "Edited plot",
   "toolbarView.split": "Plan + 3D",
   "toolbarView.splitHint": "Plan and 3D side by side: change things on the left and see them in 3D on the right",
   "splitView.divider": "Divider between plan and 3D: drag it or use the arrow keys",

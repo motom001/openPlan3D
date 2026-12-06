@@ -111,6 +111,7 @@ Storey. All fields are optional; a project without them is one building, as befo
 | `floors[].buildingId` | The building a floor belongs to. A floor without one, or with an unknown one, belongs to the first building. Stairs, slabs, floor heights and the floor below stay inside a building. |
 | `activeBuildingId` | The building being edited. It follows the active floor (`activeFloorId`), which decides. |
 | `site` | `{ id, name?, boundary: [{ x, y }, …], referenceHeight? }`: the plot boundary on the plan in cm, drawn as a green dash-dot line; `referenceHeight` (metres above sea level of the plan's zero) is only passed through. Any further field (terrain, items, links of later stages) is kept as it is. |
+| plot level | A floor whose `buildingId` is the site's id is the plot itself: garden walls and fences (`walls`), paved areas and beds (`rooms`), lamps, trees and mailboxes from the catalog (`furniture`, `entourage`), pipes in the ground (`serviceLines`), also beyond the boundary (the street). One at most, level 0. **Edit plot** in the floor menu makes it; the plot is then first in the building list and has no floor list of its own. `activeBuildingId` is the site's id while it is edited. |
 
 The editor shows the building being edited and draws the other buildings grey and out of reach
 beside it: in the plan the floor on the same level (else the highest one below), in 3D all their

@@ -538,7 +538,7 @@ export const zh = {
   "toolbarView.visible": "可见",
   "toolbarView.hidden": "隐藏",
   "buildings.current": "当前建筑", "buildings.switch": "切换建筑", "buildings.options": "建筑选项", "buildings.add": "添加建筑", "buildings.rename": "重命名建筑", "buildings.remove": "删除建筑",
-  "buildings.name": "建筑名称", "buildings.count": "{count} 栋建筑", "buildings.locked": "{name}（已锁定）", "buildings.newName": "建筑 {number}", "buildings.firstName": "主楼", "site.boundary": "地块边界", "undoAction.addBuilding": "添加了建筑", "undoAction.removeBuilding": "删除了建筑", "undoAction.renameBuilding": "重命名了建筑",
+  "buildings.name": "建筑名称", "buildings.count": "{count} 栋建筑", "buildings.locked": "{name}（已锁定）", "buildings.newName": "建筑 {number}", "buildings.firstName": "主楼", "site.boundary": "地块边界", "undoAction.addBuilding": "添加了建筑", "undoAction.removeBuilding": "删除了建筑", "undoAction.renameBuilding": "重命名了建筑", "site.label": "地块", "site.edit": "编辑地块", "undoAction.editSite": "已编辑地块",
   "toolbarView.split": "平面 + 3D",
   "toolbarView.splitHint": "平面图与 3D 并排：在左侧修改，右侧 3D 立即显示",
   "splitView.divider": "平面图与 3D 之间的分隔线：拖动或使用方向键",

@@ -16,7 +16,7 @@ import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, val
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight } from '$lib/models/types';
 import type { DetailTarget, ItemDetails } from '$lib/models/types';
 import { detailItem, itemDetails, validateItemDetails } from '$lib/utils/itemDetails';
-import { readProject } from '$lib/utils/projectValidation'; import { activeBuilding, activeBuildingFloors } from '$lib/utils/buildings';
+import { readProject } from '$lib/utils/projectValidation'; import { activeKey, activeBuildingFloors, onSite } from '$lib/utils/buildings';
 import { mergeRoomPlanFloors, selectableContentIds, type AddedContent } from '$lib/utils/roomplanMerge';
 import { movePlanSelection } from '$lib/utils/moveToFloor';
 import { doorJoin } from '$lib/utils/scanAlignment';
@@ -1102,13 +1102,13 @@ export type FloorPosition = 'top' | 'below';
 
 export function addFloor(name?: string, seed: FloorSeed = 'outer', position: FloorPosition = 'top') {
   const p = get(currentProject);
-  if (!p) return;
+  if (!p || onSite(p)) return; // The plot has one level (#204).
   snapshot('Added floor');
   // Levels drive the 3D stacking order, so derive from the highest (or lowest)
   // existing level rather than the floor count — removing a middle floor would
   // otherwise hand the next storey a level that is already taken.
   const own = activeBuildingFloors(p), level = position === 'top' ? nextFloorLevel(own) : floorLevelBelow(own);
-  const floor = { ...createDefaultFloor(level), ...(p.buildings ? { buildingId: activeBuilding(p)!.id } : {}) };
+  const floor = { ...createDefaultFloor(level), ...(p.buildings ? { buildingId: activeKey(p) } : {}) };
   // Continue from the neighbouring floor's adjusted elevation, retaining any skipped levels.
   const entries = floorElevations(own);
   const neighbour = position === 'top' ? entries.at(-1) : entries[0];
@@ -1164,7 +1164,7 @@ export function setActiveFloor(floorId: string) {
   if (!p) return;
   if (p.activeFloorId !== floorId && p.floors.some((f) => f.id === floorId)) {
     clearFloorContext();
-    p.activeFloorId = floorId; if (p.buildings) p.activeBuildingId = activeBuilding(p)!.id;
+    p.activeFloorId = floorId; if (p.buildings) p.activeBuildingId = activeKey(p);
     currentProject.set({ ...p });
   }
 }

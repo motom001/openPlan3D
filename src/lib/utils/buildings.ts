@@ -40,14 +40,34 @@ export function sameBuildingFloors(floors: Floor[], floorId: string): Floor[] {
   return floors.some(f => floorBuildingId(f) !== key) ? floors.filter(f => floorBuildingId(f) === key) : floors;
 }
 
-/** True when the project shows more than one building. */
-export function hasSeveralBuildings(project: Pick<Project, 'buildings'> | null | undefined): boolean {
-  return (project?.buildings?.length ?? 0) > 1;
+/** True when the project shows more than one building, or the plot as a level of its own. */
+export function hasSeveralBuildings(project: Pick<Project, 'buildings' | 'site'> | null | undefined): boolean {
+  return (project?.buildings?.length ?? 0) > 1 || (!!project?.site && !!project.buildings?.length);
 }
 
-/** The building being edited: the one the active floor belongs to. */
+/**
+ * The plot itself is a floor of its own (#204): `buildingId` is the site's id. Garden walls, paved
+ * areas, lamps, trees and pipes in the ground lie on it, also beyond the boundary (the street).
+ */
+export function siteFloor(project: Project | null | undefined): Floor | undefined {
+  const id = project?.site?.id;
+  return id ? project!.floors.find(f => f.buildingId === id) : undefined;
+}
+
+/** Whether the plot is being edited rather than a building. */
+export function onSite(project: Project | null | undefined): boolean {
+  const id = project?.site?.id;
+  return !!id && project!.floors.find(f => f.id === project!.activeFloorId)?.buildingId === id;
+}
+
+/** What the active floor belongs to: a building's id, the site's id, or undefined in a plan of one building. */
+export function activeKey(project: Project | null | undefined): string | undefined {
+  return project?.floors.find(f => f.id === project.activeFloorId)?.buildingId;
+}
+
+/** The building being edited: the one the active floor belongs to; none while the plot is edited. */
 export function activeBuilding(project: Project | null | undefined): Building | undefined {
-  if (!project?.buildings?.length) return undefined;
+  if (!project?.buildings?.length || onSite(project)) return undefined;
   const floor = project.floors.find(f => f.id === project.activeFloorId);
   return project.buildings.find(b => b.id === floor?.buildingId) ?? project.buildings[0];
 }
@@ -73,23 +93,27 @@ export function contextFloor(floors: Floor[], level: number): Floor | undefined 
   return (ordered.filter(entry => entry.level <= level).at(-1) ?? ordered[0])?.floor;
 }
 
-/** The other buildings with the floor of each that shows beside the active floor in the plan. */
-export function otherBuildingFloors(project: Project | null | undefined): { building: Building; floor: Floor }[] {
-  const current = activeBuilding(project);
-  if (!project || !current) return [];
-  const active = project.floors.find(f => f.id === project.activeFloorId);
-  const level = active?.level ?? 0;
-  return project.buildings!.filter(b => b.id !== current.id).flatMap(building => {
+/**
+ * The other buildings with the floor of each that shows beside the active floor in the plan, and the
+ * plot's own floor (with an empty name) while a building is edited.
+ */
+export function otherBuildingFloors(project: Project | null | undefined): { building: Pick<Building, 'id' | 'name'>; floor: Floor }[] {
+  const key = activeKey(project);
+  if (!project?.buildings?.length || key === undefined) return [];
+  const level = onSite(project) ? 0 : project.floors.find(f => f.id === project.activeFloorId)?.level ?? 0;
+  const ground = siteFloor(project);
+  const site = ground && key !== project.site!.id ? [{ building: { id: project.site!.id, name: '' }, floor: ground }] : [];
+  return [...site, ...project.buildings.filter(b => b.id !== key).flatMap(building => {
     const floor = contextFloor(project.floors.filter(f => f.buildingId === building.id), level);
     return floor ? [{ building, floor }] : [];
-  });
+  })];
 }
 
-/** All floors of the other buildings, for 3D. */
+/** All floors of the other buildings (and the plot's floor while a building is edited), for 3D. */
 export function otherBuildingsAllFloors(project: Project | null | undefined): Floor[] {
-  const current = activeBuilding(project);
-  if (!project || !current) return [];
-  return project.floors.filter(f => f.buildingId !== undefined && f.buildingId !== current.id);
+  const key = activeKey(project);
+  if (!project?.buildings?.length || key === undefined) return [];
+  return project.floors.filter(f => f.buildingId !== undefined && f.buildingId !== key);
 }
 
 /** The floor to open when switching to `buildingId`: the same level as now, else the ground floor, else the lowest. */
@@ -122,8 +146,13 @@ export function readBuildings(project: Record<string, any>, fail: (path: string,
     if (project.buildings.length === 0) delete project.buildings;
   }
   const floors: any[] = Array.isArray(project.floors) ? project.floors : [];
+  readSite(project, text, finite, fail);
+  const siteId: string | undefined = project.buildings ? project.site?.id : undefined;
+  if (siteId && project.buildings.some((b: Building) => b.id === siteId)) fail('site.id', 'duplicates a building');
+  // The plot's own floor (#204): one at most; it belongs to the site, not to a building.
+  if (siteId && floors.filter(f => f.buildingId === siteId).length > 1) fail('floors', 'hold more than one floor of the plot');
   if (project.buildings) {
-    const known = new Set<string>(project.buildings.map((b: Building) => b.id));
+    const known = new Set<string>([...project.buildings.map((b: Building) => b.id), ...(siteId ? [siteId] : [])]);
     for (const floor of floors) if (!known.has(floor.buildingId)) floor.buildingId = project.buildings[0].id;
     // A building without floors gets none here; the editor shows it once it has one.
     const active = floors.find(f => f.id === project.activeFloorId);
@@ -133,16 +162,19 @@ export function readBuildings(project: Record<string, any>, fail: (path: string,
     for (const floor of floors) delete floor.buildingId;
     delete project.activeBuildingId;
   }
-  if (project.site !== undefined) {
-    const site = project.site;
-    if (!site || typeof site !== 'object' || Array.isArray(site)) fail('site', 'must be an object');
-    text(site.id, 'site.id');
-    if (site.name !== undefined && typeof site.name !== 'string') fail('site.name', 'must be text');
-    if (!Array.isArray(site.boundary)) fail('site.boundary', 'must be an array');
-    site.boundary.forEach((p: any, i: number) => {
-      if (!p || typeof p !== 'object') fail(`site.boundary[${i}]`, 'must be an object');
-      finite(p.x, `site.boundary[${i}].x`); finite(p.y, `site.boundary[${i}].y`);
-    });
-    if (site.referenceHeight !== undefined) finite(site.referenceHeight, 'site.referenceHeight');
-  }
+}
+
+function readSite(project: Record<string, any>, text: (v: unknown, p: string) => void, finite: (v: unknown, p: string) => void,
+  fail: (path: string, reason: string) => never) {
+  if (project.site === undefined) return;
+  const site = project.site;
+  if (!site || typeof site !== 'object' || Array.isArray(site)) fail('site', 'must be an object');
+  text(site.id, 'site.id');
+  if (site.name !== undefined && typeof site.name !== 'string') fail('site.name', 'must be text');
+  if (!Array.isArray(site.boundary)) fail('site.boundary', 'must be an array');
+  site.boundary.forEach((p: any, i: number) => {
+    if (!p || typeof p !== 'object') fail(`site.boundary[${i}]`, 'must be an object');
+    finite(p.x, `site.boundary[${i}].x`); finite(p.y, `site.boundary[${i}].y`);
+  });
+  if (site.referenceHeight !== undefined) finite(site.referenceHeight, 'site.referenceHeight');
 }
