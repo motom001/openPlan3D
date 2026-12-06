@@ -107,7 +107,7 @@ Storey. All fields are optional; a project without them is one building, as befo
 
 | Field | Meaning |
 | --- | --- |
-| `buildings` | `[{ id, name, ifcClass?: 'IfcBuilding', locked? }]`: the buildings on the plot (house, carport, outbuilding). A `locked` building is shown but cannot be switched to or changed. |
+| `buildings` | `[{ id, name, ifcClass?: 'IfcBuilding', locked?, links? }]`: the buildings on the plot (house, carport, outbuilding). A `locked` building is shown but cannot be switched to or changed. A link building (bridge, covered walkway, carport between two buildings) has `links: [a, b]`, the ids of the two other buildings it joins; **Joins** in the building menu sets them, the plan draws a dotted line to each. Removing a joined building drops the link and keeps the link building. |
 | `floors[].buildingId` | The building a floor belongs to. A floor without one, or with an unknown one, belongs to the first building. Stairs, slabs, floor heights and the floor below stay inside a building. |
 | `activeBuildingId` | The building being edited. It follows the active floor (`activeFloorId`), which decides. |
 | `site` | `{ id, name?, boundary: [{ x, y }, …], referenceHeight? }`: the plot boundary on the plan in cm, drawn as a green dash-dot line and edited on the plot's level with the select tool (drag a corner, drag a side's middle handle to add one, double-click a corner to remove it; **Add plot boundary** starts from a rectangle around everything); `referenceHeight` (metres above sea level of the plan's zero) is only passed through. Any further field (terrain, items, links of later stages) is kept as it is. |

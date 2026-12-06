@@ -8,6 +8,7 @@ import { detectOuterWalls } from './outerWalls';
 import { resolveRoomGeometry } from './roomDetection';
 import { wallPlanBounds } from './wallPlanGeometry';
 import { otherBuildingFloors } from './buildings';
+import { linkLines } from './buildingLinks';
 import { boundaryEditable, boundaryHandles, BOUNDARY_HANDLE_RADIUS } from './boundaryEditing';
 
 /**
@@ -98,6 +99,7 @@ export function drawPlotContext(cs: CanvasState): void {
   const project = get(currentProject);
   if (!project) return;
   for (const { building, floor } of otherBuildingFloors(project)) drawOtherBuilding(cs, building.name, floor);
+  drawLinks(cs, linkLines(project));
   if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
   if (project.site?.boundary && boundaryEditable()) drawBoundaryHandles(cs, project.site.boundary);
 }
@@ -135,4 +137,22 @@ export function withPlotBounds(bounds: Bounds | null | undefined | false): Bound
     out.maxX = Math.max(out.maxX, p.x); out.maxY = Math.max(out.maxY, p.y);
   }
   return out;
+}
+
+/** A dotted line from each link building to both buildings it joins (#204). */
+function drawLinks(cs: CanvasState, lines: [Point, Point][]) {
+  if (!lines.length) return;
+  const { ctx } = cs;
+  ctx.save();
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([3, 4]);
+  for (const [from, to] of lines) {
+    const a = worldToScreen(cs, from.x, from.y), b = worldToScreen(cs, to.x, to.y);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
