@@ -3,7 +3,7 @@ import type { Annotation, Point, Project, TextAnnotation } from '$lib/models/typ
 import { getRoomPolygon } from '$lib/utils/roomDetection';
 import { roomInteriorPoint } from '$lib/utils/roomNesting';
 import { getFurnitureSize } from '$lib/utils/furnitureCatalog';
-import { locale } from '$lib/i18n';
+import { locale, setHostWords } from '$lib/i18n';
 import { isLocale } from '$lib/i18n/languages';
 import { themePreference } from '$lib/stores/theme';
 import { projectSettings } from '$lib/stores/settings';
@@ -59,6 +59,10 @@ export type HostMessage = {
   look?: unknown;
   /** `templates`: offer the floor plan templates once the plan is loaded (#213). */
   start?: unknown;
+  /** `informal`: German says "du" instead of "Sie" (#225). */
+  address?: unknown;
+  /** The host's own terms over the editor's, key → text in the host's language (#225). */
+  words?: unknown;
   /** Objects the host offers beside the built-in catalog (hostCatalog.ts); checked entry by entry. */
   catalog?: unknown;
   /** The heading for those objects, in the host's language. */
@@ -271,6 +275,20 @@ export function startEmbedHost(
     if (project) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind, project: plainProject(project), ...hostExtras(project) });
   };
 
+  /** Informal German and the host's terms (#225); the terms are in the host's language. */
+  const applyHostWords = async (message: HostMessage) => {
+    const language = message.language && isLocale(message.language) ? message.language : get(locale);
+    const informal = message.address === 'informal'
+      ? (await import('$lib/i18n/locales/de-informal').catch(() => null))?.deInformal ?? {}
+      : {};
+    const words = message.words && typeof message.words === 'object' && !Array.isArray(message.words)
+      ? message.words as Record<string, unknown>
+      : {};
+    const next: Parameters<typeof setHostWords>[0] = { de: { ...informal } };
+    next[language] = { ...next[language], ...words };
+    setHostWords(next);
+  };
+
   const onMessage = async (event: MessageEvent) => {
     if (event.source !== window.parent || !origins.includes(event.origin)) return;
     // Live states only change what the 3D view shows; they are never saved with the plan.
@@ -293,6 +311,7 @@ export function startEmbedHost(
     if (message.language && isLocale(message.language)) void locale.set(message.language);
     if (message.theme) themePreference.set(message.theme);
     if (message.look !== undefined) applyHostLook(readHostLook(message.look));
+    if (message.address !== undefined || message.words !== undefined) await applyHostWords(message);
     if (message.wallMeasure === 'edge' || message.wallMeasure === 'centerline') {
       const mode = message.wallMeasure;
       projectSettings.update(settings => ({ ...settings, wallMeasureMode: mode }));
