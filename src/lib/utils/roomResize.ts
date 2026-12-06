@@ -67,3 +67,17 @@ export function planRoomResize(walls: Wall[], rect: RoomRect, axis: 'x' | 'y', s
   }
   return changes;
 }
+
+/**
+ * The wall that divides a rectangular room in two (#217): through the middle, from wall to
+ * wall. `across` is a wall running top to bottom (two rooms side by side); `along` runs left
+ * to right (two rooms one above the other).
+ */
+export function divisionWall(rect: RoomRect, direction: 'across' | 'along'): { start: Point; end: Point } {
+  if (direction === 'across') {
+    const x = (rect.minX + rect.maxX) / 2;
+    return { start: { x, y: rect.minY }, end: { x, y: rect.maxY } };
+  }
+  const y = (rect.minY + rect.maxY) / 2;
+  return { start: { x: rect.minX, y }, end: { x: rect.maxX, y } };
+}
