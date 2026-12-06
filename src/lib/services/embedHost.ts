@@ -15,6 +15,7 @@ import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanIm
 import { hostCatalog, readHostCatalog } from './hostCatalog';
 import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
 import { liveLights, readLiveLights } from '$lib/stores/liveLights';
+import { liveShutters, readLiveShutters } from '$lib/stores/liveShutters';
 import { viewTap, type ViewTap } from '$lib/stores/viewTap';
 import { liveSun, readLiveSun } from '$lib/stores/liveSun';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
@@ -30,7 +31,7 @@ import { embedTemplateOffer } from '$lib/services/embedMode';
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
  *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? },
- *                  `states` { openings }, `marks` { marks, focus? } (drawn over the plan, never saved)
+ *                  `states` { openings, lights?, shutters?, sun? }, `marks` { marks, focus? } (drawn over the plan, never saved)
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -296,6 +297,7 @@ export function startEmbedHost(
     if (states) {
       liveOpenings.set(states);
       liveLights.set(readLiveLights((event.data as { lights?: unknown }).lights));
+      liveShutters.set(readLiveShutters((event.data as { shutters?: unknown }).shutters));
       liveSun.set(readLiveSun((event.data as { sun?: unknown }).sun));
       return;
     }
