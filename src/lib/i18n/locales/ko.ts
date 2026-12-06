@@ -542,7 +542,7 @@ export const ko = {
   "toolbarView.split": "도면 + 3D",
   "toolbarView.splitHint": "도면과 3D를 나란히: 왼쪽에서 바꾸면 오른쪽 3D에서 바로 보입니다",
   "splitView.divider": "도면과 3D 사이 구분선: 끌거나 화살표 키로 이동",
-  "floorControls.current": "현재 층",
+  "floorControls.current": "현재 층", "roof.title": "지붕", "roof.hint": "{floor} 벽 위의 지붕입니다. 모든 층을 볼 때 3D에 보입니다.", "roof.shape": "형태", "roof.none": "지붕 없음", "roof.pitch": "경사 (°)", "roof.lowerPitch": "아래 경사 (°)", "roof.upperPitch": "위 경사 (°)", "roof.overhang": "처마 (cm)", "roof.ridge": "용마루", "roof.ridgeLong": "긴 변을 따라", "roof.ridgeX": "왼쪽에서 오른쪽", "roof.ridgeY": "위에서 아래", "roof.color": "색", "roof.shapes.gable": "박공", "roof.shapes.halfHip": "반모임", "roof.shapes.hip": "모임", "roof.shapes.shed": "외쪽", "roof.shapes.flat": "평지붕", "roof.shapes.pyramid": "피라미드", "roof.shapes.mansard": "맨사드", "undoAction.changeRoof": "지붕 변경됨",
   "floorControls.switch": "층 전환",
   "floorControls.add": "층 추가",
   "floorControls.top": "맨 위에 층 추가",

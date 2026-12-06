@@ -40,7 +40,7 @@
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-[380px] max-w-[calc(100vw-1rem)] max-h-[80vh] flex flex-col" data-roof-dialog>
       <div class="flex items-center justify-between px-5 pt-4 pb-2">
         <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100">{$t('roof.title')}</h2>
-        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none" onclick={close} aria-label={$t('floorsDialog.close')}>✕</button>
+        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none" onclick={close} aria-label={$t('print.close')}>✕</button>
       </div>
       <div class="overflow-y-auto px-5 pb-5 grid grid-cols-2 gap-3">
         <p class="col-span-2 text-xs text-gray-500 dark:text-gray-400">{$t('roof.hint', { floor: floor.name })}</p>

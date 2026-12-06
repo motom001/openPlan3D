@@ -65,3 +65,20 @@ describe('roofs (#230)', () => {
     expect(() => readRoofs([{ roof: { shape: 'gable', pitch: 30, ridge: 'z' } }], fail)).toThrow(/ridge/);
   });
 });
+
+describe('the roof dialog\'s changes (#230)', () => {
+  it('puts a roof on and takes it off as one undo step each, and keeps fields of the host', async () => {
+    const { get } = await import('svelte/store');
+    const { currentProject, loadProject, undo } = await import('$lib/stores/project');
+    const { setRoof } = await import('$lib/stores/roofs');
+    loadProject(createDefaultProject('Mine'));
+    const id = get(currentProject)!.floors[0].id;
+    setRoof(id, { ...newRoof('gable'), provenance: 'estimated' });
+    setRoof(id, { ...get(currentProject)!.floors[0].roof!, pitch: 45 });
+    expect(get(currentProject)!.floors[0].roof).toMatchObject({ shape: 'gable', pitch: 45, provenance: 'estimated' });
+    undo();
+    expect(get(currentProject)!.floors[0].roof!.pitch).toBe(35);
+    setRoof(id, undefined);
+    expect(get(currentProject)!.floors[0].roof).toBeUndefined();
+  });
+});

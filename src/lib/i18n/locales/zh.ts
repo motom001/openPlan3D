@@ -542,7 +542,7 @@ export const zh = {
   "toolbarView.split": "平面 + 3D",
   "toolbarView.splitHint": "平面图与 3D 并排：在左侧修改，右侧 3D 立即显示",
   "splitView.divider": "平面图与 3D 之间的分隔线：拖动或使用方向键",
-  "floorControls.current": "当前楼层",
+  "floorControls.current": "当前楼层", "roof.title": "屋顶", "roof.hint": "{floor} 墙上的屋顶。显示所有楼层时在 3D 中可见。", "roof.shape": "形状", "roof.none": "无屋顶", "roof.pitch": "坡度 (°)", "roof.lowerPitch": "下部坡度 (°)", "roof.upperPitch": "上部坡度 (°)", "roof.overhang": "挑檐 (cm)", "roof.ridge": "屋脊", "roof.ridgeLong": "沿较长边", "roof.ridgeX": "从左到右", "roof.ridgeY": "从上到下", "roof.color": "颜色", "roof.shapes.gable": "双坡", "roof.shapes.halfHip": "半歇山", "roof.shapes.hip": "四坡", "roof.shapes.shed": "单坡", "roof.shapes.flat": "平顶", "roof.shapes.pyramid": "攒尖", "roof.shapes.mansard": "复折式", "undoAction.changeRoof": "已修改屋顶",
   "floorControls.switch": "切换楼层",
   "floorControls.add": "添加楼层",
   "floorControls.top": "在最上方添加楼层",
