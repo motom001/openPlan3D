@@ -728,6 +728,8 @@ export const en = {
   "buildTools.selectHelp": "Click to select elements",
   "buildTools.wall": "Draw Wall",
   "buildTools.wallHelp": "Click to draw, dbl-click to finish",
+  "buildTools.room": "Draw a room",
+  "buildTools.roomHelp": "Drag from corner to corner, or tap for a 4 × 3 m room",
   "buildTools.structure": "Structure",
   "buildTools.stairs": "Add Stairs",
   "buildTools.stairsHelp": "Click to place stairs",

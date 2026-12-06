@@ -728,6 +728,8 @@ export const pt = {
   "buildTools.selectHelp": "Clique para selecionar elementos",
   "buildTools.wall": "Desenhar parede",
   "buildTools.wallHelp": "Clique para desenhar, clique duas vezes para concluir",
+  "buildTools.room": "Desenhar um cômodo",
+  "buildTools.roomHelp": "Arraste de canto a canto ou toque para um cômodo de 4 × 3 m",
   "buildTools.structure": "Estrutura",
   "buildTools.stairs": "Adicionar escada",
   "buildTools.stairsHelp": "Clique para posicionar a escada",

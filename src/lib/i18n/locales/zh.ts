@@ -728,6 +728,8 @@ export const zh = {
   "buildTools.selectHelp": "点击以选择元素",
   "buildTools.wall": "绘制墙体",
   "buildTools.wallHelp": "点击绘制，双击完成",
+  "buildTools.room": "绘制房间",
+  "buildTools.roomHelp": "从一角拖到对角，或点按放置 4 × 3 米的房间",
   "buildTools.structure": "结构",
   "buildTools.stairs": "添加楼梯",
   "buildTools.stairsHelp": "点击放置楼梯",

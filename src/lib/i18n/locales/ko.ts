@@ -728,6 +728,8 @@ export const ko = {
   "buildTools.selectHelp": "클릭하여 요소 선택",
   "buildTools.wall": "벽 그리기",
   "buildTools.wallHelp": "클릭하여 그리고, 두 번 클릭하여 완료",
+  "buildTools.room": "방 그리기",
+  "buildTools.roomHelp": "모서리에서 모서리로 끌거나 탭하여 4 × 3 m 방 만들기",
   "buildTools.structure": "구조",
   "buildTools.stairs": "계단 추가",
   "buildTools.stairsHelp": "클릭하여 계단 배치",

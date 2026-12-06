@@ -728,6 +728,8 @@ export const de = {
   "buildTools.selectHelp": "Klicken, um Elemente auszuwählen",
   "buildTools.wall": "Wand zeichnen",
   "buildTools.wallHelp": "Klicken zum Zeichnen, Doppelklick zum Beenden",
+  "buildTools.room": "Raum aufziehen",
+  "buildTools.roomHelp": "Von Ecke zu Ecke ziehen oder tippen für einen Raum 4 × 3 m",
   "buildTools.structure": "Bauteile",
   "buildTools.stairs": "Treppe hinzufügen",
   "buildTools.stairsHelp": "Klicken, um eine Treppe zu platzieren",

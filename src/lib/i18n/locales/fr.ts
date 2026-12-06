@@ -728,6 +728,8 @@ export const fr = {
   "buildTools.selectHelp": "Cliquez pour sélectionner des éléments",
   "buildTools.wall": "Dessiner un mur",
   "buildTools.wallHelp": "Cliquez pour dessiner, double-cliquez pour terminer",
+  "buildTools.room": "Tracer une pièce",
+  "buildTools.roomHelp": "Glissez d’un coin à l’autre, ou touchez pour une pièce de 4 × 3 m",
   "buildTools.structure": "Structure",
   "buildTools.stairs": "Ajouter un escalier",
   "buildTools.stairsHelp": "Cliquez pour placer un escalier",
