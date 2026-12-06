@@ -3,6 +3,8 @@ import type { Project } from '$lib/models/types';
 import { currentProject, createDefaultFloor, beginUndoGroup, endUndoGroup, setActiveFloor } from './project';
 import { activeBuilding, floorForBuilding, siteFloor, type Building } from '$lib/utils/buildings';
 import { MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
+import { withLinks, withoutLinksTo, canLink } from '$lib/utils/buildingLinks';
+import { movedFloor, placeBeside, templateContent, type BuildingTemplate } from '$lib/utils/buildingTemplates';
 
 /** Building actions for the whole plot (#203). Each is one undo step. */
 
@@ -23,13 +25,15 @@ export function setActiveBuilding(buildingId: string) {
  * Add a building with an empty ground floor and switch to it. The first time, the plan so far
  * becomes the first building, named `firstName`.
  */
-export function addBuilding(name: string, firstName: string): Building | undefined {
+export function addBuilding(name: string, firstName: string, template: BuildingTemplate = 'empty'): Building | undefined {
   const p = get(currentProject);
   if (!p) return undefined;
   beginUndoGroup();
   ensureBuildings(p, firstName);
   const building: Building = { id: newId(), name: name.slice(0, MAX_FLOOR_NAME_LENGTH) };
-  const floor = { ...createDefaultFloor(0), buildingId: building.id };
+  // A template's content goes beside everything already there (#204).
+  const at = placeBeside(p.floors), content = templateContent(template, newId);
+  const floor = movedFloor({ ...createDefaultFloor(0), ...content, buildingId: building.id }, at.x, at.y);
   p.buildings = [...p.buildings!, building];
   p.floors = [...p.floors, floor];
   p.updatedAt = new Date();
@@ -93,7 +97,7 @@ export function removeBuilding(buildingId: string) {
     if (floor) setActiveFloor(floor.id);
   }
   const q = get(currentProject)!;
-  q.buildings = rest;
+  q.buildings = withoutLinksTo(rest, buildingId);
   q.floors = q.floors.filter(f => f.buildingId !== buildingId);
   if (!q.floors.some(f => f.id === q.activeFloorId)) {
     const floor = { ...createDefaultFloor(0), buildingId: target.id };
@@ -104,4 +108,18 @@ export function removeBuilding(buildingId: string) {
   q.updatedAt = new Date();
   currentProject.set({ ...q });
   endUndoGroup('Removed building');
+}
+
+/** Make `buildingId` join two other buildings (#204), or join nothing with `undefined`. */
+export function linkBuilding(buildingId: string, links: [string, string] | undefined) {
+  const p = get(currentProject);
+  const building = p?.buildings?.find(b => b.id === buildingId);
+  if (!p || !building || building.locked) return;
+  if (links && !canLink(p.buildings!, buildingId, links)) return;
+  if (String(building.links) === String(links)) return;
+  beginUndoGroup();
+  p.buildings = withLinks(p.buildings!, buildingId, links);
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+  endUndoGroup('Linked buildings');
 }

@@ -12,7 +12,8 @@
   import FloorsDialog from './FloorsDialog.svelte'; import RoofDialog from './RoofDialog.svelte';
   import BuildingMenu from './BuildingMenu.svelte';
   import { addBuilding, editSite } from '$lib/stores/buildings';
-  import { startBoundary } from '$lib/utils/boundaryEditing';
+  import SiteMenu from './SiteMenu.svelte';
+  import { BUILDING_TEMPLATES } from '$lib/utils/buildingTemplates';
   import { activeBuildingFloors, onSite } from '$lib/utils/buildings';
 
   // Plain copies: the store renames a floor in place, and a keyed list would keep the old name.
@@ -136,12 +137,15 @@
       <button class="{item} text-red-700! disabled:opacity-40" disabled={floors.length <= 1} onclick={remove}>{$t('floorControls.remove')}</button>
       <hr class="my-1 border-gray-100" />
       <button class={item} data-edit-site onclick={() => { open = false; editSite($t('site.label'), $t('buildings.firstName')); }}>{$t('site.edit')}</button>
-      <button class={item} data-add-building onclick={() => { open = false; addBuilding($t('buildings.newName', { number: ($currentProject?.buildings?.length || 1) + 1 }), $t('buildings.firstName')); }}>{$t('buildings.add')}</button>
+      <div class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('buildings.add')}</div>
+      {#each BUILDING_TEMPLATES as template (template)}
+        <button class={item} data-add-building={template} onclick={() => { open = false; addBuilding(template === 'empty' ? $t('buildings.newName', { number: ($currentProject?.buildings?.length || 1) + 1 }) : $t(`buildingTemplates.${template}`), $t('buildings.firstName'), template); }}>{$t(`buildingTemplates.${template}`)}</button>
+      {/each}
     </div>
   {/if}
-  {:else if ($currentProject?.site?.boundary.length ?? 0) < 3}
-    <!-- A plot without a boundary starts from a rectangle around everything; its corners are then dragged (#204). -->
-    <button class="rounded px-2 py-1 text-xs text-white/80 hover:bg-white/10 hover:text-white" data-start-boundary onclick={startBoundary}>{$t('site.startBoundary')}</button>
+  {:else}
+    <!-- The plot's own level (#204): boundary, ground heights, new buildings. -->
+    <SiteMenu />
   {/if}
 </div>
 

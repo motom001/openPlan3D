@@ -1,5 +1,7 @@
 import type { Floor, Point, Project } from '$lib/models/types';
 import { orderedFloors } from './floors';
+import { readLinks } from './buildingLinks';
+import { readTerrain } from './terrain';
 
 /**
  * The whole plot (#203): a project may hold several buildings (house, carport, outbuilding), each
@@ -14,6 +16,8 @@ export interface Building {
   ifcClass?: 'IfcBuilding';
   /** A locked building can be seen and switched to, but not changed. */
   locked?: boolean;
+  /** A link building (bridge, covered walkway) joins these two buildings (#204). */
+  links?: [string, string];
 }
 
 export interface Site {
@@ -143,6 +147,7 @@ export function readBuildings(project: Record<string, any>, fail: (path: string,
       if (b.locked !== undefined && typeof b.locked !== 'boolean') fail(`${path}.locked`, 'must be a boolean');
       if (b.ifcClass !== undefined && b.ifcClass !== 'IfcBuilding') fail(`${path}.ifcClass`, 'has an unsupported value');
     });
+    readLinks(project.buildings, fail);
     if (project.buildings.length === 0) delete project.buildings;
   }
   const floors: any[] = Array.isArray(project.floors) ? project.floors : [];
@@ -177,4 +182,5 @@ function readSite(project: Record<string, any>, text: (v: unknown, p: string) =>
     finite(p.x, `site.boundary[${i}].x`); finite(p.y, `site.boundary[${i}].y`);
   });
   if (site.referenceHeight !== undefined) finite(site.referenceHeight, 'site.referenceHeight');
+  readTerrain(site, fail);
 }

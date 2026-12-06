@@ -23,7 +23,7 @@ test('adds a building beside the house and switches between them', async ({ page
   await expect(buildings).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Floor options', exact: true }).click();
-  await page.getByRole('button', { name: 'Add building', exact: true }).click();
+  await page.getByRole('button', { name: 'Empty building', exact: true }).click();
   await expect(buildings.locator('option')).toHaveText(['Main building', 'Building 2']);
   await expect(buildings).toHaveValue(await buildings.locator('option').nth(1).getAttribute('value') ?? '');
 
@@ -65,5 +65,44 @@ test('edits the plot as a level of its own and goes back to the house', async ({
   expect(project.site.boundary).toHaveLength(4);
   const ground = project.floors.find((f: { buildingId: string }) => f.buildingId === project.site.id);
   expect(ground).toMatchObject({ name: 'Plot', level: 0 });
+  expect(errors).toEqual([]);
+});
+
+test('a covered walkway joins the house and the garage', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/editor');
+  for (const name of ['Garage', 'Empty building']) {
+    await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Building options', exact: true }).click();
+  const joins = page.getByRole('combobox', { name: 'Joins', exact: true });
+  await joins.nth(0).selectOption({ label: 'Main building' });
+  await joins.nth(1).selectOption({ label: 'Garage' });
+
+  const project = await exportJSON(page);
+  const [main, garage, walkway] = project.buildings;
+  expect(walkway.links).toEqual([main.id, garage.id]);
+  expect(errors).toEqual([]);
+});
+
+test('sets ground heights on the plot level', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/editor');
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit plot', exact: true }).click();
+  const canvas = page.locator('[data-plan-canvas]');
+  const box = (await canvas.boundingBox())!;
+  await canvas.dblclick({ position: { x: box.width / 2, y: box.height / 2 } });
+  await canvas.dblclick({ position: { x: box.width / 2 + 120, y: box.height / 2 } });
+  await page.getByRole('button', { name: 'Plot options', exact: true }).click();
+  const second = page.getByRole('spinbutton', { name: 'Point 2', exact: true });
+  await second.fill('0.6');
+  await second.press('Enter');
+
+  const project = await exportJSON(page);
+  expect(project.site.terrain.points.map((p: { z: number }) => p.z)).toEqual([0, 60]);
   expect(errors).toEqual([]);
 });
