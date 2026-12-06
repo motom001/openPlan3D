@@ -10,6 +10,8 @@
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
+  import { liveShutters, shutterCover } from '$lib/stores/liveShutters';
+  import { shutterCurtain } from '$lib/utils/shutterMesh';
   import { liveLights, glowOf } from '$lib/stores/liveLights';
   import { viewTap, roomAt } from '$lib/stores/viewTap';
   import { liveSun, viewerSun, skyFor } from '$lib/stores/liveSun';
@@ -1441,6 +1443,9 @@
   function buildWalls(floor: Floor) {
     // Doors, windows and gates a host reports open or closed (embed `states`); never saved.
     const live = get(liveOpenings);
+    const shutters = get(liveShutters);
+    const insideSide = (a: { x: number; y: number }, b: { x: number; y: number }, n: { x: number; y: number }) =>
+      resolveRoomGeometry(floor).some(({ room, polygon }) => !room.floorOpening && insidePolygon({ x: (a.x + b.x) / 2 + n.x * 40, y: (a.y + b.y) / 2 + n.y * 40 }, polygon)) ? 1 : -1;
     wallHighlight.clear();
     clearGroup(wallGroup);
     cameraHelper = null;
@@ -1859,13 +1864,14 @@
       const halfH = (effectiveWinH - mullionW) / 2;
       // A window a live sensor reports open or tilted gets a sash that turns into the room.
       const sash = sashPose(live[sourceWindow.id]);
+      // A roller shutter the host reports hangs on the outside, down by its live share.
+      const cover = shutterCover(shutters[sourceWindow.id]);
+      const a = path.sample(opening.left).point, b = path.sample(opening.right).point;
+      const dir = Math.atan2(b.y - a.y, b.x - a.x);
+      const n = { x: -Math.sin(dir), y: Math.cos(dir) };
+      const inside = sash || cover > 0 ? insideSide(a, b, n) : 1;
+      if (cover > 0) wallGroup.add(shutterCurtain(a, b, n, inside, wt, win.sillHeight, effectiveWinH, cover));
       if (sash) {
-        const a = path.sample(opening.left).point, b = path.sample(opening.right).point;
-        const dir = Math.atan2(b.y - a.y, b.x - a.x);
-        const n = { x: -Math.sin(dir), y: Math.cos(dir) };
-        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        const probe = { x: mid.x + n.x * 40, y: mid.y + n.y * 40 };
-        const inside = resolveRoomGeometry(floor).some(({ room, polygon }) => !room.floorOpening && insidePolygon(probe, polygon)) ? 1 : -1;
         const sashW = Math.hypot(b.x - a.x, b.y - a.y), sashH = effectiveWinH;
         const outer = new THREE.Group();
         outer.position.set(a.x + n.x * inside * (wt / 2), win.sillHeight, a.y + n.y * inside * (wt / 2));
@@ -2288,7 +2294,7 @@
   function rebuildScene(force = false) {
     const project = get(currentProject);
     if (!project || !currentFloor) return;
-    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights));
+    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights)) + JSON.stringify(get(liveShutters));
     if (!force && signature === renderedSignature) return;
     const walkingPosition = walkthroughMode ? camera.position.clone() : null;
     const walkingRotation = walkthroughMode ? camera.quaternion.clone() : null;
@@ -2561,6 +2567,7 @@
     });
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
+    const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); });
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
     const stopSun = liveSun.subscribe((sun) => {
@@ -2591,6 +2598,7 @@
       unsub();
       stopSettings();
       stopLive();
+      stopShutters();
       stopLights();
       stopSun();
       stopServiceLines();

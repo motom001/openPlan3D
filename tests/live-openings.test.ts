@@ -110,3 +110,16 @@ describe('lights known only by their place', () => {
     expect(litSpots(floor, { ceiling: { on: false, at: { x: 1, y: 2 } } })).toEqual([]);
   });
 });
+
+describe('live roller shutters (#232)', () => {
+  it('reads only valid shutter states from the host', async () => {
+    const { readLiveShutters, shutterCover } = await import('../src/lib/stores/liveShutters');
+    expect(readLiveShutters({ w1: 0, w2: 40, w3: 140, w4: -5, 'bad id!': 10, w5: 'up', w6: Number.NaN }))
+      .toEqual({ w1: 0, w2: 40, w3: 100, w4: 0 });
+    expect(readLiveShutters([1, 2])).toEqual({});
+    expect(shutterCover(undefined)).toBe(0);
+    expect(shutterCover(100)).toBe(0);
+    expect(shutterCover(0)).toBe(1);
+    expect(shutterCover(25)).toBeCloseTo(0.75);
+  });
+});
