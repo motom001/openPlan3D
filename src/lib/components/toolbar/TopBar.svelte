@@ -5,6 +5,7 @@
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
   let { onToggleHistory, historyOpen = false }: { onToggleHistory?: (trigger: HTMLButtonElement) => void; historyOpen?: boolean } = $props();
   import { captureMain3DPNG } from '$lib/utils/captureMain3D';
+  import { splitPreferred, wideScreen } from '$lib/stores/splitView';
   import ExportNotice from '$lib/components/ExportNotice.svelte';
   import { exportNotice, exportPNGWithFeedback, exportPDFWithFeedback as exportPDF, exportSVGWithFeedback, exportDXFWithFeedback, exportDWGWithFeedback, downloadInterchangeJson, openInSiblingPlanner } from '$lib/stores/exportNotice';
   import { SIBLING_PLANNERS, type SiblingPlannerId } from '$lib/utils/transferLink';
@@ -78,6 +79,7 @@
     }
   }));
   onDestroy(viewMode.subscribe((m) => { mode = m; }));
+  let splitOn = $derived(mode === '2d' && $splitPreferred && $wideScreen);
 
   // Laser meter: connect, show the state and the last reading.
   const laserActive = ['requesting', 'connecting', 'connected', 'reconnecting'];
@@ -530,11 +532,22 @@
   <!-- 2D/3D pill toggle -->
   <div class="flex bg-white/15 rounded-full p-0.5">
     <button
-      onclick={() => setMode('2d')}
-      class="px-3 max-xl:px-2 max-sm:px-1.5 py-1 text-xs font-semibold rounded-full transition-colors {mode === '2d' ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
+      onclick={() => { setMode('2d'); splitPreferred.set(false); }}
+      class="px-3 max-xl:px-2 max-sm:px-1.5 py-1 text-xs font-semibold rounded-full transition-colors {mode === '2d' && !splitOn ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
       title={$t('toolbarView.mode2dHint')}
-      aria-pressed={mode === '2d'}
+      aria-pressed={mode === '2d' && !splitOn}
     >2D</button>
+    <!-- Plan and 3D side by side, on wide screens only (#206). -->
+    {#if $wideScreen}
+      <button
+        onclick={() => { setMode('2d'); splitPreferred.set(true); }}
+        class="px-2 py-1 rounded-full transition-colors {splitOn ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"
+        title={$t('toolbarView.splitHint')}
+        aria-label={$t('toolbarView.split')}
+        aria-pressed={splitOn}
+        data-split-toggle
+      ><svg width="16" height="14" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="16" rx="1.5"/><path d="M12 2v16"/></svg></button>
+    {/if}
     <button
       onclick={() => setMode('3d')}
       class="px-3 max-xl:px-2 max-sm:px-1.5 py-1 text-xs font-semibold rounded-full transition-colors {mode === '3d' ? 'bg-white text-slate-800' : 'text-white/80 hover:text-white'}"

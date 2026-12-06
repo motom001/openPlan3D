@@ -5,7 +5,7 @@
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
-  import { hasOpenModal } from '$lib/utils/modalDialog';
+  import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -723,7 +723,7 @@
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (hasOpenModal()) return;
+    if (hasOpenModal() || keysElsewhere('3d')) return;
     // ESC exits edit mode
     if (event.code === 'Escape' && editMode && !walkthroughMode) {
       if (furniturePlacementMode) {

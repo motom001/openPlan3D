@@ -2,6 +2,7 @@ import { selectedTool, activateMeasurementTool, undo, redo, viewMode, selectedEl
 import { get } from 'svelte/store';
 import { manualSave } from '$lib/stores/saveStatus';
 import { hasOpenModal } from './modalDialog';
+export { keysElsewhere } from '$lib/stores/splitView';
 
 export interface ShortcutContext {
   rotateFurniture?: () => void;
