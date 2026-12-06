@@ -8,7 +8,7 @@
   const furnitureFinishLabels: Record<string, TranslationKey> = {"Wood": "furnitureFinish.Wood", "Metal": "furnitureFinish.Metal", "Fabric": "furnitureFinish.Fabric", "Leather": "furnitureFinish.Leather", "Glass": "furnitureFinish.Glass", "Plastic": "furnitureFinish.Plastic", "Stone": "furnitureFinish.Stone", "Ceramic": "furnitureFinish.Ceramic"};
   import { furnitureFinishes } from '$lib/utils/furnitureFinishes';
   import { resolveRooms, getRoomPolygon } from '$lib/utils/roomDetection';
-  import { roomRect } from '$lib/utils/roomResize';
+  import { roomRect, divisionWall } from '$lib/utils/roomResize';
   import { interiorRoomExtent } from '$lib/utils/interiorArea';
   import { onDestroy } from 'svelte';
   import ItemDetailsPanel from './ItemDetailsPanel.svelte';
@@ -23,7 +23,7 @@
   import type { DetailTarget } from '$lib/models/types';
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
 
-  import { beginUndoGroup, endUndoGroup, updateItemDetails } from '$lib/stores/project';
+  import { addWall, beginUndoGroup, endUndoGroup, updateItemDetails } from '$lib/stores/project';
   import { currentProject, activeFloor, selectedElementId, selectedRoomId, updateWall, resizeWallLength, reverseWall, updateDoor, updateWindow, updateRoom, resizeRoomRect, updateFurniture, detectedRoomsStore, updateStair, updateColumn, updateBackgroundImage, setBackgroundImage, calibrationMode, calibrationPoints, backgroundFitMode, backgroundFitStep, doorJoinMode, updateTextAnnotation, toggleFurnitureLock, setWallsLocked, updateEntourageItem, removeElement, elevationWallId } from '$lib/stores/project';
   import { wallLength as calcWallLength, MIN_WALL_LENGTH, type WallEndpoint } from '$lib/utils/wallEditing';
   import { measuresClearSpan, planStatedWallResize, wallStatedLength } from '$lib/utils/wallClearSpan';
@@ -373,6 +373,12 @@
     { name: 'Silver', color: '#c0c0c0' },
     { name: 'Navy', color: '#1e3a8a' },
   ];
+
+  function onDivideRoom(direction: 'across' | 'along') {
+    if (!selectedRoomRect) return;
+    const wall = divisionWall(selectedRoomRect, direction);
+    addWall(wall.start, wall.end);
+  }
 
   function updateDetectedRoom(id: string, updates: Partial<{ name: string; floorTexture: string; color: string; wallColor: string | undefined }>) {
     detectedRoomsStore.update(rooms => rooms.map(r => r.id === id ? { ...r, ...updates } : r));
@@ -1061,6 +1067,15 @@
         </div>
         <p class="text-xs text-gray-500">{$t('roomProperties.sizeHelp')}</p>
         {#if roomSizeError}<p role="alert" class="text-xs text-red-700">{roomSizeMessage(roomSizeError)}</p>{/if}
+        <!-- Divide the room in two with a wall through the middle (#217). -->
+        <div role="group" aria-labelledby="room-divide-label" data-room-divide>
+          <span id="room-divide-label" class="text-xs text-gray-500 mb-1 block">{$t('roomProperties.divide')}</span>
+          <div class="grid grid-cols-2 gap-2">
+            {#each [['across', 'roomProperties.divideAcross'], ['along', 'roomProperties.divideAlong']] as const as [direction, label] (direction)}
+              <button type="button" class="px-2 py-1.5 border border-gray-200 rounded text-sm text-gray-700 hover:bg-gray-50" onclick={() => onDivideRoom(direction)}>{$t(label)}</button>
+            {/each}
+          </div>
+        </div>
       {/if}
       <!-- Room Color -->
       <label class="flex items-center gap-2 text-sm text-gray-700">
