@@ -538,7 +538,7 @@ export const fr = {
   "toolbarView.visible": "affichés",
   "toolbarView.hidden": "masqués",
   "buildings.current": "Bâtiment actuel", "buildings.switch": "Changer de bâtiment", "buildings.options": "Options du bâtiment", "buildings.add": "Ajouter un bâtiment", "buildings.rename": "Renommer le bâtiment", "buildings.remove": "Supprimer le bâtiment",
-  "buildings.name": "Nom du bâtiment", "buildings.count": "{count} bâtiments", "buildings.locked": "{name} (verrouillé)", "buildings.newName": "Bâtiment {number}", "buildings.firstName": "Bâtiment principal", "site.boundary": "Limite de la parcelle", "undoAction.addBuilding": "Bâtiment ajouté", "undoAction.removeBuilding": "Bâtiment supprimé", "undoAction.renameBuilding": "Bâtiment renommé", "site.label": "Parcelle", "site.edit": "Modifier la parcelle", "undoAction.editSite": "Parcelle modifiée",
+  "buildings.name": "Nom du bâtiment", "buildings.count": "{count} bâtiments", "buildings.locked": "{name} (verrouillé)", "buildings.newName": "Bâtiment {number}", "buildings.firstName": "Bâtiment principal", "site.boundary": "Limite de la parcelle", "undoAction.addBuilding": "Bâtiment ajouté", "undoAction.removeBuilding": "Bâtiment supprimé", "undoAction.renameBuilding": "Bâtiment renommé", "site.label": "Parcelle", "site.edit": "Modifier la parcelle", "undoAction.editSite": "Parcelle modifiée", "site.startBoundary": "Ajouter la limite de la parcelle", "undoAction.moveBoundary": "Limite de la parcelle modifiée",
   "toolbarView.split": "Plan + 3D",
   "toolbarView.splitHint": "Plan et 3D côte à côte : modifiez à gauche, voyez le résultat en 3D à droite",
   "splitView.divider": "Séparateur entre plan et 3D : faites-le glisser ou utilisez les flèches",

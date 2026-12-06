@@ -55,7 +55,14 @@ test('edits the plot as a level of its own and goes back to the house', async ({
   await buildings.selectOption({ label: 'Main building' });
   await expect(page.getByRole('combobox', { name: 'Current floor', exact: true }).locator('option')).toHaveText(['Ground Floor']);
 
+  // A plot without a boundary starts from a rectangle around everything (#204).
+  await buildings.selectOption({ label: 'Plot' });
+  await page.getByRole('button', { name: 'Add plot boundary', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Add plot boundary', exact: true })).toHaveCount(0);
+  await buildings.selectOption({ label: 'Main building' });
+
   const project = await exportJSON(page);
+  expect(project.site.boundary).toHaveLength(4);
   const ground = project.floors.find((f: { buildingId: string }) => f.buildingId === project.site.id);
   expect(ground).toMatchObject({ name: 'Plot', level: 0 });
   expect(errors).toEqual([]);

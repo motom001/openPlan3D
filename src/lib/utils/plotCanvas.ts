@@ -8,6 +8,7 @@ import { detectOuterWalls } from './outerWalls';
 import { resolveRoomGeometry } from './roomDetection';
 import { wallPlanBounds } from './wallPlanGeometry';
 import { otherBuildingFloors } from './buildings';
+import { boundaryEditable, boundaryHandles, BOUNDARY_HANDLE_RADIUS } from './boundaryEditing';
 
 /**
  * The rest of the plot around the floor being edited (#203): the plot boundary and the other
@@ -98,6 +99,26 @@ export function drawPlotContext(cs: CanvasState): void {
   if (!project) return;
   for (const { building, floor } of otherBuildingFloors(project)) drawOtherBuilding(cs, building.name, floor);
   if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
+  if (project.site?.boundary && boundaryEditable()) drawBoundaryHandles(cs, project.site.boundary);
+}
+
+/** Corners as filled dots, the side handles that add a corner as hollow ones (#204). */
+function drawBoundaryHandles(cs: CanvasState, boundary: Point[]) {
+  const { ctx } = cs, { corners, middles } = boundaryHandles(boundary);
+  ctx.save();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = BOUNDARY_STROKE;
+  for (const [points, filled, r] of [[middles, false, BOUNDARY_HANDLE_RADIUS - 4], [corners, true, BOUNDARY_HANDLE_RADIUS - 2]] as const) {
+    for (const point of points) {
+      const p = worldToScreen(cs, point.x, point.y);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = filled ? BOUNDARY_STROKE : '#ffffff';
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 /** `bounds` grown to take in the plot boundary and the other buildings, so "fit" shows the whole plot. */

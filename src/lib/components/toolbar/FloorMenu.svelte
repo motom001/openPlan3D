@@ -12,6 +12,7 @@
   import FloorsDialog from './FloorsDialog.svelte';
   import BuildingMenu from './BuildingMenu.svelte';
   import { addBuilding, editSite } from '$lib/stores/buildings';
+  import { startBoundary } from '$lib/utils/boundaryEditing';
   import { activeBuildingFloors, onSite } from '$lib/utils/buildings';
 
   // Plain copies: the store renames a floor in place, and a keyed list would keep the old name.
@@ -137,6 +138,9 @@
       <button class={item} data-add-building onclick={() => { open = false; addBuilding($t('buildings.newName', { number: ($currentProject?.buildings?.length || 1) + 1 }), $t('buildings.firstName')); }}>{$t('buildings.add')}</button>
     </div>
   {/if}
+  {:else if ($currentProject?.site?.boundary.length ?? 0) < 3}
+    <!-- A plot without a boundary starts from a rectangle around everything; its corners are then dragged (#204). -->
+    <button class="rounded px-2 py-1 text-xs text-white/80 hover:bg-white/10 hover:text-white" data-start-boundary onclick={startBoundary}>{$t('site.startBoundary')}</button>
   {/if}
 </div>
 
