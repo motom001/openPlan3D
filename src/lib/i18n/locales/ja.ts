@@ -728,6 +728,8 @@ export const ja = {
   "buildTools.selectHelp": "クリックして要素を選択",
   "buildTools.wall": "壁を描く",
   "buildTools.wallHelp": "クリックで描画、ダブルクリックで終了",
+  "buildTools.room": "部屋を描く",
+  "buildTools.roomHelp": "角から角へドラッグ、またはタップで 4 × 3 m の部屋",
   "buildTools.structure": "構造",
   "buildTools.stairs": "階段を追加",
   "buildTools.stairsHelp": "クリックして階段を配置",

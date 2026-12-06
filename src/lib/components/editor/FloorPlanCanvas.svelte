@@ -41,6 +41,8 @@
   import { planClipboard, copyPlanSelection, pastePlanClipboard, pasteWallTarget, pasteClipboardProperties, dismissClipboardNotice } from '$lib/stores/planClipboard';
   import MoveToFloorMenu from './MoveToFloorMenu.svelte';
   import { roomPresets, placePreset } from '$lib/utils/roomPresets';
+  import { roomFromDrag, ROOM_WALL_THICKNESS } from '$lib/utils/roomDrag';
+  import { markTipSeen } from '$lib/stores/onboarding.svelte';
   import { roomTemplates, placeRoomTemplate } from '$lib/utils/roomTemplates';
   import { openingDropTarget } from '$lib/utils/openingDrop';
   import { getWallTextureCanvas, getFloorTextureCanvas, setTextureLoadCallback } from '$lib/utils/textureGenerator';
@@ -180,6 +182,9 @@
   let measureStart: Point | null = $state(null);
   let measureEnd: Point | null = $state(null);
   let measuring = $derived(currentTool === 'measure');
+  /** Where a room drag began and where the pointer is now (#215), in cm. */
+  let roomDragStart = $state<Point | null>(null);
+  let roomDragEnd = $state<Point | null>(null);
   let selectedMeasurementId: string | null = $state(null);
 
   // Annotation tool (dimension annotations)
@@ -1736,6 +1741,31 @@
     // Door/window placement preview
     if (placementPreview) drawPlacementPreview();
 
+    // Room being dragged (#215): the rectangle and its size.
+    if (roomDragStart && roomDragEnd && currentTool === 'room') {
+      const room = roomFromDrag(roomDragStart, roomDragEnd);
+      const a = worldToScreen(room.center.x - room.width / 2, room.center.y - room.depth / 2);
+      const b = worldToScreen(room.center.x + room.width / 2, room.center.y + room.depth / 2);
+      ctx.save();
+      ctx.fillStyle = '#3b82f620';
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      ctx.setLineDash([]);
+      const label = `${formatLength(room.width, dimSettings.units)} × ${formatLength(room.depth, dimSettings.units)}`;
+      ctx.font = '600 13px system-ui, sans-serif';
+      const tw = ctx.measureText(label).width;
+      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - tw / 2 - 6, cy - 11, tw + 12, 22);
+      ctx.fillStyle = '#1e293b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, cy);
+      ctx.restore();
+    }
     // Wall in progress — draw close indicator at first point
     if (wallSequenceFirst && wallStart && currentTool === 'wall' && (wallStart.x !== wallSequenceFirst.x || wallStart.y !== wallSequenceFirst.y)) {
       const fp = worldToScreen(wallSequenceFirst.x, wallSequenceFirst.y);
@@ -2868,6 +2898,11 @@
       return;
     }
 
+    if (tool === 'room') {
+      roomDragStart = { x: snap(wp.x), y: snap(wp.y) };
+      roomDragEnd = roomDragStart;
+      return;
+    }
     if (tool === 'wall') {
       if (isRepeatWallPress(e)) return;
       placeWallPoint(wp);
@@ -3191,6 +3226,7 @@
     const rect = canvas.getBoundingClientRect();
     mousePos = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
     keyboardCursor = false;
+    if (roomDragStart) roomDragEnd = { x: snap(mousePos.x), y: snap(mousePos.y) };
 
     if ((draggingFurnitureId || draggingHandle) && !furnitureGestureStarted) {
       // Treat small pointer movement during a click as selection, not a snapped move.
@@ -3528,6 +3564,18 @@
   function onMouseUp(e: MouseEvent) {
     markDirty();
     canvasGestureActive = false;
+    if (roomDragStart) {
+      const room = roomFromDrag(roomDragStart, roomDragEnd ?? roomDragStart);
+      roomDragStart = null;
+      roomDragEnd = null;
+      const rectangle = roomPresets.find(p => p.id === 'rectangle');
+      // The room is already closed: the tip to connect walls into rooms would only confuse.
+      markTipSeen('first-wall');
+      // Measured face to face, the dragged size is the room inside, so the walls go around it.
+      const grow = dimSettings.wallMeasureMode === 'edge' ? ROOM_WALL_THICKNESS : 0;
+      if (rectangle) placePreset(rectangle, room.center, room.width + grow, room.depth + grow);
+      return;
+    }
     isPanning = false;
     draggingGuideId = null;
 
