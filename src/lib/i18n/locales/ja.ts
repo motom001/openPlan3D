@@ -126,6 +126,7 @@ export const ja = {
   "welcome.back": "← 戻る",
   "welcome.templatesTitle": "間取りテンプレート",
   "welcome.templatesSubtitle": "壁・ドア・窓がそろった住まい全体の間取り",
+  "embed.templatesEmpty": "空のまま始める",
   "welcome.title": "ようこそ",
   "welcome.subtitle": "理想の空間を2Dと3Dでデザインしましょう",
   "welcome.startFromScratch": "白紙から始める",

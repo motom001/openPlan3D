@@ -126,6 +126,7 @@ export const zh = {
   "welcome.back": "← 返回",
   "welcome.templatesTitle": "户型模板",
   "welcome.templatesSubtitle": "完整的住宅布局，含墙体、门和窗",
+  "embed.templatesEmpty": "从空白开始",
   "welcome.title": "欢迎",
   "welcome.subtitle": "用2D和3D设计你的理想空间",
   "welcome.startFromScratch": "从零开始",

@@ -126,6 +126,7 @@ export const fr = {
   "welcome.back": "← Retour",
   "welcome.templatesTitle": "Modèles de plans",
   "welcome.templatesSubtitle": "Logements complets avec murs, portes et fenêtres",
+  "embed.templatesEmpty": "Commencer vide",
   "welcome.title": "Bienvenue",
   "welcome.subtitle": "Concevez l’intérieur de vos rêves en 2D et en 3D",
   "welcome.startFromScratch": "Partir de zéro",

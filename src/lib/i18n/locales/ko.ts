@@ -126,6 +126,7 @@ export const ko = {
   "welcome.back": "← 뒤로",
   "welcome.templatesTitle": "평면도 템플릿",
   "welcome.templatesSubtitle": "벽, 문, 창문이 모두 갖춰진 주택 평면",
+  "embed.templatesEmpty": "빈 상태로 시작",
   "welcome.title": "환영합니다",
   "welcome.subtitle": "2D와 3D로 꿈꾸던 공간을 디자인하세요",
   "welcome.startFromScratch": "처음부터 시작",

@@ -126,6 +126,7 @@ export const pt = {
   "welcome.back": "← Voltar",
   "welcome.templatesTitle": "Modelos de Planta Baixa",
   "welcome.templatesSubtitle": "Layouts completos de casas com paredes, portas e janelas",
+  "embed.templatesEmpty": "Começar vazio",
   "welcome.title": "Bem-vindo",
   "welcome.subtitle": "Projete o espaço dos seus sonhos em 2D e 3D",
   "welcome.startFromScratch": "Começar do Zero",

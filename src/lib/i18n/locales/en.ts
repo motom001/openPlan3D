@@ -126,6 +126,7 @@ export const en = {
   "welcome.back": "← Back",
   "welcome.templatesTitle": "Floor Plan Templates",
   "welcome.templatesSubtitle": "Complete house layouts with walls, doors & windows",
+  "embed.templatesEmpty": "Start empty",
   "welcome.title": "Welcome",
   "welcome.subtitle": "Design your dream space in 2D and 3D",
   "welcome.startFromScratch": "Start from Scratch",

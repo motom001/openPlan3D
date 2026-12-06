@@ -15,7 +15,8 @@
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
-  import { isEmbedded, isEmbedView, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
+  import { isEmbedded, isEmbedView, embedSession, embedShowsDone, embedHostChoices, embedTemplateOffer } from '$lib/services/embedMode';
+  import EmbedTemplates from '$lib/components/EmbedTemplates.svelte';
   import { startEmbedHost } from '$lib/services/embedHost';
   import * as env from '$app/env/public';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
@@ -348,6 +349,11 @@
 
 
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
+
+  <!-- The host asked to start from a template (#213). -->
+  {#if $embedTemplateOffer && !viewOnly}
+    <EmbedTemplates />
+  {/if}
 
   <!-- Help opens from the top bar beside Settings, or with ? (#196). -->
   <!-- Shortcuts overlay -->

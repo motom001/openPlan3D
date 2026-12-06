@@ -126,6 +126,7 @@ export const es = {
   "welcome.back": "← Atrás",
   "welcome.templatesTitle": "Plantillas de plano",
   "welcome.templatesSubtitle": "Distribuciones completas de vivienda con paredes, puertas y ventanas",
+  "embed.templatesEmpty": "Empezar vacío",
   "welcome.title": "Te damos la bienvenida",
   "welcome.subtitle": "Diseña el espacio de tus sueños en 2D y 3D",
   "welcome.startFromScratch": "Empezar desde cero",

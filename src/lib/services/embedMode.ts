@@ -29,4 +29,7 @@ export const embedShowsDone = writable(true);
  * (`name`, such as the house in DomusVox) owns the name: the editor shows it but does not offer
  * a second name or description field (#137).
  */
+/** The host asked to offer the templates after loading (`start: 'templates'`, #213). */
+export const embedTemplateOffer = writable(false);
+
 export const embedHostChoices = writable({ language: false, theme: false, ai: false, name: false });

@@ -126,6 +126,7 @@ export const de = {
   "welcome.back": "← Zurück",
   "welcome.templatesTitle": "Grundrissvorlagen",
   "welcome.templatesSubtitle": "Komplette Hausgrundrisse mit Wänden, Türen und Fenstern",
+  "embed.templatesEmpty": "Leer beginnen",
   "welcome.title": "Willkommen",
   "welcome.subtitle": "Gestalten Sie Ihre Traumräume in 2D und 3D",
   "welcome.startFromScratch": "Ohne Vorlage beginnen",

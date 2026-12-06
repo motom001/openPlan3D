@@ -21,6 +21,7 @@ import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizedNorth } from '$lib/utils/northArrow';
 import { applyHostLook, readHostLook } from '$lib/services/hostLook';
+import { embedTemplateOffer } from '$lib/services/embedMode';
 
 /**
  * Embed mode (`/editor?embed=1`): another app shows the editor in an iframe, hands it a plan and
@@ -28,7 +29,7 @@ import { applyHostLook, readHostLook } from '$lib/services/hostLook';
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
- *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? },
+ *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? },
  *                  `states` { openings }, `marks` { marks, focus? } (drawn over the plan, never saved)
  */
 export const EMBED_PROTOCOL = 1;
@@ -56,6 +57,8 @@ export type HostMessage = {
   theme?: EmbedTheme;
   /** The host's colours (#208), so the editor looks like part of the host; see hostLook.ts. */
   look?: unknown;
+  /** `templates`: offer the floor plan templates once the plan is loaded (#213). */
+  start?: unknown;
   /** Objects the host offers beside the built-in catalog (hostCatalog.ts); checked entry by entry. */
   catalog?: unknown;
   /** The heading for those objects, in the host's language. */
@@ -313,6 +316,7 @@ export function startEmbedHost(
       if (previous) await saveSnapshot(previous, 'Before opening', true);
       loadProject(project);
       loaded = true;
+      embedTemplateOffer.set(message.start === 'templates');
       onLoaded(project);
       // Kept in this browser too, so nothing is lost if the host cannot be reached for a moment.
       void autoSave();

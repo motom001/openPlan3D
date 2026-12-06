@@ -385,6 +385,21 @@ function mutate(fn: (floor: Floor) => void, description?: string, coalesceKey?: 
   currentProject.set({ ...p });
 }
 
+/**
+ * Fills the active floor with the first floor of a template (#213): walls, doors, windows,
+ * rooms, furniture and the rest. The floor keeps its id, name, level and height above ground,
+ * so a host that knows the floor still finds it. One Undo step.
+ */
+export function fillFloorFromTemplate(template: Project) {
+  const source = template.floors[0];
+  if (!source) return;
+  mutate((floor) => {
+    const { id, name, level, elevation } = floor;
+    Object.assign(floor, structuredClone(source), { id, name, level, elevation });
+    if (elevation === undefined) delete floor.elevation;
+  }, 'Template');
+}
+
 const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 
 /** Height of new walls on a floor without its own storey height, in cm. */
