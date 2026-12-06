@@ -1,0 +1,58 @@
+/*
+ * The host's look (#208), only while html has .host-look (see services/hostLook.ts).
+ * Tailwind 4 reads its colours from variables, so the editor's blue accent is remapped to the
+ * host's accent here instead of changing every component. Fallbacks keep a look that names only
+ * some colours readable.
+ */
+html.host-look {
+  --host-accent: #1f4e79;
+  --color-blue-50: var(--host-accent-soft, color-mix(in srgb, var(--host-accent) 10%, white));
+  --color-blue-100: var(--host-accent-soft, color-mix(in srgb, var(--host-accent) 14%, white));
+  --color-blue-200: color-mix(in srgb, var(--host-accent) 28%, white);
+  --color-blue-300: color-mix(in srgb, var(--host-accent) 45%, white);
+  --color-blue-400: color-mix(in srgb, var(--host-accent) 70%, white);
+  --color-blue-500: var(--host-accent);
+  --color-blue-600: var(--host-accent);
+  --color-blue-700: var(--host-accent);
+  --color-blue-800: color-mix(in srgb, var(--host-accent) 80%, black);
+}
+
+/* The top bar is light like the host's bars instead of dark slate: its white text and the white
+   veils of its buttons become the host's ink, so hover and separators stay as quiet as before. */
+html.host-look [data-top-bar] {
+  --color-white: var(--host-ink, #17202b);
+  background: var(--host-surface, #fff) !important;
+  border-bottom: 1px solid var(--host-line, #d8dde4);
+  box-shadow: none;
+}
+
+/* What is really white in the bar (menus, the chosen 2D/3D button) stays white. */
+html.host-look [data-top-bar] :is(.bg-white, [data-popup]) {
+  --color-white: #fff;
+}
+
+/* Tabs in normal writing, as the host writes them. */
+html.host-look .uppercase.tracking-wide {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.875rem;
+}
+
+/* The host shows the name of the plan in its own bar; the editor's bar starts with the floor. */
+html.host-look [data-top-bar] :is([data-host-name], [data-before-name]) {
+  display: none;
+}
+
+/* The floor choice is a field like the host's fields, wide enough for "Erdgeschoss". */
+html.host-look [data-top-bar] [data-floor-menu] select {
+  width: auto;
+  min-width: 9rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--host-muted, #5a6475);
+  border-radius: 6px;
+  background: var(--host-surface, #fff);
+  color: var(--host-ink, #17202b);
+  font-size: 0.875rem;
+  font-weight: 600;
+}

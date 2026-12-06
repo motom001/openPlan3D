@@ -437,11 +437,12 @@
   </a>
   {/if}
 
-  <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
+  <div data-before-name class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
   {#if embedded && $embedHostChoices.name}
-    <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). -->
-    <span class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem]" title={projectName}>{projectName}</span>
+    <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). A host
+         that hands over its look shows the name in its own bar, so it is left out there (#208). -->
+    <span data-host-name class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem]" title={projectName}>{projectName}</span>
   {:else if editingName}
     <input
       use:focusInlineEditor={{ select: true }}
@@ -462,7 +463,7 @@
 
   <!-- The floor, in one place: switched and managed here only, in 2D and 3D (#189). Phones use the
        overflow menu. -->
-  <span class="text-white/40 text-sm max-md:hidden" aria-hidden="true">›</span>
+  <span data-host-name class="text-white/40 text-sm max-md:hidden" aria-hidden="true">›</span>
   <div class="max-md:hidden">
     <FloorMenu />
   </div>
