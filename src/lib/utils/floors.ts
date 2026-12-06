@@ -54,7 +54,9 @@ export const MAX_FLOOR_NAME_LENGTH = 60;
 
 export function getFloorBelow(project: Project | null): Floor | null {
   if (!project) return null;
-  const entries = orderedFloors(project.floors);
+  // Only the floors of the same building (#203); in plans of one building every floor has none.
+  const building = project.floors.find(f => f.id === project.activeFloorId)?.buildingId;
+  const entries = orderedFloors(project.floors.filter(f => f.buildingId === building));
   const active = entries.find(entry => entry.floor.id === project.activeFloorId);
   return active ? entries.filter(entry => entry.level < active.level).at(-1)?.floor ?? null : null;
 }

@@ -536,6 +536,8 @@ export const zh = {
   "toolbarView.off": "关",
   "toolbarView.visible": "可见",
   "toolbarView.hidden": "隐藏",
+  "buildings.current": "当前建筑", "buildings.switch": "切换建筑", "buildings.options": "建筑选项", "buildings.add": "添加建筑", "buildings.rename": "重命名建筑", "buildings.remove": "删除建筑",
+  "buildings.name": "建筑名称", "buildings.count": "{count} 栋建筑", "buildings.locked": "{name}（已锁定）", "buildings.newName": "建筑 {number}", "buildings.firstName": "主楼", "site.boundary": "地块边界", "undoAction.addBuilding": "添加了建筑", "undoAction.removeBuilding": "删除了建筑", "undoAction.renameBuilding": "重命名了建筑",
   "floorControls.current": "当前楼层",
   "floorControls.switch": "切换楼层",
   "floorControls.add": "添加楼层",

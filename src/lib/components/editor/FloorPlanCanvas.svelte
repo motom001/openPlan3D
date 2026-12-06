@@ -23,7 +23,7 @@
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors';
+  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas';
   import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
@@ -1379,7 +1379,7 @@
     const multiIds = currentSelectedIds;
     function isSelected(id: string) { return id === selId || multiIds.has(id); }
 
-    drawRooms();
+    drawPlotContext(getCS()); drawRooms(); // The other buildings and the plot boundary (#203) lie under it all.
     // Above the room fills, below this floor's own walls. Room floor textures
     // are opaque, so an underlay drawn before them vanishes the moment the
     // storey encloses a room — which is immediately, now that a new floor
@@ -2321,11 +2321,11 @@
   }
 
   function getFitBounds(fittedZoom = 1) {
-    return (currentFloor && boundsForFloor(currentFloor, fittedZoom))
+    return withPlotBounds((currentFloor && boundsForFloor(currentFloor, fittedZoom))
       || (layerVis.floorBelow && floorBelow && boundsForFloor({
         ...floorBelow, furniture: [], doors: [], windows: [], columns: [], entourage: [],
         measurements: [], annotations: [], textAnnotations: [], backgroundImage: undefined,
-      }, fittedZoom));
+      }, fittedZoom)));
   }
 
   function visibleCanvasHeight() {

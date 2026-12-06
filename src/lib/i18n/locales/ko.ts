@@ -536,6 +536,8 @@ export const ko = {
   "toolbarView.off": "끔",
   "toolbarView.visible": "표시",
   "toolbarView.hidden": "숨김",
+  "buildings.current": "현재 건물", "buildings.switch": "건물 전환", "buildings.options": "건물 옵션", "buildings.add": "건물 추가", "buildings.rename": "건물 이름 바꾸기", "buildings.remove": "건물 삭제",
+  "buildings.name": "건물 이름", "buildings.count": "건물 {count}개", "buildings.locked": "{name} (잠김)", "buildings.newName": "건물 {number}", "buildings.firstName": "본관", "site.boundary": "대지 경계", "undoAction.addBuilding": "건물 추가", "undoAction.removeBuilding": "건물 삭제", "undoAction.renameBuilding": "건물 이름 변경",
   "floorControls.current": "현재 층",
   "floorControls.switch": "층 전환",
   "floorControls.add": "층 추가",

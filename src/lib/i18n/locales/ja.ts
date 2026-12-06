@@ -536,6 +536,8 @@ export const ja = {
   "toolbarView.off": "オフ",
   "toolbarView.visible": "表示",
   "toolbarView.hidden": "非表示",
+  "buildings.current": "現在の建物", "buildings.switch": "建物を切り替え", "buildings.options": "建物のオプション", "buildings.add": "建物を追加", "buildings.rename": "建物の名前を変更", "buildings.remove": "建物を削除",
+  "buildings.name": "建物の名前", "buildings.count": "{count} 棟", "buildings.locked": "{name}（ロック中）", "buildings.newName": "建物 {number}", "buildings.firstName": "主屋", "site.boundary": "敷地境界", "undoAction.addBuilding": "建物を追加", "undoAction.removeBuilding": "建物を削除", "undoAction.renameBuilding": "建物の名前を変更",
   "floorControls.current": "現在の階",
   "floorControls.switch": "階を切り替え",
   "floorControls.add": "階を追加",

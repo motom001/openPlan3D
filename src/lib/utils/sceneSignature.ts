@@ -3,6 +3,7 @@ import type { ProjectSettings } from '$lib/stores/settings';
 import { floorBelow, stairRises } from './stairLevels';
 import { ceilingOpenings, stairOpenings } from './stairwell';
 import type { StackedFloorsStyle } from './floorStack';
+import { activeBuildingFloors, otherBuildingsAllFloors } from './buildings';
 
 function renderedFloor(floor: Floor) {
   // These fields belong to the 2D canvas. In particular, never walk embedded
@@ -27,7 +28,9 @@ export function sceneSignature(project: Project, floor: Floor, stacked: boolean,
   return JSON.stringify({ projectId: project.id, activeFloorId: floor.id, stacked, units,
     otherFloors: stacked ? otherFloors : null,
     customModels: project.customModels,
-    floors: (stacked ? project.floors : [floor]).map(renderedFloor),
+    floors: (stacked ? activeBuildingFloors(project) : [floor]).map(renderedFloor),
+    // The other buildings on the plot are drawn too (#203).
+    otherBuildings: otherBuildingsAllFloors(project).map(renderedFloor),
     // Stairs reach the neighbouring floors, so their elevations matter even on the active floor alone.
     ...(!stacked && floor.stairs?.length ? { stairRises: stairRises(project.floors, floor.id) } : {}),
     // Stairs on neighbouring floors open slabs and ceilings (#93).

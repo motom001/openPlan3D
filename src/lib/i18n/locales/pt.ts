@@ -536,6 +536,8 @@ export const pt = {
   "toolbarView.off": "Desativado",
   "toolbarView.visible": "Visível",
   "toolbarView.hidden": "Oculto",
+  "buildings.current": "Edificação atual", "buildings.switch": "Trocar de edificação", "buildings.options": "Opções da edificação", "buildings.add": "Adicionar edificação", "buildings.rename": "Renomear edificação", "buildings.remove": "Remover edificação",
+  "buildings.name": "Nome da edificação", "buildings.count": "{count} edificações", "buildings.locked": "{name} (bloqueada)", "buildings.newName": "Edificação {number}", "buildings.firstName": "Edificação principal", "site.boundary": "Limite do lote", "undoAction.addBuilding": "Edificação adicionada", "undoAction.removeBuilding": "Edificação removida", "undoAction.renameBuilding": "Edificação renomeada",
   "floorControls.current": "Pavimento atual",
   "floorControls.switch": "Trocar de pavimento",
   "floorControls.add": "Adicionar pavimento",

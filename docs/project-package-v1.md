@@ -205,3 +205,10 @@ exported floor. Older clients may ignore this field and show the image globally.
 The native editor still supports one tracing image. Additional web floor images
 remain in `web.json`. Floor identity preserves ownership when web floors are
 reordered or renumbered; image-only owned floors are included on import.
+
+## Buildings on one plot
+
+`web.json` may carry the optional fields `buildings`, `activeBuildingId`, `site` and
+`floors[].buildingId` for several buildings on one plot. They are described in
+[Embedding: The whole plot](embedding.md#the-whole-plot). Readers that do not know them keep
+them; a plan without them is one building.

@@ -536,6 +536,8 @@ export const fr = {
   "toolbarView.off": "désactivé",
   "toolbarView.visible": "affichés",
   "toolbarView.hidden": "masqués",
+  "buildings.current": "Bâtiment actuel", "buildings.switch": "Changer de bâtiment", "buildings.options": "Options du bâtiment", "buildings.add": "Ajouter un bâtiment", "buildings.rename": "Renommer le bâtiment", "buildings.remove": "Supprimer le bâtiment",
+  "buildings.name": "Nom du bâtiment", "buildings.count": "{count} bâtiments", "buildings.locked": "{name} (verrouillé)", "buildings.newName": "Bâtiment {number}", "buildings.firstName": "Bâtiment principal", "site.boundary": "Limite de la parcelle", "undoAction.addBuilding": "Bâtiment ajouté", "undoAction.removeBuilding": "Bâtiment supprimé", "undoAction.renameBuilding": "Bâtiment renommé",
   "floorControls.current": "Niveau actuel",
   "floorControls.switch": "Changer de niveau",
   "floorControls.add": "Ajouter un niveau",

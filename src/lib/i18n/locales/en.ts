@@ -536,6 +536,8 @@ export const en = {
   "toolbarView.off": "Off",
   "toolbarView.visible": "Visible",
   "toolbarView.hidden": "Hidden",
+  "buildings.current": "Current building", "buildings.switch": "Switch building", "buildings.options": "Building options", "buildings.add": "Add building", "buildings.rename": "Rename building", "buildings.remove": "Remove building",
+  "buildings.name": "Building name", "buildings.count": "{count} buildings", "buildings.locked": "{name} (locked)", "buildings.newName": "Building {number}", "buildings.firstName": "Main building", "site.boundary": "Plot boundary", "undoAction.addBuilding": "Added building", "undoAction.removeBuilding": "Removed building", "undoAction.renameBuilding": "Renamed building",
   "floorControls.current": "Current floor",
   "floorControls.switch": "Switch floor",
   "floorControls.add": "Add Floor",

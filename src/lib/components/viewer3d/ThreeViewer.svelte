@@ -5,7 +5,7 @@
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
-  import { hasOpenModal } from '$lib/utils/modalDialog';
+  import { hasOpenModal } from '$lib/utils/modalDialog'; import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { activeBuildingFloors } from '$lib/utils/buildings';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -2147,7 +2147,7 @@
     const activeF = project.floors.find(f => f.id === project.activeFloorId) ?? project.floors[0];
     buildWalls(activeF);
 
-    const entries = assembleFloorStack(wallGroup, project.floors, activeF.id, (floor, group, offset) => {
+    const entries = assembleFloorStack(wallGroup, activeBuildingFloors(project), activeF.id, (floor, group, offset) => {
       buildFloorIntoGroup(floor, group, offset, otherFloorsStyle);
       // Picking and placement treat solid floors as covering what lies behind them.
       group.traverse(object => { object.userData.stackedFloor = true; });
@@ -2301,7 +2301,7 @@
       sceneGround.position.y = -1;
       buildWalls(currentFloor);
       buildStairwell(stairwellView(project.floors, currentFloor.id));
-    }
+    } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } // Other buildings, grey (#203)
     // Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
     const context = framingContext(project, currentFloor, showAllFloors);
