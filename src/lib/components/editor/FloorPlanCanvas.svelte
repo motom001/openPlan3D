@@ -30,7 +30,7 @@
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
   import { getCatalogItem, getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
   import { drawFurnitureIcon } from '$lib/utils/furnitureIcons';
-  import { handleGlobalShortcut, isEditingField, isControlKey } from '$lib/utils/shortcuts';
+  import { handleGlobalShortcut, isEditingField, isControlKey, keysElsewhere } from '$lib/utils/shortcuts';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
   import ContextMenu from './ContextMenu.svelte';
@@ -4031,7 +4031,7 @@
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (hasOpenModal()) return;
+    if (hasOpenModal() || keysElsewhere('plan')) return;
     if (e.target === canvas && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
       e.preventDefault();
       openKeyboardContextMenu();

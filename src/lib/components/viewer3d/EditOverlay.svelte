@@ -38,7 +38,7 @@
   import { restingElevation } from '$lib/utils/furnitureStacking';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { resolveRoomGeometry } from '$lib/utils/roomDetection';
-  import { isControlKey, isEditingField } from '$lib/utils/shortcuts';
+  import { isControlKey, isEditingField, keysElsewhere } from '$lib/utils/shortcuts';
   import {
     gizmoHandles, gizmoStart, movableElement, previewFurniture, writeGizmoDrag,
     type GizmoHandle as Handle, type GizmoResult, type Movable,
@@ -445,7 +445,7 @@
 
   /** Undo, Redo and Delete in the 3D view; the plan canvas, which handles them in 2D, is not mounted here. */
   function onKeyDown(event: KeyboardEvent) {
-    if (mode === 'walk' || event.defaultPrevented || hasOpenModal() || isEditingField(event.target)) return;
+    if (mode === 'walk' || event.defaultPrevented || hasOpenModal() || isEditingField(event.target) || keysElsewhere('3d')) return;
     const key = event.key.toLowerCase();
     if (event.ctrlKey || event.metaKey) {
       if (event.altKey || (key !== 'z' && key !== 'y')) return;
