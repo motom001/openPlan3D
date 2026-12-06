@@ -23,7 +23,7 @@ test('adds a building beside the house and switches between them', async ({ page
   await expect(buildings).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Floor options', exact: true }).click();
-  await page.getByRole('button', { name: 'Add building', exact: true }).click();
+  await page.getByRole('button', { name: 'Empty building', exact: true }).click();
   await expect(buildings.locator('option')).toHaveText(['Main building', 'Building 2']);
   await expect(buildings).toHaveValue(await buildings.locator('option').nth(1).getAttribute('value') ?? '');
 
