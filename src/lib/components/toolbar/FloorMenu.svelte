@@ -9,7 +9,7 @@
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
   import { MAX_FLOOR_NAME_LENGTH, orderedFloors } from '$lib/utils/floors';
   import { currentProject, addFloor, removeFloor, renameFloor, setActiveFloor, type FloorPosition, type FloorSeed } from '$lib/stores/project';
-  import FloorsDialog from './FloorsDialog.svelte';
+  import FloorsDialog from './FloorsDialog.svelte'; import RoofDialog from './RoofDialog.svelte';
   import BuildingMenu from './BuildingMenu.svelte';
   import { addBuilding, editSite } from '$lib/stores/buildings';
   import SiteMenu from './SiteMenu.svelte';
@@ -21,7 +21,7 @@
   const activeFloorId = $derived($currentProject?.activeFloorId ?? '');
 
   let open = $state(false);
-  let heightsOpen = $state(false);
+  let heightsOpen = $state(false); let roofOpen = $state(false);
   let renaming = $state(false);
   let name = $state('');
   let root: HTMLDivElement | undefined = $state();
@@ -132,6 +132,7 @@
       <hr class="my-1 border-gray-100" />
       <!-- Storey height, elevation and slab of every floor (#27). -->
       <button class={item} title={$t('floorsDialog.hint')} onclick={() => { heightsOpen = true; open = false; }}>{$t('floorsDialog.title')}…</button>
+      <button class={item} data-roof onclick={() => { roofOpen = true; open = false; }}>{$t('roof.title')}…</button>
       <hr class="my-1 border-gray-100" />
       <button class="{item} text-red-700! disabled:opacity-40" disabled={floors.length <= 1} onclick={remove}>{$t('floorControls.remove')}</button>
       <hr class="my-1 border-gray-100" />
@@ -148,4 +149,4 @@
   {/if}
 </div>
 
-<FloorsDialog bind:open={heightsOpen} />
+<FloorsDialog bind:open={heightsOpen} /><RoofDialog bind:open={roofOpen} />

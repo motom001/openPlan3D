@@ -542,7 +542,7 @@ export const pt = {
   "toolbarView.split": "Planta + 3D",
   "toolbarView.splitHint": "Planta e 3D lado a lado: altere à esquerda e veja em 3D à direita",
   "splitView.divider": "Divisor entre planta e 3D: arraste ou use as setas",
-  "floorControls.current": "Pavimento atual",
+  "floorControls.current": "Pavimento atual", "roof.title": "Telhado", "roof.hint": "O telhado sobre as paredes de {floor}. Aparece em 3D com todos os pisos.", "roof.shape": "Forma", "roof.none": "Sem telhado", "roof.pitch": "Inclinação (°)", "roof.lowerPitch": "Inclinação inferior (°)", "roof.upperPitch": "Inclinação superior (°)", "roof.overhang": "Beiral (cm)", "roof.ridge": "Cumeeira", "roof.ridgeLong": "Ao longo do lado maior", "roof.ridgeX": "Da esquerda para a direita", "roof.ridgeY": "De cima para baixo", "roof.color": "Cor", "roof.shapes.gable": "Duas águas", "roof.shapes.halfHip": "Meia-água recortada", "roof.shapes.hip": "Quatro águas", "roof.shapes.shed": "Uma água", "roof.shapes.flat": "Plano", "roof.shapes.pyramid": "Piramidal", "roof.shapes.mansard": "Mansarda", "undoAction.changeRoof": "Telhado alterado",
   "floorControls.switch": "Trocar de pavimento",
   "floorControls.add": "Adicionar pavimento",
   "floorControls.top": "Adicionar pavimento superior",

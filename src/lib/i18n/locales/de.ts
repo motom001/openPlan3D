@@ -542,7 +542,7 @@ export const de = {
   "toolbarView.split": "Plan + 3D",
   "toolbarView.splitHint": "Plan und 3D nebeneinander: links änderst du etwas, rechts siehst du es gleich in 3D",
   "splitView.divider": "Trennlinie zwischen Plan und 3D: ziehen oder mit den Pfeiltasten verschieben",
-  "floorControls.current": "Aktuelles Geschoss",
+  "floorControls.current": "Aktuelles Geschoss", "roof.title": "Dach", "roof.hint": "Das Dach auf den Wänden von {floor}. Es ist in 3D mit allen Geschossen zu sehen.", "roof.shape": "Form", "roof.none": "Kein Dach", "roof.pitch": "Neigung (°)", "roof.lowerPitch": "Neigung unten (°)", "roof.upperPitch": "Neigung oben (°)", "roof.overhang": "Überstand (cm)", "roof.ridge": "First", "roof.ridgeLong": "Längere Seite", "roof.ridgeX": "Von links nach rechts", "roof.ridgeY": "Von oben nach unten", "roof.color": "Farbe", "roof.shapes.gable": "Satteldach", "roof.shapes.halfHip": "Krüppelwalmdach", "roof.shapes.hip": "Walmdach", "roof.shapes.shed": "Pultdach", "roof.shapes.flat": "Flachdach", "roof.shapes.pyramid": "Zeltdach", "roof.shapes.mansard": "Mansarddach", "undoAction.changeRoof": "Dach geändert",
   "floorControls.switch": "Geschoss wechseln",
   "floorControls.add": "Geschoss hinzufügen",
   "floorControls.top": "Geschoss oben hinzufügen",

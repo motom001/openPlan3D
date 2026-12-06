@@ -1,0 +1,106 @@
+import { ROOF_DEFAULTS, MAX_PITCH, ridgeAxis, type Roof } from './roof';
+
+/**
+ * The faces of a roof (#230) as triangles, from its values and the rectangle it covers. Worked out
+ * along the ridge (u), across it (v) and up (z, from the top of the walls), then turned onto the
+ * plan. Shapes after the usual parametric roofs: gable, half-hip, hip, shed, flat, pyramid, mansard.
+ */
+
+type P = [number, number, number];
+type Box = { minX: number; minY: number; maxX: number; maxY: number };
+
+const tan = (degrees: number) => Math.tan((Math.min(Math.max(degrees, 0), MAX_PITCH) * Math.PI) / 180);
+
+function quad(out: P[][], a: P, b: P, c: P, d: P) { out.push([a, b, c], [a, c, d]); }
+
+/** A hipped roof over ±a × ±b from height z; a ridge of length 2·max(0, a−b), or an apex for a pyramid. */
+function hipped(out: P[][], { a, b, z, t, apex }: { a: number; b: number; z: number; t: number; apex: boolean }) {
+  if (apex) {
+    const top: P = [0, 0, z + Math.min(a, b) * t];
+    const corners: P[] = [[-a, -b, z], [a, -b, z], [a, b, z], [-a, b, z]];
+    corners.forEach((c, i) => out.push([c, corners[(i + 1) % 4], top]));
+    return;
+  }
+  const r = Math.max(0, a - b), zr = z + b * t;
+  quad(out, [-a, -b, z], [a, -b, z], [r, 0, zr], [-r, 0, zr]);
+  quad(out, [a, b, z], [-a, b, z], [-r, 0, zr], [r, 0, zr]);
+  out.push([[-a, b, z], [-a, -b, z], [-r, 0, zr]], [[a, -b, z], [a, b, z], [r, 0, zr]]);
+}
+
+/** The roof's triangles around the middle of its footprint, in (u, v, z). */
+export function roofFaces(roof: Roof, length: number, width: number): P[][] {
+  const out: P[][] = [];
+  const o = Math.max(0, roof.overhang ?? ROOF_DEFAULTS.overhang);
+  const l = length / 2, w = width / 2, a = l + o, b = w + o, t = tan(roof.pitch);
+  const z0 = -o * t;
+  switch (roof.shape) {
+    case 'flat': {
+      const h = ROOF_DEFAULTS.flatThickness;
+      quad(out, [-a, -b, h], [a, -b, h], [a, b, h], [-a, b, h]);
+      quad(out, [-a, -b, 0], [-a, b, 0], [a, b, 0], [a, -b, 0]);
+      quad(out, [-a, -b, 0], [a, -b, 0], [a, -b, h], [-a, -b, h]);
+      quad(out, [a, b, 0], [-a, b, 0], [-a, b, h], [a, b, h]);
+      quad(out, [-a, b, 0], [-a, -b, 0], [-a, -b, h], [-a, b, h]);
+      quad(out, [a, -b, 0], [a, b, 0], [a, b, h], [a, -b, h]);
+      break;
+    }
+    case 'gable': {
+      const zr = w * t;
+      quad(out, [-a, -b, z0], [a, -b, z0], [a, 0, zr], [-a, 0, zr]);
+      quad(out, [a, b, z0], [-a, b, z0], [-a, 0, zr], [a, 0, zr]);
+      // The gable walls up to the ridge, flush with the walls below.
+      for (const u of [-l, l]) out.push([[u, -w, 0], [u, w, 0], [u, 0, zr]]);
+      break;
+    }
+    case 'halfHip': {
+      // A gable whose top is hipped back: the upper part of each gable end slopes like the sides.
+      const zr = w * t, f = 0.35, zc = zr - f * b * t, r = a - f * b;
+      for (const side of [-1, 1]) {
+        const s = (u: number, v: number, z: number): P => [u, side * v, z];
+        const face: P[] = [s(-a, -b, z0), s(a, -b, z0), s(a, -f * b, zc), s(r, 0, zr), s(-r, 0, zr), s(-a, -f * b, zc)];
+        for (let i = 1; i < face.length - 1; i++) out.push(side < 0 ? [face[0], face[i], face[i + 1]] : [face[0], face[i + 1], face[i]]);
+      }
+      for (const u of [-1, 1]) {
+        out.push([[u * a, -f * b, zc], [u * a, f * b, zc], [u * r, 0, zr]]);
+        quad(out, [u * l, -w, 0], [u * l, w, 0], [u * l, f * b, zc], [u * l, -f * b, zc]);
+      }
+      break;
+    }
+    case 'shed': {
+      const high = 2 * w * t;
+      quad(out, [-a, -b, z0], [a, -b, z0], [a, b, z0 + 2 * b * t], [-a, b, z0 + 2 * b * t]);
+      for (const u of [-l, l]) out.push([[u, -w, 0], [u, w, 0], [u, w, high]]);
+      quad(out, [-l, w, 0], [l, w, 0], [l, w, high], [-l, w, high]);
+      break;
+    }
+    case 'hip':
+    case 'pyramid':
+      hipped(out, { a, b, z: z0, t, apex: roof.shape === 'pyramid' });
+      break;
+    case 'mansard': {
+      // A steep lower part up to a break a little inside the walls, then a flat-pitched hipped top.
+      const inset = Math.min(l, w) * 0.25, zb = inset * t;
+      const ia = l - inset, ib = w - inset;
+      const outer: P[] = [[-a, -b, z0], [a, -b, z0], [a, b, z0], [-a, b, z0]];
+      const inner: P[] = [[-ia, -ib, zb], [ia, -ib, zb], [ia, ib, zb], [-ia, ib, zb]];
+      for (let i = 0; i < 4; i++) quad(out, outer[i], outer[(i + 1) % 4], inner[(i + 1) % 4], inner[i]);
+      hipped(out, { a: ia, b: ib, z: zb, t: tan(roof.upperPitch ?? ROOF_DEFAULTS.upperPitch), apex: false });
+      break;
+    }
+  }
+  return out;
+}
+
+/** The roof's triangles on the plan: each corner as [x, height above the walls, y], in cm. */
+export function roofTriangles(roof: Roof, box: Box): [number, number, number][][] {
+  const axis = ridgeAxis(roof, box);
+  const cx = (box.minX + box.maxX) / 2, cy = (box.minY + box.maxY) / 2;
+  const sx = box.maxX - box.minX, sy = box.maxY - box.minY;
+  const faces = axis === 'x' ? roofFaces(roof, sx, sy) : roofFaces(roof, sy, sx);
+  return faces.map(face => face.map(([u, v, z]) => (axis === 'x' ? [cx + u, z, cy + v] : [cx + v, z, cy + u]) as [number, number, number]));
+}
+
+/** The highest point of the roof above the walls, in cm. */
+export function roofHeight(roof: Roof, box: Box): number {
+  return Math.max(0, ...roofTriangles(roof, box).flat().map(p => p[1]));
+}

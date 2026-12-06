@@ -1,3 +1,4 @@
+import type { Roof } from '$lib/utils/roof';
 import type { Building, Site } from '$lib/utils/buildings';
 export interface Point { x: number; y: number; }
 
@@ -290,6 +291,8 @@ export interface Floor {
   serviceLines?: ServiceLine[];
   /** The building this floor belongs to (#203); only set when the project lists `buildings`. */
   buildingId?: string;
+  /** The roof on top of this floor's walls (#230). */
+  roof?: Roof;
 }
 
 export interface CustomModelDef {

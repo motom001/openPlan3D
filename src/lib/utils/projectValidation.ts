@@ -5,7 +5,7 @@ import { validateCustomModelDefinitions } from './customModelDefinitions';
 import { MAX_FURNITURE_ELEVATION } from './furnitureElevation';
 import { isDoorFrameColor } from './doorStyle';
 import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT } from './stairLevels';
-import { readBuildings } from './buildings';
+import { readBuildings } from './buildings'; import { readRoofs } from './roof';
 import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS } from './serviceLines';
 
 /** Read untrusted native files without mutating their input or the active editor. */
@@ -216,7 +216,7 @@ export function readProject(value: unknown): Project {
   if (project!.activeFloorId !== undefined) text(project!.activeFloorId, 'activeFloorId');
   if (!floorIds.has(project!.activeFloorId)) project!.activeFloorId = floors[0].id;
   if (project!.north !== undefined) number(project!.north, 'north', -360, 360);
-  readBuildings(project!, fail);
+  readBuildings(project!, fail); readRoofs(project!.floors, fail);
   if (project!.customEntourage !== undefined) {
     const seen = new Set<string>();
     for (const [i, item] of list(project!, 'customEntourage', 'document').entries()) {
