@@ -42,6 +42,7 @@
 
   // Embedded view mode: the plan in 3D only, nothing to edit (docs/embedding.md).
   const viewOnly = isEmbedView();
+  const embedded = isEmbedded();
   if (viewOnly) viewMode.set('3d');
 
   let commandPaletteOpen = $state(false);
@@ -303,7 +304,7 @@
           {#if ThreeViewer}
             <ThreeViewer />
             <!-- The top bar's Look / Edit belongs to the plan here; the 3D side has its own. -->
-            <div class="absolute top-2 left-2 z-10"><LookEditSwitch tone="viewer" editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} /></div>
+            {#if !embedded}<div class="absolute top-2 left-2 z-10"><LookEditSwitch tone="viewer" editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} /></div>{/if}
           {:else}
             <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
           {/if}

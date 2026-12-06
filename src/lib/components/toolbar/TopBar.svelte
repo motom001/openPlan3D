@@ -522,6 +522,8 @@
 
   <!-- Look / Edit is a mode, not a view option: it stays here, left of 2D/3D, in both views, so
        neither switch moves when the view changes (#129, #187). Phones reach it in the overflow menu. -->
+  <!-- Embedded, the host's own modes (DomusVox: Home / Workbench) are the only ones (#224). -->
+  {#if !embedded}
   <div data-pan-switch class="max-md:hidden">
     {#if mode === '2d'}
       <LookEditSwitch editing={!$panMode} onchange={(editing) => panMode.set(!editing)} keys={{ look: 'H', edit: 'V' }} />
@@ -529,6 +531,7 @@
       <LookEditSwitch editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} />
     {/if}
   </div>
+  {/if}
 
   <!-- 2D/3D pill toggle -->
   <div class="flex bg-white/15 rounded-full p-0.5">
@@ -775,8 +778,10 @@
         {/if}
         <!-- Elements on phones, where the status bar scrolls (#193). -->
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left md:hidden" aria-pressed={$elementsOpen} onclick={() => { elementsOpen.update(v => !v); moreOpen = false; }}>{$t('elements.title')}</button>
-        <!-- Look / Edit on phones, in 2D and 3D (#187). -->
-        {#if mode === '2d'}
+        <!-- Look / Edit on phones, in 2D and 3D (#187); not when embedded (#224). -->
+        {#if embedded}
+          <!-- The host has its own modes. -->
+        {:else if mode === '2d'}
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>
         {:else}
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => viewerEditMode.update(v => !v)}>{$viewerEditMode ? '' : '✓ '}{$t('lookEdit.lookOnly')}</button>
