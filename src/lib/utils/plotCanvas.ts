@@ -86,7 +86,8 @@ function drawOtherBuilding(cs: CanvasState, name: string, floor: Floor) {
   ctx.restore();
   drawFloorBelowGhost(cs, floor, outerIds(floor));
   const points = floorPoints(floor);
-  if (!points.length) return;
+  // The plot's own level (#204) is drawn without a name.
+  if (!points.length || !name) return;
   const mid = points.reduce((m, p) => ({ x: m.x + p.x / points.length, y: m.y + p.y / points.length }), { x: 0, y: 0 });
   label(cs, name, mid, '#475569');
 }

@@ -41,3 +41,22 @@ test('adds a building beside the house and switches between them', async ({ page
   expect(project.activeBuildingId).toBe(main);
   expect(errors).toEqual([]);
 });
+
+test('edits the plot as a level of its own and goes back to the house', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/editor');
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit plot', exact: true }).click();
+  const buildings = page.getByRole('combobox', { name: 'Current building', exact: true });
+  await expect(buildings.locator('option')).toHaveText(['Plot', 'Main building']);
+  // The plot has one level: no floor list while it is edited.
+  await expect(page.getByRole('combobox', { name: 'Current floor', exact: true })).toHaveCount(0);
+  await buildings.selectOption({ label: 'Main building' });
+  await expect(page.getByRole('combobox', { name: 'Current floor', exact: true }).locator('option')).toHaveText(['Ground Floor']);
+
+  const project = await exportJSON(page);
+  const ground = project.floors.find((f: { buildingId: string }) => f.buildingId === project.site.id);
+  expect(ground).toMatchObject({ name: 'Plot', level: 0 });
+  expect(errors).toEqual([]);
+});

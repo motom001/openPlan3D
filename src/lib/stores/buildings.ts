@@ -1,6 +1,7 @@
 import { get } from 'svelte/store';
+import type { Project } from '$lib/models/types';
 import { currentProject, createDefaultFloor, beginUndoGroup, endUndoGroup, setActiveFloor } from './project';
-import { activeBuilding, floorForBuilding, type Building } from '$lib/utils/buildings';
+import { activeBuilding, floorForBuilding, siteFloor, type Building } from '$lib/utils/buildings';
 import { MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 
 /** Building actions for the whole plot (#203). Each is one undo step. */
@@ -10,6 +11,8 @@ const newId = () => globalThis.crypto?.randomUUID?.() ?? `b-${Math.random().toSt
 /** Edit the building being worked on. A locked building can be seen but not switched to. */
 export function setActiveBuilding(buildingId: string) {
   const p = get(currentProject);
+  const ground = siteFloor(p);
+  if (p && ground && buildingId === p.site!.id) { setActiveFloor(ground.id); return; }
   const building = p?.buildings?.find(b => b.id === buildingId);
   if (!p || !building || building.locked || activeBuilding(p)?.id === buildingId) return;
   const floor = floorForBuilding(p, buildingId);
@@ -24,20 +27,44 @@ export function addBuilding(name: string, firstName: string): Building | undefin
   const p = get(currentProject);
   if (!p) return undefined;
   beginUndoGroup();
-  if (!p.buildings?.length) {
-    const first: Building = { id: newId(), name: firstName.slice(0, MAX_FLOOR_NAME_LENGTH) };
-    p.buildings = [first];
-    for (const floor of p.floors) floor.buildingId = first.id;
-  }
+  ensureBuildings(p, firstName);
   const building: Building = { id: newId(), name: name.slice(0, MAX_FLOOR_NAME_LENGTH) };
   const floor = { ...createDefaultFloor(0), buildingId: building.id };
-  p.buildings = [...p.buildings, building];
+  p.buildings = [...p.buildings!, building];
   p.floors = [...p.floors, floor];
   p.updatedAt = new Date();
   currentProject.set({ ...p });
   setActiveFloor(floor.id);
   endUndoGroup('Added building');
   return building;
+}
+
+/** The plan so far becomes the first building, named `firstName`, unless the project lists buildings. */
+function ensureBuildings(p: Project, firstName: string) {
+  if (p.buildings?.length) return;
+  const first: Building = { id: newId(), name: firstName.slice(0, MAX_FLOOR_NAME_LENGTH) };
+  p.buildings = [first];
+  for (const floor of p.floors) floor.buildingId = first.id;
+}
+
+/**
+ * Edit the plot itself (#204): its own level for the garden, paths, garden walls, lamps and trees,
+ * also beyond the boundary. Made the first time, as one undo step, with an empty boundary.
+ */
+export function editSite(siteName: string, firstName: string) {
+  const p = get(currentProject);
+  if (!p) return;
+  const existing = siteFloor(p);
+  if (existing) { setActiveFloor(existing.id); return; }
+  beginUndoGroup();
+  ensureBuildings(p, firstName);
+  p.site ??= { id: newId(), boundary: [] };
+  const floor = { ...createDefaultFloor(0), name: siteName.slice(0, MAX_FLOOR_NAME_LENGTH), buildingId: p.site.id };
+  p.floors = [...p.floors, floor];
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+  setActiveFloor(floor.id);
+  endUndoGroup('Edited plot');
 }
 
 /** Rename a building. Blank names are ignored. */

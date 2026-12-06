@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
 import type { Floor, Project } from '$lib/models/types';
 import { addFloor, createDefaultFloor, createDefaultProject, currentProject, loadProject, removeFloor, undo } from '$lib/stores/project';
-import { addBuilding, removeBuilding, renameBuilding, setActiveBuilding } from '$lib/stores/buildings';
-import { activeBuilding, activeBuildingFloors, contextFloor, floorForBuilding, otherBuildingFloors, sameBuildingFloors } from '$lib/utils/buildings';
+import { addBuilding, editSite, removeBuilding, renameBuilding, setActiveBuilding } from '$lib/stores/buildings';
+import { activeBuilding, activeBuildingFloors, contextFloor, floorForBuilding, onSite, otherBuildingFloors, sameBuildingFloors, siteFloor } from '$lib/utils/buildings';
 import { otherBuildingPlacements } from '$lib/utils/plot3d';
 import { readProject } from '$lib/utils/projectValidation';
 import { floorBelow, stairRises } from '$lib/utils/stairLevels';
@@ -118,5 +118,43 @@ describe('switching and editing buildings', () => {
     expect(get(currentProject)!.buildings?.map(b => b.name)).toEqual(['Main building', 'Carport']);
     undo();
     expect(get(currentProject)!.buildings).toBeUndefined();
+  });
+});
+
+describe('the plot as a level of its own (#204)', () => {
+  it('makes the plot level once, switches to it and back, with one undo step', () => {
+    loadProject(createDefaultProject('Mine'));
+    const first = get(currentProject)!.floors[0].id;
+    editSite('Plot', 'Main building');
+    let p = get(currentProject)!;
+    const ground = siteFloor(p)!;
+    expect(ground).toMatchObject({ name: 'Plot', buildingId: p.site!.id, level: 0 });
+    expect(onSite(p)).toBe(true);
+    expect(activeBuilding(p)).toBeUndefined();
+    expect(p.activeBuildingId).toBe(p.site!.id);
+    // The plot has one level; the house is shown beside it.
+    addFloor(undefined, 'empty');
+    expect(get(currentProject)!.floors).toHaveLength(2);
+    expect(otherBuildingFloors(p).map(e => e.floor.id)).toEqual([first]);
+    setActiveBuilding(p.buildings![0].id);
+    p = get(currentProject)!;
+    expect(p.activeFloorId).toBe(first);
+    // From a building the plot's level is context without a name.
+    expect(otherBuildingFloors(p)).toEqual([{ building: { id: p.site!.id, name: '' }, floor: ground }]);
+    setActiveBuilding(p.site!.id);
+    expect(get(currentProject)!.activeFloorId).toBe(ground.id);
+    undo();
+    expect(siteFloor(get(currentProject))).toBeUndefined();
+    expect(get(currentProject)!.buildings).toBeUndefined();
+  });
+
+  it('keeps the plot level when reading a file and refuses a second one', () => {
+    const project = plot();
+    project.floors.push(floor('g', 0, 'site'));
+    const read = readProject(JSON.parse(JSON.stringify(project)));
+    expect(read.floors.find(f => f.id === 'g')?.buildingId).toBe('site');
+    const twice = JSON.parse(JSON.stringify(project));
+    twice.floors.push(floor('g2', 0, 'site'));
+    expect(() => readProject(twice)).toThrow(/more than one floor of the plot/);
   });
 });

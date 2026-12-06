@@ -9,10 +9,13 @@
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
   import { MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
   import { currentProject } from '$lib/stores/project';
-  import { activeBuilding, hasSeveralBuildings } from '$lib/utils/buildings';
+  import { activeBuilding, activeKey, hasSeveralBuildings, onSite } from '$lib/utils/buildings';
   import { setActiveBuilding, renameBuilding, removeBuilding } from '$lib/stores/buildings';
 
   const buildings = $derived(($currentProject?.buildings ?? []).map(b => ({ id: b.id, name: b.name, locked: b.locked === true })));
+  // The plot comes first once it has a level of its own (#204).
+  const site = $derived($currentProject?.site && $currentProject.floors.some(f => f.buildingId === $currentProject!.site!.id) ? $currentProject.site.id : undefined);
+  const editingSite = $derived(onSite($currentProject));
   const shown = $derived(hasSeveralBuildings($currentProject));
   const active = $derived(activeBuilding($currentProject));
 
@@ -48,15 +51,16 @@
 
 {#if shown}
   <div class="relative flex items-center gap-1" bind:this={root} data-building-menu>
-    <select aria-label={$t('buildings.current')} value={active?.id} onchange={(e) => setActiveBuilding(e.currentTarget.value)}
+    <select aria-label={$t('buildings.current')} value={activeKey($currentProject)} onchange={(e) => setActiveBuilding(e.currentTarget.value)}
       class="w-32 max-xl:w-24 max-lg:w-20 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('buildings.switch')}>
+      {#if site}<option value={site}>{$t('site.label')}</option>{/if}
       <optgroup label={$t('buildings.count', { count: buildings.length })}>
         {#each buildings as b (b.id)}
           <option value={b.id} disabled={b.locked && b.id !== active?.id}>{b.locked ? $t('buildings.locked', { name: b.name }) : b.name}</option>
         {/each}
       </optgroup>
     </select>
-    <button
+    {#if !editingSite}<button
       onclick={() => { open = !open; renaming = false; }}
       class="p-1 rounded transition-colors {open ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}"
       title={$t('buildings.options')}
@@ -64,7 +68,7 @@
       aria-expanded={open}
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-    </button>
+    </button>{/if}
     {#if open}
       <div data-popup="menu" class="absolute left-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-56 z-50">
         {#if renaming}
@@ -79,7 +83,7 @@
             class="mx-3 my-1 w-[calc(100%-1.5rem)] rounded border border-gray-300 px-2 py-1 text-sm text-gray-800 outline-none focus:border-blue-400"
           />
         {:else}
-          <button class={item} disabled={active?.locked} onclick={() => { name = active?.name ?? ''; renaming = true; }}>{$t('buildings.rename')}</button>
+          <button class={item} disabled={!active || active.locked} onclick={() => { name = active?.name ?? ''; renaming = true; }}>{$t('buildings.rename')}</button>
         {/if}
         <hr class="my-1 border-gray-100" />
         <button class="{item} text-red-700! disabled:opacity-40" disabled={!active || active.locked || buildings.length <= 1}
