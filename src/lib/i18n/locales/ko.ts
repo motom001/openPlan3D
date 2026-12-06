@@ -538,7 +538,7 @@ export const ko = {
   "toolbarView.visible": "표시",
   "toolbarView.hidden": "숨김",
   "buildings.current": "현재 건물", "buildings.switch": "건물 전환", "buildings.options": "건물 옵션", "buildings.add": "건물 추가", "buildings.rename": "건물 이름 바꾸기", "buildings.remove": "건물 삭제",
-  "buildings.name": "건물 이름", "buildings.count": "건물 {count}개", "buildings.locked": "{name} (잠김)", "buildings.newName": "건물 {number}", "buildings.firstName": "본관", "site.boundary": "대지 경계", "undoAction.addBuilding": "건물 추가", "undoAction.removeBuilding": "건물 삭제", "undoAction.renameBuilding": "건물 이름 변경", "site.label": "대지", "site.edit": "대지 편집", "undoAction.editSite": "대지 편집함", "site.startBoundary": "대지 경계 추가", "undoAction.moveBoundary": "대지 경계 변경",
+  "buildings.name": "건물 이름", "buildings.count": "건물 {count}개", "buildings.locked": "{name} (잠김)", "buildings.newName": "건물 {number}", "buildings.firstName": "본관", "site.boundary": "대지 경계", "undoAction.addBuilding": "건물 추가", "undoAction.removeBuilding": "건물 삭제", "undoAction.renameBuilding": "건물 이름 변경", "site.label": "대지", "site.edit": "대지 편집", "undoAction.editSite": "대지 편집함", "site.startBoundary": "대지 경계 추가", "undoAction.moveBoundary": "대지 경계 변경", "buildingTemplates.empty": "빈 건물", "buildingTemplates.carport": "카포트", "buildingTemplates.garage": "차고", "buildingTemplates.shed": "정원 창고", "undoAction.moveBuilding": "건물 이동",
   "toolbarView.split": "도면 + 3D",
   "toolbarView.splitHint": "도면과 3D를 나란히: 왼쪽에서 바꾸면 오른쪽 3D에서 바로 보입니다",
   "splitView.divider": "도면과 3D 사이 구분선: 끌거나 화살표 키로 이동",

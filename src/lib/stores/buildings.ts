@@ -3,6 +3,7 @@ import type { Project } from '$lib/models/types';
 import { currentProject, createDefaultFloor, beginUndoGroup, endUndoGroup, setActiveFloor } from './project';
 import { activeBuilding, floorForBuilding, siteFloor, type Building } from '$lib/utils/buildings';
 import { MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
+import { movedFloor, placeBeside, templateContent, type BuildingTemplate } from '$lib/utils/buildingTemplates';
 
 /** Building actions for the whole plot (#203). Each is one undo step. */
 
@@ -23,13 +24,15 @@ export function setActiveBuilding(buildingId: string) {
  * Add a building with an empty ground floor and switch to it. The first time, the plan so far
  * becomes the first building, named `firstName`.
  */
-export function addBuilding(name: string, firstName: string): Building | undefined {
+export function addBuilding(name: string, firstName: string, template: BuildingTemplate = 'empty'): Building | undefined {
   const p = get(currentProject);
   if (!p) return undefined;
   beginUndoGroup();
   ensureBuildings(p, firstName);
   const building: Building = { id: newId(), name: name.slice(0, MAX_FLOOR_NAME_LENGTH) };
-  const floor = { ...createDefaultFloor(0), buildingId: building.id };
+  // A template's content goes beside everything already there (#204).
+  const at = placeBeside(p.floors), content = templateContent(template, newId);
+  const floor = movedFloor({ ...createDefaultFloor(0), ...content, buildingId: building.id }, at.x, at.y);
   p.buildings = [...p.buildings!, building];
   p.floors = [...p.floors, floor];
   p.updatedAt = new Date();
