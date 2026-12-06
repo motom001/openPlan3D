@@ -25,20 +25,23 @@
     return box.width > 0 ? (clientX - box.left) / box.width : SPLIT_RATIO_DEFAULT;
   }
 
+  // Moves and the release are followed on the window, so a fast drag over the 3D canvas (or a
+  // browser that ends pointer capture there, as Firefox can) still moves the divider.
   function onPointerDown(event: PointerEvent) {
     if (event.button !== 0) return;
     event.preventDefault();
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     dragging = true;
-  }
-  function onPointerMove(event: PointerEvent) {
-    if (dragging) splitRatio.set(ratioAt(event.clientX));
-  }
-  function onPointerUp(event: PointerEvent) {
-    if (!dragging) return;
-    dragging = false;
-    (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
-    splitRatio.save();
+    const move = (e: PointerEvent) => { if (dragging) splitRatio.set(ratioAt(e.clientX)); };
+    const up = () => {
+      dragging = false;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      splitRatio.save();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -79,9 +82,6 @@
     title={$t('splitView.divider')}
     class="relative z-20 w-1.5 shrink-0 cursor-col-resize touch-none bg-slate-300 hover:bg-blue-400 focus-visible:bg-blue-500 focus-visible:outline-none transition-colors {dragging ? 'bg-blue-500' : ''}"
     onpointerdown={onPointerDown}
-    onpointermove={onPointerMove}
-    onpointerup={onPointerUp}
-    onpointercancel={onPointerUp}
     onkeydown={onKeyDown}
     data-split-divider
   >

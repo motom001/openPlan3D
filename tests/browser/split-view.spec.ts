@@ -22,7 +22,8 @@ test('plan and 3D side by side on a large screen', async ({ page }) => {
   const box = (await divider.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 200);
   await page.mouse.down();
-  await page.mouse.move(box.x + 4000, box.y + 200, { steps: 4 });
+  // Far right, but inside the window: Firefox reports no pointer moves outside it.
+  await page.mouse.move(1590, box.y + 200, { steps: 8 });
   await page.mouse.up();
   await expect(divider).toHaveAttribute('aria-valuenow', '75');
 
