@@ -4083,6 +4083,12 @@
     const outcome = nudgeSelection(ids, nudgeDelta(key, nudgeStep(units, e.shiftKey)), `nudge:${nudgeBurst}`);
     if (outcome.wallLocked) noticeWallLocked(currentSelectedRoomId ? 'wallLock.blockedRoom' : ids.size > 1 ? 'wallLock.blockedSelection' : 'wallLock.blocked');
     if (!e.repeat) speak(outcome.moved ? nudgeMessages[key] : 'nudge.none', { distance: nudgeStepLabel(units, e.shiftKey) });
+    if (outcome.moved) {
+      // Where one piece is now, in the plan's own live region: held-key repeats share one Undo step, so the history says nothing new.
+      const f = get(activeFloor), only = ids.size === 1 ? [...ids][0] : null;
+      const at = only ? (f?.furniture.find(fi => fi.id === only) ?? f?.stairs?.find(st => st.id === only) ?? f?.columns?.find(c => c.id === only))?.position : null;
+      if (at) announce(spokenPosition(at));
+    }
     markDirty();
     return true;
   }
