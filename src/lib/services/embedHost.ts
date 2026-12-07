@@ -26,14 +26,15 @@ import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/v
 import { normalizedNorth } from '$lib/utils/northArrow';
 import { applyHostLook, readHostLook } from '$lib/services/hostLook';
 import { embedTemplateOffer } from '$lib/services/embedMode';
-import { setHostTopics } from '$lib/stores/topics';
+import { setHostTopics } from '$lib/stores/topics'; import { radioForHost } from '$lib/stores/barControls';
 
 /**
  * Embed mode (`/editor?embed=1`): another app shows the editor in an iframe, hands it a plan and
  * receives every save, so its users never download a file to upload it again. See docs/embedding.md.
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
- *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
+ *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same),
+ *                  `control` { id: 'wifi', value: 'off' | '2.4' | '5' | 'dect' } (a topic's bar choice, #271)
  *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, connections?, topics? },
  *                  `states` { openings, lights?, shutters?, sun?, alerts? }, `marks` { marks, focus? } (drawn over the plan, never saved),
  *                  `overlay` { rooms?, grids?, arrows?, labels? } (drawn over the house in 3D, never saved)
@@ -114,6 +115,8 @@ export type EditorMessage =
   | { type: 'openplan3d'; version: number; kind: 'refused'; reason: string }
   /** View mode: what someone tapped (docs/embedding.md). */
   | ({ type: 'openplan3d'; version: number; kind: 'tapped' } & ViewTap)
+  /** A topic's bar choice (#271), e.g. the radio band whose coverage the host draws. */
+  | { type: 'openplan3d'; version: number; kind: 'control'; id: 'wifi'; value: string }
   | {
       type: 'openplan3d'; version: number; kind: 'changed' | 'done'; project: unknown;
       /** Each room's outline and a point inside it, in cm, as the editor sees them (issue #19). */
@@ -367,6 +370,8 @@ export function startEmbedHost(
       loaded = true;
       embedTemplateOffer.set(message.start === 'templates');
       onLoaded(project);
+      radioSent = null;
+      sendRadio(get(radioForHost));
       // Kept in this browser too, so nothing is lost if the host cannot be reached for a moment.
       void autoSave();
     } catch (error) {
@@ -393,6 +398,15 @@ export function startEmbedHost(
     if (tap && loaded) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'tapped', ...tap });
   });
 
+  // The topic's radio choice (#271): sent when it changes and once the plan is loaded.
+  let radioSent: string | null = null;
+  const sendRadio = (value: string) => {
+    if (!loaded || value === radioSent) return;
+    radioSent = value;
+    send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'control', id: 'wifi', value });
+  };
+  const stopRadio = radioForHost.subscribe(sendRadio);
+
   send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'ready' });
 
   return {
@@ -404,6 +418,7 @@ export function startEmbedHost(
       window.removeEventListener('message', listener);
       stopSaves();
       stopTaps();
+      stopRadio();
     },
   };
 }
