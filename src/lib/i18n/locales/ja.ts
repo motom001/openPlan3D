@@ -1948,6 +1948,7 @@ export const ja = {
   "serviceLines.kind.heating": "暖房",
   "serviceLines.kind.gas": "ガス",
   "serviceLines.kind.air": "圧縮空気",
+  "serviceLines.kind.ventilation": "換気ダクト",
   "serviceLines.kind.conduit": "空配管",
   "serviceLines.kind.network": "ネットワーク",
   "serviceLines.kind.other": "その他",

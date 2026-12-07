@@ -1948,6 +1948,7 @@ export const ko = {
   "serviceLines.kind.heating": "난방",
   "serviceLines.kind.gas": "가스",
   "serviceLines.kind.air": "압축 공기",
+  "serviceLines.kind.ventilation": "환기 덕트",
   "serviceLines.kind.conduit": "빈 전선관",
   "serviceLines.kind.network": "네트워크",
   "serviceLines.kind.other": "기타",

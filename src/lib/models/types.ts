@@ -249,7 +249,7 @@ export interface CustomEntourageDef {
 }
 
 /** What a service line carries (#83). */
-export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'conduit' | 'network' | 'other';
+export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'ventilation' | 'conduit' | 'network' | 'other';
 /** Where it runs: in a wall, under the floor, in the ceiling, in the ground outside, or on the surface. */
 export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface';
 

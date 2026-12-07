@@ -1948,6 +1948,7 @@ export const zh = {
   "serviceLines.kind.heating": "供暖",
   "serviceLines.kind.gas": "燃气",
   "serviceLines.kind.air": "压缩空气",
+  "serviceLines.kind.ventilation": "通风管道",
   "serviceLines.kind.conduit": "空管",
   "serviceLines.kind.network": "网络",
   "serviceLines.kind.other": "其他",
