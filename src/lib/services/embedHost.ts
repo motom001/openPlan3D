@@ -21,6 +21,7 @@ import { viewTap, type ViewTap } from '$lib/stores/viewTap';
 import { liveSun, readLiveSun } from '$lib/stores/liveSun';
 import { liveAlerts, readLiveAlerts } from '$lib/stores/liveAlerts';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
+import { hostOverlay, readHostOverlay, type HostOverlay } from '$lib/stores/hostOverlay';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizedNorth } from '$lib/utils/northArrow';
 import { applyHostLook, readHostLook } from '$lib/services/hostLook';
@@ -34,7 +35,8 @@ import { setHostTopics } from '$lib/stores/topics';
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
  *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, connections?, topics? },
- *                  `states` { openings, lights?, shutters?, sun?, alerts? }, `marks` { marks, focus? } (drawn over the plan, never saved)
+ *                  `states` { openings, lights?, shutters?, sun?, alerts? }, `marks` { marks, focus? } (drawn over the plan, never saved),
+ *                  `overlay` { rooms?, grids?, arrows?, labels? } (drawn over the house in 3D, never saved)
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -166,6 +168,14 @@ export function readMarksMessage(data: unknown): { marks: HostMark[]; focus: str
   const marks = readHostMarks(message.marks);
   const focus = typeof message.focus === 'string' && marks.some(m => m.id === message.focus) ? message.focus : null;
   return { marks, focus };
+}
+
+/** The host's overlay for the 3D view (`kind: 'overlay'`), or null for any other message. */
+export function readOverlayMessage(data: unknown): HostOverlay | null {
+  if (!data || typeof data !== 'object') return null;
+  const message = data as { type?: unknown; version?: unknown; kind?: unknown };
+  if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'overlay') return null;
+  return readHostOverlay(data);
 }
 
 /** A host message this editor understands, or null. */
@@ -313,6 +323,11 @@ export function startEmbedHost(
     const marks = readMarksMessage(event.data);
     if (marks) {
       hostMarks.update(current => ({ ...marks, seq: current.seq + 1 }));
+      return;
+    }
+    const overlay = readOverlayMessage(event.data);
+    if (overlay) {
+      hostOverlay.set(overlay);
       return;
     }
     const message = readHostMessage(event.data);

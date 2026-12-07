@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain'; import { hostOverlay } from '$lib/stores/hostOverlay'; import { placeOverlay } from '$lib/utils/overlay3d';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -103,8 +103,8 @@
   let currentFloor = $state.raw<Floor | null>(null);
   let renderedSignature: string | null = null;
   let framedContext: FramingContext | null = null;
-  let wallGroup: THREE.Group; let alertGroup: THREE.Group | undefined; // markers for a ringing doorbell (#264), over everything
-  function placeAlerts() { const project = get(currentProject); if (!alertGroup || !project || !currentFloor) return; placeAlertMarkers(alertGroup, alertSpots(project, currentFloor, get(liveAlerts)), showAllFloors ? 0 : floorElevations([currentFloor])[0].elevation); markSceneDirty(); } const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let wallGroup: THREE.Group; let alertGroup: THREE.Group | undefined; let overlayGroup: THREE.Group | undefined; // markers for a ringing doorbell (#264), over everything; the host's overlay (#264 fork)
+  function placeAlerts() { const project = get(currentProject); if (!alertGroup || !project || !currentFloor) return; placeAlertMarkers(alertGroup, alertSpots(project, currentFloor, get(liveAlerts)), showAllFloors ? 0 : floorElevations([currentFloor])[0].elevation); markSceneDirty(); } function placeHostOverlay() { const project = get(currentProject); if (!overlayGroup || !project || !currentFloor) return; placeOverlay(overlayGroup, project, currentFloor, showAllFloors, get(hostOverlay)); markSceneDirty(); } const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Raycasting for wall selection in 3D
   const raycaster = new THREE.Raycaster();
@@ -1106,7 +1106,7 @@
     scene.add(floorMesh);
 
     wallGroup = new THREE.Group();
-    scene.add(wallGroup); alertGroup = new THREE.Group(); scene.add(alertGroup); // a ringing doorbell (#264) lives outside the rebuilt walls
+    scene.add(wallGroup); alertGroup = new THREE.Group(); scene.add(alertGroup); overlayGroup = new THREE.Group(); scene.add(overlayGroup); // a ringing doorbell (#264) lives outside the rebuilt walls
     return true;
   }
 
@@ -2317,7 +2317,7 @@
       raiseViewpoint(camera.position, controls.target, activeFloorElevation - previousElevation);
       controls.update();
     } else if (shouldFrameScene(framedContext, context)) autoCenterCamera();
-    framedContext = context; placeAlerts();
+    framedContext = context; placeAlerts(); placeHostOverlay();
     wallHighlight.apply(wallMeshMap, selectedWallId3D);
     editOverlay?.sceneRebuilt();
     if (walkingPosition && walkingRotation) {
@@ -2567,7 +2567,7 @@
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopRain = rain.subscribe(() => { if (currentFloor) rebuildScene(); });
-    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts());
+    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts()); const stopOverlay = hostOverlay.subscribe(() => placeHostOverlay());
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
     const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north)); updateSunPosition(); };
     // The sun by place, day and time the user chose (#205) wins over the host's sun while it is on.
@@ -2599,7 +2599,7 @@
       resizeObs.disconnect();
       unsub();
       stopSettings();
-      stopLive(); stopStudy(); stopAlerts();
+      stopLive(); stopStudy(); stopAlerts(); stopOverlay();
       stopShutters(); stopRain();
       stopLights();
       stopSun();
