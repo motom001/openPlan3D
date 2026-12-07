@@ -11,7 +11,7 @@ function plot(withHouse = false): Project {
   const house = { ...p.floors[0], buildingId: 'b' };
   const site = { ...createDefaultFloor(0), id: 'site-floor', buildingId: 's', furniture: [] as Project['floors'][0]['furniture'] };
   if (withHouse) {
-    const w = (id: string, a: [number, number], b: [number, number]) => ({ id, start: { x: a[0], y: a[1] }, end: { x: b[0], y: b[1] }, thickness: 20, height: 280 });
+    const w = (id: string, a: [number, number], b: [number, number]) => ({ id, start: { x: a[0], y: a[1] }, end: { x: b[0], y: b[1] }, thickness: 20, height: 280, color: '#94a3b8' });
     house.walls = [w('w1', [200, 200], [800, 200]), w('w2', [800, 200], [800, 600]), w('w3', [800, 600], [200, 600]), w('w4', [200, 600], [200, 200])];
     house.roof = { shape: 'gable', pitch: 40, overhang: 40, gutters: ['top', 'bottom'] };
   }
