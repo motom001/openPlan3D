@@ -32,6 +32,17 @@ export function connectedWallGroup(walls: Wall[], wallId: string): Set<string> {
   return group;
 }
 
+/**
+ * Whether a door has another door to join to: one on walls that are not connected to its own.
+ * A plan drawn by hand is one connected group, so there is nothing to join and the offer stays hidden.
+ */
+export function canJoinDoor(floor: Floor | null | undefined, doorId: string): boolean {
+  const door = floor?.doors.find(d => d.id === doorId);
+  if (!floor || !door) return false;
+  const own = connectedWallGroup(floor.walls, door.wallId);
+  return floor.doors.some(other => other.id !== door.id && !own.has(other.wallId) && floor.walls.some(w => w.id === other.wallId));
+}
+
 function unit(a: Point, b: Point): Point | null {
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   return length > 1e-6 ? { x: (b.x - a.x) / length, y: (b.y - a.y) / length } : null;
