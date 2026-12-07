@@ -8,7 +8,7 @@
 
 import { defaultFloorName } from './floors';
 import type { Floor, Wall, Door, Window, FurnitureItem, Room, Point, Project, InterchangeState } from '$lib/models/types';
-import { INTERCHANGE_BLOCK_KEYS } from '$lib/models/types';
+import { INTERCHANGE_BLOCK_KEYS, SLAB_MATERIALS, WALL_MATERIALS, type SlabMaterial, type WallMaterial } from '$lib/models/types';
 import { createDefaultProject, createDefaultFloor } from '$lib/stores/project';
 import { detectRooms, getRoomPolygon } from '$lib/utils/roomDetection';
 import { COLLAPSED_WALL_LENGTH, validateRoomPlan } from './roomplanValidation';
@@ -42,12 +42,21 @@ interface RPWall {
   story?: number;
   /** True: the wall arrives locked against moving, e.g. an outline the host measured (#33). */
   locked?: boolean;
+  /** What the wall is built of, if the host knows (#258). */
+  material?: string;
 }
 
 interface RPStory {
   index: number;
   name: string;
+  /** What the slab under this storey is built of, if the host knows (#258). */
+  slabMaterial?: string;
 }
+
+const isWallMaterial = (v: unknown): v is WallMaterial =>
+  typeof v === 'string' && (WALL_MATERIALS as readonly string[]).includes(v);
+const isSlabMaterial = (v: unknown): v is SlabMaterial =>
+  typeof v === 'string' && (SLAB_MATERIALS as readonly string[]).includes(v);
 
 /** Storey an element belongs to; anything untagged is the ground floor. */
 function storyOf(item: { story?: number }): number {
@@ -664,6 +673,7 @@ export function importRoomPlan(jsonData: any, options: RoomPlanImportOptions = r
       endHeight: height,
       color: '#444444',
       ...(rw.locked === true ? { locked: true } : {}),
+      ...(isWallMaterial(rw.material) ? { material: rw.material } : {}),
     });
   }
 
@@ -979,6 +989,8 @@ export function createProjectFromRoomPlan(
   project.floors = floors.map(floor => {
     const target = createDefaultFloor(floor.level);
     target.name = floor.name;
+    const slab = (jsonData.stories ?? []).find((s: RPStory) => s.index === floor.level)?.slabMaterial;
+    if (isSlabMaterial(slab)) target.slabMaterial = slab;
     target.walls = floor.walls;
     target.rooms = floor.rooms;
     target.doors = floor.doors;

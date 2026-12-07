@@ -38,7 +38,7 @@
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
   import LookEditSwitch from '../shared/LookEditSwitch.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
-  import FloorMenu from './FloorMenu.svelte';
+  import FloorMenu from './FloorMenu.svelte'; import TopicMenu from './TopicMenu.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import { areaSummaryOpen, elementsOpen, helpOpen } from '$lib/stores/panelState';
 
@@ -559,10 +559,8 @@
       aria-pressed={mode === '3d'}
     >3D</button>
   </div>
-
-
-
-
+  <!-- Topics from the host (DomusVox #502): only when it sent some. -->
+  <TopicMenu />
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
   <!-- File: open, back up and export in one menu (#22, #121). -->

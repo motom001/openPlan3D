@@ -23,13 +23,13 @@
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
+  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
   import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
   import { getCatalogItem, getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
-  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons';
+  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
   import { handleGlobalShortcut, isEditingField, isControlKey, keysElsewhere } from '$lib/utils/shortcuts';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
@@ -212,7 +212,7 @@
 
   const kindLabel = (kind: ServiceLineKind) => $t(`serviceLines.kind.${kind}` as TranslationKey);
   const runLabel = (run: ServiceLineRun) => $t(`serviceLines.run.${run}` as TranslationKey);
-  $effect(() => { void $serviceLineLayers; void selectedServiceLineId; void linePoints; markDirty(); });
+  $effect(() => { void $serviceLineLayers; void $activeTopic; void selectedServiceLineId; void linePoints; markDirty(); });
 
   function setServiceLineRun(line: ServiceLine, run: ServiceLineRun) {
     updateServiceLine(line.id, { run, height: defaultServiceLineHeight(run, currentFloor?.wallHeight ?? 280) });
@@ -777,7 +777,9 @@
   }
 
   function drawFurniture(item: FurnitureItem, selected: boolean) {
-    drawFurnitureItem(getCS(), item, selected, furnitureCaption(item, get(currentProject), get(locale)));
+    // With a topic chosen (DomusVox #502), furniture of other topics stays visible but faint.
+    const faint = !selected && faintForTopic(item.catalogId, get(activeTopic)), cs = getCS(); if (faint) { cs.ctx.save(); cs.ctx.globalAlpha = 0.3; }
+    drawFurnitureItem(cs, item, selected, furnitureCaption(item, get(currentProject), get(locale))); if (faint) cs.ctx.restore();
   }
 
   // Track wall snap during placement preview
@@ -1399,7 +1401,7 @@
     if (layerVis.walls) {
       for (const w of floor.walls) drawWall(w, isSelected(w.id));
       drawWallJoints(floor, selId);
-    }
+    } drawRoofOutlines(getCS()); // Roofs seen from above, over the walls (#230)
 
     if (showDoors) {
       for (const d of floor.doors) {

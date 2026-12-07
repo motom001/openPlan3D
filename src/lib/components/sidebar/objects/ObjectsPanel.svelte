@@ -24,6 +24,7 @@
   import { gridNeighbor, isGridKey } from '$lib/utils/gridNavigation';
   import { searchObjects, type SearchFields } from '$lib/utils/objectSearch';
   import { headingFurniture, headingSymbols, headingsOfFurniture, objectHeadings } from '$lib/utils/objectTaxonomy';
+  import { activeTopic, topicHeading } from '$lib/stores/topics';
   import CustomModelPanel from '../CustomModelPanel.svelte';
   import FurnitureThumbnail from '../FurnitureThumbnail.svelte';
   import ObjectCard from './ObjectCard.svelte';
@@ -53,6 +54,15 @@
   const headings = $derived(grouping ? objectHeadings[grouping] : []);
   const heading = $derived(grouping ? session.heading[grouping] : null);
   const shownHeadings = $derived(heading ? headings.filter(entry => entry.id === heading) : headings);
+  // A topic chosen in the bar (DomusVox #502) opens the catalog at its heading; "All" still shows everything.
+  let lastTopic: string | null = null;
+  $effect(() => {
+    const id = $activeTopic?.id ?? null;
+    if (id === lastTopic) return;
+    lastTopic = id;
+    const start = topicHeading($activeTopic, objectHeadings.kind);
+    if (start) { session.view = 'kind'; session.heading.kind = start; }
+  });
 
   function place(item: FurnitureDef, event?: MouseEvent) {
     // Chosen again with Enter or Space while armed: put it down in the selected room or the middle of the view (#108).
@@ -365,6 +375,7 @@
   {:else}
     <div id="objects-browse" role="tabpanel" aria-labelledby="objects-view-{session.view}" class="space-y-3">
       {#if grouping}
+        {#if $activeTopic}<p class="text-xs"><span class="rounded bg-gray-100 px-1.5 py-0.5 text-gray-600" data-topic-label>{$t('topics.tag', { name: $activeTopic.name })}</span></p>{/if}
         <div role="group" aria-label={$t(grouping === 'kind' ? 'objectBrowse.filterKind' : 'objectBrowse.filterRoom')} class="flex flex-wrap gap-1">
           <button type="button" class={chip(!heading)} aria-pressed={!heading} onclick={() => session.heading[grouping] = null}>{$t('objectControls.all')}</button>
           {#each headings as entry (entry.id)}
