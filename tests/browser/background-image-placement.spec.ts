@@ -34,7 +34,7 @@ async function importImage(page: Page) {
   await expect(zoom).toHaveText('100%');
 
   async function background(): Promise<Background> {
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
     const project = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
@@ -157,7 +157,7 @@ test('typed X and Y put the lower left corner or the centre at exact coordinates
   const centred = await background();
   expect(centred.position).toEqual({ x: 300, y: -12.5 });
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page)).map((p: any) => p.floors[0].backgroundImage?.position)).toEqual([{ x: 300, y: -12.5 }]);
   await page.reload();
   expect(await background()).toEqual(centred);
@@ -208,7 +208,7 @@ test('Fit to plan places two image points on two plan points in one Undo step', 
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   expect(await background()).toEqual(fitted);
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page)).map((p: any) => p.floors[0].backgroundImage?.rotation)).toEqual([fitted.rotation]);
   await page.reload();
   expect(await background()).toEqual(fitted);

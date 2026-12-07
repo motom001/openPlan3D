@@ -28,7 +28,7 @@ const roomLabels = (page: Page) => page.evaluate(() => ((window as any).__roomLa
 const settled = (page: Page) => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 
 async function downloadedProject(page: Page, english = false) {
-  await page.getByRole('button', { name: english ? 'Export' : 'Exportieren', exact: true }).click();
+  await page.getByRole('button', { name: english ? 'File' : 'Datei', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: english ? 'Download JSON' : 'JSON herunterladen', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
@@ -45,7 +45,7 @@ async function switchToEnglish(page: Page) {
 }
 
 async function saveAndReload(page: Page) {
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect(page.getByText(/^Saved/).first()).toBeVisible();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -58,15 +58,15 @@ test('a new plan, its floors and its rooms are named in German, and stay so in E
   await expect(page.getByTitle('Zum Umbenennen klicken', { exact: true })).toHaveText('Unbenanntes Projekt');
   const floors = page.getByRole('combobox', { name: 'Aktuelles Geschoss', exact: true });
   await expect(floors.locator('option')).toHaveText(['Erdgeschoss']);
-  // The count beside the switcher is spelled out in the interface language (it used to read "1F").
-  await expect(page.getByTitle('Geschosse: 1', { exact: true })).toBeVisible();
+  // The count above the floors in the switcher is spelled out in the interface language.
+  await expect(floors.locator('optgroup')).toHaveAttribute('label', '1 Geschoss');
 
-  await page.getByRole('button', { name: 'Geschoss hinzufügen', exact: true }).click();
+  await page.getByRole('button', { name: 'Geschoss bearbeiten', exact: true }).click();
   await page.getByRole('button', { name: 'Leeres Geschoss', exact: true }).click();
-  await page.getByRole('button', { name: 'Geschoss hinzufügen', exact: true }).click();
+  await page.getByRole('button', { name: 'Geschoss bearbeiten', exact: true }).click();
   await page.getByRole('button', { name: 'Geschoss unten hinzufügen: Leeres Geschoss', exact: true }).click();
   await expect(floors.locator('option')).toHaveText(['Untergeschoss', 'Erdgeschoss', '1. Obergeschoss']);
-  await expect(page.getByTitle('Geschosse: 3', { exact: true })).toBeVisible();
+  await expect(floors.locator('optgroup')).toHaveAttribute('label', '3 Geschosse');
   // One step back removes the floor added last, one step forward names it the same again.
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(floors.locator('option')).toHaveText(['Erdgeschoss', '1. Obergeschoss']);
@@ -85,7 +85,7 @@ test('a new plan, its floors and its rooms are named in German, and stay so in E
   const name = page.getByRole('textbox', { name: 'Raumname', exact: true });
   await expect(name).toHaveValue('Raum 1');
   // Choosing a type names the room as the menu words it; undo gives the generated name back.
-  const type = page.getByRole('combobox', { name: 'Raumtyp', exact: true });
+  const type = page.getByRole('combobox', { name: 'Raumart', exact: true });
   await type.selectOption('kitchen');
   await expect(name).toHaveValue('Küche');
   await expect.poll(() => roomLabels(page)).toEqual(['Küche']);
@@ -106,11 +106,11 @@ test('a new plan, its floors and its rooms are named in German, and stay so in E
   const english = page.getByRole('combobox', { name: 'Current floor', exact: true });
   await expect(page.getByTitle('Click to rename', { exact: true })).toHaveText('Unbenanntes Projekt');
   await expect(english.locator('option')).toHaveText(['Untergeschoss', 'Erdgeschoss', '1. Obergeschoss']);
-  await expect(page.getByTitle('Floors: 3', { exact: true })).toBeVisible();
+  await expect(english.locator('optgroup')).toHaveAttribute('label', '3 floors');
   await expect.poll(() => roomLabels(page)).toEqual(['Küche']);
-  await expect(page.getByRole('combobox', { name: 'Room Type', exact: true })).toHaveValue('kitchen');
+  await expect(page.getByRole('combobox', { name: 'Room kind', exact: true })).toHaveValue('kitchen');
   // Only what is made from now on is English.
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Empty floor', exact: true }).click();
   await expect(english.locator('option')).toHaveText(['Untergeschoss', 'Erdgeschoss', '1. Obergeschoss', 'Floor 2']);
   expect(names(await downloadedProject(page, true))).toEqual([expected[0], [...(expected[1] as unknown[]), [2, 'Floor 2']], expected[2]]);
