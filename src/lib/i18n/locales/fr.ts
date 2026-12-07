@@ -1979,6 +1979,7 @@ export const fr = {
   "serviceLines.kind.ventilation": "Gaine de ventilation",
   "serviceLines.kind.conduit": "Gaine",
   "serviceLines.kind.network": "Réseau",
+  "serviceLines.kind.phone": "Téléphone",
   "serviceLines.kind.other": "Autre",
   "serviceLines.connection": "Relie",
   "serviceLines.connectionNone": "non attribuée",

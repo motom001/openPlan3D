@@ -1979,6 +1979,7 @@ export const de = {
   "serviceLines.kind.ventilation": "Lüftungskanal",
   "serviceLines.kind.conduit": "Leerrohr",
   "serviceLines.kind.network": "Netzwerk",
+  "serviceLines.kind.phone": "Telefon",
   "serviceLines.kind.other": "Sonstige",
   "serviceLines.connection": "Verbindet",
   "serviceLines.connectionNone": "nicht zugeordnet",
