@@ -86,6 +86,8 @@ function propertySources(source: Floor, ids: readonly string[]): Map<PropertyKin
 function assign(kind: PropertyKind, from: Item, to: Item) {
   const { copied, alike, sameModel } = rule(kind);
   for (const key of [...copied, ...(sameModel?.(from, to) ? alike : [])]) {
+    // A locked wall keeps its plan geometry; its looks and heights are still pasted.
+    if (kind === 'wall' && to.locked === true && key === 'thickness') continue;
     const value = from[key];
     if (value === undefined) delete to[key];
     else if (kind === 'furniture' && key === 'scale') {

@@ -51,7 +51,7 @@ export interface Wall {
   /** Exterior-specific overrides */
   exteriorColor?: string;
   exteriorTexture?: string;
-  /** A locked wall cannot be moved, stretched, split or deleted; openings can still be placed in it. */
+  /** Web editor only: the wall cannot be moved, resized, reshaped or deleted. Absent = unlocked. */
   locked?: boolean;
   /** What it is built of; not set unless someone said. */
   material?: WallMaterial;

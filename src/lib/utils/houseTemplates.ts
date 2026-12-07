@@ -1,7 +1,5 @@
 import type { Project, Floor, Wall, Door, Window, FurnitureItem, Point } from '$lib/models/types';
-import { get } from 'svelte/store';
-import { t } from '$lib/i18n';
-import { templateLabels } from '$lib/i18n/templateLabels';
+import { templateProjectName } from './defaultNames';
 import { defaultFloorName } from './floors';
 
 function uid(): string {
@@ -17,12 +15,11 @@ export interface HouseTemplate {
   create: () => Project;
 }
 
-/** Template plans are named in the interface language of the moment they are created (#29). */
+/** `name` is the template's own (English) name; the plan is named as the template is listed, in the interface language. */
 function makeProject(name: string, floor: Floor): Project {
-  const label = templateLabels[name];
   return {
     id: uid(),
-    name: label ? get(t)(label.name) : name,
+    name: templateProjectName(name),
     floors: [floor],
     activeFloorId: floor.id,
     createdAt: new Date(),

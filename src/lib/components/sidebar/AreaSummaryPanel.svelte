@@ -4,7 +4,8 @@
   import { openingAreaInside, stairOpenings } from '$lib/utils/stairwell';
   import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
   import type { Room, Wall, RoomCategory } from '$lib/models/types';
-  import { resolveRooms, resolveRoomGeometry } from '$lib/utils/roomDetection';
+  import { resolveRoomGeometry } from '$lib/utils/roomDetection';
+  import { statedRooms } from '$lib/utils/statedRoomArea';
   import { roomHoles } from '$lib/utils/roomNesting';
   import { interiorRoomArea } from '$lib/utils/interiorArea';
 
@@ -25,7 +26,7 @@
     }
     return cut;
   });
-  let allRooms = $derived(floor ? resolveRooms(floor, detectedRooms).map(r => openArea.has(r.id) ? { ...r, area: Math.max(0, r.area - openArea.get(r.id)!) } : r) : []);
+  let allRooms = $derived(floor ? statedRooms(floor, settings.wallMeasureMode, detectedRooms).map(r => openArea.has(r.id) ? { ...r, area: Math.max(0, r.area - openArea.get(r.id)!) } : r) : []);
 
   let totalArea = $derived(allRooms.reduce((sum: number, r: Room) => sum + r.area, 0));
   /**

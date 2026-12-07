@@ -60,6 +60,7 @@
   import { placedFurnitureY } from '$lib/utils/furnitureElevation';
   import { addFurniture, serviceLineLayers } from '$lib/stores/project';
   import { buildServiceLineGroup, disposeServiceLineGroup } from '$lib/utils/serviceLines3d';
+  import { statedRoomAreas } from '$lib/utils/statedRoomArea';
   import { detectRooms, resolveRoomGeometry, getRoomPolygon, roomCentroid, roomLabelPosition } from '$lib/utils/roomDetection';
   import { getMaterial } from '$lib/utils/materials';
   import { doorFrameBoxes, windowOuterBars } from '$lib/utils/openingFrames';
@@ -1931,6 +1932,7 @@
     // Stairs between floors open the slab above them and the ceiling below (#93).
     const allFloors = get(currentProject)?.floors ?? [floor];
     const slabOpenings = stairOpenings(allFloors, floor.id), overhead = ceilingOpenings(allFloors, floor.id);
+    const statedAreas = statedRoomAreas(rooms, floor.walls, get(projectSettings).wallMeasureMode).map(room => room.area);
     for (let ri = 0; ri < rooms.length; ri++) {
       const { room, polygon: poly } = rooms[ri];
       if (poly.length < 3) continue;
@@ -2060,7 +2062,7 @@
       ctx2.fillText(room.name, 128, 26);
       ctx2.font = '16px sans-serif';
       ctx2.fillStyle = '#d1d5db';
-      ctx2.fillText(formatArea(room.area, get(projectSettings).units), 128, 50);
+      ctx2.fillText(formatArea(statedAreas[ri], get(projectSettings).units), 128, 50);
 
       const tex = ownColorCanvasTexture(canvas);
       const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
