@@ -30,6 +30,7 @@
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
 
   import { addWall, beginUndoGroup, endUndoGroup, updateItemDetails } from '$lib/stores/project';
+  import { canJoinDoor } from '$lib/utils/scanAlignment';
   import { currentProject, activeFloor, selectedElementId, selectedRoomId, updateWall, resizeWallLength, resizeRoomWalls, reverseWall, updateDoor, updateWindow, updateRoom, updateFurniture, detectedRoomsStore, updateStair, updateColumn, updateBackgroundImage, setBackgroundImage, calibrationMode, calibrationPoints, doorJoinMode, updateTextAnnotation, toggleFurnitureLock, updateEntourageItem, removeElement, elevationWallId, setWallsLocked, setOuterWallsLocked } from '$lib/stores/project';
   import { loadImageSize, backgroundAnchorPoint, positionForAnchor, type BackgroundAnchor, type ImageSize } from '$lib/utils/backgroundImageFit';
   import { selectedTool } from '$lib/stores/project';
@@ -842,7 +843,7 @@
         </div>
       </div>
       {/if}
-      {#if !is3D}
+      {#if !is3D && canJoinDoor(floor, selectedDoor.id)}
         <button
           class="w-full py-1.5 text-sm rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors flex items-center justify-center gap-1.5"
           onclick={() => { if (selectedDoor) doorJoinMode.set({ firstDoorId: selectedDoor.id }); }}

@@ -4,6 +4,7 @@
   import type { Wall, Door, Window as Win, FurnitureItem, Room } from '$lib/models/types';
   import { activeFloor, selectedElementIds } from '$lib/stores/project';
   import { outerWallLock } from '$lib/utils/wallLock';
+  import { canJoinDoor } from '$lib/utils/scanAlignment';
   import { planClipboard, clipboardHasLooseOpenings, clipboardPropertiesApply } from '$lib/stores/planClipboard';
 
   interface Props {
@@ -189,7 +190,7 @@
           <span class="ctx-icon">🖌️</span> {$t('contextMenu.pasteProperties')}
         </button>
       {/if}
-      {#if targetType === 'door'}
+      {#if targetType === 'door' && targetId && canJoinDoor($activeFloor, targetId)}
         <div class="ctx-sep"></div>
         <button class="ctx-item" role="menuitem" onclick={() => clickItem('join-door')}>
           <span class="ctx-icon">🔗</span> {$t('contextMenu.joinDoor')}

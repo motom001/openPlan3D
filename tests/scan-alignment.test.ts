@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
 import type { Door, Floor, Point, Wall } from '$lib/models/types';
-import { connectedWallGroup, doorJoin } from '$lib/utils/scanAlignment';
+import { canJoinDoor, connectedWallGroup, doorJoin } from '$lib/utils/scanAlignment';
 import { createDefaultFloor, currentProject, doorJoinMode, joinScanDoors, loadProject, redo, selectedElementId, selectedElementIds, undo, undoHistoryStore } from '$lib/stores/project';
 import { rectangleWalls, roomProject } from './fixtures/project';
 
@@ -47,6 +47,23 @@ function twoRooms(): Floor {
   ];
   return floor;
 }
+
+describe('canJoinDoor: the offer to join shows only where there is something to join', () => {
+  it('offers it for a door, a passage too, when another door sits on walls not connected to its own', () => {
+    const floor = twoRooms();
+    expect(canJoinDoor(floor, 'dA')).toBe(true);
+    floor.doors[0] = { ...floor.doors[0], type: 'opening' };
+    expect(canJoinDoor(floor, 'dA')).toBe(true);
+  });
+
+  it('hides it on a plan whose walls all hang together, and for a door that is gone', () => {
+    const floor = twoRooms();
+    floor.doors = [door('dA', 'a-1', 0.5), door('dA2', 'a-3', 0.5)];
+    expect(canJoinDoor(floor, 'dA')).toBe(false);
+    expect(canJoinDoor(floor, 'missing')).toBe(false);
+    expect(canJoinDoor(null, 'dA')).toBe(false);
+  });
+});
 
 describe('connectedWallGroup', () => {
   it('collects the walls joined corner to corner, nothing across the gap', () => {
