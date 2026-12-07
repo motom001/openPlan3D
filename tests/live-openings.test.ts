@@ -95,6 +95,8 @@ describe('live sun', () => {
     expect(skyFor({ azimuth: 100, elevation: 8 })).toBe('morning');
     expect(skyFor({ azimuth: 260, elevation: 8 })).toBe('evening');
     expect(skyFor({ azimuth: 180, elevation: 50 })).toBe('noon');
+    // A winter noon in Germany (about 15°) is day, not evening (#205).
+    expect(skyFor({ azimuth: 185, elevation: 14 })).toBe('noon');
   });
 });
 

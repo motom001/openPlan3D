@@ -115,7 +115,17 @@ Storey. All fields are optional; a project without them is one building, as befo
 | `site` | `{ id, name?, boundary: [{ x, y }, …], referenceHeight? }`: the plot boundary on the plan in cm, drawn as a green dash-dot line and edited on the plot's level with the select tool (drag a corner, drag a side's middle handle to add one, double-click a corner to remove it; **Add plot boundary** starts from a rectangle around everything); `referenceHeight` (metres above sea level of the plan's zero) is only passed through. Any further field (terrain, items, links of later stages) is kept as it is. |
 | plot level | A floor whose `buildingId` is the site's id is the plot itself: garden walls and fences (`walls`), paved areas and beds (`rooms`), lamps, trees and mailboxes from the catalog (`furniture`, `entourage`), pipes in the ground (`serviceLines`), also beyond the boundary (the street). One at most, level 0. **Edit plot** in the floor menu makes it; the plot is then first in the building list and has no floor list of its own. `activeBuildingId` is the site's id while it is edited. |
 | new buildings | **Add building** in the floor menu offers an empty building, a carport (posts), a garage (walls and garage door) and a garden shed. Each gets one ground floor, placed 2 m right of everything on the plan. On the plot level, dragging a building with the select tool moves all its floors; ids stay the same, only coordinates change. Locked buildings stay put. |
+| `site.location` | `{ lat, lon }` in degrees (north and east positive): where the plot lies, for **Sun by place and time** in the 3D lighting panel (#205). The editor rounds it to two decimals (about a kilometre) and only reads it; people can type another place in the panel, which is not saved. Without it the panel starts from an example place in central Germany. |
 | `site.terrain` | `{ points: [{ id, x, y, z }] }`: height points of the ground, `x`/`y` on the plan and `z` above the plan's zero, all in cm; ids stay when a point moves. Between them the ground runs in triangles (shown green in 3D). On the plot level, double-click bare ground to add a point at the ground's height there, drag it to move it, double-click it to remove it; heights are typed in the plot menu. Other fields of `terrain` are kept. Buildings do not yet follow the ground. |
+
+**Light and shadow (#205).** In the 3D lighting panel, **Sun by place and time** puts the sun where it
+stands at the plot's place on a chosen day and time (spring, summer and winter buttons jump to the
+equinox and the solstices). While it is on it wins over the host's `states.sun`; switching it off
+or choosing a preset goes back. The sun's shadow covers everything in the scene, so buildings,
+roofs and trees throw shadows across the whole plot. Lamp posts and bollard lights from the catalog
+light up at night (sun below 2°, or the night preset); the first three lamp posts throw shadows.
+While a building is edited, the plot's trees and lamps stand around it, so its windows show the
+street lamp at night.
 
 The editor shows the building being edited and draws the other buildings grey and out of reach
 beside it: in the plan the floor on the same level (else the highest one below), in 3D all their
