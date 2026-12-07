@@ -76,6 +76,8 @@ interface RPObject {
   story?: number;
   /** Prepared files: tilt in degrees about the object's width axis at its lower front edge (#79). */
   tilt?: number;
+  /** Prepared files: the name someone gave the piece (#234). */
+  name?: string;
 }
 
 interface RPSection {

@@ -66,7 +66,7 @@ export function validateRoomPlan(data: any): void {
       if (item.tilt !== undefined && (!finite(item.tilt) || item.tilt < 0 || item.tilt > 90)) {
         fail(`${path}.tilt`, 'must be a number of degrees from 0 to 90');
       }
-      if (item.name !== undefined && typeof item.name !== 'string') fail(`${path}.name`, 'must be a string');
+      if (item.name !== undefined && typeof item.name !== 'string') fail(`${path}.name`, 'must be text');
       if (item.sillHeight !== undefined && (!finite(item.sillHeight) || item.sillHeight < 0)) {
         fail(`${path}.sillHeight`, 'must be a nonnegative number in metres');
       }
