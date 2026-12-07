@@ -1,4 +1,5 @@
 import type { Project, DetailKind } from '$lib/models/types';
+import { SLAB_MATERIALS, WALL_MATERIALS } from '$lib/models/types';
 import { validateItemDetails, validateRetainedDetailState } from './itemDetails';
 import { refreshLegacyFurnitureCategories } from './legacyFurnitureCategories';
 import { validateCustomModelDefinitions } from './customModelDefinitions';
@@ -89,6 +90,7 @@ export function readProject(value: unknown): Project {
     if (!Number.isSafeInteger(floor.level)) fail(`${path}.level`, 'must be an integer');
     if (floor.elevation !== undefined) number(floor.elevation, `${path}.elevation`);
     if (floor.slabThickness !== undefined) positive(floor.slabThickness, `${path}.slabThickness`);
+    if (floor.slabMaterial !== undefined) choice(floor.slabMaterial, [...SLAB_MATERIALS], `${path}.slabMaterial`);
     if (floor.wallHeight !== undefined) positive(floor.wallHeight, `${path}.wallHeight`);
     const seen = new Set<string>();
     const elements = (key: string, validate: (item: Record<string, any>, path: string) => void, optional = true) => {
@@ -112,6 +114,7 @@ export function readProject(value: unknown): Project {
       if (wall.curvePoint !== undefined) point(wall.curvePoint, `${path}.curvePoint`);
       strings(wall, ['color', 'texture', 'interiorColor', 'interiorTexture', 'exteriorColor', 'exteriorTexture'], path);
       booleans(wall, ['locked'], path);
+      if (wall.material !== undefined) choice(wall.material, [...WALL_MATERIALS], `${path}.material`);
     }, false);
     const walls = new Set<string>(floor.walls.map((wall: any) => wall.id));
     for (const kind of ['doors', 'windows']) elements(kind, (opening, path) => {
@@ -199,7 +202,7 @@ export function readProject(value: unknown): Project {
       number(item.height, `${path}.height`);
       if (item.run !== undefined) choice(item.run, [...SERVICE_LINE_RUNS], `${path}.run`);
       if (item.diameter !== undefined) positive(item.diameter, `${path}.diameter`);
-      strings(item, ['content', 'note'], path);
+      strings(item, ['content', 'note', 'connection'], path);
       for (const key of ['junctions', 'breaks']) if (item[key] !== undefined) {
         for (const [i, index] of list(item, key, path, false).entries()) {
           number(index, `${path}.${key}[${i}]`, 0, points.length - 1);

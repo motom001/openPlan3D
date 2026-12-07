@@ -23,7 +23,7 @@
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
+  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
   import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
@@ -60,6 +60,7 @@
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
   import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
+  import ServiceLineConnection from './ServiceLineConnection.svelte';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -2648,7 +2649,7 @@
 
     const rect = canvas.getBoundingClientRect();
     const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-    const tool = currentTool; if (boundaryPointerDown(wp, zoom, e.detail) || terrainPointerDown(wp, zoom, e.detail) || buildingPointerDown(wp)) return; // The plot boundary, ground and buildings (#204)
+    const tool = currentTool; if (boundaryPointerDown(wp, zoom, e.detail) || areaPointerDown(wp, zoom, e.detail) || terrainPointerDown(wp, zoom, e.detail) || buildingPointerDown(wp)) return; // The plot boundary, ground and buildings (#204)
     if (tool === 'select' && currentFloor && e.detail === 1) {
       selectionPress = { floorId: currentFloor.id, x: e.clientX, y: e.clientY, world: wp };
     }
@@ -3225,7 +3226,7 @@
     markDirty();
     const rect = canvas.getBoundingClientRect();
     mousePos = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-    keyboardCursor = false; if (boundaryPointerMove(mousePos) || terrainPointerMove(mousePos) || buildingPointerMove(mousePos)) return;
+    keyboardCursor = false; if (boundaryPointerMove(mousePos) || areaPointerMove(mousePos) || terrainPointerMove(mousePos) || buildingPointerMove(mousePos)) return;
     if (roomDragStart) roomDragEnd = { x: snap(mousePos.x), y: snap(mousePos.y) };
 
     if ((draggingFurnitureId || draggingHandle) && !furnitureGestureStarted) {
@@ -3563,7 +3564,7 @@
 
   function onMouseUp(e: MouseEvent) {
     markDirty();
-    canvasGestureActive = false; if (boundaryPointerUp() || terrainPointerUp() || buildingPointerUp()) return;
+    canvasGestureActive = false; if (boundaryPointerUp() || areaPointerUp() || terrainPointerUp() || buildingPointerUp()) return;
     if (roomDragStart) {
       const room = roomFromDrag(roomDragStart, roomDragEnd ?? roomDragStart);
       roomDragStart = null;
@@ -5170,6 +5171,7 @@
         <input type="text" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.content ?? ''} placeholder={$t('serviceLines.contentPlaceholder')}
           onchange={(ev) => updateServiceLine(line.id, { content: (ev.currentTarget as HTMLInputElement).value.trim() })} />
       </label>
+      <ServiceLineConnection {line} />
       <div class="text-gray-500">{$t('serviceLines.length')}: {formatLength(serviceLineLength(line.points), dimSettings.units)}</div>
       <div class="border-t border-gray-100 pt-1">
         <div class="text-gray-500 mb-0.5">{$t('serviceLines.points')}</div>

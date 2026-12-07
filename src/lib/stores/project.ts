@@ -13,7 +13,7 @@ import { planWallResize, finitePoint, validPositiveDimension, validOpeningPositi
 import { planRoomResize, type RoomRect } from '$lib/utils/roomResize';
 import { getOuterWalls } from '$lib/utils/outerWalls';
 import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, DEFAULT_FLOOR_SPACING, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
-import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight } from '$lib/models/types';
+import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight, SLAB_MATERIALS, type SlabMaterial } from '$lib/models/types';
 import type { DetailTarget, ItemDetails } from '$lib/models/types';
 import { detailItem, itemDetails, validateItemDetails } from '$lib/utils/itemDetails';
 import { readProject } from '$lib/utils/projectValidation'; import { activeKey, activeBuildingFloors, onSite } from '$lib/utils/buildings';
@@ -1195,6 +1195,19 @@ export function updateFloorSlabThickness(floorId: string, thickness?: number) {
   currentProject.set({ ...p });
 }
 
+/** What the slab under a floor is built of (#238); undefined clears it. */
+export function updateFloorSlabMaterial(floorId: string, material?: SlabMaterial) {
+  const p = get(currentProject);
+  if (!p || (material !== undefined && !SLAB_MATERIALS.includes(material))) return;
+  const floor = p.floors.find(f => f.id === floorId);
+  if (!floor || floor.slabMaterial === material) return;
+  snapshot('Changed slab material', `floor-slab-material:${floorId}`);
+  if (material === undefined) delete floor.slabMaterial;
+  else floor.slabMaterial = material;
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+}
+
 /**
  * The storey height of a floor (#27): new walls get it, and with `applyToWalls` every wall of the
  * floor is set to it (sloped walls too). Undefined goes back to the default.
@@ -1747,7 +1760,7 @@ export function updateServiceLine(id: string, updates: Partial<Omit<ServiceLine,
     const line = f.serviceLines?.find(item => item.id === id);
     if (!line) return;
     Object.assign(line, updates);
-    for (const key of ['junctions', 'breaks', 'content', 'note', 'diameter'] as const) {
+    for (const key of ['junctions', 'breaks', 'content', 'note', 'diameter', 'connection'] as const) {
       const value = line[key];
       if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) delete line[key];
     }
