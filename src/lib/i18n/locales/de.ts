@@ -1936,6 +1936,7 @@ export const de = {
   "serviceLines.kind.heating": "Heizung",
   "serviceLines.kind.gas": "Gas",
   "serviceLines.kind.air": "Druckluft",
+  "serviceLines.kind.ventilation": "Lüftungskanal",
   "serviceLines.kind.conduit": "Leerrohr",
   "serviceLines.kind.network": "Netzwerk",
   "serviceLines.kind.other": "Sonstige",

@@ -1936,6 +1936,7 @@ export const pt = {
   "serviceLines.kind.heating": "Aquecimento",
   "serviceLines.kind.gas": "Gás",
   "serviceLines.kind.air": "Ar comprimido",
+  "serviceLines.kind.ventilation": "Duto de ventilação",
   "serviceLines.kind.conduit": "Conduíte",
   "serviceLines.kind.network": "Rede",
   "serviceLines.kind.other": "Outra",
