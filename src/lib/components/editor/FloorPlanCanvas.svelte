@@ -65,7 +65,7 @@
   import { drawWall as _drawWall, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
   import { drawNorthArrow } from '$lib/utils/northArrow';
-  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
+  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { hostOverlay, EMPTY_OVERLAY, type HostOverlay } from '$lib/stores/hostOverlay'; import { drawHostOverlayUnder, drawHostOverlayOver } from '$lib/utils/overlay2d';
   import { rain } from '$lib/stores/rain';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
   import ServiceLineRoute from './ServiceLineRoute.svelte';
@@ -108,7 +108,7 @@
   onDestroy(canvasZoom.subscribe(v => { zoom = v; }));
   // What an embedding host points at (embed message `marks`): drawn on top, never saved.
   let marks: HostMarks = { marks: [], focus: null, seq: 0 };
-  let focusedSeq = 0;
+  let focusedSeq = 0; let overlay: HostOverlay = EMPTY_OVERLAY; onDestroy(hostOverlay.subscribe(v => { overlay = v; markDirty(); })); // The host's overlay (#271), e.g. Wi-Fi coverage
   onDestroy(hostMarks.subscribe(v => {
     marks = v;
     if (v.focus && v.seq !== focusedSeq) {
@@ -1411,7 +1411,7 @@
     if (layerVis.floorBelow && floorBelow) {
       _drawFloorBelowGhost(getCS(), floorBelow, getFloorBelowOuterIds(floorBelow));
     }
-    drawSnapPoints();
+    drawSnapPoints(); drawHostOverlayUnder(getCS(), floor, overlay); // the host's overlay (#271): above the room fills, below the walls
 
     if (layerVis.walls) {
       for (const w of floor.walls) drawWall(w, isSelected(w.id));
@@ -1976,6 +1976,7 @@
     // Text annotations
     if (layerVis.textAnnotations && floor) drawTextAnnotations(floor);
     // The host's marks for this floor, above everything drawn on it
+    if (floor) drawHostOverlayOver(getCS(), floor, overlay);
     if (floor && marks.marks.length) drawHostMarks(getCS(), marks.marks.filter(m => m.level === floor.level));
 
     // Rotation angle tooltip while dragging rotation handle
