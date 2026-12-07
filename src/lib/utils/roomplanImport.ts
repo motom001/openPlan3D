@@ -750,6 +750,7 @@ export function importRoomPlan(jsonData: any, options: RoomPlanImportOptions = r
       height: centimetres(ro.dimensions[1]),
       ...(elevation >= MIN_IMPORTED_ELEVATION && isValidFurnitureElevation(elevation) ? { elevation } : {}),
       ...(jsonData.openplanPrepared === true && typeof ro.tilt === 'number' && ro.tilt > 0 && ro.tilt <= MAX_FURNITURE_TILT ? { tilt: ro.tilt } : {}),
+      ...(typeof ro.name === 'string' && ro.name.trim() ? { name: ro.name.trim().slice(0, 80) } : {}),
     });
   }
 
