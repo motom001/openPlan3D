@@ -2007,6 +2007,7 @@ export const ja = {
   "serviceLines.kind.ventilation": "換気ダクト",
   "serviceLines.kind.conduit": "空配管",
   "serviceLines.kind.network": "ネットワーク",
+  "serviceLines.kind.phone": "電話",
   "serviceLines.kind.other": "その他",
   "serviceLines.connection": "接続",
   "serviceLines.connectionNone": "未割り当て",

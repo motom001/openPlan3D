@@ -2007,6 +2007,7 @@ export const zh = {
   "serviceLines.kind.ventilation": "通风管道",
   "serviceLines.kind.conduit": "空管",
   "serviceLines.kind.network": "网络",
+  "serviceLines.kind.phone": "电话",
   "serviceLines.kind.other": "其他",
   "serviceLines.connection": "连接",
   "serviceLines.connectionNone": "未分配",

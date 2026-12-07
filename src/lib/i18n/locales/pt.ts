@@ -2007,6 +2007,7 @@ export const pt = {
   "serviceLines.kind.ventilation": "Duto de ventilação",
   "serviceLines.kind.conduit": "Conduíte",
   "serviceLines.kind.network": "Rede",
+  "serviceLines.kind.phone": "Telefone",
   "serviceLines.kind.other": "Outra",
   "serviceLines.connection": "Liga",
   "serviceLines.connectionNone": "não atribuída",
