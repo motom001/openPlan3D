@@ -1978,6 +1978,7 @@ export const ko = {
   "serviceLines.kind.ventilation": "환기 덕트",
   "serviceLines.kind.conduit": "빈 전선관",
   "serviceLines.kind.network": "네트워크",
+  "serviceLines.kind.phone": "전화",
   "serviceLines.kind.other": "기타",
   "serviceLines.connection": "연결",
   "serviceLines.connectionNone": "지정 안 됨",

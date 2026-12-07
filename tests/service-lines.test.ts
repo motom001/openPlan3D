@@ -30,6 +30,7 @@ describe('service line helpers', () => {
     expect(serviceLineDashed({ run: 'floor' })).toBe(true);
     expect(serviceLineDashed({ run: 'wall' })).toBe(false);
     expect(serviceLineDiameter({ kind: 'network' })).toBeLessThan(serviceLineDiameter({ kind: 'conduit' }));
+    expect(serviceLineDiameter({ kind: 'phone' })).toBeLessThan(serviceLineDiameter({ kind: 'network' }));
     expect(serviceLineDiameter({ kind: 'water', diameter: 5 })).toBe(5);
   });
 
