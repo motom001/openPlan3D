@@ -1417,6 +1417,8 @@ export const ko = {
   "editorRecovery.back": "프로젝트로 돌아가기",
   "editorRecovery.importing": "iOS 앱에서 캡처 가져오는 중…",
   "editorRecovery.loading": "불러오는 중...",
+  "editorRecovery.hostRefused": "이 평면도는 여기에서 열 수 없습니다.",
+  "editorRecovery.hostRefusedHint": "아무것도 변경되지 않았습니다. 편집기를 연 앱에 이유를 알렸습니다.",
   "editorRecovery.failed": "캡처를 가져오지 못했습니다",
   "editorRecovery.dismiss": "오류 닫기",
   "captureImport.network": "캡처를 다운로드하는 중 네트워크 오류가 발생했습니다. 연결을 확인하고 다시 시도하세요.",

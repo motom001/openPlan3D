@@ -1417,6 +1417,8 @@ export const de = {
   "editorRecovery.back": "Zurück zu den Projekten",
   "editorRecovery.importing": "Aufnahme aus der iOS-App wird importiert …",
   "editorRecovery.loading": "Wird geladen …",
+  "editorRecovery.hostRefused": "Dieser Grundriss lässt sich hier nicht öffnen.",
+  "editorRecovery.hostRefusedHint": "Am Plan wurde nichts verändert. Die App, die den Editor geöffnet hat, kennt den Grund.",
   "editorRecovery.failed": "Import der Aufnahme fehlgeschlagen",
   "editorRecovery.dismiss": "Fehler schließen",
   "captureImport.network": "Netzwerkfehler beim Herunterladen der Aufnahme. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",

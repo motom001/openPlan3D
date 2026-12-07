@@ -1417,6 +1417,8 @@ export const zh = {
   "editorRecovery.back": "返回项目",
   "editorRecovery.importing": "正在从iOS应用导入扫描数据…",
   "editorRecovery.loading": "正在加载…",
+  "editorRecovery.hostRefused": "此平面图无法在此打开。",
+  "editorRecovery.hostRefusedHint": "未做任何更改。已将原因告知打开编辑器的应用。",
   "editorRecovery.failed": "扫描数据导入失败",
   "editorRecovery.dismiss": "关闭错误",
   "captureImport.network": "下载扫描数据时出现网络错误。请检查网络连接后重试。",

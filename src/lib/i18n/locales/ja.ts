@@ -1417,6 +1417,8 @@ export const ja = {
   "editorRecovery.back": "プロジェクト一覧に戻る",
   "editorRecovery.importing": "iOSアプリからキャプチャを読み込み中…",
   "editorRecovery.loading": "読み込み中...",
+  "editorRecovery.hostRefused": "この間取り図はここでは開けません。",
+  "editorRecovery.hostRefusedHint": "何も変更されていません。エディターを開いたアプリに理由を伝えました。",
   "editorRecovery.failed": "キャプチャを読み込めませんでした",
   "editorRecovery.dismiss": "エラーを閉じる",
   "captureImport.network": "キャプチャのダウンロード中にネットワークエラーが発生しました。接続を確認して、もう一度お試しください。",

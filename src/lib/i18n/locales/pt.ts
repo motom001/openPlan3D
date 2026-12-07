@@ -1417,6 +1417,8 @@ export const pt = {
   "editorRecovery.back": "Voltar aos projetos",
   "editorRecovery.importing": "Importando captura do app iOS…",
   "editorRecovery.loading": "Carregando...",
+  "editorRecovery.hostRefused": "Esta planta não pode ser aberta aqui.",
+  "editorRecovery.hostRefusedHint": "Nada foi alterado. A aplicação que abriu o editor sabe o motivo.",
   "editorRecovery.failed": "Falha ao importar captura",
   "editorRecovery.dismiss": "Dispensar erro",
   "captureImport.network": "Erro de rede ao baixar a captura. Verifique sua conexão e tente novamente.",
