@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WallMaterialField from './WallMaterialField.svelte';
   import { wallMaterialLabels } from '$lib/i18n/wallMaterialLabels';
   import { entourageLabels } from '$lib/i18n/entourageLabels';
   import { wallEditingMessage } from '$lib/i18n/wallEditingMessages';
@@ -527,6 +528,7 @@
         <span class="text-xs text-gray-500">{$t('wallProperties.thickness')} ({unitLabel()})</span>
         <input type="number" value={displayValue(selectedWall.thickness)} disabled={!!selectedWall.locked} oninput={onWallThickness} onblur={onWallThickness} step="any" class="w-full px-2 py-1 border border-gray-200 rounded text-sm" />
       </label>
+      <WallMaterialField wall={selectedWall} />
       <div class="grid grid-cols-2 gap-2">
         <label class="block">
           <span class="text-xs text-gray-500">{$t('wallProperties.startHeight')} ({unitLabel()})</span>

@@ -59,7 +59,9 @@
   import { drawWall as _drawWall, drawWallLock, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
   import { drawNorthArrow } from '$lib/utils/northArrow';
-  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { rain } from '$lib/stores/rain';
+  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
+  import { rain } from '$lib/stores/rain';
+  import ServiceLineConnection from './ServiceLineConnection.svelte';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -5170,6 +5172,7 @@
         <input type="text" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.content ?? ''} placeholder={$t('serviceLines.contentPlaceholder')}
           onchange={(ev) => updateServiceLine(line.id, { content: (ev.currentTarget as HTMLInputElement).value.trim() })} />
       </label>
+      <ServiceLineConnection {line} />
       <div class="text-gray-500">{$t('serviceLines.length')}: {formatLength(serviceLineLength(line.points), dimSettings.units)}</div>
       <div class="border-t border-gray-100 pt-1">
         <div class="text-gray-500 mb-0.5">{$t('serviceLines.points')}</div>
