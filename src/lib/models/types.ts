@@ -118,6 +118,8 @@ export interface FurnitureItem {
   details?: ItemDetails;
   id: string;
   catalogId: string;
+  /** The person's own name for this piece, e.g. "Fuse box cellar"; shown instead of the catalogue name. */
+  name?: string;
   /** Original unsupported import category, used only by the imported_object preview. */
   sourceCategory?: string;
   position: Point;

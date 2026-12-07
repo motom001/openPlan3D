@@ -925,6 +925,7 @@ export const es = {
   "openingProperties.doorway": "Vano (sin puerta)",
   "furnitureProperties.heading": "Propiedades: {name}",
   "furnitureProperties.fallback": "Mueble",
+  "furnitureProperties.name": "Nombre",
   "furnitureProperties.lock": "Bloquear (Ctrl+L)",
   "furnitureProperties.unlock": "Desbloquear (Ctrl+L)",
   "furnitureProperties.locked": "Bloqueado",

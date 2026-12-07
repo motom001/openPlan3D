@@ -925,6 +925,7 @@ export const zh = {
   "openingProperties.doorway": "门洞（无门）",
   "furnitureProperties.heading": "{name}属性",
   "furnitureProperties.fallback": "家具",
+  "furnitureProperties.name": "名称",
   "furnitureProperties.lock": "锁定（Ctrl+L）",
   "furnitureProperties.unlock": "解锁（Ctrl+L）",
   "furnitureProperties.locked": "已锁定",

@@ -925,6 +925,7 @@ export const ko = {
   "openingProperties.doorway": "출입구 (문 없음)",
   "furnitureProperties.heading": "{name} 속성",
   "furnitureProperties.fallback": "가구",
+  "furnitureProperties.name": "이름",
   "furnitureProperties.lock": "잠금 (Ctrl+L)",
   "furnitureProperties.unlock": "잠금 해제 (Ctrl+L)",
   "furnitureProperties.locked": "잠김",
