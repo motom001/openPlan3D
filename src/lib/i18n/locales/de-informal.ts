@@ -233,4 +233,5 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "customModelValidation.132": "Der lokale Möbelimport unterstützt noch keine Kameras. Exportiere ein statisches Mesh.",
   "customModelValidation.139": "Der Decoder für Draco-komprimierte Modelle konnte nicht geladen werden. Prüf deine Verbindung und versuch es noch einmal.",
   "roof.guttersHint": "An der Traufe, je Seite im Plan. Fallrohre setzt du wie andere Objekte.",
+  "rain.noGround": "Leg zuerst mindestens drei Geländehöhen fest; Regen braucht ein Gefälle.",
 };

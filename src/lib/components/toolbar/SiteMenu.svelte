@@ -12,6 +12,7 @@
   import { BUILDING_TEMPLATES } from '$lib/utils/buildingTemplates';
   import { terrainPoints } from '$lib/utils/terrain';
   import { removeTerrainPoint, setTerrainHeight } from '$lib/utils/terrainEditing';
+  import RainMenu from './RainMenu.svelte';
 
   const points = $derived(terrainPoints($currentProject));
   const noBoundary = $derived(($currentProject?.site?.boundary.length ?? 0) < 3);
@@ -57,6 +58,8 @@
             onclick={() => removeTerrainPoint(point.id)}>✕</button>
         </div>
       {/each}
+      <hr class="my-1 border-gray-100" />
+      <RainMenu />
       <hr class="my-1 border-gray-100" />
       <div class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('buildings.add')}</div>
       {#each BUILDING_TEMPLATES as template (template)}

@@ -12,6 +12,7 @@ import { linkLines } from './buildingLinks';
 import { terrainPoints, triangulate, type TerrainPoint } from './terrain';
 import { terrainEditable, TERRAIN_HANDLE_RADIUS } from './terrainEditing';
 import { boundaryEditable, boundaryHandles, BOUNDARY_HANDLE_RADIUS } from './boundaryEditing';
+import { drawRain } from './rainCanvas';
 
 /**
  * The rest of the plot around the floor being edited (#203): the plot boundary and the other
@@ -38,7 +39,7 @@ function floorPoints(floor: Floor): Point[] {
   });
 }
 
-function label(cs: CanvasState, text: string, at: Point, color: string) {
+export function label(cs: CanvasState, text: string, at: Point, color: string) {
   const { ctx } = cs, p = worldToScreen(cs, at.x, at.y);
   ctx.save();
   ctx.font = '600 12px system-ui, sans-serif';
@@ -105,6 +106,7 @@ export function drawPlotContext(cs: CanvasState): void {
   drawTerrain(cs, terrainPoints(project), terrainEditable());
   if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
   if (project.site?.boundary && boundaryEditable()) drawBoundaryHandles(cs, project.site.boundary);
+  drawRain(cs);
 }
 
 /** Corners as filled dots, the side handles that add a corner as hollow ones (#204). */

@@ -122,3 +122,6 @@ beside it: in the plan the floor on the same level (else the highest one below),
 floors at their own elevation. The building list sits left of the floor list once there are two
 buildings; **Add building** is in the floor menu. Ids are never changed; new buildings and floors
 get new ids. The editor hands back the whole project as before.
+
+
+**Let it rain** (#244): the plot menu has „Let it rain“ (light 2, heavy 20, storm 40 mm per hour). Water runs down the steepest slope of the terrain triangles, along building walls and valleys, and stops in low spots or leaves the ground; roofs with gutters hand their water to downpipes, a downpipe that drains into a rain barrel fills it. The plan and the 3D view show flow lines and low spots, the menu says where most water collects and when a barrel is full. It is shown only, never saved, and is a rough estimate, not a drainage plan.
