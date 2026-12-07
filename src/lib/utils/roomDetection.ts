@@ -19,10 +19,58 @@ interface Edge {
 }
 
 /**
+ * A wall that ends at the face of another wall instead of its centre line leaves a gap of half that
+ * wall's thickness between the two centre lines, and the room graph sees no junction there. Scans
+ * (RoomPlan) end walls this way, so a scanned flat came out as one or two big rooms. For detection
+ * only, a loose straight wall end is carried along its own direction onto the centre line of a wall
+ * it runs into, as long as the gap is within that wall's half thickness (plus the usual tolerance).
+ * The same reach closes a corner where both walls stop at each other's face. The walls themselves
+ * are not changed.
+ */
+function closeFaceGaps(walls: Wall[]): Wall[] {
+  const ends = walls.flatMap(w => [w.start, w.end]);
+  const loose = (p: Point) => ends.filter(q => ptEq(p, q)).length === 1;
+  const onInterior = (p: Point, w: Wall) => {
+    const dx = w.end.x - w.start.x, dy = w.end.y - w.start.y, lenSq = dx * dx + dy * dy;
+    if (lenSq < EPSILON * EPSILON) return false;
+    const t = ((p.x - w.start.x) * dx + (p.y - w.start.y) * dy) / lenSq;
+    return t > 0 && t < 1 && Math.hypot(p.x - (w.start.x + t * dx), p.y - (w.start.y + t * dy)) < EPSILON;
+  };
+  const reachEnd = (wall: Wall, end: Point, from: Point): Point => {
+    if (!loose(end) || walls.some(w => w.id !== wall.id && onInterior(end, w))) return end;
+    const length = Math.hypot(end.x - from.x, end.y - from.y);
+    if (length < EPSILON) return end;
+    const d = { x: (end.x - from.x) / length, y: (end.y - from.y) / length };
+    let best: { point: Point; s: number } | null = null;
+    for (const other of walls) {
+      if (other.id === wall.id || other.curvePoint) continue;
+      const ox = other.end.x - other.start.x, oy = other.end.y - other.start.y, otherLength = Math.hypot(ox, oy);
+      if (otherLength < EPSILON) continue;
+      const cross = d.x * oy - d.y * ox;
+      if (Math.abs(cross) < 0.2 * otherLength) continue; // nearly parallel: not running into it
+      // end + s·d meets other.start + u·(other.end - other.start)
+      const wx = other.start.x - end.x, wy = other.start.y - end.y;
+      const s = (wx * oy - wy * ox) / cross, u = (wx * d.y - wy * d.x) / cross;
+      if (s <= 0 || s > (other.thickness ?? 0) / 2 + EPSILON) continue;
+      const slack = ((wall.thickness ?? 0) / 2 + EPSILON) / otherLength;
+      if (u < -slack || u > 1 + slack) continue;
+      if (!best || s < best.s) best = { point: { x: end.x + s * d.x, y: end.y + s * d.y }, s };
+    }
+    return best ? best.point : end;
+  };
+  return walls.map(w => {
+    if (w.curvePoint) return w;
+    const start = reachEnd(w, w.start, w.end), end = reachEnd(w, w.end, w.start);
+    return start === w.start && end === w.end ? w : { ...w, start, end };
+  });
+}
+
+/**
  * Find endpoint T-junctions and intersections between faceted wall segments.
  * Split such walls into sub-segments so the graph correctly represents all connections.
  */
-function splitWallsAtJunctions(walls: Wall[]): Edge[] {
+function splitWallsAtJunctions(sourceWalls: Wall[]): Edge[] {
+  const walls = closeFaceGaps(sourceWalls);
   // Collect all endpoints
   const endpoints: Point[] = [];
   for (const w of walls) {
