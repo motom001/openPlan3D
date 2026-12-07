@@ -2,6 +2,7 @@ import type { Floor, Point, Project } from '$lib/models/types';
 import { orderedFloors } from './floors';
 import { readLinks } from './buildingLinks';
 import { readTerrain } from './terrain';
+import { readGardenAreas } from './gardenAreaModel';
 
 /**
  * The whole plot (#203): a project may hold several buildings (house, carport, outbuilding), each
@@ -177,6 +178,7 @@ function readSite(project: Record<string, any>, text: (v: unknown, p: string) =>
   text(site.id, 'site.id');
   if (site.name !== undefined && typeof site.name !== 'string') fail('site.name', 'must be text');
   if (!Array.isArray(site.boundary)) fail('site.boundary', 'must be an array');
+  readGardenAreas(site.areas, fail);
   site.boundary.forEach((p: any, i: number) => {
     if (!p || typeof p !== 'object') fail(`site.boundary[${i}]`, 'must be an object');
     finite(p.x, `site.boundary[${i}].x`); finite(p.y, `site.boundary[${i}].y`);
