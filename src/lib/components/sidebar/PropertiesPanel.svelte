@@ -41,6 +41,7 @@
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
   import PropertiesPin from './PropertiesPin.svelte';
+  import DownpipeProperties from './DownpipeProperties.svelte';
 
   let floor = $state<Floor | null>(null);
   let selId: string | null = $state(null);
@@ -973,6 +974,8 @@
       </label>
 
       <p class="text-xs text-gray-500">{$t('furnitureProperties.appearanceHelp')}</p>
+
+      {#if selectedFurniture.catalogId === 'downpipe'}<DownpipeProperties item={selectedFurniture} furniture={floor?.furniture ?? []} />{/if}
       
       <!-- Rotation -->
       <label class="block">

@@ -238,6 +238,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'pool_lounge': createPoolLounger(group, w, d, h, color); break;
     case 'compost_bin': createCompostBin(group, w, d, h, color); break;
     case 'rain_barrel': createRainBarrel(group, w, d, h, color); break;
+    case 'downpipe': createDownpipe(group, w, d, h, color); break;
     case 'bird_bath': createBirdBath(group, w, d, h, color); break;
     case 'statue': createStatue(group, w, d, h, color); break;
     case 'mailbox': createMailbox(group, w, d, h, color); break;
@@ -1789,6 +1790,16 @@ function createRainBarrel(group: THREE.Group, w: number, d: number, h: number, c
   for (const y of [h * 0.25, h * 0.7]) { const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.9, 1.2, 6, 28), dark); band.rotation.x = Math.PI / 2; band.position.y = y; group.add(band); }
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 0.95, 3, 24), dark); lid.position.y = h - 1.5; group.add(lid);
   addBox(group, brass, 3, 3, r * 0.3, 0, h * 0.12, r * 0.85);
+}
+
+/** A downpipe (#242): a round pipe from the gutter down, with a short shoe turned out at the foot. */
+function createDownpipe(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const metal = createMaterial(color, 0.4, 0.6), r = Math.min(w, d) / 2;
+  const shoe = Math.min(25, h / 4);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h - shoe, 16), metal); pipe.position.y = shoe + (h - shoe) / 2; group.add(pipe);
+  const bend = new THREE.Mesh(new THREE.CylinderGeometry(r, r, shoe * 1.2, 16), metal);
+  bend.rotation.x = Math.PI / 4; bend.position.set(0, shoe / 2, shoe * 0.35); group.add(bend);
+  for (const y of [h * 0.3, h * 0.75]) addBox(group, metal, r * 2.4, 2, r * 2.4, 0, y, 0);
 }
 
 function createBirdBath(group: THREE.Group, w: number, d: number, h: number, color: string): void {

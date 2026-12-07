@@ -1,5 +1,6 @@
 import type { Floor } from '$lib/models/types';
 import { wallPlanBounds } from './wallPlanGeometry';
+import { readGutters } from './gutters';
 
 /**
  * Roofs (#230): a floor may carry a roof on top of its walls, set by a few values instead of drawn.
@@ -21,6 +22,8 @@ export interface Roof {
   ridge?: 'x' | 'y';
   /** Colour of the roof covering, as #rrggbb. */
   color?: string;
+  /** The sides of the plan rectangle with a gutter along the eave (#242): top, bottom, left, right. */
+  gutters?: ('top' | 'bottom' | 'left' | 'right')[];
   /** Fields of hosts are kept as they are. */
   [key: string]: unknown;
 }
@@ -72,5 +75,6 @@ export function readRoofs(floors: unknown, fail: (path: string, reason: string) 
     if (roof.overhang !== undefined && (typeof roof.overhang !== 'number' || !Number.isFinite(roof.overhang) || roof.overhang < 0 || roof.overhang > 300)) fail(`${path}.overhang`, 'must be a number from 0 to 300');
     if (roof.ridge !== undefined && roof.ridge !== 'x' && roof.ridge !== 'y') fail(`${path}.ridge`, 'must be x or y');
     if (roof.color !== undefined && (typeof roof.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(roof.color))) fail(`${path}.color`, 'must be a colour like #9a3412');
+    readGutters(roof.gutters, `${path}.gutters`, fail);
   });
 }

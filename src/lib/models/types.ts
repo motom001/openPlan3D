@@ -138,6 +138,8 @@ export interface FurnitureItem {
   /** Colour per named part of a custom model (its colorSlots), material name → "#rrggbb". */
   slotColors?: Record<string, string>;
   locked?: boolean;
+  /** A downpipe: the item on the same floor it empties into, e.g. a rain barrel (#242); unset: the ground. */
+  drainsTo?: string;
 }
 
 export interface ElementGroup {
