@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -102,7 +102,8 @@
   let currentFloor = $state.raw<Floor | null>(null);
   let renderedSignature: string | null = null;
   let framedContext: FramingContext | null = null;
-  let wallGroup: THREE.Group;
+  let wallGroup: THREE.Group; let alertGroup: THREE.Group | undefined; // markers for a ringing doorbell (#264), over everything
+  function placeAlerts() { const project = get(currentProject); if (!alertGroup || !project || !currentFloor) return; placeAlertMarkers(alertGroup, alertSpots(project, currentFloor, get(liveAlerts)), showAllFloors ? 0 : floorElevations([currentFloor])[0].elevation); markSceneDirty(); } const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Raycasting for wall selection in 3D
   const raycaster = new THREE.Raycaster();
@@ -1109,7 +1110,7 @@
     scene.add(floorMesh);
 
     wallGroup = new THREE.Group();
-    scene.add(wallGroup);
+    scene.add(wallGroup); alertGroup = new THREE.Group(); scene.add(alertGroup); // a ringing doorbell (#264) lives outside the rebuilt walls
     return true;
   }
 
@@ -2318,7 +2319,7 @@
       raiseViewpoint(camera.position, controls.target, activeFloorElevation - previousElevation);
       controls.update();
     } else if (shouldFrameScene(framedContext, context)) autoCenterCamera();
-    framedContext = context;
+    framedContext = context; placeAlerts();
     wallHighlight.apply(wallMeshMap, selectedWallId3D);
     editOverlay?.sceneRebuilt();
     if (walkingPosition && walkingRotation) {
@@ -2462,7 +2463,7 @@
   const ORBIT_GLIDE_MS = 350;
   let orbitGlide: { position: THREE.Vector3; target: THREE.Vector3; offset: THREE.Vector3; start: number } | null = null;
   function animate(timestamp: number) {
-    animId = undefined;
+    animId = undefined; if (pulseAlertMarkers(alertGroup, timestamp, reducedMotion())) sceneDirty = true; if (alertGroup?.children.length && !reducedMotion()) requestRender(); // the doorbell marker breathes
 
     if (walkthroughMode) {
       lastOrbitFrame = undefined;
@@ -2568,7 +2569,7 @@
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); });
-    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); });
+    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts());
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
     const stopSun = liveSun.subscribe((sun) => {
       if (!sun) return;
@@ -2597,7 +2598,7 @@
       resizeObs.disconnect();
       unsub();
       stopSettings();
-      stopLive();
+      stopLive(); stopAlerts();
       stopShutters();
       stopLights();
       stopSun();
