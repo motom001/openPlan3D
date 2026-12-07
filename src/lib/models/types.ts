@@ -1,3 +1,4 @@
+import type { Plant } from '$lib/utils/plants';
 import type { Roof } from '$lib/utils/roof';
 import type { Building, Site } from '$lib/utils/buildings';
 export interface Point { x: number; y: number; }
@@ -150,6 +151,8 @@ export interface FurnitureItem {
   /** Colour per named part of a custom model (its colorSlots), material name → "#rrggbb". */
   slotColors?: Record<string, string>;
   locked?: boolean;
+  /** Trees, bushes, beds and other plants: species, year planted, water and sun (#241). */
+  plant?: Plant;
   /** A downpipe: the item on the same floor it empties into, e.g. a rain barrel (#242); unset: the ground. */
   drainsTo?: string;
 }
@@ -253,7 +256,7 @@ export interface CustomEntourageDef {
 }
 
 /** What a service line carries (#83). */
-export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'ventilation' | 'conduit' | 'network' | 'other';
+export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'ventilation' | 'conduit' | 'network' | 'phone' | 'other';
 /** Where it runs: in a wall, under the floor, in the ceiling, in the ground outside, or on the surface. */
 export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface';
 

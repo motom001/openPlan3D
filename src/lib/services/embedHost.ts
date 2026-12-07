@@ -19,6 +19,7 @@ import { liveLights, readLiveLights } from '$lib/stores/liveLights';
 import { liveShutters, readLiveShutters } from '$lib/stores/liveShutters';
 import { viewTap, type ViewTap } from '$lib/stores/viewTap';
 import { liveSun, readLiveSun } from '$lib/stores/liveSun';
+import { liveAlerts, readLiveAlerts } from '$lib/stores/liveAlerts';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizedNorth } from '$lib/utils/northArrow';
@@ -33,7 +34,7 @@ import { setHostTopics } from '$lib/stores/topics';
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
  *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, connections?, topics? },
- *                  `states` { openings, lights?, shutters?, sun? }, `marks` { marks, focus? } (drawn over the plan, never saved)
+ *                  `states` { openings, lights?, shutters?, sun?, alerts? }, `marks` { marks, focus? } (drawn over the plan, never saved)
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -305,6 +306,7 @@ export function startEmbedHost(
       liveLights.set(readLiveLights((event.data as { lights?: unknown }).lights));
       liveShutters.set(readLiveShutters((event.data as { shutters?: unknown }).shutters));
       liveSun.set(readLiveSun((event.data as { sun?: unknown }).sun));
+      liveAlerts.set(readLiveAlerts((event.data as { alerts?: unknown }).alerts));
       return;
     }
     // Marks point at something in the plan; like live states they are only drawn.
