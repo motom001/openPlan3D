@@ -12,6 +12,7 @@ import { linkLines } from './buildingLinks';
 import { terrainPoints, triangulate, type TerrainPoint } from './terrain';
 import { terrainEditable, TERRAIN_HANDLE_RADIUS } from './terrainEditing';
 import { boundaryEditable, boundaryHandles, BOUNDARY_HANDLE_RADIUS } from './boundaryEditing';
+import { drawGardenAreas } from './gardenAreasCanvas';
 import { drawRain } from './rainCanvas';
 
 /**
@@ -104,23 +105,24 @@ export function drawPlotContext(cs: CanvasState): void {
   for (const { building, floor } of otherBuildingFloors(project)) drawOtherBuilding(cs, building.name, floor);
   drawLinks(cs, linkLines(project));
   drawTerrain(cs, terrainPoints(project), terrainEditable());
+  drawGardenAreas(cs, project);
   if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
   if (project.site?.boundary && boundaryEditable()) drawBoundaryHandles(cs, project.site.boundary);
   drawRain(cs);
 }
 
 /** Corners as filled dots, the side handles that add a corner as hollow ones (#204). */
-function drawBoundaryHandles(cs: CanvasState, boundary: Point[]) {
+export function drawBoundaryHandles(cs: CanvasState, boundary: Point[], stroke = BOUNDARY_STROKE) {
   const { ctx } = cs, { corners, middles } = boundaryHandles(boundary);
   ctx.save();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = BOUNDARY_STROKE;
+  ctx.strokeStyle = stroke;
   for (const [points, filled, r] of [[middles, false, BOUNDARY_HANDLE_RADIUS - 4], [corners, true, BOUNDARY_HANDLE_RADIUS - 2]] as const) {
     for (const point of points) {
       const p = worldToScreen(cs, point.x, point.y);
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = filled ? BOUNDARY_STROKE : '#ffffff';
+      ctx.fillStyle = filled ? stroke : '#ffffff';
       ctx.fill();
       ctx.stroke();
     }

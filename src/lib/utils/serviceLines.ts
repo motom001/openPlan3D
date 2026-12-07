@@ -5,7 +5,7 @@
  */
 import type { Point, ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
 
-export const SERVICE_LINE_KINDS: readonly ServiceLineKind[] = ['electrical', 'water', 'heating', 'gas', 'air', 'conduit', 'network', 'other'];
+export const SERVICE_LINE_KINDS: readonly ServiceLineKind[] = ['electrical', 'water', 'heating', 'gas', 'air', 'ventilation', 'conduit', 'network', 'other'];
 export const SERVICE_LINE_RUNS: readonly ServiceLineRun[] = ['wall', 'floor', 'ceiling', 'ground', 'surface'];
 
 /** The usual colour of each kind on installation drawings. */
@@ -15,14 +15,15 @@ export const SERVICE_LINE_COLORS: Readonly<Record<ServiceLineKind, string>> = {
   heating: '#ea580c',
   gas: '#ca8a04',
   air: '#0891b2',
+  ventilation: '#0f766e',
   conduit: '#6b7280',
   network: '#16a34a',
   other: '#7c3aed',
 };
 
-/** Outer diameter in cm when none is given: a cable, a pipe, a conduit. */
+/** Outer diameter in cm when none is given: a cable, a pipe, a conduit, a ventilation duct (DN 125). */
 export const SERVICE_LINE_DIAMETERS: Readonly<Record<ServiceLineKind, number>> = {
-  electrical: 1.2, water: 2, heating: 2, gas: 2.2, air: 2, conduit: 2.5, network: 0.8, other: 2,
+  electrical: 1.2, water: 2, heating: 2, gas: 2.2, air: 2, ventilation: 12.5, conduit: 2.5, network: 0.8, other: 2,
 };
 
 /** Height above the floor surface (cm) a new line gets for where it runs; the ceiling follows the storey height. */
