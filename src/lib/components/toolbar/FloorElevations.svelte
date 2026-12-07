@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { currentProject, updateFloorElevation, updateFloorSlabThickness, updateFloorWallHeight, DEFAULT_WALL_HEIGHT } from '$lib/stores/project';
+  import { currentProject, updateFloorElevation, updateFloorSlabMaterial, updateFloorSlabThickness, updateFloorWallHeight, DEFAULT_WALL_HEIGHT } from '$lib/stores/project';
+  import { SLAB_MATERIALS, type SlabMaterial } from '$lib/models/types';
   import { floorElevations, DEFAULT_FLOOR_SPACING } from '$lib/utils/floors';
   import { activeBuildingFloors } from '$lib/utils/buildings';
 
@@ -83,6 +84,17 @@
         <input type="number" min="0.01" step="any" value={floor.slabThickness ?? 5}
           oninput={(event) => editThickness(event, floor.id)} onblur={(event) => editThickness(event, floor.id)}
           class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 dark:text-gray-100" />
+      </label>
+      <label class="block text-sm text-gray-700 dark:text-gray-300">
+        {$t('floors.slabMaterial', { name: floor.name })}
+        <select value={floor.slabMaterial ?? ''}
+          onchange={(event) => { const value = event.currentTarget.value; updateFloorSlabMaterial(floor.id, value === '' ? undefined : value as SlabMaterial); }}
+          class="mt-1 w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 dark:text-gray-100">
+          <option value="">{$t('wallProperties.builtOfUnset')}</option>
+          {#each SLAB_MATERIALS as material (material)}
+            <option value={material}>{$t(`wallBuild.${material}`)}</option>
+          {/each}
+        </select>
       </label>
       <p class="text-xs text-gray-500 dark:text-gray-400">{$t('floors.slabHelp')}</p>
       <button type="button" disabled={floor.slabThickness === undefined}
