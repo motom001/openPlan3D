@@ -13,6 +13,7 @@ import { terrainPoints, triangulate, type TerrainPoint } from './terrain';
 import { terrainEditable, TERRAIN_HANDLE_RADIUS } from './terrainEditing';
 import { boundaryEditable, boundaryHandles, BOUNDARY_HANDLE_RADIUS } from './boundaryEditing';
 import { drawGardenAreas } from './gardenAreasCanvas';
+import { drawRain } from './rainCanvas';
 
 /**
  * The rest of the plot around the floor being edited (#203): the plot boundary and the other
@@ -107,6 +108,7 @@ export function drawPlotContext(cs: CanvasState): void {
   drawGardenAreas(cs, project);
   if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
   if (project.site?.boundary && boundaryEditable()) drawBoundaryHandles(cs, project.site.boundary);
+  drawRain(cs);
 }
 
 /** Corners as filled dots, the side handles that add a corner as hollow ones (#204). */

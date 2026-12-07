@@ -60,6 +60,7 @@
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
   import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
+  import { rain } from '$lib/stores/rain';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
   import ServiceLineRoute from './ServiceLineRoute.svelte';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
@@ -91,7 +92,7 @@
   // Events and subscriptions coalesce into one frame; no idle polling.
   let drawing: ReturnType<typeof createDrawScheduler> | undefined;
   function markDirty() { drawing?.invalidate(); }
-  onDestroy(locale.subscribe(() => markDirty()));
+  onDestroy(locale.subscribe(() => markDirty())); onDestroy(rain.subscribe(() => markDirty())); // The rain run-off (#244)
   // The screen follows the theme; exports build their own CanvasState and stay light.
   let palette = LIGHT_CANVAS;
   onDestroy(resolvedTheme.subscribe((theme) => { palette = canvasPalette(theme); markDirty(); }));

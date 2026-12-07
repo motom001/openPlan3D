@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -2290,7 +2290,7 @@
   function rebuildScene(force = false) {
     const project = get(currentProject);
     if (!project || !currentFloor) return;
-    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights)) + JSON.stringify(get(liveShutters));
+    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights)) + JSON.stringify(get(liveShutters)) + (get(rain) ? `rain:${get(rain)!.strength}:${get(rain)!.total}` : '');
     if (!force && signature === renderedSignature) return;
     const walkingPosition = walkthroughMode ? camera.position.clone() : null;
     const walkingRotation = walkthroughMode ? camera.quaternion.clone() : null;
@@ -2304,7 +2304,7 @@
       sceneGround.position.y = -1;
       buildWalls(currentFloor);
       buildStairwell(stairwellView(project.floors, currentFloor.id));
-    } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } const ground = terrainMesh(project, currentFloor, showAllFloors); if (ground) wallGroup.add(ground); // Other buildings, grey (#203), and the ground (#204)
+    } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } const ground = terrainMesh(project, currentFloor, showAllFloors); if (ground) wallGroup.add(ground); const water = rainLines(project, get(rain), currentFloor, showAllFloors); if (water) wallGroup.add(water); // Other buildings, grey (#203), and the ground (#204)
     for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof);
     for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
@@ -2564,7 +2564,7 @@
     });
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
-    const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); });
+    const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopRain = rain.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts());
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
     const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north)); updateSunPosition(); };
@@ -2598,7 +2598,7 @@
       unsub();
       stopSettings();
       stopLive(); stopStudy(); stopAlerts();
-      stopShutters();
+      stopShutters(); stopRain();
       stopLights();
       stopSun();
       stopServiceLines();
