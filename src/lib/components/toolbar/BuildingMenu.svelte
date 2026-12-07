@@ -5,18 +5,20 @@
    * the floor menu. Locked buildings are listed but cannot be chosen.
    */
   import { onMount } from 'svelte';
+  import RoofDialog from './RoofDialog.svelte';
   import { t } from '$lib/i18n';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
   import { MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
   import { currentProject } from '$lib/stores/project';
   import { activeBuilding, activeKey, hasSeveralBuildings, onSite } from '$lib/utils/buildings';
-  import { setActiveBuilding, renameBuilding, removeBuilding, linkBuilding } from '$lib/stores/buildings';
+  import { setActiveBuilding, renameBuilding, removeBuilding, linkBuilding, unlockBuilding } from '$lib/stores/buildings';
 
   const buildings = $derived(($currentProject?.buildings ?? []).map(b => ({ id: b.id, name: b.name, locked: b.locked === true })));
   // The plot comes first once it has a level of its own (#204).
   const site = $derived($currentProject?.site && $currentProject.floors.some(f => f.buildingId === $currentProject!.site!.id) ? $currentProject.site.id : undefined);
   const editingSite = $derived(onSite($currentProject));
   const shown = $derived(hasSeveralBuildings($currentProject));
+  let roofOpen = $state(false);
   const active = $derived(activeBuilding($currentProject));
 
   // A link building (#204) joins two of the others; both choices together make the link.
@@ -58,6 +60,8 @@
   });
 
   const item = 'w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left';
+  // Buildings the host handed over locked: the reason and a way to unlock them, in the same menu.
+  const lockedOnes = $derived(buildings.filter(b => b.locked));
 </script>
 
 {#if shown}
@@ -110,6 +114,14 @@
             {/each}
           </div>
         {/if}
+        <button class={item} data-roof disabled={!active || active.locked} onclick={() => { roofOpen = true; open = false; }}>{$t('roof.menu')}…</button>
+        {#if lockedOnes.length}
+          <hr class="my-1 border-gray-100" />
+          <p class="px-3 py-1 text-xs text-gray-500" data-locked-reason>{$t('buildings.lockedReason')}</p>
+          {#each lockedOnes as b (b.id)}
+            <button class={item} data-unlock-building={b.id} onclick={() => { unlockBuilding(b.id); open = false; }}>{$t('buildings.unlock', { name: b.name })}</button>
+          {/each}
+        {/if}
         <hr class="my-1 border-gray-100" />
         <button class="{item} text-red-700! disabled:opacity-40" disabled={!active || active.locked || buildings.length <= 1}
           onclick={() => { if (active) removeBuilding(active.id); open = false; }}>{$t('buildings.remove')}</button>
@@ -117,3 +129,4 @@
     {/if}
   </div>
 {/if}
+<RoofDialog bind:open={roofOpen} />

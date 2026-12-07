@@ -84,6 +84,21 @@ export function renameBuilding(buildingId: string, name: string) {
   endUndoGroup('Renamed building');
 }
 
+/**
+ * Unlock a building the host handed over locked (DomusVox: a shed or garage from the plot's map
+ * data), so it can be edited here; the host keeps the edited version. One Undo step.
+ */
+export function unlockBuilding(buildingId: string) {
+  const p = get(currentProject);
+  const building = p?.buildings?.find(b => b.id === buildingId);
+  if (!p || !building?.locked) return;
+  beginUndoGroup();
+  p.buildings = p.buildings!.map(b => (b.id === buildingId ? { ...b, locked: false } : b));
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+  endUndoGroup('Unlocked building');
+}
+
 /** Remove a building with its floors. The last building cannot be removed; neither can a locked one. */
 export function removeBuilding(buildingId: string) {
   const p = get(currentProject);

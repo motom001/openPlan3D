@@ -11,7 +11,7 @@ test('puts a gable roof on the floor and saves it with the plan', async ({ page 
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/editor');
   await page.getByRole('button', { name: 'Floor options', exact: true }).click();
-  await page.getByRole('button', { name: 'Roof…', exact: true }).click();
+  await page.getByRole('button', { name: 'Roof of the house…', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Roof' });
   await dialog.getByRole('combobox', { name: 'Shape' }).selectOption({ label: 'Gable' });
   const pitch = dialog.getByRole('spinbutton', { name: 'Pitch (°)' });
@@ -31,7 +31,7 @@ test('puts a gable roof on the floor and saves it with the plan', async ({ page 
 test('hangs gutters along the eaves (#242)', async ({ page }) => {
   await page.goto('/editor');
   await page.getByRole('button', { name: 'Floor options', exact: true }).click();
-  await page.getByRole('button', { name: 'Roof…', exact: true }).click();
+  await page.getByRole('button', { name: 'Roof of the house…', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Roof' });
   await dialog.getByRole('combobox', { name: 'Shape' }).selectOption({ label: 'Gable' });
   await dialog.getByRole('combobox', { name: 'Ridge' }).selectOption({ label: 'Top to bottom' });

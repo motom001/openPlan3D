@@ -1,20 +1,23 @@
 <script lang="ts">
   /**
-   * The roof on the active floor (#230): shape, pitch, overhang, ridge direction and colour. Each
-   * change shows at once in 3D and is one undo step; "No roof" takes it off.
+   * The building's roof (#230): shape, pitch, overhang, ridge direction and colour. It sits on the
+   * building's top floor, whatever floor is being edited; a roof found on a lower floor can be
+   * taken off here. Each change shows at once in 3D and is one undo step; "No roof" takes it off.
    */
   import { t } from '$lib/i18n';
   import { modalDialog } from '$lib/utils/modalDialog';
   import { currentProject } from '$lib/stores/project';
-  import { setRoof } from '$lib/stores/roofs';
+  import { extraRoofFloors, roofFloor, setRoof } from '$lib/stores/roofs';
   import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, roofFootprint, type Roof, type RoofShape } from '$lib/utils/roof';
   import { eaveSides, type GutterSide } from '$lib/utils/gutters';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   const close = () => { open = false; };
 
-  const floor = $derived($currentProject?.floors.find(f => f.id === $currentProject?.activeFloorId));
+  const floor = $derived($currentProject ? roofFloor($currentProject.floors, $currentProject.activeFloorId) : undefined);
   const roof = $derived(floor?.roof);
+  // Roofs on lower floors of the same building sit inside the house: shown here to take off.
+  const extra = $derived($currentProject ? extraRoofFloors($currentProject.floors, $currentProject.activeFloorId) : []);
 
   function change(next: Partial<Roof>) {
     if (!floor || !roof) return;
@@ -52,6 +55,12 @@
       </div>
       <div class="overflow-y-auto px-5 pb-5 grid grid-cols-2 gap-3">
         <p class="col-span-2 text-xs text-gray-500 dark:text-gray-400">{$t('roof.hint', { floor: floor.name })}</p>
+        {#each extra as lower (lower.id)}
+          <div class="col-span-2 rounded border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs text-amber-800" role="note" data-roof-extra>
+            {$t('roof.extra', { floor: lower.name })}
+            <button class="mt-1 block underline" onclick={() => setRoof(lower.id, undefined)}>{$t('roof.removeExtra', { floor: lower.name })}</button>
+          </div>
+        {/each}
         <label class="col-span-2"><span class={label}>{$t('roof.shape')}</span>
           <select class={field} value={roof?.shape ?? ''} onchange={(e) => chooseShape(e.currentTarget.value)}>
             <option value="">{$t('roof.none')}</option>
