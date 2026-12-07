@@ -740,7 +740,7 @@ export const en = {
   "canvasDisplay.snapChoiceFine": "{step} – fine",
   "canvasDisplay.snapChoiceGrid": "{step} – grid",
   "canvasDisplay.snapMenuHint": "Snapping: off, fine or grid step, and to walls",
-  "canvasDisplay.snapKeyHint": "S switches between the two steps.",
+  "canvasDisplay.snapKeyHint": "S switches between {fine} and {grid}.",
   "canvasDisplay.furniture": "Furniture",
   "canvasDisplay.rulers": "Rulers",
   "canvasDisplay.map": "Map",

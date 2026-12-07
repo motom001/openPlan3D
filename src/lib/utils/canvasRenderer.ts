@@ -125,7 +125,9 @@ export function drawGrid(
   if (!cs.ctx || !showGrid) return;
   const { ctx, width, height, zoom, camX, camY } = cs;
   const GRID = 20;
-  const step = (snapToGrid ? gridSize : GRID) * zoom;
+  let step = (snapToGrid ? gridSize : GRID) * zoom;
+  // A 1 or 5 cm grid (#97) would fill the plan with lines: draw every tenth line until they stand apart.
+  while (step > 0 && step < 4 && step * 10 <= 100 * zoom) step *= 10;
   if (step < 4) return;
 
   ctx.strokeStyle = paletteOf(cs).gridMinor;

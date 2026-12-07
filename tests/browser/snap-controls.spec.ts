@@ -77,3 +77,22 @@ test('on a phone the status bar is the place for snapping', async ({ page }) => 
   await choice.getByRole('radio', { name: 'Off – place freely', exact: true }).check();
   await expect(snap).toHaveText('🧲 Snap off');
 });
+
+test('a 1 cm step becomes the grid step, and S switches between it and 10 cm (#97)', async ({ page }) => {
+  await page.goto('/editor');
+  const snap = page.locator('[data-snap-button]');
+  await snap.click();
+  const choice = page.getByRole('group', { name: 'Snapping', exact: true });
+  await expect(choice.getByRole('radio', { name: '5 cm', exact: true })).not.toBeChecked();
+  await choice.getByRole('radio', { name: '1 cm', exact: true }).check();
+  await expect(snap).toHaveText('🧲 Snap 1 cm');
+  await expect(choice.getByRole('radio', { name: '1 cm – grid', exact: true })).toBeChecked();
+  await expect(choice.getByRole('radio', { name: '25 cm', exact: true })).toBeVisible();
+  await expect(choice).toContainText('S switches between 10 cm and 1 cm.');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-save-button]').press('s');
+  await expect(snap).toHaveText('🧲 Snap 10 cm');
+  await page.locator('[data-save-button]').press('s');
+  await expect(snap).toHaveText('🧲 Snap 1 cm');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('o3d_settings') ?? '{}').gridSize)).toBe(1);
+});

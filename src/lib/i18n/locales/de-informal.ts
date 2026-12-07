@@ -91,7 +91,7 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "assistantError.unavailable": "Das Teilen mit Assistenten ist gerade nicht verfügbar. Lade stattdessen das Projektpaket herunter und häng es an.",
   "assistantError.invalidResponse": "Der Freigabeserver hat eine ungültige Antwort zurückgegeben. Lade stattdessen das Projektpaket herunter und häng es an.",
   "toolbarView.pickHint": "Wähl im Grundriss eine Wand, um ihre Ansicht zu sehen – zum Abbrechen erneut drücken oder Esc",
-  "canvasDisplay.snapKeyHint": "Mit S wechselst du zwischen den beiden Schritten.",
+  "canvasDisplay.snapKeyHint": "Mit S wechselst du zwischen {fine} und {grid}.",
   "canvasHints.pick": "Klick auf eine Wand, um ihre Ansicht zu sehen – Esc zum Abbrechen",
   "canvasHints.pickTouch": "Tipp auf eine Wand, um ihre Ansicht zu sehen",
   "canvasHints.start": "Fang mit deinem Grundriss an",

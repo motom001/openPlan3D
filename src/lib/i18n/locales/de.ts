@@ -740,7 +740,7 @@ export const de = {
   "canvasDisplay.snapChoiceFine": "{step} – fein",
   "canvasDisplay.snapChoiceGrid": "{step} – Raster",
   "canvasDisplay.snapMenuHint": "Einrasten: aus, fein oder am Raster, und an Wänden",
-  "canvasDisplay.snapKeyHint": "Mit S wechseln Sie zwischen den beiden Schritten.",
+  "canvasDisplay.snapKeyHint": "Mit S wechseln Sie zwischen {fine} und {grid}.",
   "canvasDisplay.furniture": "Möbel",
   "canvasDisplay.rulers": "Lineale",
   "canvasDisplay.map": "Übersicht",
