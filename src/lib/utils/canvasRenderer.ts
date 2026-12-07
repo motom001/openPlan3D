@@ -12,6 +12,7 @@ import { bifoldPoints } from './doorSymbol';
  */
 import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, Floor, Annotation } from '$lib/models/types';
 import type { Room } from '$lib/models/types';
+import { roomTypeOfName, type RoomTypeKey } from '$lib/i18n/roomTypeNames';
 import type { CanvasState } from '$lib/utils/canvasInteraction';
 import { paletteOf } from '$lib/utils/canvasPalette';
 import type { ProjectSettings } from '$lib/stores/settings';
@@ -24,7 +25,6 @@ import { getWallTextureCanvas, getFloorTextureCanvas } from '$lib/utils/textureG
 import { getEntourageDef } from '$lib/utils/entourageCatalog';
 import type { EntourageItem, CustomEntourageDef } from '$lib/models/types';
 import { interiorRoomExtent } from '$lib/utils/interiorArea';
-import { openingDistances } from '$lib/utils/openingDistances';
 import { openingAreaInside } from '$lib/utils/stairwell';
 
 // ── Wall geometry helpers ────────────────────────────────────────────
@@ -430,20 +430,6 @@ export function drawWall(
 
 // ── Door drawing ─────────────────────────────────────────────────────
 
-/** A small lock at the middle of a locked wall (#32), so nobody wonders why it does not move. */
-export function drawWallLock(cs: CanvasState, w: Wall): void {
-  if (!w.locked) return;
-  const { ctx } = cs;
-  const at = w.curvePoint ?? { x: (w.start.x + w.end.x) / 2, y: (w.start.y + w.end.y) / 2 };
-  const p = wts(cs, at.x, at.y);
-  ctx.save();
-  ctx.font = '11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('🔒', p.x, p.y);
-  ctx.restore();
-}
-
 export function drawDoorOnWall(cs: CanvasState, wall: Wall, door: Door): void {
   const { ctx, zoom } = cs;
   const t = door.position;
@@ -832,31 +818,38 @@ export function drawWindowOnWall(cs: CanvasState, wall: Wall, win: Win): void {
 
 // ── Door/Window distance dimensions ──────────────────────────────────
 
-export function drawDoorDistanceDimensions(cs: CanvasState, wall: Wall, door: Door, dimSettings: ProjectSettings, allWalls: Wall[] = []): void {
-  drawOpeningDistanceDimensions(cs, wall, door, dimSettings, allWalls);
-}
+/** Along-wall spans (cm from the wall's start) of an opening's two clear distances; see openingClearDistance.ts. */
+export interface OpeningDistanceSpans { clear: boolean; fromA: number; fromB: number; spanA: { from: number; to: number }; spanB: { from: number; to: number } }
 
-export function drawWindowDistanceDimensions(cs: CanvasState, wall: Wall, window: Win, dimSettings: ProjectSettings, allWalls: Wall[] = []): void {
-  drawOpeningDistanceDimensions(cs, wall, window, dimSettings, allWalls);
-}
-
-/** The distances of a door or window to what lies beside it, as blue labels on the wall (#17). */
-function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { position: number; width: number }, dimSettings: ProjectSettings, allWalls: Wall[]): void {
+/**
+ * The two blue distance labels of a selected door or window. Without `clear` (Centerline, or a
+ * curved wall): from the opening's centre to the wall's end points. With it (Edge to edge): from
+ * each edge of the opening to the wall face the distance is measured to.
+ */
+function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { position: number }, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans): void {
   const { ctx, zoom } = cs;
   const wLength = wallLength(wall);
   if (wLength < 10) return;
-  const d = openingDistances(wall, allWalls, opening.position, opening.width, dimSettings.wallMeasureMode);
-  const at = (cm: number) => { const p = wallPointAt(wall, cm / wLength); return wts(cs, p.x, p.y); };
-  const spans: [{ x: number; y: number }, { x: number; y: number }, number][] = [
-    [at(d.a.from), at(d.a.to), d.fromA],
-    [at(d.b.from), at(d.b.to), d.fromB],
-  ];
+
+  let lines: [{ x: number; y: number }, { x: number; y: number }, number][];
+  if (clear?.clear && !wall.curvePoint) {
+    const ux = (wall.end.x - wall.start.x) / wLength, uy = (wall.end.y - wall.start.y) / wLength;
+    const at = (cm: number) => wts(cs, wall.start.x + ux * cm, wall.start.y + uy * cm);
+    lines = [[at(clear.spanA.from), at(clear.spanA.to), clear.fromA], [at(clear.spanB.from), at(clear.spanB.to), clear.fromB]];
+  } else {
+    const center = wallPointAt(wall, opening.position);
+    const centerScreen = wts(cs, center.x, center.y);
+    lines = [
+      [centerScreen, wts(cs, wall.start.x, wall.start.y), wLength * opening.position],
+      [centerScreen, wts(cs, wall.end.x, wall.end.y), wLength * (1 - opening.position)],
+    ];
+  }
 
   if (dimSettings.showExtensionLines) {
     ctx.strokeStyle = '#3b82f6';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
-    for (const [from, to] of spans) { ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); }
+    for (const [from, to] of lines) { ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); }
     ctx.setLineDash([]);
   }
 
@@ -865,7 +858,7 @@ function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { p
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  for (const [from, to, dist] of spans) {
+  for (const [from, to, dist] of lines) {
     const midPoint = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     const labelText = formatLength(dist, dimSettings.units);
     const textWidth = ctx.measureText(labelText).width;
@@ -878,6 +871,14 @@ function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { p
     ctx.fillStyle = '#ffffff';
     ctx.fillText(labelText, midPoint.x, midPoint.y);
   }
+}
+
+export function drawDoorDistanceDimensions(cs: CanvasState, wall: Wall, door: Door, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans): void {
+  drawOpeningDistanceDimensions(cs, wall, door, dimSettings, clear);
+}
+
+export function drawWindowDistanceDimensions(cs: CanvasState, wall: Wall, window: Win, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans): void {
+  drawOpeningDistanceDimensions(cs, wall, window, dimSettings, clear);
 }
 
 // ── Furniture drawing ────────────────────────────────────────────────
@@ -1412,17 +1413,18 @@ export function drawAnnotations(cs: CanvasState, floor: Floor, selectedAnnotatio
 
 // ── Rooms ────────────────────────────────────────────────────────────
 
-const ROOM_FILLS_BY_TYPE: Record<string, string> = {
-  'Living Room': 'rgba(96, 165, 250, 0.08)',
-  'Bedroom': 'rgba(167, 139, 250, 0.08)',
-  'Kitchen': 'rgba(251, 191, 36, 0.08)',
-  'Bathroom': 'rgba(45, 212, 191, 0.08)',
-  'Dining Room': 'rgba(251, 146, 60, 0.08)',
-  'Office': 'rgba(52, 211, 153, 0.08)',
-  'Hallway': 'rgba(156, 163, 175, 0.06)',
-  'Closet': 'rgba(244, 114, 182, 0.06)',
-  'Laundry': 'rgba(129, 140, 248, 0.08)',
-  'Garage': 'rgba(163, 163, 163, 0.08)',
+// A room named after a type ("Kitchen", or the same word in another interface language) is tinted and patterned for it.
+const ROOM_FILLS_BY_TYPE: Partial<Record<RoomTypeKey, string>> = {
+  livingRoom: 'rgba(96, 165, 250, 0.08)',
+  bedroom: 'rgba(167, 139, 250, 0.08)',
+  kitchen: 'rgba(251, 191, 36, 0.08)',
+  bathroom: 'rgba(45, 212, 191, 0.08)',
+  diningRoom: 'rgba(251, 146, 60, 0.08)',
+  office: 'rgba(52, 211, 153, 0.08)',
+  hallway: 'rgba(156, 163, 175, 0.06)',
+  closet: 'rgba(244, 114, 182, 0.06)',
+  laundryRoom: 'rgba(129, 140, 248, 0.08)',
+  garage: 'rgba(163, 163, 163, 0.08)',
 };
 const ROOM_FILLS_DEFAULT = [
   'rgba(167, 139, 250, 0.07)', 'rgba(96, 165, 250, 0.07)', 'rgba(52, 211, 153, 0.07)',
@@ -1441,14 +1443,14 @@ export function getRoomFill(room: Room, index: number): string {
     const b = parseInt(hex.substring(4, 6), 16);
     return `rgba(${r}, ${g}, ${b}, ${solid ? 0.45 : 0.12})`;
   }
-  return ROOM_FILLS_BY_TYPE[room.name] ?? ROOM_FILLS_DEFAULT[index % ROOM_FILLS_DEFAULT.length];
+  return ROOM_FILLS_BY_TYPE[roomTypeOfName(room.name) ?? 'pantry'] ?? ROOM_FILLS_DEFAULT[index % ROOM_FILLS_DEFAULT.length];
 }
 
 type FloorPatternType = 'wood' | 'tile' | 'stone' | 'none';
-const ROOM_FLOOR_PATTERN: Record<string, FloorPatternType> = {
-  'Living Room': 'wood', 'Bedroom': 'wood', 'Office': 'wood', 'Dining Room': 'wood', 'Hallway': 'wood',
-  'Kitchen': 'tile', 'Bathroom': 'tile', 'Laundry': 'tile',
-  'Garage': 'stone', 'Closet': 'none',
+const ROOM_FLOOR_PATTERN: Partial<Record<RoomTypeKey, FloorPatternType>> = {
+  livingRoom: 'wood', bedroom: 'wood', office: 'wood', diningRoom: 'wood', hallway: 'wood',
+  kitchen: 'tile', bathroom: 'tile', laundryRoom: 'tile',
+  garage: 'stone', closet: 'none',
 };
 
 export function drawRoomFloorPattern(cs: CanvasState, room: Room, screenPoly: Point[], holes: Point[][] = []): void {
@@ -1476,7 +1478,7 @@ export function drawRoomFloorPattern(cs: CanvasState, room: Room, screenPoly: Po
     }
   }
 
-  const pattern = ROOM_FLOOR_PATTERN[room.name] ?? 'wood';
+  const pattern = ROOM_FLOOR_PATTERN[roomTypeOfName(room.name) ?? 'pantry'] ?? 'wood';
   if (pattern === 'none' || zoom < 0.3) return;
 
   ctx.save();

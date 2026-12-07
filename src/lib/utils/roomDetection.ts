@@ -3,6 +3,7 @@ import { locale, translate } from '$lib/i18n';
 import type { Wall, Point, Room, Floor } from '$lib/models/types';
 import { wallPathSpans } from './wallProfiles';
 import { roomHoles, roomInteriorPoint } from './roomNesting';
+import { defaultRoomName } from './defaultNames';
 
 const EPSILON = 5; // snap distance for matching endpoints
 
@@ -302,7 +303,7 @@ function detectSplitRooms(splitEdges: Edge[]): RoomFace[] {
       polygons.push(poly);
       rooms.push({
         id: `room-${roomCount}-${Date.now()}`,
-        name: translate(get(locale), 'roomNames.numbered', { number: roomCount }),
+        name: defaultRoomName(roomCount),
         walls: uniqueWalls,
         floorTexture: 'hardwood',
         area: Math.round(area / 10000 * 100) / 100, // cm² to m²
