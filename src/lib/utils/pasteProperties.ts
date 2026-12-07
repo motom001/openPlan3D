@@ -23,7 +23,7 @@ type Rule = { list: keyof Floor; copied: readonly string[]; alike: readonly stri
 
 export const PROPERTY_RULES = {
   wall: { list: 'walls', ...fields<Wall>()({
-    copied: ['thickness', 'height', 'startHeight', 'endHeight', 'color', 'texture', 'interiorColor', 'interiorTexture', 'exteriorColor', 'exteriorTexture'],
+    copied: ['thickness', 'height', 'startHeight', 'endHeight', 'color', 'texture', 'interiorColor', 'interiorTexture', 'exteriorColor', 'exteriorTexture', 'material'],
     kept: ['id', 'start', 'end', 'curvePoint', 'details', 'locked'] }) },
   // Hinge side and opening side say how the door sits in its wall, like a rotation.
   door: { list: 'doors', ...fields<Door>()({
