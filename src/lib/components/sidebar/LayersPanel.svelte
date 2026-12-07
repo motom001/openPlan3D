@@ -131,7 +131,7 @@
     const furnitureGroups = new Map<string, { key: string; label: string; items: Item[] }>();
     const furnitureItems = f.furniture.map((fi) => {
       const cat = getCatalogItem(fi.catalogId);
-      const item = { id: fi.id, label: customModelName(fi, $currentProject) ?? furnitureName(fi.catalogId, $locale), icon: cat?.icon ?? '📦', place: inRoom(fi.position) };
+      const item = { id: fi.id, label: fi.name || (customModelName(fi, $currentProject) ?? furnitureName(fi.catalogId, $locale)), icon: cat?.icon ?? '📦', place: inRoom(fi.position) };
       const group = cat?.category ?? 'Imported';
       if (!furnitureGroups.has(group)) {
         const labelKey = catalogCategoryLabels[group];
