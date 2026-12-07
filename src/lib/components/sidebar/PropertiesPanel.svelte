@@ -44,6 +44,7 @@
   import PropertiesPin from './PropertiesPin.svelte';
   import PlantProperties from './PlantProperties.svelte';
   import { isPlant } from '$lib/utils/plants';
+  import DownpipeProperties from './DownpipeProperties.svelte';
 
   let floor = $state<Floor | null>(null);
   let selId: string | null = $state(null);
@@ -996,6 +997,7 @@
       <p class="text-xs text-gray-500">{$t('furnitureProperties.appearanceHelp')}</p>
 
       {#if isPlant(selectedFurniture)}<PlantProperties item={selectedFurniture} />{/if}
+      {#if selectedFurniture.catalogId === 'downpipe'}<DownpipeProperties item={selectedFurniture} furniture={floor?.furniture ?? []} />{/if}
       
       <!-- Rotation -->
       <label class="block">

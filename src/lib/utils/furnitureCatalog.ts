@@ -257,6 +257,7 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'trellis', name: 'Trellis', category: 'Garden Structures', icon: '🌿', color: '#92400e', width: 150, depth: 10, height: 200 },
   { id: 'arbor', name: 'Garden Arbor', category: 'Garden Structures', icon: '🌿', color: '#92400e', width: 150, depth: 60, height: 230 },
   { id: 'compost_bin', name: 'Compost Bin', category: 'Garden Structures', icon: '🗑️', color: '#422006', width: 80, depth: 80, height: 90 },
+  { id: 'downpipe', name: 'Downpipe', category: 'Garden Structures', icon: '🌧️', color: '#8a8f96', width: 10, depth: 10, height: 300 },
   { id: 'rain_barrel', name: 'Rain Barrel', category: 'Garden Structures', icon: '🛢️', color: '#3b82f6', width: 60, depth: 60, height: 90 },
   { id: 'bird_bath', name: 'Bird Bath', category: 'Garden Structures', icon: '🐦', color: '#d6d3d1', width: 50, depth: 50, height: 80 },
   { id: 'fountain', name: 'Garden Fountain', category: 'Garden Structures', icon: '⛲', color: '#94a3b8', width: 120, depth: 120, height: 150 },

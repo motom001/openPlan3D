@@ -1045,7 +1045,7 @@ const iconDrawers: Record<string, DrawFn> = {
   },
   sofa: drawSofa,
   hedge_row: drawHedge, flower_bed: drawFlowers, boulder: drawBoulder, raised_garden_bed: drawBed2, sandbox: drawBed2,
-  pool_ladder: drawLadder, pool_lounge: drawLounger, compost_bin: drawSlatBox, rain_barrel: drawRoundThing(2), bird_bath: drawRoundThing(3),
+  pool_ladder: drawLadder, pool_lounge: drawLounger, compost_bin: drawSlatBox, rain_barrel: drawRoundThing(2), downpipe: drawRoundThing(1), bird_bath: drawRoundThing(3),
   statue: drawStatue, mailbox: drawMailbox, wall_sconce_outdoor: drawOutdoorLight, spot_light_outdoor: drawOutdoorLight,
   solar_path_light: drawOutdoorLight, flood_light: drawOutdoorLight, string_lights: drawStringLights, hearth_plate: drawRoundedPlate, security_camera: drawSecurityCamera,
   sofa_chaise: drawCornerSofa, desk_corner: drawCornerSofa, ottoman: drawBed2, speaker: drawRoundThing(2), speaker_small: drawRoundThing(2),

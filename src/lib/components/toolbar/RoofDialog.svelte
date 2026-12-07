@@ -7,7 +7,8 @@
   import { modalDialog } from '$lib/utils/modalDialog';
   import { currentProject } from '$lib/stores/project';
   import { setRoof } from '$lib/stores/roofs';
-  import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, type Roof, type RoofShape } from '$lib/utils/roof';
+  import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, roofFootprint, type Roof, type RoofShape } from '$lib/utils/roof';
+  import { eaveSides, type GutterSide } from '$lib/utils/gutters';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   const close = () => { open = false; };
@@ -25,6 +26,13 @@
     const shape = value as RoofShape;
     // Keep what was set when only the shape changes; a new roof starts from the usual values.
     setRoof(floor.id, roof ? { ...newRoof(shape), ...roof, shape, ...(shape === 'mansard' && !roof.upperPitch ? { pitch: 70, upperPitch: ROOF_DEFAULTS.upperPitch } : {}) } : newRoof(shape));
+  }
+  // Gutters only where the roof ends low (#242); a side that is no longer an eave keeps its choice.
+  const eaves = $derived(floor && roof ? eaveSides(roof, roofFootprint(floor) ?? { minX: 0, minY: 0, maxX: 1, maxY: 0 }) : []);
+  function toggleGutter(side: GutterSide, on: boolean) {
+    if (!roof) return;
+    const gutters = (roof.gutters ?? []).filter(s => s !== side).concat(on ? [side] : []);
+    change({ gutters: gutters.length ? gutters : undefined });
   }
   const number = (value: string, min: number, max: number) => {
     const n = Number(value);
@@ -74,6 +82,20 @@
           {/if}
           <label><span class={label}>{$t('roof.color')}</span>
             <input class="h-8 w-full rounded border border-gray-300" type="color" value={roof.color ?? ROOF_DEFAULTS.color} onchange={(e) => change({ color: e.currentTarget.value })} /></label>
+          {#if eaves.length}
+            <fieldset class="col-span-2" data-roof-gutters>
+              <legend class={label}>{$t('roof.gutters')}</legend>
+              <div class="flex flex-wrap gap-x-4 gap-y-1">
+                {#each eaves as side (side)}
+                  <label class="flex items-center gap-1 text-sm text-gray-800 dark:text-gray-100">
+                    <input type="checkbox" checked={roof.gutters?.includes(side) ?? false} onchange={(e) => toggleGutter(side, e.currentTarget.checked)} />
+                    {$t(`roof.gutterSide.${side}`)}
+                  </label>
+                {/each}
+              </div>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{$t('roof.guttersHint')}</p>
+            </fieldset>
+          {/if}
         {/if}
       </div>
     </div>

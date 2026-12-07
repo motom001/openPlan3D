@@ -5,6 +5,7 @@ import { activeKey, otherBuildingsAllFloors } from './buildings';
 import { greyOutBuilding } from './plot3d';
 import { roofBaseHeight, roofFootprint, ROOF_DEFAULTS, type Roof } from './roof';
 import { roofTriangles } from './roofGeometry';
+import { gutterMeshes } from './gutters';
 
 /** One roof as a mesh, on top of `floor`'s walls, `yOffset` cm up. Nothing in it can be picked. */
 export function roofMesh(floor: Floor & { roof: Roof }, yOffset: number): THREE.Mesh | undefined {
@@ -36,8 +37,13 @@ export function roofMeshes(project: Project, activeFloor: Floor, stacked: boolea
   const own = stacked ? project.floors.filter(f => f.buildingId === key && !others.has(f.id)) : [];
   return [...own, ...project.floors.filter(f => others.has(f.id))].flatMap(floor => {
     if (!floor.roof) return [];
-    const mesh = roofMesh(floor as Floor & { roof: Roof }, (elevations.get(floor.id) ?? 0) - base);
-    if (mesh && others.has(floor.id)) greyOutBuilding(mesh);
-    return mesh ? [mesh] : [];
+    const yOffset = (elevations.get(floor.id) ?? 0) - base;
+    const mesh = roofMesh(floor as Floor & { roof: Roof }, yOffset);
+    if (!mesh) return [];
+    // Gutters hang along the eaves (#242).
+    const box = roofFootprint(floor)!;
+    const parts: THREE.Object3D[] = [mesh, ...gutterMeshes(floor.roof, box, yOffset + roofBaseHeight(floor))];
+    if (others.has(floor.id)) parts.forEach(greyOutBuilding);
+    return parts;
   });
 }

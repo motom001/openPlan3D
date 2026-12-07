@@ -27,3 +27,23 @@ test('puts a gable roof on the floor and saves it with the plan', async ({ page 
   expect(project.floors[0].roof).toEqual({ shape: 'gable', pitch: 42, overhang: 40, ridge: 'y' });
   expect(errors).toEqual([]);
 });
+
+test('hangs gutters along the eaves (#242)', async ({ page }) => {
+  await page.goto('/editor');
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.getByRole('button', { name: 'Roof…', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Roof' });
+  await dialog.getByRole('combobox', { name: 'Shape' }).selectOption({ label: 'Gable' });
+  await dialog.getByRole('combobox', { name: 'Ridge' }).selectOption({ label: 'Top to bottom' });
+  // Only the eaves offer a gutter: with the ridge from top to bottom, left and right.
+  const gutters = dialog.getByRole('group', { name: 'Gutters' });
+  await expect(gutters.getByRole('checkbox')).toHaveCount(2);
+  await gutters.getByRole('checkbox', { name: 'Left' }).check();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
+  const project = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
+  expect(project.floors[0].roof.gutters).toEqual(['left']);
+});

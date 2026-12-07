@@ -153,6 +153,8 @@ export interface FurnitureItem {
   locked?: boolean;
   /** Trees, bushes, beds and other plants: species, year planted, water and sun (#241). */
   plant?: Plant;
+  /** A downpipe: the item on the same floor it empties into, e.g. a rain barrel (#242); unset: the ground. */
+  drainsTo?: string;
 }
 
 export interface ElementGroup {
