@@ -8,6 +8,7 @@ import { isDoorFrameColor } from './doorStyle';
 import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT } from './stairLevels';
 import { readBuildings } from './buildings'; import { readRoofs } from './roof';
 import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS } from './serviceLines';
+import { readPlant } from './plants';
 
 /** Read untrusted native files without mutating their input or the active editor. */
 export function readProject(value: unknown): Project {
@@ -145,6 +146,7 @@ export function readProject(value: unknown): Project {
       for (const key of ['width', 'depth', 'height']) if (item[key] !== undefined) positive(item[key], `${path}.${key}`);
       if (item.elevation !== undefined) number(item.elevation, `${path}.elevation`, 0, MAX_FURNITURE_ELEVATION);
       if (item.tilt !== undefined) number(item.tilt, `${path}.tilt`, 0, 90);
+      readPlant(item.plant, `${path}.plant`, fail);
       strings(item, ['color', 'material', 'sourceCategory', 'name'], path); booleans(item, ['locked'], path);
       if (item.slotColors !== undefined) {
         record(item.slotColors, `${path}.slotColors`);

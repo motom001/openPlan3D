@@ -1,3 +1,4 @@
+import type { Plant } from '$lib/utils/plants';
 import type { Roof } from '$lib/utils/roof';
 import type { Building, Site } from '$lib/utils/buildings';
 export interface Point { x: number; y: number; }
@@ -150,6 +151,8 @@ export interface FurnitureItem {
   /** Colour per named part of a custom model (its colorSlots), material name → "#rrggbb". */
   slotColors?: Record<string, string>;
   locked?: boolean;
+  /** Trees, bushes, beds and other plants: species, year planted, water and sun (#241). */
+  plant?: Plant;
 }
 
 export interface ElementGroup {
