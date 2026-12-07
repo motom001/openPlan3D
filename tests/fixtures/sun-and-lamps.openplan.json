@@ -1,0 +1,436 @@
+{
+ "id": "qa-sun-and-lamps",
+ "name": "Sun and lamps",
+ "north": 0,
+ "createdAt": "2026-12-07T00:00:00Z",
+ "updatedAt": "2026-12-07T00:00:00Z",
+ "buildings": [
+  {
+   "id": "house",
+   "name": "House"
+  },
+  {
+   "id": "garage",
+   "name": "Garage"
+  }
+ ],
+ "activeBuildingId": "site",
+ "activeFloorId": "plot",
+ "site": {
+  "id": "site",
+  "name": "Plot",
+  "boundary": [
+   {
+    "x": -900,
+    "y": -300
+   },
+   {
+    "x": 2300,
+    "y": -300
+   },
+   {
+    "x": 2300,
+    "y": 2100
+   },
+   {
+    "x": -900,
+    "y": 2100
+   }
+  ],
+  "location": {
+   "lat": 51.05,
+   "lon": 13.74
+  }
+ },
+ "floors": [
+  {
+   "id": "plot",
+   "name": "Plot",
+   "level": 0,
+   "elevation": 0,
+   "walls": [],
+   "rooms": [],
+   "doors": [],
+   "windows": [],
+   "furniture": [
+    {
+     "id": "t1",
+     "catalogId": "tree_oak",
+     "position": {
+      "x": -500,
+      "y": 300
+     },
+     "rotation": 0,
+     "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+     }
+    },
+    {
+     "id": "t2",
+     "catalogId": "tree_pine",
+     "position": {
+      "x": 1600,
+      "y": 1500
+     },
+     "rotation": 0,
+     "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+     }
+    },
+    {
+     "id": "t3",
+     "catalogId": "tree_default",
+     "position": {
+      "x": 400,
+      "y": 1600
+     },
+     "rotation": 0,
+     "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+     }
+    },
+    {
+     "id": "lamp",
+     "catalogId": "lamp_post",
+     "position": {
+      "x": 300,
+      "y": 1150
+     },
+     "rotation": 0,
+     "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+     }
+    }
+   ],
+   "stairs": [],
+   "columns": [],
+   "guides": [],
+   "measurements": [],
+   "annotations": [],
+   "textAnnotations": [],
+   "groups": [],
+   "buildingId": "site"
+  },
+  {
+   "id": "eg",
+   "name": "Ground Floor",
+   "level": 0,
+   "elevation": 0,
+   "walls": [
+    {
+     "id": "eg-w0",
+     "start": {
+      "x": 0,
+      "y": 0
+     },
+     "end": {
+      "x": 1000,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "eg-w1",
+     "start": {
+      "x": 1000,
+      "y": 0
+     },
+     "end": {
+      "x": 1000,
+      "y": 800
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "eg-w2",
+     "start": {
+      "x": 1000,
+      "y": 800
+     },
+     "end": {
+      "x": 0,
+      "y": 800
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "eg-w3",
+     "start": {
+      "x": 0,
+      "y": 800
+     },
+     "end": {
+      "x": 0,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    }
+   ],
+   "rooms": [],
+   "doors": [],
+   "windows": [
+    {
+     "id": "eg-n1",
+     "wallId": "eg-w0",
+     "position": 0.3,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    },
+    {
+     "id": "eg-n2",
+     "wallId": "eg-w0",
+     "position": 0.7,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    },
+    {
+     "id": "eg-s1",
+     "wallId": "eg-w2",
+     "position": 0.3,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    },
+    {
+     "id": "eg-s2",
+     "wallId": "eg-w2",
+     "position": 0.7,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    }
+   ],
+   "furniture": [],
+   "stairs": [],
+   "columns": [],
+   "guides": [],
+   "measurements": [],
+   "annotations": [],
+   "textAnnotations": [],
+   "groups": [],
+   "buildingId": "house"
+  },
+  {
+   "id": "og",
+   "name": "Floor 1",
+   "level": 1,
+   "elevation": 280,
+   "walls": [
+    {
+     "id": "og-w0",
+     "start": {
+      "x": 0,
+      "y": 0
+     },
+     "end": {
+      "x": 1000,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "og-w1",
+     "start": {
+      "x": 1000,
+      "y": 0
+     },
+     "end": {
+      "x": 1000,
+      "y": 800
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "og-w2",
+     "start": {
+      "x": 1000,
+      "y": 800
+     },
+     "end": {
+      "x": 0,
+      "y": 800
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "og-w3",
+     "start": {
+      "x": 0,
+      "y": 800
+     },
+     "end": {
+      "x": 0,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 280,
+     "color": "#e8e2d6"
+    }
+   ],
+   "rooms": [],
+   "doors": [],
+   "windows": [
+    {
+     "id": "og-n1",
+     "wallId": "og-w0",
+     "position": 0.3,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    },
+    {
+     "id": "og-n2",
+     "wallId": "og-w0",
+     "position": 0.7,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    },
+    {
+     "id": "og-s1",
+     "wallId": "og-w2",
+     "position": 0.3,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    },
+    {
+     "id": "og-s2",
+     "wallId": "og-w2",
+     "position": 0.7,
+     "width": 120,
+     "height": 130,
+     "sillHeight": 90,
+     "type": "standard"
+    }
+   ],
+   "furniture": [],
+   "stairs": [],
+   "columns": [],
+   "guides": [],
+   "measurements": [],
+   "annotations": [],
+   "textAnnotations": [],
+   "groups": [],
+   "buildingId": "house",
+   "roof": {
+    "shape": "gable",
+    "pitch": 40,
+    "overhang": 40,
+    "ridge": "x"
+   }
+  },
+  {
+   "id": "ga",
+   "name": "Ground Floor",
+   "level": 0,
+   "elevation": 0,
+   "walls": [
+    {
+     "id": "ga-w0",
+     "start": {
+      "x": 1300,
+      "y": 200
+     },
+     "end": {
+      "x": 1900,
+      "y": 200
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "ga-w1",
+     "start": {
+      "x": 1900,
+      "y": 200
+     },
+     "end": {
+      "x": 1900,
+      "y": 800
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "ga-w2",
+     "start": {
+      "x": 1900,
+      "y": 800
+     },
+     "end": {
+      "x": 1300,
+      "y": 800
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e8e2d6"
+    },
+    {
+     "id": "ga-w3",
+     "start": {
+      "x": 1300,
+      "y": 800
+     },
+     "end": {
+      "x": 1300,
+      "y": 200
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e8e2d6"
+    }
+   ],
+   "rooms": [],
+   "doors": [],
+   "windows": [],
+   "furniture": [],
+   "stairs": [],
+   "columns": [],
+   "guides": [],
+   "measurements": [],
+   "annotations": [],
+   "textAnnotations": [],
+   "groups": [],
+   "buildingId": "garage",
+   "roof": {
+    "shape": "flat",
+    "pitch": 0,
+    "overhang": 20
+   }
+  }
+ ]
+}

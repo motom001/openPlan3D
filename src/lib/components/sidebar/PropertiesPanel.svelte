@@ -279,7 +279,12 @@
   }
   // The displayed size is the effective one (base size x |scale|), because dragging a
   // canvas handle resizes through scale. Edits store the base size that yields the typed value.
-  let furnitureSize = $derived(selectedFurniture ? getFurnitureSize(selectedFurniture) : null);
+  function onFurnitureName(e: Event) {
+    if (!selectedFurniture) return;
+    const name = (e.target as HTMLInputElement).value.trim();
+    updateFurniture(selectedFurniture.id, { name: name || undefined });
+  }
+    let furnitureSize = $derived(selectedFurniture ? getFurnitureSize(selectedFurniture) : null);
   function furnitureAxisScale(axis: 'x' | 'y' | 'z') {
     return Math.abs(selectedFurniture?.scale?.[axis] ?? 1) || 1;
   }
@@ -846,7 +851,7 @@
       <span class="w-6 h-6 bg-purple-100 rounded flex items-center justify-center text-xs">
         {getCatalogItem(selectedFurniture.catalogId)?.icon ?? '🪑'}
       </span>
-      {$t('furnitureProperties.heading', { name: customModelName(selectedFurniture, $currentProject) ?? (getCatalogItem(selectedFurniture.catalogId) ? furnitureName(selectedFurniture.catalogId, $locale) : $t('furnitureProperties.fallback')) })}
+      {$t('furnitureProperties.heading', { name: selectedFurniture.name || (customModelName(selectedFurniture, $currentProject) ?? (getCatalogItem(selectedFurniture.catalogId) ? furnitureName(selectedFurniture.catalogId, $locale) : $t('furnitureProperties.fallback'))) })}
       <button
         onclick={() => { if (selectedFurniture) toggleFurnitureLock(selectedFurniture.id); }}
         class="ml-auto px-1.5 py-0.5 rounded text-xs border transition-colors {selectedFurniture.locked ? 'bg-amber-100 border-amber-400 text-amber-700' : 'border-gray-200 hover:bg-gray-50 text-gray-500'}"
@@ -859,6 +864,18 @@
       <p class="mb-3 text-xs text-gray-500">{$t('furnitureProperties.stairsHelp')}</p>
     {/if}
     <div class="space-y-3">
+      <!-- Own name, e.g. "Fuse box cellar": shown in the list and picked up by a host app -->
+      <label class="block">
+        <span class="block text-xs text-gray-500 mb-1">{$t('furnitureProperties.name')}</span>
+        <input
+          type="text"
+          class="w-full px-2 py-1 text-sm border border-gray-200 rounded"
+          maxlength="80"
+          value={selectedFurniture.name ?? ''}
+          placeholder={customModelName(selectedFurniture, $currentProject) ?? furnitureName(selectedFurniture.catalogId, $locale)}
+          onchange={onFurnitureName}
+        />
+      </label>
       <!-- Colour per part of a model that names its parts (body, fronts) -->
       {#each colorSlots as slot (slot.slot)}
         {@const chosen = selectedFurniture.slotColors?.[slot.slot] ?? slot.options[0]?.color}

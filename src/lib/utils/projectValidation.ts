@@ -147,7 +147,7 @@ export function readProject(value: unknown): Project {
       if (item.elevation !== undefined) number(item.elevation, `${path}.elevation`, 0, MAX_FURNITURE_ELEVATION);
       if (item.tilt !== undefined) number(item.tilt, `${path}.tilt`, 0, 90);
       readDrainsTo(item, new Set((Array.isArray(floor.furniture) ? floor.furniture : []).map((f: { id?: unknown }) => f?.id as string)), `${path}.drainsTo`, fail);
-      strings(item, ['color', 'material', 'sourceCategory'], path); booleans(item, ['locked'], path);
+      strings(item, ['color', 'material', 'sourceCategory', 'name'], path); booleans(item, ['locked'], path);
       if (item.slotColors !== undefined) {
         record(item.slotColors, `${path}.slotColors`);
         for (const [slot, color] of Object.entries(item.slotColors)) {
@@ -205,6 +205,7 @@ export function readProject(value: unknown): Project {
       if (item.run !== undefined) choice(item.run, [...SERVICE_LINE_RUNS], `${path}.run`);
       if (item.diameter !== undefined) positive(item.diameter, `${path}.diameter`);
       strings(item, ['content', 'note', 'connection'], path);
+      booleans(item, ['suggested'], path);
       for (const key of ['junctions', 'breaks']) if (item[key] !== undefined) {
         for (const [i, index] of list(item, key, path, false).entries()) {
           number(index, `${path}.${key}[${i}]`, 0, points.length - 1);

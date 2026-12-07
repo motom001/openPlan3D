@@ -63,6 +63,7 @@ describe('service lines in project files', () => {
     ['a junction past the last point', { junctions: [3] }, 'junctions[0]'],
     ['an unknown run', { run: 'roof' }, 'run'],
     ['a connection that is no text', { connection: 7 }, 'connection'],
+    ['suggested that is no yes or no', { suggested: 'yes' }, 'suggested'],
   ])('rejects %s', (_, over, path) => {
     const project = roomProject();
     project.floors[0].serviceLines = [line(over as Partial<ServiceLine>)];
@@ -90,6 +91,10 @@ describe('service line editing', () => {
     expect(get(activeFloor)!.serviceLines![0].connection).toBe('circuit-1>light-1');
     updateServiceLine(id, { connection: undefined });
     expect('connection' in get(activeFloor)!.serviceLines![0]).toBe(false);
+    updateServiceLine(id, { suggested: true });
+    expect(get(activeFloor)!.serviceLines![0].suggested).toBe(true);
+    updateServiceLine(id, { suggested: undefined });
+    expect('suggested' in get(activeFloor)!.serviceLines![0]).toBe(false);
     removeServiceLine(id);
     expect(get(activeFloor)!.serviceLines).toBeUndefined();
   });

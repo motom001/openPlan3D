@@ -273,6 +273,7 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'sym_ceiling_fan', name: 'Ceiling Fan', category: 'Electrical', icon: '🌀', color: '#2563eb', width: 25, depth: 25, height: 0, symbol: true },
   { id: 'sym_junction', name: 'Junction Box', category: 'Electrical', icon: '⬜', color: '#2563eb', width: 12, depth: 12, height: 0, symbol: true },
   { id: 'sym_smoke', name: 'Smoke Detector', category: 'Electrical', icon: '🔔', color: '#dc2626', width: 15, depth: 15, height: 0, symbol: true },
+  { id: 'sym_panel', name: 'Fuse Box', category: 'Electrical', icon: '⚡', color: '#2563eb', width: 40, depth: 15, height: 0, symbol: true },
 
   // Plumbing Symbols (2D only)
   { id: 'sym_water_supply', name: 'Water Supply', category: 'Plumbing', icon: '💧', color: '#0ea5e9', width: 15, depth: 15, height: 0, symbol: true },

@@ -784,6 +784,20 @@ const drawSymJunction: DrawFn = (ctx, w, d, color) => {
   ctx.fillText('J', 0, 0);
 };
 
+// A distribution board as plans draw it: a box, half of it filled along the diagonal.
+const drawSymPanel: DrawFn = (ctx, w, d, color) => {
+  ctx.fillStyle = paper;
+  ctx.fillRect(-w / 2, -d / 2, w, d);
+  ctx.strokeRect(-w / 2, -d / 2, w, d);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, d / 2);
+  ctx.lineTo(w / 2, -d / 2);
+  ctx.lineTo(w / 2, d / 2);
+  ctx.closePath();
+  ctx.fill();
+};
+
 const drawSymSmoke: DrawFn = (ctx, w, d, color) => {
   const r = Math.min(w, d) * 0.45;
   ctx.beginPath();
@@ -1107,6 +1121,7 @@ const iconDrawers: Record<string, DrawFn> = {
   sym_ceiling_fan: drawSymCeilingFan,
   sym_junction: drawSymJunction,
   sym_smoke: drawSymSmoke,
+  sym_panel: drawSymPanel,
   // Plumbing symbols
   sym_water_supply: drawSymWaterSupply,
   sym_drain: drawSymDrain,

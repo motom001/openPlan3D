@@ -128,6 +128,8 @@ export interface FurnitureItem {
   details?: ItemDetails;
   id: string;
   catalogId: string;
+  /** The person's own name for this piece, e.g. "Fuse box cellar"; shown instead of the catalogue name. */
+  name?: string;
   /** Original unsupported import category, used only by the imported_object preview. */
   sourceCategory?: string;
   position: Point;
@@ -275,6 +277,8 @@ export interface ServiceLine {
   breaks?: number[];
   /** The host's id of the connection this line carries, e.g. a circuit to a light (#236). */
   connection?: string;
+  /** Suggested by the editor and not yet confirmed (#240): a first guess, drawn lighter. */
+  suggested?: boolean;
 }
 
 export interface Floor {
