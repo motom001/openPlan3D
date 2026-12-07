@@ -23,7 +23,7 @@
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
+  import { getFloorBelow } from '$lib/utils/floors'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
   import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
@@ -1402,7 +1402,7 @@
     if (layerVis.walls) {
       for (const w of floor.walls) drawWall(w, isSelected(w.id));
       drawWallJoints(floor, selId);
-    }
+    } drawRoofOutlines(getCS()); // Roofs seen from above, over the walls (#230)
 
     if (showDoors) {
       for (const d of floor.doors) {

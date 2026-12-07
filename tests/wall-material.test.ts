@@ -1,4 +1,5 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createProjectFromRoomPlan } from '$lib/utils/roomplanImport';
 import { get } from 'svelte/store';
 import { currentProject, loadProject, undo, updateFloorSlabMaterial, updateWall } from '$lib/stores/project';
 import { readProject } from '$lib/utils/projectValidation';
@@ -39,4 +40,27 @@ it('reads materials from a project file and rejects unknown ones (#238)', () => 
   file.floors[0].walls[0].material = 'brick';
   file.floors[0].slabMaterial = 'straw';
   expect(() => readProject(file)).toThrow(/slabMaterial/);
+});
+
+describe('materials from the host (#258)', () => {
+  const at = (identifier: string, x1: number, x2: number, extra = {}) => ({
+    identifier, category: { wall: {} }, dimensions: [x2 - x1, 2.5, 0.2], ...extra,
+    transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, (x1 + x2) / 2, 1.25, 0, 1],
+  });
+  const capture = {
+    walls: [at('brick', 0, 4, { material: 'brick' }), at('odd', 5, 9, { material: 'cardboard' })],
+    doors: [], windows: [], objects: [], sections: [],
+    stories: [{ index: 0, name: 'Ground floor', slabMaterial: 'wood' }],
+  };
+  const project = createProjectFromRoomPlan(capture, 'Materials', { straighten: false, orthogonal: false, mergeDistance: 0 });
+  const walls = project.floors[0].walls;
+
+  it('keeps a known wall material and leaves an unknown one out', () => {
+    expect(walls.find(w => w.id === 'brick')?.material).toBe('brick');
+    expect(walls.find(w => w.id === 'odd')).not.toHaveProperty('material');
+  });
+
+  it('takes the slab material of the storey', () => {
+    expect(project.floors[0].slabMaterial).toBe('wood');
+  });
 });
