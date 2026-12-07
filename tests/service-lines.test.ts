@@ -53,7 +53,7 @@ describe('service lines in project files', () => {
   it('reads valid lines and leaves floors without lines alone', () => {
     const project = roomProject();
     expect(readProject(structuredClone(project)).floors[0].serviceLines).toBeUndefined();
-    project.floors[0].serviceLines = [line({ junctions: [1], breaks: [2], content: '3x1.5 mm²' })];
+    project.floors[0].serviceLines = [line({ junctions: [1], breaks: [2], content: '3x1.5 mm²', connection: 'circuit-1>light-1' })];
     expect(readProject(structuredClone(project)).floors[0].serviceLines).toEqual(project.floors[0].serviceLines);
   });
 
@@ -62,6 +62,8 @@ describe('service lines in project files', () => {
     ['a single point', { points: [{ x: 0, y: 0 }] }, 'points'],
     ['a junction past the last point', { junctions: [3] }, 'junctions[0]'],
     ['an unknown run', { run: 'roof' }, 'run'],
+    ['a connection that is no text', { connection: 7 }, 'connection'],
+    ['suggested that is no yes or no', { suggested: 'yes' }, 'suggested'],
   ])('rejects %s', (_, over, path) => {
     const project = roomProject();
     project.floors[0].serviceLines = [line(over as Partial<ServiceLine>)];
@@ -85,6 +87,14 @@ describe('service line editing', () => {
     expect('content' in stored).toBe(false);
     updateServiceLine(id, { junctions: [] });
     expect('junctions' in get(activeFloor)!.serviceLines![0]).toBe(false);
+    updateServiceLine(id, { connection: 'circuit-1>light-1' });
+    expect(get(activeFloor)!.serviceLines![0].connection).toBe('circuit-1>light-1');
+    updateServiceLine(id, { connection: undefined });
+    expect('connection' in get(activeFloor)!.serviceLines![0]).toBe(false);
+    updateServiceLine(id, { suggested: true });
+    expect(get(activeFloor)!.serviceLines![0].suggested).toBe(true);
+    updateServiceLine(id, { suggested: undefined });
+    expect('suggested' in get(activeFloor)!.serviceLines![0]).toBe(false);
     removeServiceLine(id);
     expect(get(activeFloor)!.serviceLines).toBeUndefined();
   });

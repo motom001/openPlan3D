@@ -23,7 +23,7 @@ type Rule = { list: keyof Floor; copied: readonly string[]; alike: readonly stri
 
 export const PROPERTY_RULES = {
   wall: { list: 'walls', ...fields<Wall>()({
-    copied: ['thickness', 'height', 'startHeight', 'endHeight', 'color', 'texture', 'interiorColor', 'interiorTexture', 'exteriorColor', 'exteriorTexture'],
+    copied: ['thickness', 'height', 'startHeight', 'endHeight', 'color', 'texture', 'interiorColor', 'interiorTexture', 'exteriorColor', 'exteriorTexture', 'material'],
     kept: ['id', 'start', 'end', 'curvePoint', 'details', 'locked'] }) },
   // Hinge side and opening side say how the door sits in its wall, like a rotation.
   door: { list: 'doors', ...fields<Door>()({
@@ -36,7 +36,7 @@ export const PROPERTY_RULES = {
   furniture: { list: 'furniture', ...fields<FurnitureItem>()({
     copied: ['color', 'material', 'slotColors', 'tilt', 'plant'],
     alike: ['width', 'depth', 'height', 'scale'],
-    kept: ['id', 'catalogId', 'customModelId', 'sourceCategory', 'position', 'rotation', 'elevation', 'locked', 'details'] }),
+    kept: ['id', 'catalogId', 'name', 'customModelId', 'sourceCategory', 'position', 'rotation', 'elevation', 'locked', 'details'] }),
     // Imported objects without a catalog match share one catalogId; their scanned category tells them apart.
     sameModel: (a: Item, b: Item) => a.catalogId === b.catalogId && a.customModelId === b.customModelId && a.sourceCategory === b.sourceCategory },
   stair: { list: 'stairs', ...fields<Stair>()({

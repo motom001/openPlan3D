@@ -38,6 +38,6 @@ export function viewerSun(sun: LiveSun, north = 0): { azimuth: number; elevation
 /** The look of the sky for a sun: night below the horizon, low sun morning or evening, else day. */
 export function skyFor(sun: LiveSun): 'morning' | 'noon' | 'evening' | 'night' {
   if (sun.elevation <= 0) return 'night';
-  if (sun.elevation < 15) return sun.azimuth < 180 ? 'morning' : 'evening';
+  if (sun.elevation < 10) return sun.azimuth < 180 ? 'morning' : 'evening';
   return 'noon';
 }

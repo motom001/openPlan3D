@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -14,7 +14,7 @@
   import { shutterCurtain } from '$lib/utils/shutterMesh';
   import { liveLights, glowOf } from '$lib/stores/liveLights';
   import { viewTap, roomAt } from '$lib/stores/viewTap';
-  import { liveSun, viewerSun, skyFor } from '$lib/stores/liveSun';
+  import { liveSun, viewerSun, skyFor, type LiveSun } from '$lib/stores/liveSun';
   import { litSpots as lightsOn, glowModel, roomGlowMesh } from '$lib/utils/liveLightScene';
   import { pointInPolygon as insidePolygon } from '$lib/utils/hitTesting';
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys';
@@ -166,7 +166,7 @@
   let sunAzimuth = $state(135);      // 0-360 degrees
   let sunElevation = $state(60);     // 0-90 degrees
   let ambientIntensity = $state(0.35);
-  let timeOfDay = $state<'morning' | 'noon' | 'evening' | 'night' | null>(null);
+  let timeOfDay = $state<'morning' | 'noon' | 'evening' | 'night' | null>(null); let compassElevation: number | null = null; // the real sun's height (host or sun study), null for presets and sliders
 
   // Light references
   let ambientLight: THREE.AmbientLight;
@@ -632,14 +632,9 @@
 
   function updateSunPosition() {
     if (!sunLight) return;
-    const azRad = (sunAzimuth * Math.PI) / 180;
-    const elRad = (sunElevation * Math.PI) / 180;
-    const dist = 1500;
-    sunLight.position.set(
-      dist * Math.cos(elRad) * Math.sin(azRad),
-      dist * Math.sin(elRad),
-      dist * Math.cos(elRad) * Math.cos(azRad)
-    );
+    // The sun's shadow covers the whole scene, plot included; outdoor lamps light up at night (#205).
+    fitSunShadow(sunLight, wallGroup, sunAzimuth, sunElevation);
+    setLampsOn(wallGroup, lampsOn(compassElevation, timeOfDay === 'night'));
     markSceneDirty();
   }
 
@@ -1922,7 +1917,7 @@
         // Gate leaves (built with userData.hinge) turn as a live sensor reports them.
         const angle = leafAngle(live[fi.id], 0);
         if (angle) model.traverse((part) => { if (part.userData.hinge) part.rotation.y = -part.userData.hinge * angle; });
-        glowModel(model, glowOf(lights[fi.id]));
+        glowModel(model, glowOf(lights[fi.id])); addLampLights(model, fi); // outdoor lamps light at night (#205)
         wallGroup.add(model);
       }
     }
@@ -2309,7 +2304,8 @@
       buildWalls(currentFloor);
       buildStairwell(stairwellView(project.floors, currentFloor.id));
     } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } const ground = terrainMesh(project, currentFloor, showAllFloors); if (ground) wallGroup.add(ground); // Other buildings, grey (#203), and the ground (#204)
-    for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof); // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
+    for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof);
+    for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
     const context = framingContext(project, currentFloor, showAllFloors);
     // With "Keep the view when changing floors", another floor keeps the viewpoint and only follows the floor's height.
@@ -2570,9 +2566,12 @@
     const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); });
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
+    const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north)); updateSunPosition(); };
+    // The sun by place, day and time the user chose (#205) wins over the host's sun while it is on.
+    const stopStudy = sunStudy.subscribe((study) => { if (study.on) showSun(studySun(study)); else if (get(liveSun)) showSun(get(liveSun)!); });
     const stopSun = liveSun.subscribe((sun) => {
-      if (!sun) return;
-      applyTimePreset(skyFor(sun));
+      if (!sun || get(sunStudy).on) return;
+      applyTimePreset(skyFor(sun)); compassElevation = sun.elevation;
       ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north));
       updateSunPosition();
     });
@@ -2597,7 +2596,7 @@
       resizeObs.disconnect();
       unsub();
       stopSettings();
-      stopLive();
+      stopLive(); stopStudy();
       stopShutters();
       stopLights();
       stopSun();
@@ -3127,7 +3126,7 @@
         <div class="flex gap-1">
           {#each (['morning', 'noon', 'evening', 'night'] as const) as preset}
             <button
-              onclick={() => applyTimePreset(preset)}
+              onclick={() => { sunStudy.update(s => ({ ...s, on: false })); applyTimePreset(preset); compassElevation = null; updateSunPosition(); }}
               aria-pressed={timeOfDay === preset}
               class="flex-1 px-1.5 py-1 rounded text-[11px] transition-colors {timeOfDay === preset ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white/80'}"
             >
@@ -3143,7 +3142,7 @@
         <div class="flex justify-between text-white/60">
           <span>{$t('viewerLighting.azimuth')}</span><span>{sunAzimuth}°</span>
         </div>
-        <input type="range" min="0" max="360" bind:value={sunAzimuth} oninput={() => { timeOfDay = null; updateSunPosition(); }} class="w-full h-1 accent-amber-400" />
+        <input type="range" min="0" max="360" bind:value={sunAzimuth} oninput={() => { timeOfDay = null; compassElevation = null; updateSunPosition(); }} class="w-full h-1 accent-amber-400" />
       </label>
 
       <!-- Sun Elevation -->
@@ -3151,7 +3150,7 @@
         <div class="flex justify-between text-white/60">
           <span>{$t('viewerLighting.elevation')}</span><span>{sunElevation}°</span>
         </div>
-        <input type="range" min="0" max="90" bind:value={sunElevation} oninput={() => { timeOfDay = null; updateSunPosition(); }} class="w-full h-1 accent-amber-400" />
+        <input type="range" min="0" max="90" bind:value={sunElevation} oninput={() => { timeOfDay = null; compassElevation = null; updateSunPosition(); }} class="w-full h-1 accent-amber-400" />
       </label>
 
       <!-- Ambient Intensity -->
@@ -3161,6 +3160,7 @@
         </div>
         <input type="range" min="0" max="100" value={Math.round(ambientIntensity * 100)} oninput={(e) => { ambientIntensity = parseInt(e.currentTarget.value) / 100; timeOfDay = null; updateAmbientIntensity(); }} class="w-full h-1 accent-blue-400" />
       </label>
+      <SunStudyPanel />
     </div>
   {/if}
   {/if}<!-- end of the controls that need the renderer -->

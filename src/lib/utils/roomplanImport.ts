@@ -76,6 +76,8 @@ interface RPObject {
   story?: number;
   /** Prepared files: tilt in degrees about the object's width axis at its lower front edge (#79). */
   tilt?: number;
+  /** Prepared files: the name someone gave the piece (#234). */
+  name?: string;
 }
 
 interface RPSection {
@@ -750,6 +752,7 @@ export function importRoomPlan(jsonData: any, options: RoomPlanImportOptions = r
       height: centimetres(ro.dimensions[1]),
       ...(elevation >= MIN_IMPORTED_ELEVATION && isValidFurnitureElevation(elevation) ? { elevation } : {}),
       ...(jsonData.openplanPrepared === true && typeof ro.tilt === 'number' && ro.tilt > 0 && ro.tilt <= MAX_FURNITURE_TILT ? { tilt: ro.tilt } : {}),
+      ...(typeof ro.name === 'string' && ro.name.trim() ? { name: ro.name.trim().slice(0, 80) } : {}),
     });
   }
 

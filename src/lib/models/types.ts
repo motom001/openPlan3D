@@ -23,6 +23,14 @@ export interface ProjectPackageState {
   assets: Record<string, string>; // assets/<filename> → base64 bytes, one copy per file
 }
 
+/** What a wall is built of; it matters for radio, heat and sound, not for drawing (#238). */
+export const WALL_MATERIALS = ['drywall', 'wood', 'glass', 'aerated_concrete', 'brick', 'sand_lime', 'concrete', 'metal'] as const;
+export type WallMaterial = (typeof WALL_MATERIALS)[number];
+
+/** What the slab under a floor is built of (#238). */
+export const SLAB_MATERIALS = ['concrete', 'wood'] as const;
+export type SlabMaterial = (typeof SLAB_MATERIALS)[number];
+
 export interface Wall {
   details?: ItemDetails;
   id: string;
@@ -45,6 +53,8 @@ export interface Wall {
   exteriorTexture?: string;
   /** A locked wall cannot be moved, stretched, split or deleted; openings can still be placed in it. */
   locked?: boolean;
+  /** What it is built of; not set unless someone said. */
+  material?: WallMaterial;
 }
 
 export function validWallHeight(value: unknown): value is number {
@@ -119,6 +129,8 @@ export interface FurnitureItem {
   details?: ItemDetails;
   id: string;
   catalogId: string;
+  /** The person's own name for this piece, e.g. "Fuse box cellar"; shown instead of the catalogue name. */
+  name?: string;
   /** Original unsupported import category, used only by the imported_object preview. */
   sourceCategory?: string;
   position: Point;
@@ -242,7 +254,7 @@ export interface CustomEntourageDef {
 }
 
 /** What a service line carries (#83). */
-export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'conduit' | 'network' | 'other';
+export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'ventilation' | 'conduit' | 'network' | 'other';
 /** Where it runs: in a wall, under the floor, in the ceiling, in the ground outside, or on the surface. */
 export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface';
 
@@ -264,6 +276,10 @@ export interface ServiceLine {
   junctions?: number[];
   /** Indices of points where the line is interrupted or blocked. */
   breaks?: number[];
+  /** The host's id of the connection this line carries, e.g. a circuit to a light (#236). */
+  connection?: string;
+  /** Suggested by the editor and not yet confirmed (#240): a first guess, drawn lighter. */
+  suggested?: boolean;
 }
 
 export interface Floor {
@@ -274,6 +290,8 @@ export interface Floor {
   elevation?: number;
   /** Room slab depth below the floor surface in cm; defaults to 5. */
   slabThickness?: number;
+  /** What that slab is built of; not set unless someone said. */
+  slabMaterial?: SlabMaterial;
   /** Storey height in cm: the height new walls on this floor get; defaults to 280 (#27). */
   wallHeight?: number;
   walls: Wall[];
