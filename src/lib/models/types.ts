@@ -261,6 +261,8 @@ export interface ServiceLine {
   junctions?: number[];
   /** Indices of points where the line is interrupted or blocked. */
   breaks?: number[];
+  /** The host's id of the connection this line carries, e.g. a circuit to a light (#236). */
+  connection?: string;
 }
 
 export interface Floor {
