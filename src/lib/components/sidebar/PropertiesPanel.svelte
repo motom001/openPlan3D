@@ -41,6 +41,8 @@
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
   import PropertiesPin from './PropertiesPin.svelte';
+  import PlantProperties from './PlantProperties.svelte';
+  import { isPlant } from '$lib/utils/plants';
 
   let floor = $state<Floor | null>(null);
   let selId: string | null = $state(null);
@@ -973,6 +975,8 @@
       </label>
 
       <p class="text-xs text-gray-500">{$t('furnitureProperties.appearanceHelp')}</p>
+
+      {#if isPlant(selectedFurniture)}<PlantProperties item={selectedFurniture} />{/if}
       
       <!-- Rotation -->
       <label class="block">
