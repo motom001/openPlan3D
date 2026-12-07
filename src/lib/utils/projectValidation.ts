@@ -200,6 +200,7 @@ export function readProject(value: unknown): Project {
       if (item.run !== undefined) choice(item.run, [...SERVICE_LINE_RUNS], `${path}.run`);
       if (item.diameter !== undefined) positive(item.diameter, `${path}.diameter`);
       strings(item, ['content', 'note', 'connection'], path);
+      booleans(item, ['suggested'], path);
       for (const key of ['junctions', 'breaks']) if (item[key] !== undefined) {
         for (const [i, index] of list(item, key, path, false).entries()) {
           number(index, `${path}.${key}[${i}]`, 0, points.length - 1);

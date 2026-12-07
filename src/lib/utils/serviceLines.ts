@@ -119,11 +119,14 @@ export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] |
     }
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
+    // A suggested route is a first guess until confirmed (#240).
+    if (line.suggested) ctx.globalAlpha = 0.5;
     ctx.setLineDash(serviceLineDashed(line) ? [8, 5] : []);
     ctx.beginPath();
     pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
     const junctions = new Set(line.junctions ?? []);
     const breaks = new Set(line.breaks ?? []);
     pts.forEach((p, i) => {

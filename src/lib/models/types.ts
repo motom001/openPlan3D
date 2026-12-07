@@ -263,6 +263,8 @@ export interface ServiceLine {
   breaks?: number[];
   /** The host's id of the connection this line carries, e.g. a circuit to a light (#236). */
   connection?: string;
+  /** Suggested by the editor and not yet confirmed (#240): a first guess, drawn lighter. */
+  suggested?: boolean;
 }
 
 export interface Floor {

@@ -61,6 +61,7 @@
   import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
+  import ServiceLineRoute from './ServiceLineRoute.svelte';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -5172,6 +5173,7 @@
           onchange={(ev) => updateServiceLine(line.id, { content: (ev.currentTarget as HTMLInputElement).value.trim() })} />
       </label>
       <ServiceLineConnection {line} />
+      {#if currentFloor}<ServiceLineRoute {line} floor={currentFloor} />{/if}
       <div class="text-gray-500">{$t('serviceLines.length')}: {formatLength(serviceLineLength(line.points), dimSettings.units)}</div>
       <div class="border-t border-gray-100 pt-1">
         <div class="text-gray-500 mb-0.5">{$t('serviceLines.points')}</div>
