@@ -542,7 +542,7 @@ export const ja = {
   "toolbarView.split": "図面＋3D",
   "toolbarView.splitHint": "図面と3Dを並べて表示：左で変更すると右の3Dにすぐ反映されます",
   "splitView.divider": "図面と3Dの境界：ドラッグまたは矢印キーで移動",
-  "floorControls.current": "現在の階", "roof.title": "屋根", "roof.hint": "{floor} の壁の上の屋根です。全階を表示した 3D で見えます。", "roof.shape": "形", "roof.none": "屋根なし", "roof.pitch": "勾配 (°)", "roof.lowerPitch": "下部の勾配 (°)", "roof.upperPitch": "上部の勾配 (°)", "roof.overhang": "軒の出 (cm)", "roof.ridge": "棟", "roof.ridgeLong": "長い辺に沿って", "roof.ridgeX": "左から右", "roof.ridgeY": "上から下", "roof.color": "色", "roof.shapes.gable": "切妻", "roof.shapes.halfHip": "半切妻", "roof.shapes.hip": "寄棟", "roof.shapes.shed": "片流れ", "roof.shapes.flat": "陸屋根", "roof.shapes.pyramid": "方形", "roof.shapes.mansard": "マンサード", "undoAction.changeRoof": "屋根を変更",
+  "floorControls.current": "現在の階", "roof.title": "屋根", "roof.hint": "{floor} の壁の上の屋根です。全階を表示した 3D で見えます。", "roof.shape": "形", "roof.none": "屋根なし", "roof.pitch": "勾配 (°)", "roof.lowerPitch": "下部の勾配 (°)", "roof.upperPitch": "上部の勾配 (°)", "roof.overhang": "軒の出 (cm)", "roof.ridge": "棟", "roof.ridgeLong": "長い辺に沿って", "roof.ridgeX": "左から右", "roof.ridgeY": "上から下", "roof.color": "色", "roof.shapes.gable": "切妻", "roof.shapes.halfHip": "半切妻", "roof.shapes.hip": "寄棟", "roof.shapes.shed": "片流れ", "roof.shapes.flat": "陸屋根", "roof.shapes.pyramid": "方形", "roof.shapes.mansard": "マンサード", "undoAction.changeRoof": "屋根を変更", "topics.label": "Topic", "topics.all": "Everything", "topics.menu": "Topic: {name}", "topics.note": "Topic {name}: {on} on, {off} other kinds off. Other furniture faint.", "topics.noteAll": "Everything shown as before.", "topics.tag": "Topic {name}",
   "floorControls.switch": "階を切り替え",
   "floorControls.add": "階を追加",
   "floorControls.top": "最上階に追加",

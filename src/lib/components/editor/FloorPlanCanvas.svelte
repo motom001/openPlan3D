@@ -29,7 +29,7 @@
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
   import { getCatalogItem, getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
-  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons';
+  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
   import { handleGlobalShortcut, isEditingField, isControlKey, keysElsewhere } from '$lib/utils/shortcuts';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
@@ -210,7 +210,7 @@
 
   const kindLabel = (kind: ServiceLineKind) => $t(`serviceLines.kind.${kind}` as TranslationKey);
   const runLabel = (run: ServiceLineRun) => $t(`serviceLines.run.${run}` as TranslationKey);
-  $effect(() => { void $serviceLineLayers; void selectedServiceLineId; void linePoints; markDirty(); });
+  $effect(() => { void $serviceLineLayers; void $activeTopic; void selectedServiceLineId; void linePoints; markDirty(); });
 
   function setServiceLineRun(line: ServiceLine, run: ServiceLineRun) {
     updateServiceLine(line.id, { run, height: defaultServiceLineHeight(run, currentFloor?.wallHeight ?? 280) });
@@ -775,7 +775,9 @@
   }
 
   function drawFurniture(item: FurnitureItem, selected: boolean) {
-    drawFurnitureItem(getCS(), item, selected, furnitureCaption(item, get(currentProject), get(locale)));
+    // With a topic chosen (DomusVox #502), furniture of other topics stays visible but faint.
+    const faint = !selected && faintForTopic(item.catalogId, get(activeTopic)), cs = getCS(); if (faint) { cs.ctx.save(); cs.ctx.globalAlpha = 0.3; }
+    drawFurnitureItem(cs, item, selected, furnitureCaption(item, get(currentProject), get(locale))); if (faint) cs.ctx.restore();
   }
 
   // Track wall snap during placement preview

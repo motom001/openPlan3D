@@ -23,6 +23,7 @@ import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/v
 import { normalizedNorth } from '$lib/utils/northArrow';
 import { applyHostLook, readHostLook } from '$lib/services/hostLook';
 import { embedTemplateOffer } from '$lib/services/embedMode';
+import { setHostTopics } from '$lib/stores/topics';
 
 /**
  * Embed mode (`/editor?embed=1`): another app shows the editor in an iframe, hands it a plan and
@@ -30,7 +31,7 @@ import { embedTemplateOffer } from '$lib/services/embedMode';
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
- *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle? },
+ *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, topics? },
  *                  `states` { openings, lights?, shutters?, sun? }, `marks` { marks, focus? } (drawn over the plan, never saved)
  */
 export const EMBED_PROTOCOL = 1;
@@ -64,6 +65,8 @@ export type HostMessage = {
   address?: unknown;
   /** The host's own terms over the editor's, key → text in the host's language (#225). */
   words?: unknown;
+  /** Topics the host's person switched on (DomusVox #502): name, line kinds, catalog headings; see stores/topics.ts. */
+  topics?: unknown;
   /** Objects the host offers beside the built-in catalog (hostCatalog.ts); checked entry by entry. */
   catalog?: unknown;
   /** The heading for those objects, in the host's language. */
@@ -318,6 +321,7 @@ export function startEmbedHost(
       const mode = message.wallMeasure;
       projectSettings.update(settings => ({ ...settings, wallMeasureMode: mode }));
     }
+    if (message.topics !== undefined) setHostTopics(message.topics);
     if (message.catalog !== undefined) hostCatalog.set(readHostCatalog(message.catalog, window.location.href, origins, message.catalogTitle));
     onOptions({
       done: message.done !== false,
