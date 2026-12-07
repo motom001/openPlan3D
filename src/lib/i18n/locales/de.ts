@@ -966,6 +966,7 @@ export const de = {
   "openingProperties.doorway": "Durchgang (ohne Tür)",
   "furnitureProperties.heading": "Eigenschaften: {name}",
   "furnitureProperties.fallback": "Möbelstück",
+  "furnitureProperties.name": "Name",
   "furnitureProperties.lock": "Sperren (Ctrl+L)",
   "furnitureProperties.unlock": "Entsperren (Ctrl+L)",
   "furnitureProperties.locked": "Gesperrt",

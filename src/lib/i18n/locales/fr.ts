@@ -966,6 +966,7 @@ export const fr = {
   "openingProperties.doorway": "Baie libre (sans porte)",
   "furnitureProperties.heading": "Propriétés : {name}",
   "furnitureProperties.fallback": "Meuble",
+  "furnitureProperties.name": "Nom",
   "furnitureProperties.lock": "Verrouiller (Ctrl+L)",
   "furnitureProperties.unlock": "Déverrouiller (Ctrl+L)",
   "furnitureProperties.locked": "Verrouillé",

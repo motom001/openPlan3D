@@ -3039,6 +3039,19 @@
       "model": null
     },
     {
+      "id": "sym_panel",
+      "name": "Fuse Box",
+      "category": "Electrical",
+      "dimensionsCm": {
+        "width": 40,
+        "depth": 15,
+        "height": 0
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "2d-symbol",
+      "model": null
+    },
+    {
       "id": "sym_water_supply",
       "name": "Water Supply",
       "category": "Plumbing",

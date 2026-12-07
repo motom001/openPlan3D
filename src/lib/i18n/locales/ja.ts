@@ -966,6 +966,7 @@ export const ja = {
   "openingProperties.doorway": "出入口（ドアなし）",
   "furnitureProperties.heading": "{name}のプロパティ",
   "furnitureProperties.fallback": "家具",
+  "furnitureProperties.name": "名前",
   "furnitureProperties.lock": "ロック（Ctrl+L）",
   "furnitureProperties.unlock": "ロック解除（Ctrl+L）",
   "furnitureProperties.locked": "ロック中",
