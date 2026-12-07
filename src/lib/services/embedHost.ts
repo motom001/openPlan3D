@@ -13,6 +13,7 @@ import { readProject } from '$lib/utils/projectValidation';
 import { localStore } from '$lib/services/datastore';
 import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
 import { hostCatalog, readHostCatalog } from './hostCatalog';
+import { hostConnections, readHostConnections } from '$lib/stores/hostConnections';
 import { liveOpenings, readLiveOpenings } from '$lib/stores/liveOpenings';
 import { liveLights, readLiveLights } from '$lib/stores/liveLights';
 import { liveShutters, readLiveShutters } from '$lib/stores/liveShutters';
@@ -31,7 +32,7 @@ import { setHostTopics } from '$lib/stores/topics';
  *
  * Messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }`:
  *   editor → host: `ready`, `changed` { project, rooms, furniture } after each completed autosave, `done` (the same)
- *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, topics? },
+ *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, connections?, topics? },
  *                  `states` { openings, lights?, shutters?, sun? }, `marks` { marks, focus? } (drawn over the plan, never saved)
  */
 export const EMBED_PROTOCOL = 1;
@@ -71,6 +72,8 @@ export type HostMessage = {
   catalog?: unknown;
   /** The heading for those objects, in the host's language. */
   catalogTitle?: string;
+  /** Connections a service line can carry: `[{ id, label, kind }]` (hostConnections.ts, #236). */
+  connections?: unknown;
   /**
    * How walls, doors and windows are measured: `edge` (clear span, face to face, as measured
    * inside a room) or `centerline` (axis to axis). Set when the plan loads; the person can still
@@ -323,6 +326,7 @@ export function startEmbedHost(
     }
     if (message.topics !== undefined) setHostTopics(message.topics);
     if (message.catalog !== undefined) hostCatalog.set(readHostCatalog(message.catalog, window.location.href, origins, message.catalogTitle));
+    if (message.connections !== undefined) hostConnections.set(readHostConnections(message.connections));
     onOptions({
       done: message.done !== false,
       ai: message.ai === true,
