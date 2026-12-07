@@ -52,3 +52,30 @@ describe('the status-bar snapping button (#126)', () => {
     expect(snapStatus(tFor('pt'), off, 'metric').label).toBe('Ajuste desativado');
   });
 });
+
+describe('finer snapping steps (#97)', () => {
+  it('offers 1, 5, 10 and 25 cm, and keeps a grid step a plan was saved with', async () => {
+    const { snapSteps } = await import('$lib/utils/snapStep');
+    expect(snapSteps(25)).toEqual([1, 5, 10, 25]);
+    expect(snapSteps(50)).toEqual([1, 5, 10, 25, 50]);
+  });
+
+  it('makes a fine step the grid step, so S switches between it and 10 cm', async () => {
+    const { currentSnapStep, settingsForStep } = await import('$lib/utils/snapStep');
+    expect(settingsForStep(1)).toEqual({ snapToGrid: true, gridSize: 1 });
+    expect(settingsForStep(SNAP)).toEqual({ snapToGrid: false });
+    expect(currentSnapStep({ enabled: true, ...settingsForStep(5), gridSize: 5 })).toBe(5);
+    expect(currentSnapStep({ enabled: true, snapToGrid: false, gridSize: 5 })).toBe(SNAP);
+    expect(currentSnapStep({ enabled: false, snapToGrid: true, gridSize: 5 })).toBeNull();
+    expect(snap(137.4, true, true, 1)).toBe(137);
+    expect(snap(137.4, true, true, 5)).toBe(135);
+  });
+
+  it('names both steps in the S hint in every language', () => {
+    for (const language of ['en', 'de', 'de-informal', 'es', 'fr', 'pt', 'ja', 'ko', 'zh'] as Locale[]) {
+      const hint = translate(language, 'canvasDisplay.snapKeyHint', { fine: '10 cm', grid: '5 cm' });
+      expect(hint).toContain('10 cm');
+      expect(hint).toContain('5 cm');
+    }
+  });
+});

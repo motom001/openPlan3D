@@ -740,7 +740,7 @@ export const zh = {
   "canvasDisplay.snapChoiceFine": "{step}（精细）",
   "canvasDisplay.snapChoiceGrid": "{step}（网格）",
   "canvasDisplay.snapMenuHint": "吸附：关闭、精细或网格步长，以及靠墙吸附",
-  "canvasDisplay.snapKeyHint": "按 S 键在两种步长之间切换。",
+  "canvasDisplay.snapKeyHint": "按 S 键在 {fine} 和 {grid} 之间切换。",
   "canvasDisplay.furniture": "家具",
   "canvasDisplay.rulers": "标尺",
   "canvasDisplay.map": "小地图",

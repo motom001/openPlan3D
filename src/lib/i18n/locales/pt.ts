@@ -740,7 +740,7 @@ export const pt = {
   "canvasDisplay.snapChoiceFine": "{step}: fino",
   "canvasDisplay.snapChoiceGrid": "{step}: grade",
   "canvasDisplay.snapMenuHint": "Ajuste: desativado, fino ou à grade, e às paredes",
-  "canvasDisplay.snapKeyHint": "S alterna entre os dois passos.",
+  "canvasDisplay.snapKeyHint": "S alterna entre {fine} e {grid}.",
   "canvasDisplay.furniture": "Móveis",
   "canvasDisplay.rulers": "Réguas",
   "canvasDisplay.map": "Mapa",

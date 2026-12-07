@@ -740,7 +740,7 @@ export const ja = {
   "canvasDisplay.snapChoiceFine": "{step}（細かく）",
   "canvasDisplay.snapChoiceGrid": "{step}（グリッド）",
   "canvasDisplay.snapMenuHint": "スナップ：オフ、細かく、グリッド、壁へのスナップ",
-  "canvasDisplay.snapKeyHint": "Sキーで2つの間隔を切り替えます。",
+  "canvasDisplay.snapKeyHint": "Sキーで{fine}と{grid}を切り替えます。",
   "canvasDisplay.furniture": "家具",
   "canvasDisplay.rulers": "定規",
   "canvasDisplay.map": "マップ",

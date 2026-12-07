@@ -740,7 +740,7 @@ export const es = {
   "canvasDisplay.snapChoiceFine": "{step}: fino",
   "canvasDisplay.snapChoiceGrid": "{step}: cuadrícula",
   "canvasDisplay.snapMenuHint": "Ajuste: desactivado, fino o a la cuadrícula, y a las paredes",
-  "canvasDisplay.snapKeyHint": "S cambia entre los dos pasos.",
+  "canvasDisplay.snapKeyHint": "S cambia entre {fine} y {grid}.",
   "canvasDisplay.furniture": "Muebles",
   "canvasDisplay.rulers": "Reglas",
   "canvasDisplay.map": "Mapa",

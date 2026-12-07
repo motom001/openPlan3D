@@ -740,7 +740,7 @@ export const ko = {
   "canvasDisplay.snapChoiceFine": "{step} (세밀하게)",
   "canvasDisplay.snapChoiceGrid": "{step} (격자)",
   "canvasDisplay.snapMenuHint": "스냅: 끔, 세밀하게, 격자, 벽에 스냅",
-  "canvasDisplay.snapKeyHint": "S 키로 두 간격을 전환합니다.",
+  "canvasDisplay.snapKeyHint": "S 키로 {fine}와 {grid} 사이를 전환합니다.",
   "canvasDisplay.furniture": "가구",
   "canvasDisplay.rulers": "눈금자",
   "canvasDisplay.map": "미니맵",

@@ -740,7 +740,7 @@ export const fr = {
   "canvasDisplay.snapChoiceFine": "{step} : fin",
   "canvasDisplay.snapChoiceGrid": "{step} : grille",
   "canvasDisplay.snapMenuHint": "Magnétisme : désactivé, fin ou sur la grille, et sur les murs",
-  "canvasDisplay.snapKeyHint": "S passe d’un pas à l’autre.",
+  "canvasDisplay.snapKeyHint": "S passe de {fine} à {grid} et inversement.",
   "canvasDisplay.furniture": "Meubles",
   "canvasDisplay.rulers": "Règles",
   "canvasDisplay.map": "Carte",
