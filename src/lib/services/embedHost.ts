@@ -23,7 +23,7 @@ import { liveAlerts, readLiveAlerts } from '$lib/stores/liveAlerts';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { hostOverlay, readHostOverlay, type HostOverlay } from '$lib/stores/hostOverlay';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
-import { normalizedNorth } from '$lib/utils/northArrow';
+import { normalizeNorthAngle } from '$lib/utils/northArrow';
 import { applyHostLook, readHostLook } from '$lib/services/hostLook';
 import { embedTemplateOffer } from '$lib/services/embedMode';
 import { setHostTopics } from '$lib/stores/topics'; import { radioForHost } from '$lib/stores/barControls';
@@ -265,9 +265,9 @@ export function addOutlines(project: Project, value: unknown) {
 /** Where north is, from the host (degrees clockwise from up). The plan draws its north arrow (#80);
  *  the text "↑ N" earlier versions placed for it is removed. */
 export function addNorth(project: Project, degrees: unknown) {
-  const north = normalizedNorth(degrees);
-  if (north === undefined) return;
-  project.north = north;
+  if (typeof degrees !== 'number' || !Number.isFinite(degrees)) return;
+  // The host sends a bare number of degrees; an arrow the user already placed keeps its place.
+  project.north = { ...project.north, angle: normalizeNorthAngle(degrees) };
   for (const floor of project.floors) floor.textAnnotations = (floor.textAnnotations ?? []).filter(note => note.id !== 'north-arrow');
 }
 

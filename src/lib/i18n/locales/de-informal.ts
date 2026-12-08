@@ -245,4 +245,6 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "backgroundProperties.moved": "Hintergrundbild verschoben. Sperr es, damit es an seinem Platz bleibt.",
   "backgroundFit.invalid": "Gib einen Abstand größer als 0 ein, z. B. 400 oder 4 m.",
   "buildings.lockedReason": "Gesperrt, weil es aus den Grundstücksdaten der App kommt (Karte oder Kataster); so bleibt der gemessene Umriss erhalten. Entsperre es, um es hier zu bearbeiten.",
+  "north.invalid": "Gib die Gradzahl als Zahl ein, zum Beispiel 30.",
+  "north.help": "Zieh den Pfeil im Grundriss, um ihn zu verschieben, und seinen runden Anfasser, um ihn zu drehen (mit gedrückter Shift-Taste in 15°-Schritten). Er wird mit dem Grundriss gedruckt und exportiert und mit der Ebene „Textnotizen“ ausgeblendet.",
 };
