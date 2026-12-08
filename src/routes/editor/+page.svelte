@@ -44,6 +44,7 @@
   import LookEditSwitch from '$lib/components/shared/LookEditSwitch.svelte';
   import { splitPreferred, wideScreen } from '$lib/stores/splitView';
   import OnboardingTooltip from '$lib/components/OnboardingTooltip.svelte';
+  import { closeTip, closeTipOutside } from '$lib/stores/onboarding.svelte';
 
   // Embedded view mode: the plan in 3D only, nothing to edit (docs/embedding.md).
   const viewOnly = isEmbedView();
@@ -234,6 +235,17 @@
       url.searchParams.set('id', project.id);
       replaceState(url, page.state);
     });
+    // A hint belongs to the view it opened in: changing between 2D and 3D, to another floor or project, or
+    // into or out of an elevation takes it away. It is not counted as read, so it can return when it fits.
+    let view = '';
+    const closeHintOnViewChange = () => {
+      const project = get(currentProject);
+      const next = `${get(viewMode)}|${project?.id}|${project?.activeFloorId}|${get(elevationWallId) ?? ''}`;
+      // A 2D or 3D hint left by switching views counts as read (#30); any other hint may come back.
+      if (view && next !== view) { closeTipOutside(get(viewMode)); closeTip(); }
+      view = next;
+    };
+    const stopHintWatch = [viewMode, currentProject, elevationWallId].map(store => store.subscribe(closeHintOnViewChange));
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (get(saveState) !== 'saved') {
         void autoSave();
@@ -250,6 +262,7 @@
       stopEmbed?.();
       stopAgentBridge();
       stopSyncProjectUrl();
+      stopHintWatch.forEach(stop => stop());
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

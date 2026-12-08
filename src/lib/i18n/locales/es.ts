@@ -644,6 +644,8 @@ export const es = {
   "saveControls.savedAt": "Guardado {time}",
   "saveControls.keepVersion": "Guardar este estado como versión",
   "saveControls.unsaved": "Sin guardar •",
+  "saveControls.failed": "Sin guardar",
+  "saveControls.saveHint": "Guardar ahora y conservar una versión (Ctrl+S)",
   "saveControls.never": "Aún sin guardar",
   "saveControls.now": "Guardado: ahora mismo",
   "saveControls.seconds": "Guardado: hace {count} s",
