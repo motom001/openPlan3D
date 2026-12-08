@@ -14,10 +14,10 @@ async function openEditor(page: Page) {
 }
 
 const canvas = (page: Page) => page.getByLabel('Floor plan editor canvas', { exact: true });
-const hand = (page: Page) => page.getByRole('button', { name: 'Pan mode', exact: true });
-const pointer = (page: Page) => page.getByRole('button', { name: 'Select mode', exact: true });
-// The lit half of the Select / Pan switch has the white background.
-const handOn = (page: Page) => hand(page).evaluate(button => button.classList.contains('bg-white'));
+// In the fork the hand is "Look" in the Look / Edit switch of the top bar (#129).
+const hand = (page: Page) => page.locator('[data-top-bar] [data-look-edit]').getByRole('button', { name: 'Look', exact: true });
+const pointer = (page: Page) => page.locator('[data-top-bar] [data-look-edit]').getByRole('button', { name: 'Edit', exact: true });
+const handOn = (page: Page) => hand(page).evaluate(button => button.getAttribute('aria-pressed') === 'true');
 
 async function switchHandOn(page: Page) {
   await hand(page).click();
@@ -25,7 +25,7 @@ async function switchHandOn(page: Page) {
 }
 
 async function floor(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
