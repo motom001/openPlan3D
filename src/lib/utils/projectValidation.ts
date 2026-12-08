@@ -79,6 +79,19 @@ export function readProject(value: unknown): Project {
     if (state.defaults !== undefined) record(state.defaults, 'interchange.defaults');
     if (state.planNotes !== undefined) text(state.planNotes, 'interchange.planNotes');
   }
+  // Files saved by the fork before laanlabs' north arrow hold north as a bare angle (#80): read it as one.
+  const bareNorth: unknown = project!.north;
+  if (typeof bareNorth === 'number' && Number.isFinite(bareNorth)) {
+    project!.north = { angle: Math.round((((bareNorth % 360) + 360) % 360) * 10) / 10 % 360 };
+  }
+  if (project!.north !== undefined) {
+    // Web-only. Degrees clockwise from the plan's up direction; 360 is read as 0.
+    const north = record(project!.north, 'north');
+    number(north.angle, 'north.angle', 0, 360);
+    if (north.angle === 360) north.angle = 0;
+    booleans(north, ['showArrow'], 'north');
+    if (north.position !== undefined) point(north.position, 'north.position');
+  }
   const floors = list(project!, 'floors', 'document', false);
   if (floors.length === 0) fail('floors', 'must contain at least one floor');
   const floorIds = new Set<string>();
@@ -223,7 +236,6 @@ export function readProject(value: unknown): Project {
   }
   if (project!.activeFloorId !== undefined) text(project!.activeFloorId, 'activeFloorId');
   if (!floorIds.has(project!.activeFloorId)) project!.activeFloorId = floors[0].id;
-  if (project!.north !== undefined) number(project!.north, 'north', -360, 360);
   readBuildings(project!, fail); readRoofs(project!.floors, fail);
   if (project!.customEntourage !== undefined) {
     const seen = new Set<string>();

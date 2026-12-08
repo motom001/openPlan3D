@@ -19,7 +19,6 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "oxlint --type-aware",
-		"size": "node tooling/file-size.mjs",
 		"test": "svelte-kit sync && vitest run",
 		"test:browser": "playwright test",
 		"test:watch": "svelte-kit sync && vitest",
@@ -28,6 +27,7 @@
 		"catalog:manifest": "node tooling/catalog-manifest.mjs",
 		"catalog:check": "node tooling/catalog-manifest.mjs --check",
 		"audit:gate": "node tooling/audit-gate.mjs",
+		"file-size": "node tooling/file-size.mjs",
 		"build:render-lab": "svelte-kit sync && vite build --config tooling/render-lab-site/vite.config.ts"
 	},
 	"devDependencies": {

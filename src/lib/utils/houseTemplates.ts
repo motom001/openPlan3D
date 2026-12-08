@@ -1,4 +1,4 @@
-import type { Project, Floor, Wall, Door, Window, FurnitureItem, Point } from '$lib/models/types';
+import type { Project, Floor, Wall, Door, Window, FurnitureItem } from '$lib/models/types';
 import { templateProjectName } from './defaultNames';
 import { defaultFloorName } from './floors';
 
@@ -67,329 +67,266 @@ function wall(x1: number, y1: number, x2: number, y2: number, thickness = 15, he
   return { id: uid(), start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness, height, startHeight: height, endHeight: height, color: '#444444' };
 }
 
-type Side = 'up' | 'down' | 'left' | 'right';
-const SIDE: Record<Side, Point> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
-const OUTER = 30; // outer walls, cm
-const INNER = 12; // inner walls, cm
-
-/** Where along `w` the point `at` lies: `at` is an x on a horizontal wall and a y on a vertical one. */
+/**
+ * Doors and windows are placed by the plan coordinate of their centre: x on a wall that runs left to
+ * right, y on one that runs top to bottom, whichever way the wall was drawn. (A fraction of the wall's
+ * length counts from the wall's start, which put several openings at the wrong end of walls drawn
+ * right to left.) tests/house-template-layout.test.ts holds every template to the layout rules.
+ */
 function along(w: Wall, at: number): number {
-  const horizontal = Math.abs(w.end.x - w.start.x) > Math.abs(w.end.y - w.start.y);
-  const length = Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y);
-  return Math.abs(at - (horizontal ? w.start.x : w.start.y)) / length;
+  const horizontal = w.start.y === w.end.y;
+  const from = horizontal ? w.start.x : w.start.y, to = horizontal ? w.end.x : w.end.y;
+  return (at - from) / (to - from);
 }
 
-/** A door centred at `at`, whose leaf opens into the room on side `opens`, hinged on side `hinge`. */
-function door(w: Wall, at: number, width: number, opens: Side, hinge: Side, type: Door['type'] = 'single'): Door {
-  const dx = w.end.x - w.start.x, dy = w.end.y - w.start.y;
-  const o = SIDE[opens], h = SIDE[hinge];
-  return {
-    id: uid(), wallId: w.id, position: along(w, at), width, height: type === 'garage' ? 225 : 210, type,
-    // The leaf opens toward the wall's left-hand normal (-dy, dx) unless flipped; 'left' hinges at the wall's end side.
-    swingDirection: dx * h.x + dy * h.y > 0 ? 'left' : 'right',
-    flipSide: -dy * o.x + dx * o.y < 0,
-  };
+/** `inward` turns the leaf to the other face of the wall, for a door that should open into its room. */
+function door(w: Wall, at: number, type: Door['type'] = 'single', width = 90, inward = false): Door {
+  return { id: uid(), wallId: w.id, position: along(w, at), width, height: 210, type, swingDirection: 'left', flipSide: inward };
 }
 
-function win(w: Wall, at: number, width = 120, type: Window['type'] = 'standard'): Window {
-  return { id: uid(), wallId: w.id, position: along(w, at), width, height: 130, sillHeight: 90, type };
+function win(w: Wall, at: number, type: Window['type'] = 'standard', width = 120): Window {
+  return { id: uid(), wallId: w.id, position: along(w, at), width, height: 120, sillHeight: 90, type };
 }
 
-/** A piece of furniture centred at (x, y) whose front faces `facing`: a sofa faces where you look from it. */
-function furniture(catalogId: string, x: number, y: number, facing: Side = 'down'): FurnitureItem {
-  const rotation = { down: 0, left: 90, up: 180, right: 270 }[facing];
-  return { id: uid(), catalogId, position: { x, y }, rotation, scale: { x: 1, y: 1, z: 1 } };
+// The fork's beds are 160 × 200 and 100 × 200 cm, long side along y; laanlabs' lie along x. A quarter
+// turn keeps every bed of these templates on the footprint laanlabs planned it for.
+const LENGTHWISE_BEDS = new Set(['bed_queen', 'bed_twin']);
+
+function furniture(catalogId: string, x: number, y: number, rotation = 0): FurnitureItem {
+  const turned = LENGTHWISE_BEDS.has(catalogId) ? (rotation + 90) % 360 : rotation;
+  return { id: uid(), catalogId, position: { x, y }, rotation: turned, scale: { x: 1, y: 1, z: 1 } };
 }
 
-// The templates follow common German floor plans: a hallway of at least 1.2 m, bathrooms of
-// 5–10 m², bedrooms of 12–18 m², doors that open into the room and never into each other, and
-// furniture outside every door swing with at least 60 cm to walk to it
-// (tests/house-template-openings.test.ts checks this for every template).
-
-// ─── Template 1: Studio Apartment (~38 m²) ───
+// ─── Template 1: Studio Apartment (30 m², 600 × 500) ───
 function createStudioApartment(): Project {
-  const outer = rectWalls(0, 0, 800, 560, OUTER);
-  const split = wall(260, 0, 260, 560, INNER);   // hallway and bathroom | main room
-  const bathBottom = wall(0, 240, 260, 240, INNER);
-  const walls = [...outer, split, bathBottom];
+  const [top, right, bottom, left] = rectWalls(0, 0, 600, 500);
+  // Bathroom: bottom-left corner, 200 × 200
+  const bathRight = wall(200, 300, 200, 500);
+  const bathTop = wall(0, 300, 200, 300);
+  // Closet: top-left corner, 150 × 120
+  const closetRight = wall(150, 0, 150, 120);
+  const closetBottom = wall(0, 120, 150, 120);
+
+  const walls = [top, right, bottom, left, bathRight, bathTop, closetRight, closetBottom];
 
   const doors: Door[] = [
-    door(outer[2], 130, 90, 'up', 'left'),        // front door into the hallway
-    door(bathBottom, 130, 80, 'up', 'right'),     // bathroom
-    door(split, 400, 90, 'right', 'down'),        // main room
+    door(bottom, 300),                           // front door, clear of the bathroom wall
+    door(bathTop, 140),                          // bathroom door, beside the fixtures
+    door(closetBottom, 75, 'sliding', 100),      // closet door
   ];
+
   const windows: Window[] = [
-    win(outer[0], 130, 60),                       // bathroom
-    win(outer[0], 480, 120),                      // living
-    win(outer[1], 330, 120),                      // sleeping
-    win(outer[2], 680, 120),                      // dining
+    win(top, 360, 'standard', 150),
+    win(right, 150, 'standard', 100),
   ];
+
   const fur: FurnitureItem[] = [
-    furniture('storage', 40, 380, 'right'),       // hallway
-    furniture('toilet', 47.5, 70, 'right'),
-    furniture('sink_b', 37.5, 160, 'right'),
-    furniture('shower', 209, 60, 'down'),
-    furniture('wardrobe', 340, 45),
-    furniture('loveseat', 308.5, 250, 'right'),
-    furniture('bed_queen', 685, 120, 'left'),
-    furniture('dining_table', 470, 320),
-    furniture('dining_chair', 440, 382.5, 'up'),
-    furniture('dining_chair', 500, 382.5, 'up'),
-    furniture('counter', 340, 515, 'up'),
-    furniture('stove', 430, 515, 'up'),
-    furniture('sink_k', 490, 522.5, 'up'),
-    furniture('fridge', 555, 510, 'up'),
+    furniture('bed_twin', 400, 80),
+    furniture('loveseat', 300, 300),
+    furniture('dining_table', 480, 380),
+    furniture('toilet', 50, 450),
+    furniture('sink_b', 45, 340),
   ];
+
   return makeProject('Studio Apartment', makeFloor(walls, doors, windows, fur));
 }
 
-// ─── Template 2: 1-Bedroom Apartment (~62 m²) ───
+// ─── Template 2: 1-Bedroom Apartment (52 m², 800 × 650) ───
 function createOneBedroom(): Project {
-  const outer = rectWalls(0, 0, 1000, 700, OUTER);
-  const mid = wall(0, 420, 1000, 420, INNER);        // bedroom and living | bathroom, hallway, kitchen
-  const bedRight = wall(420, 0, 420, 420, INNER);
-  const bathRight = wall(280, 420, 280, 700, INNER);
-  const kitchenLeft = wall(560, 420, 560, 700, INNER);
-  const walls = [...outer, mid, bedRight, bathRight, kitchenLeft];
+  const [top, right, bottom, left] = rectWalls(0, 0, 800, 650);
+  // Bedroom: top-left, 350 × 350
+  const bedroomRight = wall(350, 0, 350, 350);
+  const bedroomBottom = wall(0, 350, 350, 350);
+  // Bathroom: top-right corner, 200 × 250
+  const bathLeft = wall(600, 0, 600, 250);
+  const bathBottom = wall(600, 250, 800, 250);
+  // Kitchen: below the bedroom, open to the living room past a divider that continues the bedroom wall
+  const kitchenWall = wall(350, 350, 350, 520);
+
+  const walls = [top, right, bottom, left, bedroomRight, bedroomBottom, bathLeft, bathBottom, kitchenWall];
 
   const doors: Door[] = [
-    door(outer[2], 420, 90, 'up', 'left'),         // front door into the hallway
-    door(mid, 345, 80, 'up', 'left'),              // bedroom
-    door(mid, 490, 90, 'up', 'right'),             // living room
-    door(kitchenLeft, 520, 80, 'right', 'up'),     // kitchen
-    door(bathRight, 520, 80, 'left', 'up'),        // bathroom
+    door(bottom, 470),                           // front door, into the living room
+    door(bedroomRight, 270),                     // bedroom door, from the living room
+    door(bathBottom, 740, 'single', 90, true),    // bathroom door
   ];
+
   const windows: Window[] = [
-    win(outer[0], 215, 140),                       // bedroom
-    win(outer[0], 700, 160),                       // living room
-    win(outer[1], 520, 100),                       // kitchen
-    win(outer[2], 140, 60),                        // bathroom
+    win(top, 160, 'standard', 140),              // bedroom
+    win(top, 700, 'standard', 100),              // bathroom
+    win(right, 450, 'standard', 150),            // living room
+    win(bottom, 175, 'standard', 120),           // kitchen
   ];
+
   const fur: FurnitureItem[] = [
-    furniture('bed_queen', 215, 115),
-    furniture('nightstand', 110, 35),
-    furniture('nightstand', 320, 35),
-    furniture('wardrobe', 45, 310, 'right'),
-    furniture('sofa', 940, 215, 'left'),
-    furniture('coffee_table', 820, 215, 'left'),
-    furniture('tv_stand', 448.5, 215, 'right'),
-    furniture('counter', 735, 655, 'up'),
-    furniture('sink_k', 825, 662.5, 'up'),
-    furniture('stove', 885, 655, 'up'),
-    furniture('fridge', 950, 650, 'up'),
-    furniture('dining_table', 760, 500),
-    furniture('dining_chair', 677.5, 500, 'right'),
-    furniture('dining_chair', 842.5, 500, 'left'),
-    furniture('bathtub', 100, 647.5, 'up'),
-    furniture('washer', 230, 655, 'up'),
-    furniture('toilet', 47.5, 460, 'right'),
-    furniture('sink_b', 37.5, 545, 'right'),
+    furniture('bed_queen', 120, 120),
+    furniture('wardrobe', 75, 300),
+    furniture('sofa', 560, 380, 180),
+    furniture('dining_table', 660, 540),
+    furniture('toilet', 740, 60),
+    furniture('sink_b', 645, 120),
   ];
+
   return makeProject('1-Bedroom Apartment', makeFloor(walls, doors, windows, fur));
 }
 
-// ─── Template 3: 2-Bedroom House (~100 m², bungalow) ───
+// ─── Template 3: 2-Bedroom House (80 m², 1000 × 800) ───
 function createTwoBedroom(): Project {
-  const outer = rectWalls(0, 0, 1200, 900, OUTER);
-  const hallTop = wall(0, 400, 1200, 400, INNER);    // bedrooms and bathroom | hallway
-  const hallBottom = wall(0, 540, 1200, 540, INNER); // hallway | kitchen and living room
-  const bed1Right = wall(440, 0, 440, 400, INNER);
-  const bathRight = wall(680, 0, 680, 400, INNER);
-  const kitchenRight = wall(400, 540, 400, 900, INNER);
-  const walls = [...outer, hallTop, hallBottom, bed1Right, bathRight, kitchenRight];
+  const [top, right, bottom, left] = rectWalls(0, 0, 1000, 800);
+  // Bedroom 1: top-left, 400 × 500
+  const bed1Right = wall(400, 0, 400, 500);
+  // Bedroom 2: top-right, 600 × 365
+  const bed2Bottom = wall(400, 365, 1000, 365);
+  // Hallway: below bedroom 2, 600 long and 1.2 m clear between its walls. Both bedrooms, the
+  // bathroom and the living room open from it.
+  // Living room and kitchen: bottom-left, 750 × 300
+  const livingTop = wall(0, 500, 750, 500);
+  // Bathroom: bottom-right, 250 × 300
+  const bathTop = wall(750, 500, 1000, 500);
+  const bathLeft = wall(750, 500, 750, 800);
+
+  const walls = [top, right, bottom, left, bed1Right, bed2Bottom, livingTop, bathTop, bathLeft];
 
   const doors: Door[] = [
-    door(outer[3], 470, 90, 'right', 'down'),       // front door into the hallway
-    door(hallTop, 300, 90, 'up', 'left'),           // bedroom 1
-    door(hallTop, 560, 80, 'up', 'right'),          // bathroom
-    door(hallTop, 800, 90, 'up', 'left'),           // bedroom 2
-    door(hallBottom, 250, 90, 'down', 'left'),      // kitchen
-    door(hallBottom, 600, 90, 'down', 'left'),      // living room
+    door(bottom, 650),                           // front door, into the living room
+    door(livingTop, 575),                        // living room to hallway
+    door(bed1Right, 432.5),                      // bedroom 1, at the end of the hallway
+    door(bed2Bottom, 600, 'single', 90, true),    // bedroom 2
+    door(bathTop, 820),                          // bathroom
   ];
+
   const windows: Window[] = [
-    win(outer[0], 200, 150),                        // bedroom 1
-    win(outer[0], 560, 80),                         // bathroom
-    win(outer[0], 935, 150),                        // bedroom 2
-    win(outer[1], 200, 120),                        // bedroom 2
-    win(outer[1], 720, 150),                        // living room
-    win(outer[2], 1000, 200),                       // living room
-    win(outer[3], 720, 120),                        // kitchen
+    win(top, 200, 'standard', 150),              // bedroom 1
+    win(top, 750, 'standard', 150),              // bedroom 2
+    win(right, 432.5, 'standard', 80),           // hallway
+    win(left, 650, 'standard', 180),             // living room
+    win(bottom, 250, 'standard', 150),           // living room
+    win(right, 650, 'standard', 100),            // bathroom
   ];
+
   const fur: FurnitureItem[] = [
-    furniture('bed_queen', 200, 115),
-    furniture('nightstand', 95, 35),
-    furniture('nightstand', 305, 35),
-    furniture('wardrobe', 404, 120, 'left'),
-    furniture('wardrobe', 404, 240, 'left'),
-    furniture('bathtub', 531, 52.5),
-    furniture('toilet', 641.5, 220, 'left'),
-    furniture('sink_b', 468.5, 190, 'right'),
-    furniture('bed_queen', 935, 115),
-    furniture('nightstand', 830, 35),
-    furniture('nightstand', 1040, 35),
-    furniture('desk', 721, 200, 'right'),
-    furniture('wardrobe', 1060, 364, 'up'),
-    furniture('counter', 75, 855, 'up'),
-    furniture('sink_k', 165, 862.5, 'up'),
-    furniture('stove', 225, 855, 'up'),
-    furniture('dishwasher', 285, 855, 'up'),
-    furniture('fridge', 350, 850, 'up'),
-    furniture('dining_table', 150, 680),
-    furniture('dining_chair', 67.5, 680, 'right'),
-    furniture('dining_chair', 232.5, 680, 'left'),
-    furniture('sofa', 800, 840, 'up'),
-    furniture('coffee_table', 800, 730),
-    furniture('tv_stand', 800, 568.5),
-    furniture('chair', 1050, 740, 'left'),
+    furniture('bed_queen', 150, 150),
+    furniture('bed_twin', 700, 150),
+    furniture('sofa', 200, 600),
+    furniture('dining_table', 500, 650),
+    furniture('toilet', 940, 560),
+    furniture('sink_b', 850, 720),
   ];
+
   return makeProject('2-Bedroom House', makeFloor(walls, doors, windows, fur));
 }
 
-// ─── Template 4: Open Concept Home (~120 m²) ───
+// ─── Template 4: Open Concept Home (102 m², 1200 × 850) ───
 function createOpenConcept(): Project {
-  const outer = rectWalls(0, 0, 1300, 1000, OUTER);
-  const livingBottom = wall(0, 650, 800, 650, INNER);  // living, kitchen, dining | hall, bathroom 2, utility
-  const livingRight = wall(800, 0, 800, 1000, INNER);  // | hallway
-  const roomsLeft = wall(940, 0, 940, 1000, INNER);    // hallway | bedrooms and bathroom 1
-  const bed1Bottom = wall(940, 450, 1300, 450, INNER);
-  const bed2Top = wall(940, 650, 1300, 650, INNER);
-  const hallRight = wall(400, 650, 400, 1000, INNER);
-  const utilityLeft = wall(640, 650, 640, 1000, INNER);
-  const walls = [...outer, livingBottom, livingRight, roomsLeft, bed1Bottom, bed2Top, hallRight, utilityLeft];
+  const [top, right, bottom, left] = rectWalls(0, 0, 1200, 850);
+  // Open living, kitchen and dining: the left 800. Bedrooms and bathrooms: a 400 wide strip on the right.
+  // Bedroom 1: top-right, 400 × 400
+  const bed1Left = wall(800, 0, 800, 400);
+  const bed1Bottom = wall(800, 400, 1200, 400);
+  // Its en-suite: 200 × 200 in the corner
+  const bath1Left = wall(1000, 0, 1000, 200);
+  const bath1Bottom = wall(1000, 200, 1200, 200);
+  // Bathroom 2: between the bedrooms, 400 × 150, entered from the living room
+  const bath2Left = wall(800, 400, 800, 550);
+  // Bedroom 2: bottom-right, 400 × 300
+  const bed2Top = wall(800, 550, 1200, 550);
+  const bed2Left = wall(800, 550, 800, 850);
+
+  const walls = [top, right, bottom, left, bed1Left, bed1Bottom, bath1Left, bath1Bottom, bath2Left, bed2Top, bed2Left];
 
   const doors: Door[] = [
-    door(outer[2], 150, 90, 'up', 'left'),          // front door into the hall
-    door(livingBottom, 300, 90, 'up', 'right'),     // hall to living
-    door(hallRight, 820, 80, 'right', 'up'),        // bathroom 2
-    door(livingBottom, 720, 80, 'down', 'left'),    // utility room
-    door(livingRight, 200, 90, 'right', 'up'),      // living to hallway
-    door(roomsLeft, 380, 90, 'right', 'down'),      // bedroom 1
-    door(roomsLeft, 550, 80, 'right', 'up'),        // bathroom 1
-    door(roomsLeft, 720, 90, 'right', 'up'),        // bedroom 2
+    door(left, 425),                             // front door
+    door(bed1Left, 330, 'single', 90, true),      // bedroom 1
+    door(bath1Bottom, 1140),                     // en-suite
+    door(bath2Left, 475, 'single', 90, true),     // bathroom 2
+    door(bed2Left, 620, 'single', 90, true),      // bedroom 2
   ];
+
   const windows: Window[] = [
-    win(outer[0], 650, 200),                        // living
-    win(outer[0], 870, 80),                         // hallway
-    win(outer[3], 380, 200),                        // dining
-    win(outer[1], 120, 100),                        // bedroom 1
-    win(outer[1], 550, 60),                         // bathroom 1
-    win(outer[1], 900, 100),                        // bedroom 2
-    win(outer[2], 520, 60),                         // bathroom 2
+    win(top, 360, 'sliding', 250),               // living room
+    win(left, 680, 'standard', 150),             // kitchen
+    win(bottom, 400, 'standard', 180),           // dining
+    win(right, 100, 'standard', 80),             // en-suite
+    win(right, 300, 'standard', 140),            // bedroom 1
+    win(right, 475, 'standard', 80),             // bathroom 2
+    win(right, 700, 'standard', 140),            // bedroom 2
   ];
+
   const fur: FurnitureItem[] = [
-    furniture('fridge', 50, 50),
-    furniture('counter', 145, 45),
-    furniture('sink_k', 235, 37.5),
-    furniture('dishwasher', 295, 45),
-    furniture('stove', 355, 45),
-    furniture('counter', 445, 45),
-    furniture('dining_table', 300, 380),
-    furniture('dining_chair', 270, 317.5),
-    furniture('dining_chair', 330, 317.5),
-    furniture('dining_chair', 270, 442.5, 'up'),
-    furniture('dining_chair', 330, 442.5, 'up'),
-    furniture('sofa', 525, 450, 'right'),
-    furniture('coffee_table', 640, 460, 'right'),
-    furniture('tv_stand', 771.5, 460, 'left'),
-    furniture('wardrobe', 45, 760, 'right'),
-    furniture('shower', 589, 701, 'left'),
-    furniture('toilet', 601.5, 810, 'left'),
-    furniture('sink_b', 550, 962.5, 'up'),
-    furniture('washer', 764, 820, 'left'),
-    furniture('dryer', 764, 880, 'left'),
-    furniture('bed_queen', 1115, 115),
-    furniture('nightstand', 1010, 35),
-    furniture('nightstand', 1220, 35),
-    furniture('wardrobe', 1255, 310, 'left'),
-    furniture('bathtub', 1247.5, 550, 'left'),
-    furniture('toilet', 1100, 488.5),
-    furniture('sink_b', 1150, 621.5, 'up'),
-    furniture('bed_queen', 1115, 885, 'up'),
-    furniture('wardrobe', 1255, 740, 'left'),
+    furniture('sofa', 200, 250),
+    furniture('dining_table', 350, 600),
+    furniture('bed_queen', 910, 115, 90), // 5 cm left of laanlabs' spot: the fork's double bed is 10 cm wider
+    furniture('bed_queen', 1085, 640),
+    furniture('toilet', 1160, 50),
+    furniture('sink_b', 1040, 140),
+    furniture('toilet', 1150, 450),
+    furniture('sink_b', 1000, 435),
   ];
+
   return makeProject('Open Concept Home', makeFloor(walls, doors, windows, fur));
 }
 
-// ─── Template 5: L-Shaped House (~140 m² and a garage) ───
+// ─── Template 5: L-Shaped House (114 m²: main body 1400 × 600, extension 600 × 500 at bottom-left) ───
 function createLShaped(): Project {
-  const top = wall(0, 0, 1400, 0, OUTER);
-  const right = wall(1400, 0, 1400, 950, OUTER);
-  const bottom = wall(1400, 950, 600, 950, OUTER);
-  const wingRight = wall(600, 950, 600, 1500, OUTER);
-  const wingBottom = wall(600, 1500, 0, 1500, OUTER);
-  const left = wall(0, 1500, 0, 0, OUTER);
-  const hallTop = wall(0, 420, 1400, 420, INNER);       // bedrooms and bathroom | hallway
-  const hallBottom = wall(0, 560, 1400, 560, INNER);    // hallway | living and entrance
-  const child1Right = wall(360, 0, 360, 420, INNER);
-  const child2Right = wall(720, 0, 720, 420, INNER);
-  const bathRight = wall(980, 0, 980, 420, INNER);
-  const entranceLeft = wall(1000, 560, 1000, 950, INNER);
-  const showerLeft = wall(1230, 560, 1230, 950, INNER);
-  const wingTop = wall(0, 950, 600, 950, INNER);        // living | garage and utility
-  const garageRight = wall(380, 950, 380, 1500, INNER);
-  const walls = [top, right, bottom, wingRight, wingBottom, left, hallTop, hallBottom, child1Right, child2Right,
-    bathRight, entranceLeft, showerLeft, wingTop, garageRight];
+  const top = wall(0, 0, 1400, 0);
+  const right = wall(1400, 0, 1400, 600);
+  const mainBottom = wall(1400, 600, 600, 600);
+  const extRight = wall(600, 600, 600, 1100);
+  const extBottom = wall(600, 1100, 0, 1100);
+  const left = wall(0, 1100, 0, 0);
+
+  // Three bedrooms along the top, 350 deep: 400, 400 and 600 wide
+  const bed1Right = wall(400, 0, 400, 350);
+  const bed1Bottom = wall(0, 350, 400, 350);
+  const bed2Right = wall(800, 0, 800, 350);
+  const bed2Bottom = wall(400, 350, 800, 350);
+  const bed3Bottom = wall(800, 350, 1400, 350);
+  // A bathroom at each end of the living room, 200 × 250
+  const bath1Right = wall(200, 350, 200, 600);
+  const bath2Left = wall(1200, 350, 1200, 600);
+  // Garage: left 350 of the extension; the rest of the extension is part of the living room
+  const garageTop = wall(0, 600, 350, 600);
+  const garageRight = wall(350, 600, 350, 1100);
+
+  const walls = [top, right, mainBottom, extRight, extBottom, left,
+    bed1Right, bed1Bottom, bed2Right, bed2Bottom, bed3Bottom,
+    bath1Right, bath2Left, garageTop, garageRight];
 
   const doors: Door[] = [
-    door(bottom, 1125, 90, 'up', 'left'),            // front door into the entrance
-    door(hallBottom, 1125, 90, 'up', 'right'),       // entrance to hallway
-    door(showerLeft, 700, 80, 'right', 'up'),        // shower room
-    door(entranceLeft, 750, 90, 'left', 'up'),       // entrance to living
-    door(hallBottom, 300, 90, 'down', 'left'),       // hallway to living
-    door(hallTop, 260, 90, 'up', 'right'),           // child 1
-    door(hallTop, 460, 90, 'up', 'left'),            // child 2
-    door(hallTop, 850, 80, 'up', 'right'),           // bathroom
-    door(hallTop, 1060, 90, 'up', 'left'),           // parents
-    door(wingTop, 490, 80, 'down', 'right'),         // utility room
-    door(garageRight, 1300, 90, 'left', 'down'),     // utility to garage
-    door(wingBottom, 190, 250, 'up', 'left', 'garage'), // garage door
+    door(mainBottom, 700),                       // front door
+    door(extBottom, 175, 'garage', 250),         // garage door, to the outside
+    door(garageRight, 750),                      // garage to the house
+    door(bed1Bottom, 300, 'single', 90, true),    // bedroom 1
+    door(bed2Bottom, 600, 'single', 90, true),    // bedroom 2
+    door(bed3Bottom, 1000, 'single', 90, true),   // bedroom 3
+    door(bath1Right, 475),                       // bathroom 1
+    door(bath2Left, 475, 'single', 90, true),     // bathroom 2
   ];
+
   const windows: Window[] = [
-    win(top, 180, 120),                              // child 1
-    win(top, 540, 120),                              // child 2
-    win(top, 850, 80),                               // bathroom
-    win(top, 1185, 150),                             // parents
-    win(right, 120, 100),                            // parents
-    win(right, 760, 60),                             // shower room
-    win(bottom, 750, 200),                           // living
-    win(left, 720, 100),                             // kitchen
-    win(left, 1200, 100),                            // garage
-    win(wingRight, 1300, 60),                        // utility
+    win(top, 210, 'standard', 140),              // bedroom 1
+    win(left, 175, 'standard', 120),             // bedroom 1, side
+    win(top, 630, 'standard', 140),              // bedroom 2
+    win(top, 1120, 'standard', 140),             // bedroom 3
+    win(right, 180, 'standard', 120),            // bedroom 3, side
+    win(left, 475, 'standard', 80),              // bathroom 1
+    win(right, 475, 'standard', 80),             // bathroom 2
+    win(mainBottom, 1000, 'standard', 180),      // living room
+    win(extBottom, 475, 'standard', 150),        // living room, extension
   ];
+
   const fur: FurnitureItem[] = [
-    furniture('bed_twin', 65, 115),
-    furniture('desk', 319, 130, 'left'),
-    furniture('wardrobe', 90, 384, 'up'),
-    furniture('bed_twin', 664, 115),
-    furniture('desk', 401, 130, 'right'),
-    furniture('wardrobe', 620, 384, 'up'),
-    furniture('bathtub', 811, 52.5),
-    furniture('toilet', 941.5, 220, 'left'),
-    furniture('sink_b', 748.5, 200, 'right'),
-    furniture('bed_queen', 1185, 115),
-    furniture('nightstand', 1080, 35),
-    furniture('nightstand', 1290, 35),
-    furniture('wardrobe', 1355, 270, 'left'),
-    furniture('fridge', 50, 625, 'right'),
-    furniture('counter', 45, 720, 'right'),
-    furniture('sink_k', 37.5, 810, 'right'),
-    furniture('stove', 45, 870, 'right'),
-    furniture('dining_table', 300, 760),
-    furniture('dining_chair', 270, 697.5),
-    furniture('dining_chair', 330, 697.5),
-    furniture('dining_chair', 270, 822.5, 'up'),
-    furniture('dining_chair', 330, 822.5, 'up'),
-    furniture('sofa', 750, 890, 'up'),
-    furniture('coffee_table', 750, 770),
-    furniture('tv_stand', 750, 588.5),
-    furniture('wardrobe', 1036, 875, 'right'),
-    furniture('toilet', 1352.5, 620, 'left'),
-    furniture('sink_b', 1362.5, 700, 'left'),
-    furniture('shower', 1281, 890, 'up'),
-    furniture('washer', 555, 1100, 'left'),
-    furniture('dryer', 555, 1160, 'left'),
-    furniture('car_sedan', 180, 1220),
+    furniture('bed_queen', 150, 120),
+    furniture('bed_queen', 550, 120),
+    furniture('bed_twin', 1050, 120),
+    furniture('sofa', 475, 1035),
+    furniture('dining_table', 850, 500),
+    furniture('toilet', 80, 450),
+    furniture('sink_b', 60, 550),
+    furniture('toilet', 1350, 400),
+    furniture('sink_b', 1350, 550),
   ];
+
   return makeProject('L-Shaped House', makeFloor(walls, doors, windows, fur));
 }
 
@@ -398,7 +335,7 @@ export const houseTemplates: HouseTemplate[] = [
     name: 'Studio Apartment',
     description: 'Open plan living/kitchen, bathroom, closet',
     icon: '🏢',
-    area: '~38m²',
+    area: '~30m²',
     tags: ['apartment', 'small', 'open-plan'],
     create: createStudioApartment,
   },
@@ -406,7 +343,7 @@ export const houseTemplates: HouseTemplate[] = [
     name: '1-Bedroom Apartment',
     description: 'Bedroom, living room, kitchen, bathroom',
     icon: '🏠',
-    area: '~62m²',
+    area: '~50m²',
     tags: ['apartment', 'medium'],
     create: createOneBedroom,
   },
@@ -414,7 +351,7 @@ export const houseTemplates: HouseTemplate[] = [
     name: '2-Bedroom House',
     description: '2 bedrooms, living room, kitchen, bathroom, hallway',
     icon: '🏡',
-    area: '~100m²',
+    area: '~80m²',
     tags: ['house', 'family'],
     create: createTwoBedroom,
   },
@@ -422,7 +359,7 @@ export const houseTemplates: HouseTemplate[] = [
     name: 'Open Concept Home',
     description: 'Large open living/kitchen/dining, 2 bedrooms, 2 bathrooms',
     icon: '✨',
-    area: '~120m²',
+    area: '~100m²',
     tags: ['house', 'modern', 'open-plan'],
     create: createOpenConcept,
   },
@@ -430,7 +367,7 @@ export const houseTemplates: HouseTemplate[] = [
     name: 'L-Shaped House',
     description: 'L-shaped layout with garage, 3 bedrooms, 2 bathrooms',
     icon: '🏘️',
-    area: '~140m²',
+    area: '~120m²',
     tags: ['house', 'large', 'garage'],
     create: createLShaped,
   },
