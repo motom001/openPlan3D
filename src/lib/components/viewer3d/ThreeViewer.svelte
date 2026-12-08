@@ -2569,13 +2569,13 @@
     const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopRain = rain.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts()); const stopOverlay = hostOverlay.subscribe(() => placeHostOverlay());
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
-    const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north)); updateSunPosition(); };
+    const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north?.angle)); updateSunPosition(); };
     // The sun by place, day and time the user chose (#205) wins over the host's sun while it is on.
     const stopStudy = sunStudy.subscribe((study) => { if (study.on) showSun(studySun(study)); else if (get(liveSun)) showSun(get(liveSun)!); });
     const stopSun = liveSun.subscribe((sun) => {
       if (!sun || get(sunStudy).on) return;
       applyTimePreset(skyFor(sun)); compassElevation = sun.elevation;
-      ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north));
+      ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north?.angle));
       updateSunPosition();
     });
     const stopServiceLines = serviceLineLayers.subscribe(() => rebuildServiceLines());

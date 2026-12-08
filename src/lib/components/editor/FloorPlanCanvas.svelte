@@ -7,7 +7,6 @@
   import { openingDistances } from '$lib/utils/openingClearDistance';
   import { dimensionAnchor, dimensionOffsetAt, lineEndAt, lineToolbarAnchor, moveLineEnd, translateLine, type LineEnd } from '$lib/utils/dimensionEditing';
   import { furnitureCaption, furnitureName } from '$lib/i18n/furnitureNames';
-  import { undoMessage } from '$lib/i18n/undoMessages';
   import { multiSelectionBounds } from '$lib/utils/multiSelectionBounds';
   import { onMount, onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
@@ -16,10 +15,13 @@
   import { planContentBounds, hasPlanContent } from '$lib/utils/planContentBounds';
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
-  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, updateBackgroundImage, moveBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, nudgeSelection, setOuterWallsLocked, transformStairDuringDrag, keyboardPlacement, historyEvent, resizeWallLength } from '$lib/stores/project';
+  import { type Tool, activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, updateBackgroundImage, moveBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, nudgeSelection, setOuterWallsLocked, transformStairDuringDrag, resizeWallLength } from '$lib/stores/project';
   import { serviceLineLayers, serviceLineKind, addServiceLine, updateServiceLine, removeServiceLine } from '$lib/stores/project';
   import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS, SERVICE_LINE_COLORS, defaultServiceLineHeight, drawServiceLines, drawServiceLinePreview, hitTestServiceLine, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
   import type { ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
+  import { setNorthAngle, moveNorthArrow, setNorthArrowShown } from '$lib/stores/project';
+  import { northArrowSelected } from '$lib/stores/northArrow';
+  import { drawNorthArrow, hitTestNorthArrow, northAngleToward, northArrowBounds, northArrowPlacement } from '$lib/utils/northArrow';
   import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
@@ -36,6 +38,9 @@
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { nudgeDelta, nudgeKeyOf, nudgeStep, nudgeStepLabel, type NudgeKey } from '$lib/utils/nudge';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
+  import { cursorKeyOf, cursorStep, headingPoint, isInView, keepInView, lengthAlongWall, nearestWallSpot, positionText, stepAlongWalls, stepCursor, wallPoint, type CursorStep, type WallSpot } from '$lib/utils/keyboardCursor';
+  import { isPlacingTool } from '$lib/utils/planAnnouncements';
+  import { announce } from '$lib/stores/announce';
   import ContextMenu from './ContextMenu.svelte';
   import { stairHandleBox, stairHasHandedness, stairResizable } from '$lib/utils/stairPlanGeometry';
   import { columnBox, floorFaces, snapBoxToFaces, stairBox, type PlanBox } from '$lib/utils/faceSnap';
@@ -64,7 +69,6 @@
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
-  import { drawNorthArrow } from '$lib/utils/northArrow';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { hostOverlay, EMPTY_OVERLAY, type HostOverlay } from '$lib/stores/hostOverlay'; import { drawHostOverlayUnder, drawHostOverlayOver } from '$lib/utils/overlay2d';
   import { rain } from '$lib/stores/rain';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
@@ -104,6 +108,13 @@
   let palette = LIGHT_CANVAS;
   onDestroy(resolvedTheme.subscribe((theme) => { palette = canvasPalette(theme); markDirty(); }));
   function getCS(): CanvasState { return { ctx, width, height, zoom, camX, camY, palette }; }
+  // North arrow (utils/northArrow.ts): a project-wide symbol on the Text notes layer, moved by its body and turned by its handle.
+  let northSelected = false;
+  onDestroy(northArrowSelected.subscribe(v => { northSelected = v; markDirty(); }));
+  let northDrag = $state<{ kind: 'rotate' | 'body'; origin: Point; started: boolean } | null>(null);
+  function northPlacement() {
+    return layerVis.textAnnotations ? northArrowPlacement(get(currentProject)?.north, currentFloor) : null;
+  }
   // Sync zoom with shared store
   onDestroy(canvasZoom.subscribe(v => { zoom = v; }));
   // What an embedding host points at (embed message `marks`): drawn on top, never saved.
@@ -519,6 +530,8 @@
   }
 
   function snap(v: number): number {
+    // A place reached with the keyboard cursor's fine step is taken as it is (no grid, magnet or angle snap).
+    if (keyCursorOn && keyCursorExact) return v;
     return _snap(v, currentSnapEnabled, currentSnapToGrid, currentGridSize);
   }
 
@@ -553,7 +566,7 @@
 
   function magneticSnap(p: Point, excludeWallIds?: Set<string>): Point & { snappedToEndpoint?: boolean; snappedToWall?: boolean; snappedWallId?: string } {
     // The top-bar Snap to Grid switch turns the magnet off along with grid and angle snapping.
-    if (!currentFloor || !currentSnapEnabled) return { x: snap(p.x), y: snap(p.y) };
+    if (!currentFloor || !currentSnapEnabled || (keyCursorOn && keyCursorExact)) return { x: snap(p.x), y: snap(p.y) };
     let best: Point & { snappedToEndpoint?: boolean; snappedToWall?: boolean; snappedWallId?: string } = { x: snap(p.x), y: snap(p.y) };
     let bestDist = MAGNETIC_SNAP / zoom;
     // First pass: snap to endpoints (highest priority)
@@ -621,7 +634,7 @@
   }
 
   function angleSnap(start: Point, end: Point): Point {
-    if (!currentSnapEnabled) return end;
+    if (!currentSnapEnabled || (keyCursorOn && keyCursorExact)) return end;
     const dx = end.x - start.x;
     const dy = end.y - start.y;
     const len = Math.hypot(dx, dy);
@@ -1759,18 +1772,6 @@
         ctx.fill();
       }
     }
-    // The wall tool's keyboard cursor, until the mouse moves: a cross where Enter sets a point.
-    if (keyboardCursor && (currentTool === 'wall' || currentTool === 'door' || currentTool === 'window' || currentTool === 'furniture')) {
-      const c = worldToScreen(mousePos.x, mousePos.y);
-      ctx.save();
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(c.x - 10, c.y); ctx.lineTo(c.x + 10, c.y);
-      ctx.moveTo(c.x, c.y - 10); ctx.lineTo(c.x, c.y + 10);
-      ctx.stroke();
-      ctx.restore();
-    }
     if (wallStart && currentTool === 'wall') {
       drawAngleGuides(wallStart);
       const endPt = applyTypedWallLength(snapWallEndPoint(mousePos));
@@ -1975,6 +1976,7 @@
     if (drawingLine && linePoints.length) drawServiceLinePreview({ ctx, zoom, toScreen: worldToScreen }, $serviceLineKind, linePoints, mousePos ? magneticSnap(mousePos) : null);
     // Text annotations
     if (layerVis.textAnnotations && floor) drawTextAnnotations(floor);
+    if (floor === currentFloor) drawNorthArrow(getCS(), northPlacement(), { selected: northSelected, showAngle: northDrag?.kind === 'rotate' && northDrag.started });
     // The host's marks for this floor, above everything drawn on it
     if (floor) drawHostOverlayOver(getCS(), floor, overlay);
     if (floor && marks.marks.length) drawHostMarks(getCS(), marks.marks.filter(m => m.level === floor.level));
@@ -2024,11 +2026,8 @@
       ctx.restore();
     }
 
-    // Where north is (#80), in the top right corner of the view.
-    const north = get(currentProject)?.north;
-    if (north !== undefined) drawNorthArrow(ctx, width - 40, RULER_SIZE + 40, 16, north, { ring: palette.rulerText, text: palette.rulerText });
-
     // Rulers (drawn last, on top of everything)
+    drawKeyCursor();
     drawRulers();
 
     // Mini-map
@@ -2132,34 +2131,11 @@
         wallSequenceFirst = null;
         typedWallLength = '';
       }
+      if (t !== currentTool) keyCursorOn = false;
       currentTool = t;
       textAnnotationMode = t === 'text';
       if (t !== 'text') { editingTextAnnotationId = null; }
       markDirty();
-    });
-    // A door, window or piece of furniture chosen again from the keyboard goes down right away (#108).
-    let placementRequests = get(keyboardPlacement);
-    const unsubPlacement = keyboardPlacement.subscribe((n) => {
-      if (n === placementRequests) return;
-      placementRequests = n;
-      if (placeFromKeyboard()) markDirty();
-    });
-    // Every action, undo and redo is said in the live region, once, when it is done (#109).
-    let lastHistory = get(historyEvent)?.n ?? 0;
-    const unsubHistory = historyEvent.subscribe((event) => {
-      if (!event || event.n === lastHistory) return;
-      lastHistory = event.n;
-      const action = undoMessage(event.description, $locale);
-      if (event.kind === 'do') announce(action, true);
-      else announce($t(event.kind === 'undo' ? 'canvas.undone' : 'canvas.redone', { action }));
-    });
-    // And what is selected, with its size, so a screen reader knows what the keys will act on.
-    let lastSpokenSelection: string | null = get(selectedElementId);
-    const unsubSpokenSelection = selectedElementId.subscribe((id) => {
-      if (id === lastSpokenSelection) return;
-      lastSpokenSelection = id;
-      const said = id ? describeItem(id) : null;
-      if (said) announce($t('canvas.selected', { item: said }), true);
     });
     const unsub7 = detectedRoomsStore.subscribe((rooms) => { if (rooms.length > 0) detectedRooms = rooms; markDirty(); });
     const unsub8 = placingDoorType.subscribe((t) => { currentDoorType = t; markDirty(); });
@@ -2176,6 +2152,7 @@
     });
     const unsub_layers = layerVisibility.subscribe((v) => {
       layerVis = v;
+      if (!v.textAnnotations) northArrowSelected.set(false);
       const hiddenIds = new Set([
         ...(!v.textAnnotations ? currentFloor?.textAnnotations ?? [] : []),
         ...(!v.measurements ? currentFloor?.measurements ?? [] : []),
@@ -2265,7 +2242,7 @@
     canvas.addEventListener('touchend', onTouchEnd, { passive: false });
     canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
-    return () => { mounted = false; drawing?.stop(); stopTextures(); resizeObs.disconnect(); unsub1(); unsub2(); unsub3(); unsub4(); unsub5(); unsub6(); unsub7(); unsubPlacement(); unsubHistory(); unsubSpokenSelection(); unsub8(); unsub9(); unsub10(); unsub11(); unsub12(); unsub13(); unsub_multi(); unsub_laser(); unsub_elevopen(); unsub_elevpick(); unsub_join(); unsub14(); unsub_col(); unsub_cols(); unsub_layers(); unsub_snapgrid(); unsubEnt1(); unsubEnt2(); document.removeEventListener('paste', handlePaste); canvas.removeEventListener('touchstart', onTouchStart); canvas.removeEventListener('touchmove', onTouchMove); canvas.removeEventListener('touchend', onTouchEnd); canvas.removeEventListener('touchcancel', onTouchEnd); };
+    return () => { mounted = false; drawing?.stop(); stopTextures(); resizeObs.disconnect(); unsub1(); unsub2(); unsub3(); unsub4(); unsub5(); unsub6(); unsub7(); unsub8(); unsub9(); unsub10(); unsub11(); unsub12(); unsub13(); unsub_multi(); unsub_laser(); unsub_elevopen(); unsub_elevpick(); unsub_join(); unsub14(); unsub_col(); unsub_cols(); unsub_layers(); unsub_snapgrid(); unsubEnt1(); unsubEnt2(); document.removeEventListener('paste', handlePaste); canvas.removeEventListener('touchstart', onTouchStart); canvas.removeEventListener('touchmove', onTouchMove); canvas.removeEventListener('touchend', onTouchEnd); canvas.removeEventListener('touchcancel', onTouchEnd); };
   });
 
   /** Compute world bounding box of all elements */
@@ -2329,7 +2306,13 @@
   }
 
   function getFitBounds(fittedZoom = 1) {
-    return withPlotBounds((currentFloor && boundsForFloor(currentFloor, fittedZoom))
+    const content = currentFloor && boundsForFloor(currentFloor, fittedZoom), north = content && northPlacement();
+    if (content && north) {
+      // Fit shows the north arrow with the plan.
+      const b = northArrowBounds(north);
+      return withPlotBounds({ minX: Math.min(content.minX, b.minX), minY: Math.min(content.minY, b.minY), maxX: Math.max(content.maxX, b.maxX), maxY: Math.max(content.maxY, b.maxY) });
+    }
+    return withPlotBounds(content
       || (layerVis.floorBelow && floorBelow && boundsForFloor({
         ...floorBelow, furniture: [], doors: [], windows: [], columns: [], entourage: [],
         measurements: [], annotations: [], textAnnotations: [], backgroundImage: undefined,
@@ -2635,8 +2618,8 @@
     }
     if (e.button !== 0) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    if (!keyPoint) keyCursorOn = false;
+    const wp = pointerWorld(e);
     const tool = currentTool;
     // Fit to plan owns every click until it ends, whatever the tool or what lies underneath.
     if (isCalibrating) {
@@ -2770,6 +2753,21 @@
       placingStair.set(false);
       return;
     }
+
+    // North arrow: press its handle to turn it, the symbol to select and move it.
+    const northHit = tool === 'select' ? hitTestNorthArrow(wp, northPlacement(), zoom, northSelected) : null;
+    if (northHit) {
+      const placed = northPlacement()!;
+      clearAuxiliarySelection();
+      selectedElementIds.set(new Set());
+      selectedRoomId.set(null);
+      selectedElementId.set(null);
+      northArrowSelected.set(true);
+      northDrag = { kind: northHit, origin: { x: placed.x, y: placed.y }, started: false };
+      beginUndoGroup();
+      return;
+    }
+    northArrowSelected.set(false);
 
     // Guide line click detection (select / start drag)
     // Service lines lie above the building, so a click on one selects it first
@@ -3100,6 +3098,8 @@
     const R = RULER_SIZE;
     const selectionPoint = e.detail >= 2 && sameSelectionPress(e) ? selectionPress!.world : screenToWorld(sx, sy);
     selectionPress = null; if (sx > RULER_SIZE && sy > RULER_SIZE && terrainDoubleClick(selectionPoint)) return; // A ground height point (#204)
+    // A double-click on the north arrow is not one on the room or note beneath it.
+    if (currentTool === 'select' && hitTestNorthArrow(selectionPoint, northPlacement(), zoom, northSelected)) return;
 
     // Double-click on horizontal ruler → add horizontal guide
     if (sy < R && sx > R) {
@@ -3188,9 +3188,28 @@
     // Recover if a release outside the window was never delivered to this page.
     if (canvasGestureActive && e.buttons === 0) finishCanvasGesture();
     markDirty();
-    const rect = canvas.getBoundingClientRect();
-    mousePos = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-    keyboardCursor = false; if (boundaryPointerMove(mousePos) || areaPointerMove(mousePos) || terrainPointerMove(mousePos) || buildingPointerMove(mousePos)) return;
+    // The pointer and the keyboard cursor take turns: a pointer that really moved hides the cursor.
+    if (!keyPoint) {
+      if (e.clientX !== lastPointer.x || e.clientY !== lastPointer.y) keyCursorOn = false;
+      lastPointer = { x: e.clientX, y: e.clientY };
+    }
+    mousePos = pointerWorld(e);
+
+    if (northDrag) {
+      // A press that barely moves is a selection, not a move.
+      if (!northDrag.started && Math.hypot(e.clientX - canvasPressPosition.x, e.clientY - canvasPressPosition.y) < 3) return;
+      northDrag.started = true;
+      const placed = northPlacement();
+      if (northDrag.kind === 'rotate') {
+        const angle = placed ? northAngleToward(placed, mousePos, e.shiftKey || shiftDown) : null;
+        if (angle !== null) setNorthAngle(angle);
+      } else {
+        // By how far the pointer has travelled on screen: selecting the arrow opens Properties, which shifts the plan under the pointer.
+        moveNorthArrow({ x: snap(northDrag.origin.x + (e.clientX - canvasPressPosition.x) / zoom), y: snap(northDrag.origin.y + (e.clientY - canvasPressPosition.y) / zoom) });
+      }
+      return;
+    }
+    if (boundaryPointerMove(mousePos) || areaPointerMove(mousePos) || terrainPointerMove(mousePos) || buildingPointerMove(mousePos)) return;
     if (roomDragStart) roomDragEnd = { x: snap(mousePos.x), y: snap(mousePos.y) };
 
     if (lockedPress && Math.hypot(e.clientX - canvasPressPosition.x, e.clientY - canvasPressPosition.y) >= 3) {
@@ -3552,6 +3571,11 @@
     }
     isPanning = false;
     draggingGuideId = null;
+    if (northDrag) {
+      endUndoGroup(northDrag.kind === 'rotate' ? 'Set north direction' : 'Moved north arrow');
+      northDrag = null;
+      return;
+    }
 
     // Finalize only actual label movement, never a selection click.
     if (draggingRoomLabelId) {
@@ -3794,7 +3818,8 @@
   function snapWallEndPoint(raw: Point): Point {
     let endPt = magneticSnap(raw);
     if (!wallStart) return endPt;
-    if (shiftDown) {
+    // Shift is the keyboard cursor's large step, not a strict angle.
+    if (shiftDown && !keyCursorOn) {
       // Force strict angle snap when Shift is held (0°, 45°, 90°, 135°, 180°)
       const sdx = endPt.x - wallStart.x;
       const sdy = endPt.y - wallStart.y;
@@ -3864,7 +3889,6 @@
       // The person has chosen where to draw: a first wall on an empty floor must not
       // trigger the initial zoom-to-fit and move the view under the rest of the gesture.
       initialFitDone = true;
-      announce($t('canvas.wallStarted', { position: spokenPosition(endPt) }));
     } else {
       // Auto-close: if clicking near the first point of the sequence, close the loop
       if (wallSequenceFirst && Math.hypot(endPt.x - wallSequenceFirst.x, endPt.y - wallSequenceFirst.y) < 20 && Math.hypot(wallStart.x - wallSequenceFirst.x, wallStart.y - wallSequenceFirst.y) > 20) {
@@ -3872,12 +3896,10 @@
         if (!closingWallOverlaps(wallStart, wallSequenceFirst)) addWall(wallStart, wallSequenceFirst);
         wallStart = null;
         wallSequenceFirst = null;
-        announce($t('canvas.wallsClosed', { length: formatLength(length, dimSettings.units) }));
       } else if (Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y) > 5) {
         const length = Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y);
         addWall(wallStart, endPt);
         wallStart = endPt;
-        announce($t('canvas.wallAdded', { length: formatLength(length, dimSettings.units) }));
       }
     }
   }
@@ -3912,75 +3934,179 @@
     return best;
   }
 
+  // ── Keyboard cursor (src/lib/utils/keyboardCursor.ts) ─────────────
+  // While a drawing or placing tool is active the arrow keys move a crosshair over the plan, and Enter or Space
+  // runs this component's own pointer code at that point (keyPointer), so every tool places exactly as a click does.
+  /** Where the cursor stands, before the tool's snapping; null until it is first used. */
+  let keyCursorAt: Point | null = null;
+  /** Showing: the last thing that pointed at the plan was the keyboard. A pointer move or press hides it. */
+  let keyCursorOn = false;
+  /** The last step was a fine one: what is placed there is not snapped. */
+  let keyCursorExact = false;
+  /** With the door and window tools the cursor rides the walls. */
+  let keyCursorSpot: WallSpot | null = null;
+  let keyCursorHeading: NudgeKey = 'ArrowRight';
+  let keyCursorSpeech: ReturnType<typeof setTimeout> | undefined;
+  /** Set while a key press runs the pointer handlers: the plan position they read instead of the event's. */
+  let keyPoint: Point | null = null;
+  let lastPointer = { x: NaN, y: NaN };
+
+  function pointerWorld(e: MouseEvent): Point {
+    if (keyPoint) return { ...keyPoint };
+    const rect = canvas.getBoundingClientRect();
+    return screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  }
+
+  /** A click on the plan would draw or place something. */
+  function keyCursorTool(): boolean {
+    return !!currentFloor && !elevationOpen && !isCalibrating && !pickingElevation && !joinMode && !$panMode
+      && isPlacingTool({ tool: currentTool as Tool, furnitureId: currentPlacingId, entourageId: currentEntourageDefId, stair: isPlacingStair, column: isPlacingColumn });
+  }
+  const onWallTool = () => currentTool === 'door' || currentTool === 'window';
+  const keyCursorWall = () => keyCursorSpot ? currentFloor?.walls.find(wall => wall.id === keyCursorSpot!.wallId) : undefined;
+
+  /** Where a click at the cursor lands once the active tool has snapped it, and what it snapped to. */
+  function keyCursorPoint(): { point: Point; on?: 'wall' | 'corner' } {
+    const raw = keyCursorAt ?? { x: camX, y: camY };
+    if (onWallTool()) return { point: raw, on: keyCursorWall() ? 'wall' : undefined };
+    if (currentTool === 'wall' || annotating) {
+      const magnet = magneticSnap(raw);
+      const point = currentTool === 'wall' ? snapWallEndPoint(raw) : magnet;
+      const held = Math.hypot(point.x - magnet.x, point.y - magnet.y) < 0.01;
+      return { point: { x: point.x, y: point.y }, on: held && magnet.snappedToEndpoint ? 'corner' : held && magnet.snappedToWall ? 'wall' : undefined };
+    }
+    return { point: measuring ? raw : { x: snap(raw.x), y: snap(raw.y) } };
+  }
+
+  /** Run the pointer code as if the pointer were at the cursor. */
+  function keyPointer(type: 'mousemove' | 'mousedown' | 'mouseup', shiftKey = false) {
+    if (!keyCursorAt) return;
+    const rect = canvas.getBoundingClientRect(), at = worldToScreen(keyCursorAt.x, keyCursorAt.y);
+    // detail 1: two quick presses of Enter are two points, not the double-click that ends a wall chain.
+    const event = new MouseEvent(type, { clientX: rect.left + at.x, clientY: rect.top + at.y, button: 0, detail: 1, shiftKey, cancelable: true });
+    keyPoint = { ...keyCursorAt };
+    try { (type === 'mousemove' ? onMouseMove : type === 'mousedown' ? onMouseDown : onMouseUp)(event); } finally { keyPoint = null; }
+  }
+
+  function keyCursorView() {
+    const edge = 32, ruler = showRulers ? RULER_SIZE : 0;
+    return { view: { camX, camY, zoom, width, height: visibleCanvasHeight() }, insets: { left: ruler + edge, top: ruler + edge, right: edge, bottom: edge } };
+  }
+
+  /** Bring the cursor on screen where it stands, scroll the view after it and let the tool's preview follow. */
+  function keyCursorSettle() {
+    const { view, insets } = keyCursorView();
+    const camera = keepInView(keyCursorPoint().point, view, insets);
+    camX = camera.camX; camY = camera.camY;
+    keyPointer('mousemove');
+    markDirty();
+  }
+
+  /** After a wall of a typed length the next one starts at its end: the cursor goes there too. */
+  function keyCursorFollow(point: Point) {
+    if (!keyCursorOn) return;
+    keyCursorAt = { x: point.x, y: point.y };
+    keyCursorSettle();
+  }
+
+  function keyCursorSay(later = false) {
+    clearTimeout(keyCursorSpeech);
+    const say = () => {
+      if (!keyCursorOn) return;
+      const units = dimSettings.units, wall = keyCursorWall(), shown = keyCursorPoint();
+      if (onWallTool()) {
+        announce(wall && keyCursorSpot
+          ? $t('announce.alongWall', { distance: formatLength(lengthAlongWall(wall, keyCursorSpot.position), units), length: formatLength(lengthAlongWall(wall), units) })
+          : $t('announce.noWall'));
+        return;
+      }
+      const position = positionText(shown.point, units);
+      announce(shown.on === 'corner' ? $t('announce.atCorner', { position }) : shown.on === 'wall' ? $t('announce.onWall', { position }) : position);
+    };
+    // A held key says where the cursor is once it stops.
+    if (later) keyCursorSpeech = setTimeout(say, 200); else say();
+  }
+
   /**
-   * Enter with the door, window or furniture tool, from the keyboard (#108): at the keyboard
-   * point if one is set, else on the selected wall (openings, in its middle) or in the selected
-   * room or the middle of the view (furniture). The new item is selected, so arrow keys and the
-   * side panel take over, and the result is announced.
+   * An arrow key. The first one only shows the cursor: at the centre of the view the first time, afterwards where
+   * it last stood (or at the centre again when that place is no longer on screen). With the door and window tools
+   * it appears on the nearest wall and then travels along walls and from wall to wall.
    */
-  function placeFromKeyboard(): boolean {
-    if (!currentFloor) return false;
-    if (currentTool === 'door' || currentTool === 'window') {
-      const selectedWall = currentFloor.walls.find(w => w.id === currentSelectedId) ?? null;
-      const wall = keyboardCursor ? findWallAt(mousePos) : selectedWall;
-      if (!wall) { announce($t('canvas.placeNoWall')); return true; }
-      const position = keyboardCursor ? positionOnWall(mousePos, wall) : 0.5;
-      const id = currentTool === 'door' ? addDoor(wall.id, position, currentDoorType) : addWindow(wall.id, position, currentWindowType);
-      const added = currentTool === 'door' ? get(activeFloor)?.doors.find(d => d.id === id) : get(activeFloor)?.windows.find(w => w.id === id);
-      selectedElementId.set(id);
-      const kind = currentTool;
-      selectedTool.set('select');
-      const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
-      announce($t(kind === 'door' ? 'canvas.doorAdded' : 'canvas.windowAdded', {
-        width: formatLength(added?.width ?? 0, dimSettings.units),
-        wall: formatLength(length, dimSettings.units),
-        from: formatLength(length * position, dimSettings.units),
-      }));
+  function keyCursorMove(key: NudgeKey | null, step: CursorStep, repeat = false) {
+    const { view, insets } = keyCursorView();
+    const returning = !keyCursorOn;
+    if (!keyCursorAt || (returning && !isInView(keyCursorAt, view, insets))) {
+      keyCursorAt = { x: snap(camX), y: snap(camY + (view.height - height) / 2 / zoom) };
+      keyCursorSpot = null;
+      keyCursorExact = false;
+    }
+    keyCursorOn = true;
+    if (key) keyCursorHeading = key;
+    if (document.activeElement !== canvas) canvas.focus({ preventScroll: true });
+    if (onWallTool()) {
+      const walls = currentFloor?.walls ?? [];
+      if (returning || !keyCursorWall()) keyCursorSpot = nearestWallSpot(walls, keyCursorAt);
+      else if (key) keyCursorSpot = stepAlongWalls(walls, keyCursorSpot!, key, step.step).spot;
+      const wall = keyCursorWall();
+      if (wall) keyCursorAt = wallPoint(wall, keyCursorSpot!.position);
+      keyCursorExact = false;
+    } else if (key && !returning) {
+      keyCursorExact = step.exact;
+      keyCursorAt = stepCursor(keyCursorAt, key, step);
+    }
+    keyCursorSettle();
+    keyCursorSay(repeat);
+  }
+
+  /** Enter or Space: what a click at the cursor would do with the active tool. */
+  function keyCursorClick(shiftKey: boolean) {
+    if (onWallTool() && !keyCursorWall()) { announce($t('announce.noWall')); return; }
+    const pending = wallStart ?? measureStart ?? annotationStart;
+    keyPointer('mousemove');
+    keyPointer('mousedown', shiftKey);
+    keyPointer('mouseup', shiftKey);
+    // What was added is announced by the plan itself; a first point adds nothing yet.
+    const first = wallStart ?? measureStart ?? annotationStart;
+    if (!pending && first) announce($t('announce.firstPoint', { position: positionText(first, dimSettings.units) }));
+    markDirty();
+  }
+
+  /** True when the key belonged to the keyboard cursor. */
+  function keyCursorKey(e: KeyboardEvent): boolean {
+    if (e.defaultPrevented || ctxMenuVisible || canvasGestureActive || editingTextAnnotationId || editingDimensionId || editingRoomId || !keyCursorTool()) return false;
+    const target = e.target as Element | null;
+    const arrow = cursorKeyOf(e);
+    if (arrow) {
+      if (target?.closest?.(NUDGE_KEEPS_OUT)) return false;
+      e.preventDefault();
+      keyCursorMove(arrow.key, cursorStep({ enabled: currentSnapEnabled, snapToGrid: currentSnapToGrid, gridSize: currentGridSize }, arrow.modifier, dimSettings.units), e.repeat);
       return true;
     }
-    if (currentTool === 'furniture' && currentPlacingId) {
-      const roomPolygon = currentSelectedRoomId ? roomPolygons.get(currentSelectedRoomId) : undefined;
-      const at = keyboardCursor ? mousePos
-        : roomPolygon && roomPolygon.length >= 3 ? roomCentroid(roomPolygon)
-        : { x: camX, y: camY };
-      const name = furnitureName(currentPlacingId, $locale);
-      const id = placeFurnitureAt(at);
-      if (!id) return false;
-      // Done placing: the arrow keys now nudge the new piece.
-      placingFurnitureId.set(null);
-      selectedTool.set('select');
-      keyboardCursor = false;
-      const placed = get(activeFloor)?.furniture.find(f => f.id === id);
-      const room = placed ? roomNameAt(placed.position) : null;
-      announce(room ? $t('canvas.furniturePlacedIn', { name, room }) : $t('canvas.furniturePlaced', { name }));
+    // A typed length (handled by onKeyDown) runs toward the cursor. A cursor still on the wall's start gives no
+    // direction, so the wall, and its preview while the digits are typed, takes that of the last arrow pressed.
+    if (keyCursorOn && currentTool === 'wall' && wallStart && (e.key === 'Enter' || /^[0-9.,]$/.test(e.key))
+      && Math.hypot(mousePos.x - wallStart.x, mousePos.y - wallStart.y) < 1) mousePos = headingPoint(wallStart, keyCursorHeading);
+    // Enter and Escape stay with whatever control has focus; they are the plan's only while it has it.
+    if ((target !== canvas && target !== document.body) || e.ctrlKey || e.metaKey || e.altKey) return false;
+    // Space is not a second Enter: it is hold-to-pan, also while the keyboard cursor shows.
+    if (e.key === 'Enter') {
+      if (e.key === 'Enter' && currentTool === 'wall' && wallStart && typedWallLengthCm() !== null) return false;
+      e.preventDefault();
+      if (e.repeat) return true;
+      if (keyCursorOn) keyCursorClick(e.shiftKey);
+      else keyCursorMove(null, { step: 0, exact: false });
+      return true;
+    }
+    // The first Escape ends the wall chain or the half-made measurement and keeps the tool; the next leaves the tool.
+    if (e.key === 'Escape' && keyCursorOn && (wallStart || measureStart || annotationStart)) {
+      e.preventDefault();
+      wallStart = null; wallSequenceFirst = null; typedWallLength = '';
+      measureStart = null; measureEnd = null; annotationStart = null;
+      announce($t('announce.stopped'));
+      markDirty();
       return true;
     }
     return false;
-  }
-
-  /** An item on this floor in a few words with its size: "Sofa, 200 × 90 cm", "Wall, 4 m". */
-  function describeItem(id: string): string | null {
-    const f = get(activeFloor);
-    if (!f) return null;
-    const len = (cm: number) => formatLength(cm, dimSettings.units);
-    const wall = f.walls.find(w => w.id === id);
-    if (wall) return $t('canvas.itemWall', { length: len(Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)) });
-    const door = f.doors.find(d => d.id === id);
-    if (door) return $t('canvas.itemDoor', { type: $t(`layers.value.${door.type}`), width: len(door.width) });
-    const win = f.windows.find(w => w.id === id);
-    if (win) return $t('canvas.itemWindow', { type: $t(`layers.value.${win.type}`), width: len(win.width) });
-    const item = f.furniture.find(fi => fi.id === id);
-    if (item) {
-      const room = roomNameAt(item.position);
-      const size = getFurnitureSize(item);
-      const sized = $t('canvas.itemSized', { name: furnitureCaption(item, $currentProject, $locale), width: len(size.width), depth: len(size.depth) });
-      return room ? $t('canvas.itemIn', { item: sized, room }) : sized;
-    }
-    const stair = f.stairs?.find(st => st.id === id);
-    if (stair) return $t('canvas.itemSized', { name: $t('layers.stairs'), width: len(stair.width), depth: len(stair.depth) });
-    const column = f.columns?.find(c => c.id === id);
-    if (column) return $t('layers.column', { shape: $t(`layers.value.${column.shape}`), number: '' }).trim() + ', ' + len(column.diameter);
-    return null;
   }
 
   /** Where a plan point lies, in the plan's units: "x 3.20 m, y 1.50 m". */
@@ -3988,76 +4114,25 @@
     return $t('canvas.position', { x: formatLength(p.x, dimSettings.units), y: formatLength(p.y, dimSettings.units) });
   }
 
-  /** What Enter and the arrow keys do while a door, window or piece of furniture is armed. */
-  let placingKeysHint = $derived(
-    currentTool === 'door' || currentTool === 'window' ? $t('canvas.openingKeys')
-      : currentTool === 'furniture' && currentPlacingId ? $t('canvas.furnitureKeys', { name: furnitureName(currentPlacingId, $locale) })
-      : '');
-
-  /** The keyboard cursor of the wall tool: shown on the plan until the mouse moves again. */
-  let keyboardCursor = $state(false);
-  /** The polite live region's text; cleared first so the same sentence is read again. */
-  let announcement = $state('');
-  let specificThisTask = false;
-  function announce(text: string, general = false) {
-    // A specific sentence ("Sofa placed in Kitchen") wins over the general ones of the same step
-    // ("Placed furniture", "Selected: Sofa"), whichever comes first: within one task they are one step.
-    if (general && specificThisTask) return;
-    if (!general && !specificThisTask) { specificThisTask = true; setTimeout(() => { specificThisTask = false; }); }
-    announcement = '';
-    queueMicrotask(() => { announcement = text; });
-  }
-
-  /**
-   * Arrow keys move the wall tool's point by a grid step (Shift: 1 m), from the middle of the view
-   * when the mouse has not set it; Enter places it like a click. Returns whether it handled the key.
-   */
-  function wallKeyboardKey(e: KeyboardEvent): boolean {
-    const placing = currentTool === 'door' || currentTool === 'window' || (currentTool === 'furniture' && !!currentPlacingId);
-    if ((currentTool !== 'wall' && !placing) || e.target !== canvas || e.altKey || e.ctrlKey || e.metaKey) return false;
-    if (e.key.startsWith('Arrow')) {
-      // One grid step, so every point lands where the grid would put it; 10 cm without a grid.
-      const fine = currentSnapEnabled && currentSnapToGrid && currentGridSize > 0 ? currentGridSize : 10;
-      if (!keyboardCursor && !wallStart) {
-        const middle = screenToWorld(canvas.clientWidth / 2, canvas.clientHeight / 2);
-        mousePos = { x: Math.round(middle.x / fine) * fine, y: Math.round(middle.y / fine) * fine };
-      }
-      keyboardCursor = true;
-      const step = e.shiftKey ? Math.max(100, fine) : fine;
-      mousePos = {
-        x: mousePos.x + (e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0),
-        y: mousePos.y + (e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0),
-      };
-      const wallHere = currentTool === 'door' || currentTool === 'window' ? findWallAt(mousePos) : null;
-      if (wallHere) {
-        const length = Math.hypot(wallHere.end.x - wallHere.start.x, wallHere.end.y - wallHere.start.y);
-        announce($t('canvas.onWall', { position: spokenPosition(mousePos), wall: formatLength(length, dimSettings.units) }));
-      } else if (wallStart) {
-        const end = snapWallEndPoint(mousePos);
-        const length = Math.hypot(end.x - wallStart.x, end.y - wallStart.y);
-        const angle = Math.round(((Math.atan2(end.y - wallStart.y, end.x - wallStart.x) * 180 / Math.PI) + 360) % 360);
-        announce($t('canvas.wallPreview', { length: formatLength(length, dimSettings.units), angle }));
-      } else {
-        announce(spokenPosition(mousePos));
-      }
-      markDirty();
-      e.preventDefault();
-      return true;
+  function drawKeyCursor() {
+    if (!keyCursorOn || !keyCursorAt || !keyCursorTool()) return;
+    const at = keyCursorPoint().point, { x, y } = worldToScreen(at.x, at.y);
+    const arm = 14, gap = 4;
+    ctx.save();
+    ctx.lineCap = 'round';
+    // A halo in the background colour keeps the crosshair readable over walls and furniture.
+    for (const [color, lineWidth] of [[palette.keyCursorHalo, 5], [palette.keyCursor, 2]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x - arm, y); ctx.lineTo(x - gap, y); ctx.moveTo(x + gap, y); ctx.lineTo(x + arm, y);
+      ctx.moveTo(x, y - arm); ctx.lineTo(x, y - gap); ctx.moveTo(x, y + gap); ctx.lineTo(x, y + arm);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, arm - 4, 0, Math.PI * 2);
+      ctx.stroke();
     }
-    if (e.key === 'Enter' && placing) {
-      if (!placeFromKeyboard()) return false;
-      markDirty();
-      e.preventDefault();
-      return true;
-    }
-    if (e.key === 'Enter' && typedWallLengthCm() === null) {
-      if (!keyboardCursor) return false;
-      placeWallPoint(mousePos);
-      markDirty();
-      e.preventDefault();
-      return true;
-    }
-    return false;
+    ctx.restore();
   }
 
   let nudgeBurst = 0;
@@ -4096,6 +4171,12 @@
 
   function onKeyDown(e: KeyboardEvent) {
     if (hasOpenModal() || keysElsewhere('plan')) return;
+    // F6 brings focus to the plan from anywhere, text fields and the object list included.
+    if (e.key === 'F6' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !elevationOpen) {
+      e.preventDefault();
+      canvas.focus({ preventScroll: true });
+      return;
+    }
     if (e.target === canvas && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
       e.preventDefault();
       openKeyboardContextMenu();
@@ -4109,10 +4190,10 @@
       return;
     }
     if (isControlKey(e)) return;
+    if (keyCursorKey(e)) return;
     shiftDown = e.shiftKey;
     if (e.code === 'Space') { spaceDown = true; e.preventDefault(); return; }
 
-    if (wallKeyboardKey(e)) return;
 
     // Exact-length entry while drawing a wall (issue #6):
     // type a number, then Enter places the wall at exactly that length.
@@ -4135,8 +4216,7 @@
           const length = Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y);
           addWall(wallStart, endPt);
           wallStart = endPt;
-          if (keyboardCursor) mousePos = endPt;
-          announce($t('canvas.wallAdded', { length: formatLength(length, dimSettings.units) }));
+          keyCursorFollow(endPt);
         }
         typedWallLength = '';
         markDirty();
@@ -4164,6 +4244,16 @@
       removeMeasurement(selectedMeasurementId);
       selectedMeasurementId = null;
       selectedElementId.set(null);
+      e.preventDefault();
+      return;
+    }
+
+    // Delete on the selected north arrow hides it; the direction stays in Settings.
+    // The arrow can be gone while still marked selected (Undo, Remove north direction): then there is nothing to hide.
+    if (northSelected && !northPlacement()) northArrowSelected.set(false);
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && northSelected && !currentSelectedId && currentSelectedIds.size === 0) {
+      setNorthArrowShown(false);
+      northArrowSelected.set(false);
       e.preventDefault();
       return;
     }
@@ -4208,6 +4298,7 @@
       doorJoinMode.set(null);
       finishCanvasGesture();
       clearAuxiliarySelection();
+      northArrowSelected.set(false);
       selectedRoomId.set(null);
       elevationPickMode.set(false);
       wallStart = null; wallSequenceFirst = null; typedWallLength = '';
@@ -4726,6 +4817,7 @@
     draggingBackground ? 'move' :
     isCalibrating ? 'crosshair' :
     draggingTextAnnotationId ? 'move' :
+    northDrag ? (northDrag.kind === 'rotate' ? 'grabbing' : 'move') :
     draggingDimension ? 'move' :
     draggingWallParallel ? 'move' :
     draggingCurveHandle ? 'crosshair' :
@@ -4745,16 +4837,13 @@
 <svelte:window on:keydown={onKeyDown} on:keyup={onKeyUp} onmousemove={onWindowMouseMove} onmouseup={onWindowMouseUp} onblur={onWindowBlur} />
 
 <div class="w-full h-full relative overflow-hidden" role="application">
-  <p id="canvas-wall-keys" class="sr-only">{$t('canvas.wallKeys')}</p>
-  {#if placingKeysHint}<p id="canvas-place-keys" class="sr-only">{placingKeysHint}</p>{/if}
-  <p class="sr-only" aria-live="polite" data-canvas-announcement>{announcement}</p>
   <canvas
     bind:this={canvas}
     data-plan-canvas
     class="block w-full h-full touch-none"
     tabindex="0"
     aria-label={$t('canvas.editorLabel')}
-    aria-describedby={currentTool === 'wall' ? 'canvas-wall-keys' : placingKeysHint ? 'canvas-place-keys' : undefined}
+    aria-describedby="plan-keyboard-help"
     style="cursor: {cursorStyle}"
     onmousedown={onMouseDown}
     onmousemove={onMouseMove}
@@ -4766,6 +4855,7 @@
     ondragleave={onDragLeave}
     ondrop={onDrop}
   ></canvas>
+  <p id="plan-keyboard-help" class="sr-only">{$t('canvas.keyboardHelp')}</p>
   {#if isCalibrating}<BackgroundFitBar />{/if}
   <!-- Elevation pick mode hint chip -->
   {#if pickingElevation}

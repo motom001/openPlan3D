@@ -215,6 +215,6 @@ export function sideOfPlot(project: Project, at: Point): 'N' | 'NE' | 'E' | 'SE'
   const span = Math.max(...ground.map(p => Math.hypot(p.x - cx, p.y - cy)));
   if (Math.hypot(dx, dy) < span * 0.2) return 'middle';
   // Plan up is north unless the project says where north is (degrees clockwise from plan-up).
-  const bearing = ((Math.atan2(dx, -dy) * 180) / Math.PI - (project.north ?? 0) + 720) % 360;
+  const bearing = ((Math.atan2(dx, -dy) * 180) / Math.PI - (project.north?.angle ?? 0) + 720) % 360;
   return (['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const)[Math.round(bearing / 45) % 8];
 }
