@@ -644,6 +644,8 @@ export const zh = {
   "saveControls.savedAt": "已于 {time} 保存",
   "saveControls.keepVersion": "将此状态保留为版本",
   "saveControls.unsaved": "未保存 •",
+  "saveControls.failed": "未保存",
+  "saveControls.saveHint": "立即保存并保留一个版本（Ctrl+S）",
   "saveControls.never": "尚未保存",
   "saveControls.now": "上次保存：刚刚",
   "saveControls.seconds": "上次保存：{count}秒前",

@@ -644,6 +644,8 @@ export const ko = {
   "saveControls.savedAt": "{time}에 저장됨",
   "saveControls.keepVersion": "이 상태를 버전으로 보관",
   "saveControls.unsaved": "저장 안 됨 •",
+  "saveControls.failed": "저장 안 됨",
+  "saveControls.saveHint": "지금 저장하고 버전 남기기 (Ctrl+S)",
   "saveControls.never": "아직 저장 안 됨",
   "saveControls.now": "마지막 저장: 방금 전",
   "saveControls.seconds": "마지막 저장: {count}초 전",

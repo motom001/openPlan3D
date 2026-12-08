@@ -644,6 +644,8 @@ export const pt = {
   "saveControls.savedAt": "Salvo às {time}",
   "saveControls.keepVersion": "Guardar este estado como versão",
   "saveControls.unsaved": "Não salvo •",
+  "saveControls.failed": "Não salvo",
+  "saveControls.saveHint": "Salvar agora e guardar uma versão (Ctrl+S)",
   "saveControls.never": "Ainda não salvo",
   "saveControls.now": "Último salvamento: agora",
   "saveControls.seconds": "Último salvamento: há {count}s",

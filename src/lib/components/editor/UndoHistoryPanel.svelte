@@ -6,6 +6,15 @@
 
   let { visible = $bindable(false), returnFocusTo } : { visible?: boolean; returnFocusTo?: HTMLElement } = $props();
   let panel: HTMLDivElement | undefined = $state();
+  // The panel opens under the control that opened it (the arrow beside Undo, or the overflow menu on a phone).
+  const WIDTH = 256, MARGIN = 8;
+  let viewportWidth = $state(1280);
+  const place = $derived.by(() => {
+    viewportWidth;
+    const box = visible && returnFocusTo?.isConnected ? returnFocusTo.getBoundingClientRect() : null;
+    const left = Math.max(MARGIN, Math.min(box ? box.left - 36 : 16, viewportWidth - WIDTH - MARGIN));
+    return { left, top: box ? box.bottom + 6 : 54 };
+  });
   $effect(() => {
     if (!visible) return;
     let cancelled = false;
@@ -13,23 +22,6 @@
       if (!cancelled) panel?.querySelector('button')?.focus();
     });
     return () => { cancelled = true; };
-  });
-
-  /** The list opens right below the arrow that opened it, kept on screen (#127). */
-  const PANEL_WIDTH = 256, MARGIN = 8;
-  let place = $state<{ top: number; left: number } | null>(null);
-  function placeUnderTrigger() {
-    const rect = returnFocusTo?.isConnected ? returnFocusTo.getBoundingClientRect() : null;
-    if (!rect || (rect.width === 0 && rect.height === 0)) { place = null; return; }
-    const width = Math.min(PANEL_WIDTH, window.innerWidth - 2 * MARGIN);
-    const left = Math.min(Math.max(MARGIN, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - MARGIN);
-    place = { top: rect.bottom + 4, left };
-  }
-  $effect(() => {
-    if (!visible) return;
-    placeUnderTrigger();
-    window.addEventListener('resize', placeUnderTrigger);
-    return () => window.removeEventListener('resize', placeUnderTrigger);
   });
 
   function close() {
@@ -66,8 +58,10 @@
   }
 </script>
 
+<svelte:window bind:innerWidth={viewportWidth} />
+
 {#if visible}
-  <div bind:this={panel} role="region" aria-label={$t('undoHistory.title')} data-popup="panel" style:top={place ? `${place.top}px` : null} style:left={place ? `${place.left}px` : null} style:right={place ? 'auto' : null} class="undo-history fixed top-14 right-4 w-64 max-w-[calc(100vw-2rem)] max-h-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 flex flex-col overflow-hidden">
+  <div bind:this={panel} role="region" aria-label={$t('undoHistory.title')} data-popup="panel" style:left={`${place.left}px`} style:top={`${place.top}px`} class="undo-history fixed w-64 max-w-[calc(100vw-1rem)] max-h-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 flex flex-col overflow-hidden">
     <!-- Header -->
     <div class="flex items-center justify-between px-3 py-2 border-b border-gray-100 bg-gray-50">
       <div class="flex items-center gap-1.5">

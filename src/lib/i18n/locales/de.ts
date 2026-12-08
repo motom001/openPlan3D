@@ -644,6 +644,8 @@ export const de = {
   "saveControls.savedAt": "Gespeichert {time}",
   "saveControls.keepVersion": "Diesen Stand als Version merken",
   "saveControls.unsaved": "Ungespeichert •",
+  "saveControls.failed": "Nicht gespeichert",
+  "saveControls.saveHint": "Jetzt speichern und eine Version behalten (Strg+S)",
   "saveControls.never": "Noch nicht gespeichert",
   "saveControls.now": "Zuletzt gespeichert: gerade eben",
   "saveControls.seconds": "Zuletzt gespeichert: vor {count} s",
