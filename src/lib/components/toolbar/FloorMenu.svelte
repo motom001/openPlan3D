@@ -14,11 +14,21 @@
   import { addBuilding, editSite } from '$lib/stores/buildings';
   import SiteMenu from './SiteMenu.svelte';
   import { BUILDING_TEMPLATES } from '$lib/utils/buildingTemplates';
-  import { activeBuildingFloors, onSite } from '$lib/utils/buildings';
+  import { activeBuildingFloors, hasSeveralBuildings, onSite } from '$lib/utils/buildings';
+  import { hostMarks } from '$lib/stores/hostMarks';
+  import { alignActiveFloorToOutline } from '$lib/stores/project';
 
   // Plain copies: the store renames a floor in place, and a keyed list would keep the old name.
   const floors = $derived(orderedFloors(activeBuildingFloors($currentProject)).map(({ floor }) => ({ id: floor.id, name: floor.name })));
   const activeFloorId = $derived($currentProject?.activeFloorId ?? '');
+
+  // The host's outline of the house on this floor (DomusVox), when the floor has walls to move into it.
+  const outline = $derived.by(() => {
+    const floor = $currentProject?.floors.find(f => f.id === activeFloorId);
+    if (!floor?.walls.length) return null;
+    return $hostMarks.marks.find(m => m.tone === 'frame' && m.closed && m.level === floor.level && m.id.startsWith('house'))
+      ?? $hostMarks.marks.find(m => m.tone === 'frame' && m.closed && m.level === floor.level) ?? null;
+  });
 
   let open = $state(false);
   let heightsOpen = $state(false); let roofOpen = $state(false);
@@ -129,10 +139,15 @@
           {$t(choice.label)} {#if choice.note}<span class="text-gray-400">{$t(choice.note)}</span>{/if}
         </button>
       {/each}
+      {#if outline}
+        <hr class="my-1 border-gray-100" />
+        <button class={item} title={$t('floorControls.alignOutlineHint')} data-align-outline onclick={() => { if (outline) alignActiveFloorToOutline(outline.points); open = false; }}>{$t('floorControls.alignOutline')}</button>
+      {/if}
       <hr class="my-1 border-gray-100" />
       <!-- Storey height, elevation and slab of every floor (#27). -->
       <button class={item} title={$t('floorsDialog.hint')} onclick={() => { heightsOpen = true; open = false; }}>{$t('floorsDialog.title')}…</button>
-      <button class={item} data-roof onclick={() => { roofOpen = true; open = false; }}>{$t('roof.title')}…</button>
+      <!-- One roof per building, on its top floor (#276); with several buildings it is in the building menu. -->
+      {#if !hasSeveralBuildings($currentProject)}<button class={item} data-roof onclick={() => { roofOpen = true; open = false; }}>{$t('roof.menu')}…</button>{/if}
       <hr class="my-1 border-gray-100" />
       <button class="{item} text-red-700! disabled:opacity-40" disabled={floors.length <= 1} onclick={remove}>{$t('floorControls.remove')}</button>
       <hr class="my-1 border-gray-100" />

@@ -8,6 +8,8 @@ import { settleStacks } from '$lib/utils/furnitureStacking';
 import { staleRooms } from '$lib/utils/roomDetection';
 import { writable, derived, get, type Writable } from 'svelte/store';
 import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState, ServiceLine, ServiceLineKind } from '$lib/models/types';
+import { movedFloor } from '$lib/utils/buildingTemplates';
+import { outlineFit } from '$lib/utils/outlineFit';
 import { hiddenServiceLineLayers, type ServiceLineLayers } from '$lib/utils/serviceLines';
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
 import { getOuterWalls } from '$lib/utils/outerWalls';
@@ -393,6 +395,20 @@ function mutate(fn: (floor: Floor) => void, description?: string, coalesceKey?: 
   snapshot(description, coalesceKey, before);
   p.updatedAt = new Date();
   currentProject.set({ ...p });
+}
+
+/**
+ * Moves the active floor as a whole into the host's outline of the house (DomusVox's frame mark):
+ * walls, openings, furniture, stairs, notes and lines, not a background image. One Undo step; nothing when it already sits there.
+ */
+export function alignActiveFloorToOutline(outline: readonly Point[]): boolean {
+  const p = get(currentProject);
+  const floor = p?.floors.find(f => f.id === p.activeFloorId);
+  const shift = floor ? outlineFit(floor, outline) : null;
+  if (!shift || (shift.x === 0 && shift.y === 0)) return false;
+  // A background image is the reference the floor was drawn over, so it stays where it is.
+  mutate(f => { Object.assign(f, { ...movedFloor(f, shift.x, shift.y), backgroundImage: f.backgroundImage }); }, 'Aligned floor to house outline');
+  return true;
 }
 
 /**

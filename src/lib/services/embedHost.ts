@@ -111,6 +111,8 @@ export type EmbedOptions = { done: boolean; ai: boolean; language: boolean; them
 
 export type EditorMessage =
   | { type: 'openplan3d'; version: number; kind: 'ready' }
+  /** The plan the host sent cannot be opened; `reason` says why, in English (docs/embedding.md). */
+  | { type: 'openplan3d'; version: number; kind: 'refused'; reason: string }
   /** View mode: what someone tapped (docs/embedding.md). */
   | ({ type: 'openplan3d'; version: number; kind: 'tapped' } & ViewTap)
   /** A topic's bar choice (#271), e.g. the radio band whose coverage the host draws. */
@@ -282,6 +284,7 @@ export function startEmbedHost(
   onLoaded: (project: Project) => void,
   configuredOrigins?: string,
   onOptions: (options: EmbedOptions) => void = () => {},
+  onRefused: (reason: string) => void = () => {},
 ): { done: () => Promise<void>; stop: () => void } | null {
   if (typeof window === 'undefined' || window.parent === window) return null;
   const origins = allowedOrigins(window.location.origin, configuredOrigins);
@@ -373,6 +376,10 @@ export function startEmbedHost(
       void autoSave();
     } catch (error) {
       console.warn('[openPlan3D embed] The host sent a plan that could not be read.', error);
+      // Never a silent "Loading …": the page says why, and the host hears it too.
+      const reason = error instanceof Error ? error.message : String(error);
+      if (!loaded) onRefused(reason);
+      send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'refused', reason });
     }
   };
   const listener = (event: MessageEvent) => { void onMessage(event); };

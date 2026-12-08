@@ -244,4 +244,5 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "backgroundProperties.lockedHint": "Gesperrt: Das Bild bleibt an seinem Platz. Entsperr es, um es zu ziehen.",
   "backgroundProperties.moved": "Hintergrundbild verschoben. Sperr es, damit es an seinem Platz bleibt.",
   "backgroundFit.invalid": "Gib einen Abstand größer als 0 ein, z. B. 400 oder 4 m.",
+  "buildings.lockedReason": "Gesperrt, weil es aus den Grundstücksdaten der App kommt (Karte oder Kataster); so bleibt der gemessene Umriss erhalten. Entsperre es, um es hier zu bearbeiten.",
 };

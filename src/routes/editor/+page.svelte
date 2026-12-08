@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t, locale, whenLocaleReady } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
+  import { projectValidationMessage } from '$lib/i18n/projectValidationMessages';
   import { CaptureImportError } from '$lib/i18n/captureImportError';
   import { modalDialog, hasOpenModal } from '$lib/utils/modalDialog';
   import { onMount } from 'svelte';
@@ -94,6 +95,8 @@
   let importingCapture = $state(false);
   let importError = $state<string | CaptureImportError | null>(null);
   let loadError = $state<string | null>(null);
+  // The plan the embedding app sent could not be opened: why, instead of an endless "Loading …".
+  let embedRefused = $state<string | null>(null);
 
   async function backupLibrary() {
     try { await downloadLibraryBackup(); }
@@ -166,7 +169,7 @@
         const session = startEmbedHost(() => { ready = true; }, env.PUBLIC_EMBED_ALLOWED_ORIGINS, options => {
           embedShowsDone.set(options.done);
           embedHostChoices.set({ language: options.language, theme: options.theme, ai: options.ai, name: options.name });
-        });
+        }, reason => { embedRefused = reason; });
         if (session) {
           embedSession.set(session);
           stopEmbed = () => { session.stop(); embedSession.set(null); };
@@ -575,6 +578,12 @@
       <button class="text-blue-700 underline" onclick={initializeEditor}>{$t('library.retry')}</button>
       <button class="text-blue-700 underline" onclick={backupLibrary}>{$t('library.backup')}</button>
       <a class="text-blue-700 underline" href={resolve('/')}>{$t('editorRecovery.back')}</a>
+    {:else if embedRefused}
+      <div role="alert" class="max-w-lg px-6 text-center" data-embed-refused>
+        <p class="font-medium text-gray-700 dark:text-gray-200">{$t('editorRecovery.hostRefused')}</p>
+        <p class="mt-2 text-sm text-gray-500">{projectValidationMessage(embedRefused, $locale)}</p>
+        <p class="mt-2 text-sm text-gray-500">{$t('editorRecovery.hostRefusedHint')}</p>
+      </div>
     {:else if importingCapture}
       <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
       <p class="text-gray-400">{$t('editorRecovery.importing')}</p>

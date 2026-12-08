@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
 import type { Floor, Project } from '$lib/models/types';
 import { addFloor, createDefaultFloor, createDefaultProject, currentProject, loadProject, removeFloor, undo } from '$lib/stores/project';
-import { addBuilding, editSite, removeBuilding, renameBuilding, setActiveBuilding } from '$lib/stores/buildings';
+import { addBuilding, editSite, removeBuilding, renameBuilding, setActiveBuilding, unlockBuilding } from '$lib/stores/buildings';
 import { activeBuilding, activeBuildingFloors, contextFloor, floorForBuilding, onSite, otherBuildingFloors, sameBuildingFloors, siteFloor } from '$lib/utils/buildings';
 import { otherBuildingPlacements } from '$lib/utils/plot3d';
 import { readProject } from '$lib/utils/projectValidation';
@@ -156,5 +156,20 @@ describe('the plot as a level of its own (#204)', () => {
     const twice = JSON.parse(JSON.stringify(project));
     twice.floors.push(floor('g2', 0, 'site'));
     expect(() => readProject(twice)).toThrow(/more than one floor of the plot/);
+  });
+});
+
+describe('unlocking a building the host handed over locked', () => {
+  it('unlocks it as one Undo step, after which it can be switched to', () => {
+    loadProject(plot());
+    setActiveBuilding('shed');
+    expect(activeBuilding(get(currentProject))?.id).toBe('house');
+    unlockBuilding('shed');
+    expect(get(currentProject)!.buildings!.find(b => b.id === 'shed')?.locked).toBe(false);
+    setActiveBuilding('shed');
+    expect(activeBuilding(get(currentProject))?.id).toBe('shed');
+    undo();
+    undo();
+    expect(get(currentProject)!.buildings!.find(b => b.id === 'shed')?.locked).toBe(true);
   });
 });
