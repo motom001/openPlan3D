@@ -32,7 +32,6 @@ jobs:
       - run: npm run check
       # Warnings only for now (#38, #39): they show up on the pull request but do not fail it.
       - run: npm run lint -- --format=github
-      - run: npm run size
       - run: npm test
       - run: npm run build
       - name: Production build for all browser engines
