@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FurnitureDef } from './furnitureCatalog';
 import { proceduralMountOffset } from './furnitureElevation';
-import { createFuseBox } from './fuseBoxModel';
+import { createElectricalSymbol } from './electricalModels';
 
 // Helper to darken/lighten colors
 function adjustColor(color: string, factor: number): number {
@@ -228,7 +228,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       break;
     case 'hearth_plate': createHearthPlate(group, w, d, h); break;
     case 'security_camera': createSecurityCamera(group, w, d, h, color); break;
-    case 'sym_panel': createFuseBox(group, w, d, h); break;
+    case 'sym_outlet': case 'sym_switch': case 'sym_junction': case 'sym_panel': case 'sym_ceiling_light': case 'sym_recessed_light': case 'sym_pendant': case 'sym_ceiling_fan': case 'sym_smoke': createElectricalSymbol(group, catalogId, w, d, h); break;
     case 'hedge_row': createHedge(group, w, d, h, color); break;
     case 'flower_bed': createFlowerBed(group, w, d, h); break;
     case 'boulder': createBoulder(group, w, d, h, color); break;

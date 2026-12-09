@@ -27,13 +27,23 @@ const MOUNTED: Record<string, (height: number) => number> = {
   kitchen_upper_low: () => 180,
   kitchen_upper_corner: () => 145,
   security_camera: () => 220,
-  // Fuse box: bottom at 120 cm, top at 185 cm, as distribution boards hang (DIN 18015-1).
+  // Electrical symbols, at the usual installation heights (DIN 18015-3) under the 260 cm ceiling:
+  // socket centre at 30 cm, switch centre at 105 cm, junction box centre 30 cm below the ceiling,
+  // lights, fan and smoke detector at the ceiling. Fuse box: bottom at 120 cm, top at 185 cm.
+  sym_outlet: height => 30 - height / 2,
+  sym_switch: height => 105 - height / 2,
+  sym_junction: height => 230 - height / 2,
+  sym_ceiling_light: height => 260 - height,
+  sym_recessed_light: height => 260 - height,
+  sym_pendant: height => 260 - height,
+  sym_ceiling_fan: height => 260 - height,
+  sym_smoke: height => 260 - height,
   sym_panel: () => 120,
 };
 
 /**
  * The procedural models above that still build themselves at their mounting height. The rest
- * (security camera, fuse box, the fallback boxes of GLB-backed items) are built from zero and
+ * (security camera, electrical symbols, the fallback boxes of GLB-backed items) are built from zero and
  * only lifted by their elevation.
  */
 const HUNG_PROCEDURALS = new Set([
