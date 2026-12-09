@@ -32,7 +32,7 @@
   import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
-  import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
+  import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry'; import { isWallMounted, wallMountSnap } from '$lib/utils/wallMounted'; import { CLICK_SLOP_PX, furnitureStackAt, nextInStack, pressedInStack } from '$lib/utils/stackedPick'; import { wallOfPiece } from '$lib/utils/wallPieces'; import { distanceFontSize, objectDistances } from '$lib/utils/objectDistances';
   import { getCatalogItem, getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
   import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { furnitureDoors } from '$lib/utils/furnitureDoors'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
   import { handleGlobalShortcut, isEditingField, isControlKey, keysElsewhere } from '$lib/utils/shortcuts';
@@ -191,6 +191,9 @@
   let dragOffset: Point = { x: 0, y: 0 };
   let dragStartRotation: number = 0;
   let dragWasWallSnapped: boolean = false;
+  let stackPress: { ids: string[]; x: number; y: number } | null = null; // a press on pieces lying on top of each other
+  // The wall a selected socket or switch is on: its toolbar opens that wall's view, where pieces above each other stand apart.
+  let selectedPieceWall = $derived.by(() => { const fi = currentFloor?.furniture.find(f => f.id === currentSelectedId); return fi && currentFloor ? wallOfPiece(currentFloor.walls, fi) : undefined; });
   let draggingDoorId: string | null = $state(null);
   let draggingWindowId: string | null = $state(null);
 
@@ -526,8 +529,7 @@
    */
   function snapFurnitureToWall(pos: Point, furniture: FurnitureItem | FurnitureDef): { position: Point; rotation: number; wallId: string; side: 'normal' | 'anti'; wallAngle: number } | null {
     if (!currentFloor || !currentSnapToWalls) return null;
-
-    return snapFurnitureToWalls(pos, furniture, currentFloor.walls, snap);
+    return snapFurnitureToWalls(pos, furniture, currentFloor.walls, snap, wallMountSnap(furniture, currentFloor.furniture, zoom));
   }
 
   function snap(v: number): number {
@@ -1475,169 +1477,39 @@
       }
     }
 
-    // Object distance dimensions (from selected furniture to room boundaries)
+    // Object distances: from each side of the selected piece to the nearest wall surface or piece (objectDistances.ts)
     if (showDimensions && dimSettings.showObjectDistance && currentSelectedId && showFurniture) {
       const selFurniture = floor.furniture.find(f => f.id === currentSelectedId);
       if (selFurniture) {
-        const cat = getCatalogItem(selFurniture.catalogId);
-        if (cat) {
-          const fw = (selFurniture.width ?? cat.width) * Math.abs(selFurniture.scale?.x ?? 1);
-          const fd = (selFurniture.depth ?? cat.depth) * Math.abs(selFurniture.scale?.y ?? 1);
-          const fx = selFurniture.position.x;
-          const fy = selFurniture.position.y;
-          // AABB edges of the furniture (ignoring rotation for simplicity)
-          const fLeft = fx - fw / 2;
-          const fRight = fx + fw / 2;
-          const fTop = fy - fd / 2;
-          const fBottom = fy + fd / 2;
-          
-          // Find which room the furniture is in
-          const furnitureRoom = findRoomAt(selFurniture.position);
-          
-          // Collect all dimension lines (wall + furniture distances)
-          type DimLine = { label: string; from: Point; to: Point; color: string; dir: 'left' | 'right' | 'top' | 'bottom' };
-          const allDimensions: DimLine[] = [];
-          
-          // --- Wall distances ---
-          if (furnitureRoom) {
-            const poly = (roomPolygons.get(furnitureRoom.id) ?? []);
-            let rMinX = Infinity, rMaxX = -Infinity, rMinY = Infinity, rMaxY = -Infinity;
-            for (const pt of poly) {
-              if (pt.x < rMinX) rMinX = pt.x;
-              if (pt.x > rMaxX) rMaxX = pt.x;
-              if (pt.y < rMinY) rMinY = pt.y;
-              if (pt.y > rMaxY) rMaxY = pt.y;
-            }
-            allDimensions.push(
-              { label: formatLength(fLeft - rMinX, dimSettings.units), from: { x: fLeft, y: fy }, to: { x: rMinX, y: fy }, color: '#f97316', dir: 'left' },
-              { label: formatLength(rMaxX - fRight, dimSettings.units), from: { x: fRight, y: fy }, to: { x: rMaxX, y: fy }, color: '#f97316', dir: 'right' },
-              { label: formatLength(fTop - rMinY, dimSettings.units), from: { x: fx, y: fTop }, to: { x: fx, y: rMinY }, color: '#f97316', dir: 'top' },
-              { label: formatLength(rMaxY - fBottom, dimSettings.units), from: { x: fx, y: fBottom }, to: { x: fx, y: rMaxY }, color: '#f97316', dir: 'bottom' },
-            );
+        const boxOf = (fi: FurnitureItem) => ({ position: fi.position, rotation: fi.rotation, ...getFurnitureSize(fi) });
+        const box = boxOf(selFurniture);
+        const lines = objectDistances(box, floor.walls, floor.furniture.filter(f => f.id !== selFurniture.id).map(boxOf), isWallMounted(selFurniture.catalogId, box.depth));
+        const fontSize = distanceFontSize(zoom);
+        ctx.font = `${fontSize}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const clearBox = furnitureClearBox(selFurniture), keepClear = [clearBox.handleRect, { ...toolbarPlace(clearBox, height), ...TOOLBAR_SIZE }];
+        for (const d of lines) {
+          const color = d.target === 'wall' ? '#f97316' : '#ef4444', label = formatLength(d.length, dimSettings.units);
+          const fromS = worldToScreen(d.from.x, d.from.y), toS = worldToScreen(d.to.x, d.to.y);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(fromS.x, fromS.y); ctx.lineTo(toS.x, toS.y); ctx.stroke();
+          ctx.setLineDash([]);
+          // Small end caps (perpendicular ticks)
+          const len = Math.hypot(toS.x - fromS.x, toS.y - fromS.y);
+          if (len > 0) {
+            const nx = -(toS.y - fromS.y) / len * 4, ny = (toS.x - fromS.x) / len * 4;
+            for (const pt of [fromS, toS]) { ctx.beginPath(); ctx.moveTo(pt.x - nx, pt.y - ny); ctx.lineTo(pt.x + nx, pt.y + ny); ctx.stroke(); }
           }
-          
-          // --- Furniture-to-furniture distances ---
-          // For each direction, find the nearest other furniture edge
-          const otherFurniture = floor.furniture.filter(f => f.id !== selFurniture.id);
-          // Track closest furniture per direction
-          const closestFurn: Record<string, { dist: number; dim: DimLine }> = {};
-          
-          for (const other of otherFurniture) {
-            const oCat = getCatalogItem(other.catalogId);
-            if (!oCat) continue;
-            const ow = (other.width ?? oCat.width) * Math.abs(other.scale?.x ?? 1);
-            const od = (other.depth ?? oCat.depth) * Math.abs(other.scale?.y ?? 1);
-            const ox = other.position.x;
-            const oy = other.position.y;
-            const oLeft = ox - ow / 2;
-            const oRight = ox + ow / 2;
-            const oTop = oy - od / 2;
-            const oBottom = oy + od / 2;
-            
-            // Check vertical overlap (needed for left/right distances)
-            const vOverlap = fBottom > oTop && fTop < oBottom;
-            // Check horizontal overlap (needed for top/bottom distances)
-            const hOverlap = fRight > oLeft && fLeft < oRight;
-            
-            const midY = Math.max(fTop, oTop) / 2 + Math.min(fBottom, oBottom) / 2;
-            const midX = Math.max(fLeft, oLeft) / 2 + Math.min(fRight, oRight) / 2;
-            
-            // Left: other is to the left of selected
-            if (vOverlap && oRight <= fLeft) {
-              const gap = fLeft - oRight;
-              if (!closestFurn['left'] || gap < closestFurn['left'].dist) {
-                closestFurn['left'] = { dist: gap, dim: { label: formatLength(gap, dimSettings.units), from: { x: fLeft, y: midY }, to: { x: oRight, y: midY }, color: '#ef4444', dir: 'left' } };
-              }
-            }
-            // Right: other is to the right
-            if (vOverlap && oLeft >= fRight) {
-              const gap = oLeft - fRight;
-              if (!closestFurn['right'] || gap < closestFurn['right'].dist) {
-                closestFurn['right'] = { dist: gap, dim: { label: formatLength(gap, dimSettings.units), from: { x: fRight, y: midY }, to: { x: oLeft, y: midY }, color: '#ef4444', dir: 'right' } };
-              }
-            }
-            // Top: other is above
-            if (hOverlap && oBottom <= fTop) {
-              const gap = fTop - oBottom;
-              if (!closestFurn['top'] || gap < closestFurn['top'].dist) {
-                closestFurn['top'] = { dist: gap, dim: { label: formatLength(gap, dimSettings.units), from: { x: midX, y: fTop }, to: { x: midX, y: oBottom }, color: '#ef4444', dir: 'top' } };
-              }
-            }
-            // Bottom: other is below
-            if (hOverlap && oTop >= fBottom) {
-              const gap = oTop - fBottom;
-              if (!closestFurn['bottom'] || gap < closestFurn['bottom'].dist) {
-                closestFurn['bottom'] = { dist: gap, dim: { label: formatLength(gap, dimSettings.units), from: { x: midX, y: fBottom }, to: { x: midX, y: oTop }, color: '#ef4444', dir: 'bottom' } };
-              }
-            }
-          }
-          
-          // For each direction, use furniture-to-furniture if closer than wall, otherwise wall
-          const finalDimensions: DimLine[] = [];
-          const dirs: Array<'left' | 'right' | 'top' | 'bottom'> = ['left', 'right', 'top', 'bottom'];
-          for (const dir of dirs) {
-            const wallDim = allDimensions.find(d => d.dir === dir);
-            const furnDim = closestFurn[dir];
-            if (furnDim && wallDim) {
-              // Show whichever is closer (furniture-to-furniture usually wins)
-              const wallDist = Math.hypot(wallDim.to.x - wallDim.from.x, wallDim.to.y - wallDim.from.y);
-              if (furnDim.dist < wallDist) {
-                finalDimensions.push(furnDim.dim);
-              } else {
-                finalDimensions.push(wallDim);
-              }
-            } else if (furnDim) {
-              finalDimensions.push(furnDim.dim);
-            } else if (wallDim) {
-              finalDimensions.push(wallDim);
-            }
-          }
-          
-          // --- Draw all dimension lines ---
-          const fontSize = Math.max(9, 10 * zoom);
-          ctx.font = `${fontSize}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const clearBox = furnitureClearBox(selFurniture), keepClear = [clearBox.handleRect, { ...toolbarPlace(clearBox, height), ...TOOLBAR_SIZE }];
-          for (const d of finalDimensions) {
-            const fromS = worldToScreen(d.from.x, d.from.y);
-            const toS = worldToScreen(d.to.x, d.to.y);
-            const dist = Math.hypot(d.to.x - d.from.x, d.to.y - d.from.y);
-            if (dist < 1) continue;
-            // Dashed line
-            ctx.strokeStyle = d.color;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            ctx.moveTo(fromS.x, fromS.y);
-            ctx.lineTo(toS.x, toS.y);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            // Small end caps (perpendicular ticks)
-            const dx = toS.x - fromS.x;
-            const dy = toS.y - fromS.y;
-            const len = Math.hypot(dx, dy);
-            if (len > 0) {
-              const nx = -dy / len;
-              const ny = dx / len;
-              const tickLen = 4;
-              for (const pt of [fromS, toS]) {
-                ctx.beginPath();
-                ctx.moveTo(pt.x - nx * tickLen, pt.y - ny * tickLen);
-                ctx.lineTo(pt.x + nx * tickLen, pt.y + ny * tickLen);
-                ctx.stroke();
-              }
-            }
-            // Dimension pill at the midpoint, or beside the line where it would cover the rotation handle or the toolbar
-            const pw = ctx.measureText(d.label).width + 8, ph = fontSize + 4;
-            const { x: mx, y: my } = labelCentre(fromS, toS, pw, ph, keepClear);
-            ctx.fillStyle = d.color;
-            ctx.beginPath();
-            ctx.roundRect(mx - pw / 2, my - ph / 2, pw, ph, ph / 2);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(d.label, mx, my);
-          }
+          // Dimension pill at the midpoint, or beside the line where it would cover the rotation handle or the toolbar
+          const pw = ctx.measureText(label).width + 8, ph = fontSize + 4;
+          const { x: mx, y: my } = labelCentre(fromS, toS, pw, ph, keepClear);
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.roundRect(mx - pw / 2, my - ph / 2, pw, ph, ph / 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(label, mx, my);
         }
       }
     }
@@ -2509,7 +2381,7 @@
 
   function findFurnitureAt(p: Point): FurnitureItem | null {
     if (!currentFloor) return null;
-    return _findFurnitureAt(p, currentFloor.furniture);
+    return _findFurnitureAt(p, currentFloor.furniture, zoom);
   }
 
   function findColumnAt(p: Point): Column | null {
@@ -2996,10 +2868,12 @@
         }
         return;
       }
-      // Check furniture
-      const fi = findFurnitureAt(wp);
+      // Check furniture; on pieces lying on top of each other the selected one is kept, a click picks the next (stackedPick.ts)
+      const stack = currentFloor ? furnitureStackAt(wp, currentFloor.furniture, zoom) : [], fi = pressedInStack(stack, currentSelectedId);
       if (fi) {
+        const wasSelected = fi.id === currentSelectedId;
         if (selectElement(fi.id, e.shiftKey, e.ctrlKey || e.metaKey)) return;
+        stackPress = !e.shiftKey && wasSelected && stack.length > 1 ? { ids: stack.map(f => f.id), x: e.clientX, y: e.clientY } : null;
         if (!e.shiftKey && !fi.locked) {
           draggingFurnitureId = fi.id;
           dragOffset = { x: wp.x - fi.position.x, y: wp.y - fi.position.y };
@@ -3558,6 +3432,8 @@
 
   function onMouseUp(e: MouseEvent) {
     markDirty();
+    const press = stackPress; stackPress = null;
+    const nextStacked = press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < CLICK_SLOP_PX ? nextInStack(press.ids, currentSelectedId) : undefined;
     canvasGestureActive = false; if (rightPan.active) { isPanning = false; const menu = pendingMenu; pendingMenu = null; if (rightPan.up(performance.now()) && menu) onContextMenu(menu); return; }
     if (boundaryPointerUp() || areaPointerUp() || terrainPointerUp() || buildingPointerUp()) return;
     if (roomDragStart) {
@@ -3657,6 +3533,7 @@
     draggingConnectedEndpoints = [];
     wallSnapInfo = null;
     faceSnapLines = [];
+    if (nextStacked) { selectedElementId.set(nextStacked); selectedElementIds.set(new Set()); }
   }
 
   function onWheel(e: WheelEvent) {
@@ -5160,6 +5037,11 @@
             }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M4 12h4M16 12h4"/></svg>
+          </button>
+        {/if}
+        {#if el.type === 'furniture' && currentSelectedIds.size === 0 && selectedPieceWall}
+          <button class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700" title={$t('canvasActions.showOnWall')} aria-label={$t('canvasActions.showOnWall')} onclick={() => elevationWallId.set(selectedPieceWall!.id)}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="9" y="13" width="6" height="5"/><path d="M3 21h18"/></svg>
           </button>
         {/if}
         {#if currentSelectedId && currentSelectedIds.size === 0}

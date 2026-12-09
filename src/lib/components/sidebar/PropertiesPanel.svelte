@@ -1,6 +1,6 @@
 <script lang="ts">
   import WallMaterialField from './WallMaterialField.svelte'; import WallHeightFollow from './WallHeightFollow.svelte';
-  import { outerWallLock } from '$lib/utils/wallLock';
+  import { outerWallLock } from '$lib/utils/wallLock'; import { commitOnLeave } from '$lib/utils/commitOnLeave';
   import { wallMaterialLabels } from '$lib/i18n/wallMaterialLabels';
   import { entourageLabels } from '$lib/i18n/entourageLabels';
   import { wallEditingMessage } from '$lib/i18n/wallEditingMessages';
@@ -50,7 +50,7 @@
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
   import PropertiesPin from './PropertiesPin.svelte'; import HostLinksBlock from './HostLinksBlock.svelte';
-  import PlantProperties from './PlantProperties.svelte'; import SolarModuleFields from './SolarModuleFields.svelte'; import { isSolarModule } from '$lib/utils/solarModule';
+  import PlantProperties from './PlantProperties.svelte'; import SolarModuleFields from './SolarModuleFields.svelte'; import FrameGangsField from './FrameGangsField.svelte'; import { hasGangs } from '$lib/utils/frameGangs'; import { isSolarModule } from '$lib/utils/solarModule';
   import { isPlant } from '$lib/utils/plants';
   import DownpipeProperties from './DownpipeProperties.svelte';
   import { northArrowSelected } from '$lib/stores/northArrow';
@@ -542,7 +542,7 @@
 </script>
 
 <!-- Right sidebar on md+; slides up as a bottom sheet on phones -->
-<div data-plan-properties class="{is3D ? 'w-80' : 'w-64'} shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto p-3 fixed md:static right-0 top-12 bottom-9 z-40 shadow-lg max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-h-[45vh] max-md:border-l-0 max-md:border-t max-md:rounded-t-xl max-md:shadow-2xl" class:hidden={!hasSelection}>
+<div data-plan-properties {@attach commitOnLeave} class="{is3D ? 'w-80' : 'w-64'} shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto p-3 fixed md:static right-0 top-12 bottom-9 z-40 shadow-lg max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-h-[45vh] max-md:border-l-0 max-md:border-t max-md:rounded-t-xl max-md:shadow-2xl" class:hidden={!hasSelection}>
   <!-- Pin: keep the panel open, also with nothing selected (#135). -->
   <div class="max-md:hidden flex items-center justify-end gap-1 -mt-1 -mr-1 mb-1">
     <PropertiesPin />
@@ -978,7 +978,7 @@
         </div>
       </div>
       
-      <!-- Dimensions -->
+      <!-- Dimensions; a socket or switch frame first says how many gangs it holds -->{#if hasGangs(selectedFurniture.catalogId)}<FrameGangsField item={selectedFurniture} />{/if}
       <label class="block">
         <span class="text-xs text-gray-500">{$t('openingProperties.width')} ({unitLabel()})</span>
         <input 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { frameGangs } from './frameGangs';
 
 /**
  * 3D bodies of the electrical plan symbols (catalog `sym_*`). Each is built from the floor up
@@ -37,19 +38,33 @@ function addWallDisc(group: THREE.Group, mat: THREE.Material, r: number, t: numb
   group.add(mesh);
 }
 
-/** Socket: a square cover plate on the wall with a round insert and two pin holes. */
-function createOutlet(group: THREE.Group, w: number, d: number, h: number) {
-  const side = Math.min(w * 0.6, h), back = -d / 2, plate = 1;
-  addBox(group, material(WHITE), [side, h, plate], [0, 0, back + plate / 2]);
-  addWallDisc(group, material('#e7e5e4'), side * 0.36, 0.6, [0, h / 2, back + plate + 0.3]);
-  for (const x of [-side * 0.12, side * 0.12]) addWallDisc(group, material(DARK), side * 0.04, 0.3, [x, h / 2, back + plate + 0.65]);
+/** The centres (x, y from the bottom) and cell size of the gangs in a `w` × `h` frame (frameGangs.ts). */
+export function gangCells(w: number, h: number): { cells: [number, number][]; cw: number; chh: number } {
+  const { count, upright } = frameGangs(w, h);
+  const cw = upright ? w : w / count, chh = upright ? h / count : h;
+  const cells = Array.from({ length: count }, (_, i): [number, number] => upright ? [0, chh * (i + 0.5)] : [-w / 2 + cw * (i + 0.5), h / 2]);
+  return { cells, cw, chh };
 }
 
-/** Light switch: a square cover plate with a rocker. */
+/**
+ * Socket: a cover plate the item's full width and height, flat on the wall, with a round insert and
+ * two pin holes per gang, so an 8 × 8 cm socket looks 8 × 8 cm and a 29.3 cm wide one is a fourfold socket.
+ */
+function createOutlet(group: THREE.Group, w: number, d: number, h: number) {
+  const back = -d / 2, plate = Math.min(2, d), { cells, cw, chh } = gangCells(w, h);
+  addBox(group, material(WHITE), [w, h, plate], [0, 0, back + plate / 2]);
+  for (const [x, y] of cells) {
+    const r = Math.min(cw, chh) * 0.34;
+    addWallDisc(group, material('#e7e5e4'), r, 0.4, [x, y, back + plate + 0.2]);
+    for (const dx of [-r * 0.35, r * 0.35]) addWallDisc(group, material(DARK), r * 0.1, 0.2, [x + dx, y, back + plate + 0.45]);
+  }
+}
+
+/** Light switch: a cover plate the item's full width and height with a rocker per gang. */
 function createSwitch(group: THREE.Group, w: number, d: number, h: number) {
-  const side = Math.min(w * 0.6, h), back = -d / 2, plate = 1;
-  addBox(group, material(WHITE), [side, h, plate], [0, 0, back + plate / 2]);
-  addBox(group, material('#e7e5e4', 0.35), [side * 0.6, h * 0.6, 0.8], [0, h * 0.2, back + plate + 0.4]);
+  const back = -d / 2, plate = Math.min(2, d), { cells, cw, chh } = gangCells(w, h);
+  addBox(group, material(WHITE), [w, h, plate], [0, 0, back + plate / 2]);
+  for (const [x, y] of cells) addBox(group, material('#e7e5e4', 0.35), [cw * 0.6, chh * 0.6, 0.6], [x, y - chh * 0.3, back + plate + 0.3]);
 }
 
 /** Surface-mounted junction box: a small grey box with a lid. */

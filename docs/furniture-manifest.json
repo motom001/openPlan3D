@@ -3173,8 +3173,8 @@
       "name": "Power Outlet",
       "category": "Electrical",
       "dimensionsCm": {
-        "width": 15,
-        "depth": 15,
+        "width": 8,
+        "depth": 2,
         "height": 8
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
@@ -3186,8 +3186,8 @@
       "name": "Light Switch",
       "category": "Electrical",
       "dimensionsCm": {
-        "width": 15,
-        "depth": 15,
+        "width": 8,
+        "depth": 2,
         "height": 8
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",

@@ -1,13 +1,16 @@
 import type { Point, Wall, FurnitureItem } from '$lib/models/types';
 import { getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
 import { WALL_SNAP_DIST } from '$lib/utils/canvasInteraction';
+import { joinNeighbour, type WallSnapOptions } from './wallMounted';
 
-/** Keep the back edge flush with a straight wall, using the placed item's real footprint. */
+/** Keep the back edge flush with a straight wall, using the placed item's real footprint.
+ *  `wallMount` pulls a socket or switch onto the wall from further away (wallMounted.ts). */
 export function snapFurnitureToWalls(
   pos: Point,
   furniture: FurnitureItem | FurnitureDef,
   walls: Wall[],
   snapCoordinate: (value: number) => number = value => value,
+  wallMount?: WallSnapOptions,
 ): { position: Point; rotation: number; wallId: string; side: 'normal' | 'anti'; wallAngle: number } | null {
     // A placed item carries per-item size overrides; a bare catalog def (placement
     // preview, before the item exists) is already its own effective size.
@@ -17,7 +20,7 @@ export function snapFurnitureToWalls(
     const halfDepth = size.depth / 2;
     const halfWidth = size.width / 2;
 
-    let bestDist = WALL_SNAP_DIST;
+    let bestDist = wallMount?.distance ?? WALL_SNAP_DIST;
     let bestResult: { position: Point; rotation: number; wallId: string; side: 'normal' | 'anti'; wallAngle: number } | null = null;
 
     for (const wall of walls) {
@@ -56,9 +59,12 @@ export function snapFurnitureToWalls(
 
         // Grid-snap the position, then keep only the part of that movement that runs along
         // the wall, so the distance to the wall stays exact and the item sits flush.
+        // A wall-mounted piece (socket, switch) slides in centimetres and lines up beside its neighbours.
         const gx = snapCoordinate(wall.start.x + ux * clampedAlong + nx * targetPerp);
         const gy = snapCoordinate(wall.start.y + uy * clampedAlong + ny * targetPerp);
-        const gridAlong = (gx - wall.start.x) * ux + (gy - wall.start.y) * uy;
+        const gridAlong = wallMount
+          ? joinNeighbour(wallMount.along(clampedAlong), halfWidth, wall.start, { x: ux, y: uy }, sign, wallHalfThickness, wallMount.neighbours, wallMount.join)
+          : (gx - wall.start.x) * ux + (gy - wall.start.y) * uy;
         const finalAlong = Math.max(halfWidth, Math.min(wLen - halfWidth, gridAlong));
         const newX = wall.start.x + ux * finalAlong + nx * targetPerp;
         const newY = wall.start.y + uy * finalAlong + ny * targetPerp;
