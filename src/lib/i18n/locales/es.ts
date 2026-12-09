@@ -59,6 +59,8 @@ export const es = {
   "settings.swapMouseButtonsHelp": "Útil si lo conoce al revés de programas CAD o 3D: arrastre con el botón izquierdo para desplazar la vista y con el derecho para girarla.",
   "settings.keepFloorView": "Mantener la vista al cambiar de planta",
   "settings.keepFloorViewHelp": "Útil para comparar plantas en el mismo lugar, por ejemplo qué hay encima de una habitación. El plano mantiene su encuadre y su zoom; la vista 3D mantiene su posición y dirección y se ajusta a la altura de la planta.",
+  "settings.floorsBelowIn3D": "Mostrar las plantas inferiores en 3D",
+  "settings.floorsBelowIn3DHelp": "La vista 3D de una planta superior muestra también las plantas de debajo, así queda a su altura y no sobre el suelo.",
   "settings.metricsUnitHelp": "Muestra las longitudes en metros y centímetros o en pies y pulgadas. El plano en sí no cambia.",
   "settings.planDimensions": "Cotas en el plano",
   "settings.planDimensionsHelp": "Solo cambia lo que muestra el plano. Sus medidas no cambian.",

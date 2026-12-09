@@ -59,6 +59,8 @@ export const en = {
   "settings.swapMouseButtonsHelp": "Useful if you know it the other way round from CAD or 3D programs: drag with the left button to move the view and with the right to turn it.",
   "settings.keepFloorView": "Keep the view when changing floors",
   "settings.keepFloorViewHelp": "Useful to compare floors at the same spot, such as what lies above a room. The plan keeps its section and zoom; the 3D view keeps its position and direction and follows the floor's height.",
+  "settings.floorsBelowIn3D": "Show the floors below in 3D",
+  "settings.floorsBelowIn3DHelp": "The 3D view of an upper floor also shows the floors beneath it, so the floor stands at its height and not on the ground.",
   "settings.metricsUnitHelp": "Shows lengths in metres and centimetres or in feet and inches. The plan itself does not change.",
   "settings.planDimensions": "Dimensions on the plan",
   "settings.planDimensionsHelp": "Only changes what the plan shows. Your measurements stay as they are.",

@@ -59,6 +59,8 @@ export const pt = {
   "settings.swapMouseButtonsHelp": "Útil se você conhece o contrário de programas CAD ou 3D: arraste com o botão esquerdo para mover a vista e com o direito para girá-la.",
   "settings.keepFloorView": "Manter a vista ao mudar de pavimento",
   "settings.keepFloorViewHelp": "Útil para comparar pavimentos no mesmo ponto, por exemplo o que fica acima de um cômodo. A planta mantém o enquadramento e o zoom; a vista 3D mantém a posição e a direção e acompanha a altura do pavimento.",
+  "settings.floorsBelowIn3D": "Mostrar os pavimentos abaixo em 3D",
+  "settings.floorsBelowIn3DHelp": "A vista 3D de um pavimento superior mostra também os pavimentos abaixo dele, para que fique na sua altura e não no chão.",
   "settings.metricsUnitHelp": "Mostra os comprimentos em metros e centímetros ou em pés e polegadas. A planta em si não muda.",
   "settings.planDimensions": "Dimensões na planta",
   "settings.planDimensionsHelp": "Muda apenas o que a planta mostra. Suas medidas continuam as mesmas.",

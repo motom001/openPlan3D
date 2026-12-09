@@ -59,6 +59,8 @@ export const ja = {
   "settings.swapMouseButtonsHelp": "CADや3Dソフトで逆の操作に慣れている場合に便利です。左ボタンのドラッグで画面を移動し、右ボタンのドラッグで視点を回転します。",
   "settings.keepFloorView": "階を切り替えても表示位置を保つ",
   "settings.keepFloorViewHelp": "部屋の真上に何があるかなど、同じ場所で階を見比べるときに便利です。平面図は表示位置とズームを保ち、3Dビューは位置と向きを保ったまま階の高さに合わせます。",
+  "settings.floorsBelowIn3D": "下の階を3Dで表示",
+  "settings.floorsBelowIn3DHelp": "上の階の3Dビューに下の階も表示し、その階を地面ではなく本来の高さに置きます。",
   "settings.metricsUnitHelp": "長さをメートルとセンチ、またはフィートとインチで表示します。図面そのものは変わりません。",
   "settings.planDimensions": "図面上の寸法",
   "settings.planDimensionsHelp": "図面の表示だけが変わります。寸法の値は変わりません。",
