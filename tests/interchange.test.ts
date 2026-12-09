@@ -107,7 +107,9 @@ describe('web project → prepared RoomPlan JSON → web project', () => {
     expect(back.floors[0].rooms[0].name).toBe('Living Room');
     expect(back.floors[0].rooms[0].floorOpening).toBeUndefined();
     expect(back.floors.map(floor => [floor.elevation, floor.slabThickness])).toEqual([[undefined, undefined], [undefined, undefined]]);
-    expect(floorElevations(back.floors).map(entry => entry.elevation)).toEqual([0, 300]);
+    // Without elevations the upper floor stands on the ground floor's room height (250) plus the 20 cm ceiling.
+    expect(back.floors[0].wallHeight).toBe(250);
+    expect(floorElevations(back.floors).map(entry => entry.elevation)).toEqual([0, 270]);
   });
 
   it('writes the documented element fields', () => {

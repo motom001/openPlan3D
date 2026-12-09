@@ -82,7 +82,7 @@ export const fr = {
   "floors.sketchGround": "Sol",
   "floors.sketchHeight": "Hauteur sous plafond",
   "floors.sketchElevation": "Altitude",
-  "floors.help": "Définissez la hauteur de chaque niveau par rapport au sol pour l’empilement en 3D. Utilisez des valeurs négatives pour les sous-sols. La hauteur des murs et les autres niveaux restent inchangés. Par défaut, les niveaux sont espacés de 300 cm.",
+  "floors.help": "Sans hauteur propre, un niveau repose sur celui du dessous : sa hauteur plus sa hauteur sous plafond plus 20 cm de plancher (300 cm plus haut avec la hauteur par défaut de 280 cm). Modifiez une hauteur sous plafond et les niveaux au-dessus, ainsi que les escaliers automatiques, suivent. Une hauteur saisie reste fixe ; utilisez des valeurs négatives pour les sous-sols.",
   "floors.elevation": "{name} : altitude (cm)",
   "floors.resetElevation": "Utiliser l’altitude par défaut pour {name}",
   "floors.default": "Valeur par défaut ({value} cm)",

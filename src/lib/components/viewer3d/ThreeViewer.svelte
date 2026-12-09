@@ -104,7 +104,7 @@
   let renderedSignature: string | null = null;
   let framedContext: FramingContext | null = null;
   let wallGroup: THREE.Group; let alertGroup: THREE.Group | undefined; let overlayGroup: THREE.Group | undefined; // markers for a ringing doorbell (#264), over everything; the host's overlay (#264 fork)
-  function placeAlerts() { const project = get(currentProject); if (!alertGroup || !project || !currentFloor) return; placeAlertMarkers(alertGroup, alertSpots(project, currentFloor, get(liveAlerts)), showAllFloors ? 0 : floorElevations([currentFloor])[0].elevation); markSceneDirty(); } function placeHostOverlay() { const project = get(currentProject); if (!overlayGroup || !project || !currentFloor) return; placeOverlay(overlayGroup, project, currentFloor, showAllFloors, get(hostOverlay)); markSceneDirty(); } const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function placeAlerts() { const project = get(currentProject); if (!alertGroup || !project || !currentFloor) return; placeAlertMarkers(alertGroup, alertSpots(project, currentFloor, get(liveAlerts)), showAllFloors ? 0 : floorElevations(project.floors).find(e => e.floor.id === currentFloor!.id)?.elevation ?? 0, project.floors); markSceneDirty(); } function placeHostOverlay() { const project = get(currentProject); if (!overlayGroup || !project || !currentFloor) return; placeOverlay(overlayGroup, project, currentFloor, showAllFloors, get(hostOverlay)); markSceneDirty(); } const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Raycasting for wall selection in 3D
   const raycaster = new THREE.Raycaster();

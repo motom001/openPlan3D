@@ -254,7 +254,7 @@ and the retained blocks:
   exported. The project's north direction and north arrow are not exported either. Floor openings (**Open to floor below**) and floor elevations and
   slab thicknesses are not represented either: a section has no opening flag
   and a `stories` entry is only `{ index, name }`, so on import the room has
-  its slab again and each floor stands at level × 300 cm on a 5 cm slab. An
+  its slab again and each floor stands on the room height of the floor below plus 20 cm, on a 5 cm slab. An
   incoming section's `label` key is not retained, so a `livingRoom` section
   comes back as `room` unless the room is named after the type.
 

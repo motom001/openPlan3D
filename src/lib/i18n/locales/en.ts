@@ -82,7 +82,7 @@ export const en = {
   "floors.sketchGround": "Ground",
   "floors.sketchHeight": "Room height",
   "floors.sketchElevation": "Elevation",
-  "floors.help": "Set each floor's height above ground for stacked 3D. Use negative values for basements. Wall heights and other floors stay unchanged. Defaults are 300 cm apart.",
+  "floors.help": "Without an elevation of its own, a floor stands on the one below: that floor's elevation plus its room height plus a 20 cm ceiling (300 cm higher at the default 280 cm room height). Change a room height and the floors above, and automatic stairs, move with it. An elevation you enter stays fixed; use negative values for basements.",
   "floors.elevation": "{name} elevation (cm)",
   "floors.resetElevation": "Use default elevation for {name}",
   "floors.default": "Use default ({value} cm)",

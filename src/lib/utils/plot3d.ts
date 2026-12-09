@@ -13,9 +13,10 @@ export const OTHER_BUILDING_COLOR = 0xb6bcc4;
 export function otherBuildingPlacements(project: Project, activeFloor: Floor, stacked: boolean): { floor: Floor; yOffset: number }[] {
   const others = otherBuildingsAllFloors(project);
   if (!others.length) return [];
-  const own = floorElevations(project.floors).find(e => e.floor.id === activeFloor.id)?.elevation ?? 0;
+  const elevations = new Map(floorElevations(project.floors).map(e => [e.floor, e.elevation]));
+  const own = elevations.get(project.floors.find(f => f.id === activeFloor.id)!) ?? 0;
   const base = stacked ? 0 : own;
-  return others.map(floor => ({ floor, yOffset: floorElevations([floor])[0].elevation - base }));
+  return others.map(floor => ({ floor, yOffset: (elevations.get(floor) ?? 0) - base }));
 }
 
 /** Makes another building's meshes grey and out of reach: nothing in it can be picked or edited. */

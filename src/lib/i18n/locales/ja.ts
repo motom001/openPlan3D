@@ -82,7 +82,7 @@ export const ja = {
   "floors.sketchGround": "地面",
   "floors.sketchHeight": "天井高",
   "floors.sketchElevation": "高さ位置",
-  "floors.help": "3Dで階を積み重ねて表示するときの、各階の地面からの高さを設定します。地下階には負の値を入力します。壁の高さやほかの階は変わりません。デフォルトでは各階は300 cm間隔です。",
+  "floors.help": "独自の高さがない階は下の階の上に載ります：下の階の高さ＋天井高＋天井厚20 cm（既定の天井高280 cmなら300 cm上）。天井高を変えると、上の階と自動の階段も一緒に動きます。入力した高さは固定されます。地下階には負の値を使います。",
   "floors.elevation": "{name}の高さ（cm）",
   "floors.resetElevation": "{name}をデフォルトの高さに戻す",
   "floors.default": "デフォルトを使用（{value} cm）",

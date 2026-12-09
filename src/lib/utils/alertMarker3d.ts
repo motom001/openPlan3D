@@ -122,7 +122,9 @@ function bellTexture(): THREE.CanvasTexture {
  * Fills `group` with one marker per spot. `base` is the elevation drawn at height 0 (the active
  * floor's when one floor is shown, 0 when the floors are stacked).
  */
-export function placeAlertMarkers(group: THREE.Group, spots: AlertSpot[], base: number): void {
+export function placeAlertMarkers(group: THREE.Group, spots: AlertSpot[], base: number, floors: Floor[] = spots.map(spot => spot.floor)): void {
+  // Elevations follow the floors below, so they are read from all floors, not from the spot's alone.
+  const elevations = new Map(floorElevations(floors).map(e => [e.floor.id, e.elevation]));
   for (const child of [...group.children]) {
     group.remove(child);
     const material = (child as THREE.Sprite).material as THREE.SpriteMaterial | undefined;
@@ -135,7 +137,7 @@ export function placeAlertMarkers(group: THREE.Group, spots: AlertSpot[], base: 
     const marker = new THREE.Sprite(material);
     marker.scale.set(90, 90, 1);
     marker.renderOrder = 1000;
-    const y = floorElevations([spot.floor])[0].elevation - base + MARKER_HEIGHT;
+    const y = (elevations.get(spot.floor.id) ?? 0) - base + MARKER_HEIGHT;
     marker.position.set(spot.at.x, y, spot.at.y);
     marker.userData.alert = spot.id;
     // A ringing bell breathes; a talk in progress stays steady.

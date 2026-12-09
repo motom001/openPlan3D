@@ -82,7 +82,7 @@ export const de = {
   "floors.sketchGround": "Gelände",
   "floors.sketchHeight": "Raumhöhe",
   "floors.sketchElevation": "Höhenlage",
-  "floors.help": "Legen Sie für die gestapelte 3D-Ansicht die Höhe jedes Geschosses über dem Gelände fest. Verwenden Sie negative Werte für Keller. Wandhöhen und andere Geschosse bleiben unverändert. Standardmäßig liegen die Geschosse 300 cm auseinander.",
+  "floors.help": "Ohne eigene Höhenlage steht ein Geschoss auf dem darunter: dessen Höhenlage plus Raumhöhe plus 20 cm Decke (bei 280 cm Raumhöhe also 300 cm höher). Ändern Sie die Raumhöhe, wandern die Geschosse darüber und automatische Treppen mit. Eine eigene Höhenlage bleibt fest; verwenden Sie negative Werte für Keller.",
   "floors.elevation": "{name}: Höhenlage (cm)",
   "floors.resetElevation": "Standard-Höhenlage für {name} verwenden",
   "floors.default": "Standard verwenden ({value} cm)",

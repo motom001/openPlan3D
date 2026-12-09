@@ -398,10 +398,13 @@ Bay 200×150cm).
     walls**), copy the doors, windows and objects without the walls; pasting
     the walls too would put a second set on top of the first.
 - **Settings → Project → Floor elevations** sets each floor's "elevation (cm)"
-  ("Set each floor's height above ground for stacked 3D. Use negative values
-  for basements. Wall heights and other floors stay unchanged. Defaults are 300
-  cm apart.") and "slab thickness (cm)" ("Extends below the floor surface in
-  enclosed rooms.").
+  and "slab thickness (cm)" ("Extends below the floor surface in enclosed
+  rooms."). A floor without an elevation of its own stands on the floor below:
+  that floor's elevation, plus its room height, plus a 20 cm ceiling, so 300 cm
+  higher at the default room height of 280 cm. Changing a room height moves the
+  floors above, and stairs with an automatic height reach them at their new
+  height. An elevation you enter stays fixed; basements hang under the floor
+  above by their own room height.
 - The **Layers** popover (bottom right) can show **Floor Below** as a ghost
   while you draw the floor above.
 - In 3D, **Show All Floors Stacked** / **Active Floor Only** switches between
@@ -1062,7 +1065,7 @@ floor names, in metres. It does not carry stairs, columns, dimension or text
 notes, measurements, guides, entourage, background images, wall colours and
 textures, Item details, **Open to floor below** or floor elevations and slab
 thicknesses (a plan that comes back through the file has a slab in every room
-and floors 300 cm apart on 5 cm slabs). A curved wall travels as its straight
+and floors standing on the room height below on 5 cm slabs). A curved wall travels as its straight
 chord, a sloping wall at its taller height, and door types other than single,
 double and sliding become the nearest of those. Anything a sibling planner
 stored in a file you imported (its cabinets, plants, areas or structures) is
