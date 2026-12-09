@@ -31,7 +31,7 @@
   import ElementsButton from './ElementsButton.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
-  import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry'; import { isWallMounted, wallMountSnap } from '$lib/utils/wallMounted'; import { distanceFontSize, objectDistances } from '$lib/utils/objectDistances';
+  import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry'; import { isWallMounted, wallMountSnap } from '$lib/utils/wallMounted'; import { CLICK_SLOP_PX, furnitureStackAt, nextInStack, pressedInStack } from '$lib/utils/stackedPick'; import { wallOfPiece } from '$lib/utils/wallPieces'; import { distanceFontSize, objectDistances } from '$lib/utils/objectDistances';
   import { getCatalogItem, getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
   import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
   import { handleGlobalShortcut, isEditingField, isControlKey, keysElsewhere } from '$lib/utils/shortcuts';
@@ -190,6 +190,9 @@
   let dragOffset: Point = { x: 0, y: 0 };
   let dragStartRotation: number = 0;
   let dragWasWallSnapped: boolean = false;
+  let stackPress: { ids: string[]; x: number; y: number } | null = null; // a press on pieces lying on top of each other
+  // The wall a selected socket or switch is on: its toolbar opens that wall's view, where pieces above each other stand apart.
+  let selectedPieceWall = $derived.by(() => { const fi = currentFloor?.furniture.find(f => f.id === currentSelectedId); return fi && currentFloor ? wallOfPiece(currentFloor.walls, fi) : undefined; });
   let draggingDoorId: string | null = $state(null);
   let draggingWindowId: string | null = $state(null);
 
@@ -2861,10 +2864,12 @@
         }
         return;
       }
-      // Check furniture
-      const fi = findFurnitureAt(wp);
+      // Check furniture; on pieces lying on top of each other the selected one is kept, a click picks the next (stackedPick.ts)
+      const stack = currentFloor ? furnitureStackAt(wp, currentFloor.furniture, zoom) : [], fi = pressedInStack(stack, currentSelectedId);
       if (fi) {
+        const wasSelected = fi.id === currentSelectedId;
         if (selectElement(fi.id, e.shiftKey, e.ctrlKey || e.metaKey)) return;
+        stackPress = !e.shiftKey && wasSelected && stack.length > 1 ? { ids: stack.map(f => f.id), x: e.clientX, y: e.clientY } : null;
         if (!e.shiftKey && !fi.locked) {
           draggingFurnitureId = fi.id;
           dragOffset = { x: wp.x - fi.position.x, y: wp.y - fi.position.y };
@@ -3423,6 +3428,8 @@
 
   function onMouseUp(e: MouseEvent) {
     markDirty();
+    const press = stackPress; stackPress = null;
+    const nextStacked = press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < CLICK_SLOP_PX ? nextInStack(press.ids, currentSelectedId) : undefined;
     canvasGestureActive = false; if (rightPan.active) { isPanning = false; const menu = pendingMenu; pendingMenu = null; if (rightPan.up(performance.now()) && menu) onContextMenu(menu); return; }
     if (boundaryPointerUp() || areaPointerUp() || terrainPointerUp() || buildingPointerUp()) return;
     if (roomDragStart) {
@@ -3522,6 +3529,7 @@
     draggingConnectedEndpoints = [];
     wallSnapInfo = null;
     faceSnapLines = [];
+    if (nextStacked) { selectedElementId.set(nextStacked); selectedElementIds.set(new Set()); }
   }
 
   function onWheel(e: WheelEvent) {
@@ -5026,6 +5034,11 @@
             }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M4 12h4M16 12h4"/></svg>
+          </button>
+        {/if}
+        {#if el.type === 'furniture' && currentSelectedIds.size === 0 && selectedPieceWall}
+          <button class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700" title={$t('canvasActions.showOnWall')} aria-label={$t('canvasActions.showOnWall')} onclick={() => elevationWallId.set(selectedPieceWall!.id)}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="9" y="13" width="6" height="5"/><path d="M3 21h18"/></svg>
           </button>
         {/if}
         {#if currentSelectedId && currentSelectedIds.size === 0}

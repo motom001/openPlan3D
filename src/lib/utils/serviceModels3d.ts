@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gangCells } from './electricalModels';
 import { drawSolarModule } from './solarModule';
 
 /*
@@ -180,8 +181,9 @@ function createWallSocket(group: THREE.Group, w: number, d: number, h: number, c
   const body = createMaterial(color || '#f8fafc', 0.4, 0.05);
   const dark = createMaterial('#1f2937', 0.6, 0.1);
   addBox(group, body, w, h, d, 0, 0, 0);
-  addBox(group, dark, w * 0.3, h * 0.22, 0.3, -w * 0.18, h * 0.32, d / 2 + 0.15);
-  addBox(group, dark, w * 0.3, h * 0.22, 0.3, w * 0.18, h * 0.32, d / 2 + 0.15);
+  // Two ports per gang of its frame (frameGangs.ts)
+  const { cells, cw, chh } = gangCells(w, h);
+  for (const [x, y] of cells) for (const side of [-1, 1]) addBox(group, dark, cw * 0.3, chh * 0.22, 0.3, x + side * cw * 0.18, y - chh * 0.18, d / 2 + 0.15);
 }
 
 /** Ceiling access point: a flat round puck with a status light, hanging from the ceiling. */

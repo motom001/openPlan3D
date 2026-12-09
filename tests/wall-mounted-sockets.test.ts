@@ -126,3 +126,45 @@ describe('sockets in 3D', () => {
     expect(centre('network_socket')).toBe(30);
   });
 });
+
+describe('socket frames, stacks and the wall view', async () => {
+  const { frameGangs, frameLength, frameSize, gangsOf } = await import('$lib/utils/frameGangs');
+  const { furnitureStackAt, nextInStack, pressedInStack } = await import('$lib/utils/stackedPick');
+  const { piecesOnWall, placeOnWall, wallOfPiece } = await import('$lib/utils/wallPieces');
+
+  it('counts the gangs of a frame from its size, across or upright, and sizes a frame for a count', () => {
+    expect([1, 2, 3, 4, 5].map(frameLength)).toEqual([8, 15.1, 22.2, 29.3, 36.4]);
+    expect(frameGangs(29.3, 8)).toEqual({ count: 4, upright: false });
+    expect(frameGangs(8, 22.2)).toEqual({ count: 3, upright: true });
+    const item = socket('s', 0, 0);
+    expect(frameSize(item, 2, false)).toMatchObject({ width: 15.1, height: 8 });
+    expect(frameSize(item, 3, true)).toMatchObject({ width: 8, height: 22.2 });
+    expect(gangsOf({ ...item, catalogId: 'sofa', width: 200 })).toEqual({ count: 1, upright: false });
+  });
+
+  it('keeps the selected piece of a stack under the pointer and picks the next on a click', () => {
+    const low = socket('low', 300, 11, { elevation: 16 }), high = socket('high', 300, 11, { elevation: 196 });
+    const stack = furnitureStackAt({ x: 300, y: 12 }, [low, high]);
+    expect(stack.map(f => f.id)).toEqual(['high', 'low']);
+    expect(pressedInStack(stack, 'low')?.id).toBe('low');
+    expect(pressedInStack(stack, null)?.id).toBe('high');
+    expect(nextInStack(['high', 'low'], 'high')).toBe('low');
+    expect(nextInStack(['high', 'low'], 'low')).toBe('high');
+    expect(nextInStack(['high'], 'high')).toBeUndefined();
+  });
+
+  it('shows the sockets of a wall face-on at their height and moves them along it and up', () => {
+    const low = socket('low', 296, 11, { elevation: 16 }), behind = socket('behind', 200, -11, { rotation: 180 });
+    const pieces = piecesOnWall(walls[0], [low, behind, socket('room', 300, 100)]);
+    expect(pieces).toEqual([
+      { id: 'low', x: 292, y: 16, w: 8, h: 8, side: 1 },
+      { id: 'behind', x: 196, y: 26, w: 8, h: 8, side: -1 },
+    ]);
+    expect(wallOfPiece(walls, low)?.id).toBe('top');
+    // Dragged on the wall view to 2.2 m along and 1.04 m up: flush on the same face.
+    expect(placeOnWall(walls[0], low, 1, 216, 104, 250)).toEqual({ position: { x: 220, y: 11 }, elevation: 104 });
+    // Back to its default height, nothing is stored; never above the wall.
+    expect(placeOnWall(walls[0], low, 1, 216, 26, 250).elevation).toBeUndefined();
+    expect(placeOnWall(walls[0], low, 1, 216, 400, 250).elevation).toBe(242);
+  });
+});

@@ -75,7 +75,7 @@ export function joinNeighbour(along: number, halfWidth: number, start: Point, un
 /** How far in front of its centre (cm, +y) a thin wall piece's plan symbol reaches: the socket and switch
  *  half disc (furnitureIcons.ts), the data socket triangle (serviceModels3d.ts); 0 for anything else. */
 export function symbolReach(catalogId: string, width: number, depth: number): number {
-  if ((catalogId === 'sym_outlet' || catalogId === 'sym_switch') && depth < width * 0.6) return depth / 2 + width * 0.45;
+  if ((catalogId === 'sym_outlet' || catalogId === 'sym_switch') && depth < width * 0.6) return depth / 2 + Math.min(width, 8) * 0.45; // one gang's half disc
   if (catalogId === 'network_socket' || catalogId === 'phone_socket') return depth / 2 + width * 0.6;
   return 0;
 }

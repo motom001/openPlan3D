@@ -260,6 +260,24 @@ With a wall selected, **Elevation** opens that wall; otherwise it asks you to
 "Drag openings to move · drag windows up/down for sill · Esc for plan", and step
 through walls with **Previous wall** / **Next wall**.
 
+Sockets, switches and other pieces flush on the wall show at their height there:
+drag one sideways to move it along the wall and up or down to change its
+**Height above floor**. A selected socket's toolbar opens its wall with **Show on
+the wall, at its height**, which helps where sockets sit above each other (20 cm
+and 200 cm) and lie on top of each other on the plan.
+
+### Sockets and switches
+
+Sockets, switches, network and phone sockets are 8 × 2 × 8 cm, as on a real wall.
+Dragged within about 40 cm of a wall they snap flush onto it, face the room, slide
+along it in centimetres and line up beside a socket already there. Their distances
+are measured along the wall to the next wall surface or piece. Several sockets
+in one frame are one piece: **Gangs in the frame** (1 to 5, side by side or
+upright) sets its size, and the plan and 3D show one insert per gang. Where
+pieces lie on top of each other on the plan, a click on the selected one picks
+the next. A piece too small on screen for its resize handles shows none along
+that side; type its size in its properties or zoom in.
+
 ## 3. Rooms
 
 Rooms are detected automatically wherever walls form a closed loop; the status

@@ -9,14 +9,16 @@
    * Shows the wall as a rectangle (length × height) with its doors and windows,
    * a heavier floor line and a light 0.5 m grid. Openings can be selected and
    * dragged: horizontally to move them along the wall, and windows vertically
-   * to change their sill height.
+   * to change their sill height. Sockets, switches and other pieces flush on the wall show at
+   * their height and drag along the wall and up or down (wallPieces.ts).
    *
    * Selection is the app's global selection: clicking a door/window sets
    * selectedElementId (so the PropertiesPanel shows its properties); clicking
    * empty wall selects the wall itself. A slim header bar cycles through walls.
    * Escape (or the TopBar Plan/Elevation toggle) returns to the plan view.
    */
-  import { activeFloor, elevationWallId, selectedElementId, selectedElementIds, selectedRoomId, updateDoor, updateWindow, beginUndoGroup, endUndoGroup } from '$lib/stores/project';
+  import { activeFloor, elevationWallId, selectedElementId, selectedElementIds, selectedRoomId, updateDoor, updateWindow, updateFurniture, beginUndoGroup, endUndoGroup } from '$lib/stores/project';
+  import { piecesOnWall, placeOnWall } from '$lib/utils/wallPieces';
   import { projectSettings, formatLength } from '$lib/stores/settings';
   import { resolvedTheme } from '$lib/stores/theme';
   import { canvasPalette } from '$lib/utils/canvasPalette';
@@ -63,6 +65,8 @@
     return f.windows.filter((w) => w.wallId === wall!.id);
   });
 
+  let pieces = $derived.by(() => (wall && $activeFloor ? piecesOnWall(wall, $activeFloor.furniture) : []));
+
   /** Wall length in cm (samples curved walls like the properties panel does) */
   let wallLen = $derived.by(() => {
     if (!wall) return 0;
@@ -97,7 +101,7 @@
   let selectedOpeningId = $derived.by(() => {
     const id = $selectedElementId;
     if (!id) return null;
-    return doors.some((d) => d.id === id) || windows.some((w) => w.id === id) ? id : null;
+    return doors.some((d) => d.id === id) || windows.some((w) => w.id === id) || pieces.some((pc) => pc.id === id) ? id : null;
   });
 
   let hoverOpeningId = $state<string | null>(null);
@@ -199,7 +203,9 @@
 
   interface OpeningRect {
     id: string;
-    kind: 'door' | 'window';
+    kind: 'door' | 'window' | 'piece';
+    /** A piece's face of the wall: drawn dashed when on the far one. */
+    side?: 1 | -1;
     /** left edge along wall, cm */ x: number;
     /** bottom above floor, cm */ y: number;
     w: number;
@@ -216,6 +222,8 @@
         if (rect) rects.push({ id: item.id, kind, x: rect.left, y: rect.bottom, w: rect.right - rect.left, h: rect.top - rect.bottom });
       }
     }
+    // Pieces on the wall last: they are drawn over the openings and picked first.
+    for (const pc of pieces) rects.push({ ...pc, kind: 'piece' });
     return rects;
   }
 
@@ -225,7 +233,9 @@
     // Windows are drawn after doors, so test them first (topmost wins)
     for (let i = rects.length - 1; i >= 0; i--) {
       const r = rects[i];
-      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r;
+      // A socket is a few pixels across on a long wall: it is picked a little beyond its edge.
+      const m = r.kind === 'piece' && geom ? 4 / geom.scale : 0;
+      if (x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m) return r;
     }
     return null;
   }
@@ -243,7 +253,10 @@
   // ── Drag state ────────────────────────────────────────────────────
   let drag: {
     id: string;
-    kind: 'door' | 'window';
+    kind: 'door' | 'window' | 'piece';
+    side: 1 | -1;
+    startX: number;     // piece: left edge along the wall at drag start (cm)
+    startY: number;     // piece: bottom at drag start (cm)
     startPx: number;
     startPy: number;
     startPos: number;   // position t at drag start
@@ -277,6 +290,9 @@
       drag = {
         id: hit.id,
         kind: hit.kind,
+        side: hit.side ?? 1,
+        startX: hit.x,
+        startY: hit.y,
         startPx: e.offsetX,
         startPy: e.offsetY,
         startPos: (door?.position ?? win?.position) ?? 0.5,
@@ -304,6 +320,11 @@
         beginUndoGroup();
         drag.grouped = true;
       }
+      const item = drag.kind === 'piece' ? $activeFloor?.furniture.find((fi) => fi.id === drag!.id) : undefined;
+      if (item) {
+        updateFurniture(item.id, placeOnWall(wall, item, drag.side, drag.startX + dxCm, drag.startY + dyCm, maxH));
+        return;
+      }
       const newPos = clampPosition(drag.startPos + dxCm / Math.max(1, wallLen), drag.width);
       if (drag.kind === 'door') {
         updateDoor(drag.id, { position: newPos });
@@ -324,7 +345,7 @@
   function endDrag(e?: PointerEvent) {
     if (drag) {
       if (drag.grouped) {
-        endUndoGroup(drag.kind === 'door' ? 'Moved door (elevation)' : 'Moved window (elevation)');
+        endUndoGroup(drag.kind === 'door' ? 'Moved door (elevation)' : drag.kind === 'piece' ? 'Moved furniture (elevation)' : 'Moved window (elevation)');
       }
       drag = null;
       dragging = false;
@@ -446,7 +467,16 @@
       const py = yAt(r.y + r.h);
       const pw = r.w * scale;
       const ph = r.h * scale;
-      if (r.kind === 'door') {
+      if (r.kind === 'piece') {
+        // A socket or switch: a plate, dashed when it is on the wall's far face.
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.5;
+        if (r.side === -1) ctx.setLineDash([3, 2]);
+        ctx.strokeRect(px, py, pw, ph);
+        ctx.setLineDash([]);
+      } else if (r.kind === 'door') {
         ctx.fillStyle = palette.elevationDoorFill;
         ctx.fillRect(px, py, pw, ph);
         ctx.strokeStyle = palette.elevationDoorStroke;
@@ -516,13 +546,14 @@
       ctx.setLineDash([5, 3]);
       ctx.strokeRect(px - 3, py - 3, pw + 6, ph + 6);
       ctx.setLineDash([]);
-      // Width above the opening
-      drawDimH(ctx, px, px + pw, py - 14, formatLength(selRect.w, u));
-      // Height to the right of the opening
-      drawDimV(ctx, px + pw + 14, py, py + ph, formatLength(selRect.h, u));
+      // Width above the opening, height to its right; a socket is too small for them, its size is in its properties
+      if (selRect.kind !== 'piece') drawDimH(ctx, px, px + pw, py - 14, formatLength(selRect.w, u));
+      if (selRect.kind !== 'piece') drawDimV(ctx, px + pw + 14, py, py + ph, formatLength(selRect.h, u));
+      // A socket: how far along the wall its centre is, from the wall's start
+      else drawDimH(ctx, ox, px + pw / 2, floorY + 14, formatLength(selRect.x + selRect.w / 2, u));
       // Sill height for windows (from floor up to the sill)
-      if (selRect.kind === 'window' && selRect.y > 0) {
-        drawDimV(ctx, px + pw + 38, py + ph, floorY, formatLength(selRect.y, u));
+      if (selRect.kind !== 'door' && selRect.y > 0) {
+        drawDimV(ctx, px + pw + (selRect.kind === 'piece' ? 14 : 38), py + ph, floorY, formatLength(selRect.y, u));
       }
     }
   });

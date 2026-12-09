@@ -3,11 +3,11 @@
  * Each function draws within a normalized rect: (-w/2, -d/2) to (w/2, d/2)
  * where w = width*zoom, d = depth*zoom. Context is already translated & rotated.
  */
-import { serviceIconDrawers } from './serviceModels3d'; import { drawWallSocket, drawWallSwitch } from './wallSymbolIcons';
+import { serviceIconDrawers } from './serviceModels3d'; import { drawGangCount, drawWallSocket, drawWallSwitch } from './wallSymbolIcons';
 type DrawFn = (ctx: CanvasRenderingContext2D, w: number, d: number, color: string) => void;
 
 // Opaque backing of symbol plates. White everywhere except the editor's dark canvas; set on every drawFurnitureIcon call.
-let paper = '#ffffff';
+let paper = '#ffffff'; let frame = { count: 1, upright: false };
 
 // Helper: rounded rect
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -668,7 +668,7 @@ const drawGenericTable: DrawFn = (ctx, w, d) => {
 // ─── Electrical Symbols ─────────────────────────────────────────────────
 
 const drawSymOutlet: DrawFn = (ctx, w, d, color) => {
-  if (d < w * 0.6) return drawWallSocket(ctx, w, d, color, paper); // thin, on a wall
+  if (d < w * 0.6) return drawWallSocket(ctx, w, d, color, paper, frame); // thin, on a wall
   const r = Math.min(w, d) * 0.45;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -685,7 +685,7 @@ const drawSymOutlet: DrawFn = (ctx, w, d, color) => {
 };
 
 const drawSymSwitch: DrawFn = (ctx, w, d, color) => {
-  if (d < w * 0.6) return drawWallSwitch(ctx, w, d, color, paper);
+  if (d < w * 0.6) return drawWallSwitch(ctx, w, d, color, paper, frame);
   const r = Math.min(w, d) * 0.45;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -1143,16 +1143,16 @@ export function drawFurnitureIcon(
   d: number,
   color: string,
   strokeColor: string,
-  paperColor = '#ffffff'
+  paperColor = '#ffffff', gangs = { count: 1, upright: false }, // gangs: a socket or switch frame (frameGangs.ts)
 ) {
-  paper = paperColor;
+  paper = paperColor; frame = gangs;
   ctx.fillStyle = color + '60';
   ctx.strokeStyle = strokeColor;
   ctx.lineWidth = 1;
 
   const drawer = iconDrawers[catalogId] ?? serviceIconDrawers[catalogId];
   if (drawer) {
-    drawer(ctx, w, d, color);
+    drawer(ctx, w, d, color); if (frame.count > 1 && (catalogId === 'network_socket' || catalogId === 'phone_socket')) drawGangCount(ctx, w, d, color, frame.count);
   } else {
     // Fallback: simple rect
     roundRect(ctx, -w/2, -d/2, w, d, 2);

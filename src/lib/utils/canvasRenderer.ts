@@ -26,7 +26,7 @@ import { getEntourageDef } from '$lib/utils/entourageCatalog';
 import type { EntourageItem, CustomEntourageDef } from '$lib/models/types';
 import { interiorRoomExtent } from '$lib/utils/interiorArea';
 import { openingAreaInside } from '$lib/utils/stairwell';
-import { handlePoints } from '$lib/utils/transformHandleLayout';
+import { handlePoints } from '$lib/utils/transformHandleLayout'; import { gangsOf } from '$lib/utils/frameGangs';
 
 // ── Wall geometry helpers ────────────────────────────────────────────
 
@@ -908,7 +908,7 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
   const itemColor = paletteOf(cs).legible(item.color ?? cat?.color ?? '#888888');
   const strokeColor = selected ? '#3b82f6' : itemColor;
   ctx.lineWidth = selected ? 2 : 1;
-  drawFurnitureIcon(ctx, item.catalogId, w, d, itemColor, strokeColor, paletteOf(cs).paper);
+  drawFurnitureIcon(ctx, item.catalogId, w, d, itemColor, strokeColor, paletteOf(cs).paper, gangsOf(item));
 
   const fontSize = Math.max(8, Math.min(12, Math.min(w, d) * 0.2));
   if (Math.min(w, d) > 20) {

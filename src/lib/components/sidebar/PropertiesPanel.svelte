@@ -50,7 +50,7 @@
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
   import PropertiesPin from './PropertiesPin.svelte'; import HostLinksBlock from './HostLinksBlock.svelte';
-  import PlantProperties from './PlantProperties.svelte'; import SolarModuleFields from './SolarModuleFields.svelte'; import { isSolarModule } from '$lib/utils/solarModule';
+  import PlantProperties from './PlantProperties.svelte'; import SolarModuleFields from './SolarModuleFields.svelte'; import FrameGangsField from './FrameGangsField.svelte'; import { hasGangs } from '$lib/utils/frameGangs'; import { isSolarModule } from '$lib/utils/solarModule';
   import { isPlant } from '$lib/utils/plants';
   import DownpipeProperties from './DownpipeProperties.svelte';
   import { northArrowSelected } from '$lib/stores/northArrow';
@@ -978,7 +978,7 @@
         </div>
       </div>
       
-      <!-- Dimensions -->
+      <!-- Dimensions; a socket or switch frame first says how many gangs it holds -->{#if hasGangs(selectedFurniture.catalogId)}<FrameGangsField item={selectedFurniture} />{/if}
       <label class="block">
         <span class="text-xs text-gray-500">{$t('openingProperties.width')} ({unitLabel()})</span>
         <input 
