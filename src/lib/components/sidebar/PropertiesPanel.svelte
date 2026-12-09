@@ -50,7 +50,7 @@
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
   import PropertiesPin from './PropertiesPin.svelte'; import HostLinksBlock from './HostLinksBlock.svelte';
-  import PlantProperties from './PlantProperties.svelte';
+  import PlantProperties from './PlantProperties.svelte'; import SolarModuleFields from './SolarModuleFields.svelte'; import { isSolarModule } from '$lib/utils/solarModule';
   import { isPlant } from '$lib/utils/plants';
   import DownpipeProperties from './DownpipeProperties.svelte';
   import { northArrowSelected } from '$lib/stores/northArrow';
@@ -1025,7 +1025,7 @@
           aria-describedby="furniture-tilt-help"
           class="w-full px-2 py-1 border border-gray-200 rounded text-sm"
         />
-        <span id="furniture-tilt-help" class="block mt-1 text-xs text-gray-500">{$t('furnitureProperties.tiltHelp')}</span>
+        <span id="furniture-tilt-help" class="block mt-1 text-xs text-gray-500">{$t(isSolarModule(selectedFurniture) ? 'solarModule.tiltHelp' : 'furnitureProperties.tiltHelp')}</span>
       </label>
       
       <!-- Material -->
@@ -1046,7 +1046,7 @@
 
       <p class="text-xs text-gray-500">{$t('furnitureProperties.appearanceHelp')}</p>
 
-      {#if isPlant(selectedFurniture)}<PlantProperties item={selectedFurniture} />{/if}
+      {#if isPlant(selectedFurniture)}<PlantProperties item={selectedFurniture} />{/if}{#if isSolarModule(selectedFurniture)}<SolarModuleFields item={selectedFurniture} />{/if}
       {#if selectedFurniture.catalogId === 'downpipe'}<DownpipeProperties item={selectedFurniture} furniture={floor?.furniture ?? []} />{/if}
       
       <!-- Rotation -->

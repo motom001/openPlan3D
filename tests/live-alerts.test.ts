@@ -14,6 +14,26 @@ describe('alerts from a host (#264)', () => {
     expect(readLiveAlerts([{ kind: 'doorbell' }])).toEqual({});
   });
 
+  it('reads a talking intercom and the words under the marker (DomusVox #585)', () => {
+    expect(readLiveAlerts({
+      gate: { kind: 'doorbell', signal: 'talking', label: '  Garden gate: someone is talking  ' },
+      door: { kind: 'doorbell', signal: 'shouting', label: 7 },
+      long: { kind: 'doorbell', label: 'x'.repeat(80) },
+    })).toEqual({
+      gate: { kind: 'doorbell', signal: 'talking', label: 'Garden gate: someone is talking' },
+      door: { kind: 'doorbell' },
+      long: { kind: 'doorbell', label: 'x'.repeat(60) },
+    });
+  });
+
+  it('keeps the signal and the words on the spot', () => {
+    const eg = { id: 'eg', level: 0, walls: [], doors: [], windows: [], furniture: [{ id: 'f', position: { x: 5, y: 6 } }] };
+    const spots = alertSpots({ floors: [eg] } as never, eg as never, {
+      f: { kind: 'doorbell', signal: 'talking', label: 'Front door' }, x: { kind: 'doorbell', at: { x: 1, y: 2 } },
+    });
+    expect(spots.map(s => [s.id, s.signal, s.label])).toEqual([['f', 'talking', 'Front door'], ['x', 'ringing', undefined]]);
+  });
+
   it('stands at its door, its furniture, or its place on the floor of its level', () => {
     const wall = { id: 'w', start: { x: 0, y: 0 }, end: { x: 400, y: 0 } };
     const eg = { id: 'eg', level: 0, walls: [wall], doors: [{ id: 'd', wallId: 'w', position: 0.25 }], windows: [], furniture: [{ id: 'f', position: { x: 5, y: 6 } }] };

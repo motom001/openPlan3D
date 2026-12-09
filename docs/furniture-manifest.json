@@ -3000,6 +3000,19 @@
       "model": null
     },
     {
+      "id": "solar_module",
+      "name": "Solar Module",
+      "category": "Electrical",
+      "dimensionsCm": {
+        "width": 113,
+        "depth": 172,
+        "height": 30
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
       "id": "flood_light",
       "name": "Flood Light",
       "category": "Outdoor Lighting",

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { createFurnitureModel } from './furnitureModels3d';
 import { getCatalogItem, getFurnitureSize, isPlanOnly, type FurnitureDef } from './furnitureCatalog';
-import { standFurnitureObject } from './furnitureTilt';
+import { furnitureTilt, standFurnitureObject } from './furnitureTilt';
+import { solarDataOf, tiltsItself } from './solarModule';
 import type { CustomModelOptionalPart, FurnitureItem, Project } from '$lib/models/types';
 import { getModelFile } from './furnitureModelFiles';
 import { placedFurnitureY } from './furnitureElevation';
@@ -140,6 +141,7 @@ export function createPlacedFurnitureModel(item: FurnitureItem, onLoaded?: (mode
     depth: item.depth ?? custom?.depth ?? catalog?.depth ?? 50,
     height: item.height ?? custom?.height ?? catalog?.height ?? 50,
     color: item.color ?? catalog?.color ?? '#888888',
+    ...(tiltsItself(item) ? { tilt: furnitureTilt(item), onStand: (solarDataOf(project, item.id).mounting ?? 'stand') === 'stand' } : {}),
   };
   const model = item.customModelId ? createProjectFurniture(item, definition, project, onLoaded, depth) : createFurnitureModelWithGLB(item.catalogId, definition, onLoaded, {
     color: item.color, material: item.material, depthOffset: depth,

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { FurnitureDef } from './furnitureCatalog';
 import { proceduralMountOffset } from './furnitureElevation';
 import { createServiceModel } from './serviceModels3d';
-import { createElectricalSymbol } from './electricalModels';
+import { createElectricalSymbol } from './electricalModels'; import { createSolarModule, SOLAR_MODULE_ID } from './solarModule';
 
 // Helper to darken/lighten colors
 function adjustColor(color: string, factor: number): number {
@@ -342,6 +342,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       break;
     default:
       if (createServiceModel(catalogId, group, w, d, h, color) || createElectricalSymbol(group, catalogId, w, d, h)) break; // services, electrical symbols
+      if (catalogId === SOLAR_MODULE_ID) { createSolarModule(group, w, d, h, def.tilt ?? 0, def.onStand ?? true); break; } // builds its stand for the tilt
       const geometry = new THREE.BoxGeometry(w, h, d);
       const material = createMaterial(color);
       const mesh = new THREE.Mesh(geometry, material);
