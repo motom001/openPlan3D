@@ -1,0 +1,404 @@
+{
+ "id": "basement-pit",
+ "name": "Haus",
+ "activeFloorId": "keller",
+ "createdAt": "2026-01-01T00:00:00.000Z",
+ "updatedAt": "2026-01-01T00:00:00.000Z",
+ "floors": [
+  {
+   "id": "keller",
+   "name": "Keller",
+   "level": -1,
+   "walls": [
+    {
+     "id": "k-top1",
+     "start": {
+      "x": 0,
+      "y": 0
+     },
+     "end": {
+      "x": 440,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-top2",
+     "start": {
+      "x": 440,
+      "y": 0
+     },
+     "end": {
+      "x": 880,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-right",
+     "start": {
+      "x": 880,
+      "y": 0
+     },
+     "end": {
+      "x": 880,
+      "y": 460
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-br",
+     "start": {
+      "x": 880,
+      "y": 460
+     },
+     "end": {
+      "x": 590,
+      "y": 460
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-cr",
+     "start": {
+      "x": 590,
+      "y": 460
+     },
+     "end": {
+      "x": 590,
+      "y": 1100
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-cb",
+     "start": {
+      "x": 590,
+      "y": 1100
+     },
+     "end": {
+      "x": 290,
+      "y": 1100
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-cl",
+     "start": {
+      "x": 290,
+      "y": 1100
+     },
+     "end": {
+      "x": 290,
+      "y": 460
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-bl",
+     "start": {
+      "x": 290,
+      "y": 460
+     },
+     "end": {
+      "x": 0,
+      "y": 460
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-left",
+     "start": {
+      "x": 0,
+      "y": 460
+     },
+     "end": {
+      "x": 0,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-mid",
+     "start": {
+      "x": 440,
+      "y": 0
+     },
+     "end": {
+      "x": 440,
+      "y": 460
+     },
+     "thickness": 20,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-h1",
+     "start": {
+      "x": 290,
+      "y": 460
+     },
+     "end": {
+      "x": 440,
+      "y": 460
+     },
+     "thickness": 20,
+     "height": 250,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "k-h2",
+     "start": {
+      "x": 440,
+      "y": 460
+     },
+     "end": {
+      "x": 590,
+      "y": 460
+     },
+     "thickness": 20,
+     "height": 250,
+     "color": "#e5e7eb"
+    }
+   ],
+   "rooms": [
+    {
+     "id": "k-r1",
+     "name": "Heizungsraum",
+     "walls": [
+      "k-top1",
+      "k-mid",
+      "k-h1",
+      "k-bl",
+      "k-left"
+     ],
+     "area": 20,
+     "floorTexture": "light-oak"
+    },
+    {
+     "id": "k-r2",
+     "name": "Waschraum",
+     "walls": [
+      "k-top2",
+      "k-right",
+      "k-br",
+      "k-h2",
+      "k-mid"
+     ],
+     "area": 20,
+     "floorTexture": "light-oak"
+    },
+    {
+     "id": "k-r3",
+     "name": "Kellergang",
+     "walls": [
+      "k-h1",
+      "k-h2",
+      "k-cr",
+      "k-cb",
+      "k-cl"
+     ],
+     "area": 19,
+     "floorTexture": "light-oak"
+    }
+   ],
+   "furniture": [
+    {
+     "id": "k-shelf",
+     "catalogId": "bookshelf",
+     "position": {
+      "x": 150,
+      "y": 60
+     },
+     "rotation": 0,
+     "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+     },
+     "width": 180,
+     "depth": 40,
+     "height": 200
+    },
+    {
+     "id": "k-washer",
+     "catalogId": "washer",
+     "position": {
+      "x": 800,
+      "y": 80
+     },
+     "rotation": 0,
+     "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+     },
+     "width": 60,
+     "depth": 60,
+     "height": 85
+    },
+    {
+     "id": "k-table",
+     "catalogId": "table",
+     "position": {
+      "x": 640,
+      "y": 300
+     },
+     "rotation": 0,
+     "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+     },
+     "width": 160,
+     "depth": 80,
+     "height": 75,
+     "color": "#b45309"
+    }
+   ],
+   "doors": [
+    {
+     "id": "k-d1",
+     "wallId": "k-h1",
+     "position": 0.5,
+     "width": 80,
+     "height": 200,
+     "type": "single",
+     "swingDirection": "left",
+     "opensInward": true
+    },
+    {
+     "id": "k-d2",
+     "wallId": "k-h2",
+     "position": 0.5,
+     "width": 80,
+     "height": 200,
+     "type": "single",
+     "swingDirection": "left",
+     "opensInward": true
+    }
+   ],
+   "windows": [],
+   "stairs": [],
+   "columns": [],
+   "guides": [],
+   "measurements": [],
+   "annotations": [],
+   "textAnnotations": [],
+   "groups": []
+  },
+  {
+   "id": "eg",
+   "name": "Erdgeschoss",
+   "level": 0,
+   "walls": [
+    {
+     "id": "e-w0",
+     "start": {
+      "x": 0,
+      "y": 0
+     },
+     "end": {
+      "x": 880,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 260,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "e-w1",
+     "start": {
+      "x": 880,
+      "y": 0
+     },
+     "end": {
+      "x": 880,
+      "y": 1100
+     },
+     "thickness": 30,
+     "height": 260,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "e-w2",
+     "start": {
+      "x": 880,
+      "y": 1100
+     },
+     "end": {
+      "x": 0,
+      "y": 1100
+     },
+     "thickness": 30,
+     "height": 260,
+     "color": "#e5e7eb"
+    },
+    {
+     "id": "e-w3",
+     "start": {
+      "x": 0,
+      "y": 1100
+     },
+     "end": {
+      "x": 0,
+      "y": 0
+     },
+     "thickness": 30,
+     "height": 260,
+     "color": "#e5e7eb"
+    }
+   ],
+   "rooms": [],
+   "furniture": [],
+   "doors": [],
+   "windows": [],
+   "stairs": [],
+   "columns": [],
+   "guides": [],
+   "measurements": [],
+   "annotations": [],
+   "textAnnotations": [],
+   "groups": []
+  }
+ ],
+ "site": {
+  "id": "site",
+  "boundary": [
+   {
+    "x": -600,
+    "y": -500
+   },
+   {
+    "x": 1500,
+    "y": -500
+   },
+   {
+    "x": 1500,
+    "y": 1700
+   },
+   {
+    "x": -600,
+    "y": 1700
+   }
+  ]
+ }
+}
