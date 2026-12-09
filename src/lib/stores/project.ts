@@ -101,7 +101,7 @@ export const viewMode = writable<'2d' | '3d'>('2d');
 /** The canvas selection that went with a history state. It travels with the state so Undo leaves the
  *  elements selected that the user had before the step and Redo the ones they had after it. */
 interface SelectionSnapshot { id: string | null; ids: string[] }
-interface UndoEntry {
+export interface UndoEntry {
   state: string;
   description: string;
   timestamp: number;
@@ -137,6 +137,9 @@ function syncHistoryStore() {
   undoHistoryStore.set({ entries, currentIndex: undoStack.length });
 }
 
+/** The Undo and Redo steps, and taking those of an earlier visit right after loadProject (undoPersistence.ts). */
+export const historyStacks = () => ({ undo: [...undoStack], redo: [...redoStack] });
+export function adoptHistory(undo: readonly UndoEntry[], redo: readonly UndoEntry[]) { undoStack.splice(0, Infinity, ...undo); redoStack.splice(0, Infinity, ...redo); syncHistoryStore(); }
 /** Current undo action description — set before calling mutate/snapshot */
 let _nextDescription = '';
 
@@ -259,6 +262,7 @@ function snapshot(description?: string, coalesceKey?: string, state?: string) {
   ) {
     _lastSnapshotTime = now;
     redoStack.length = 0;
+    syncHistoryStore();
     return;
   }
   const action = description || _nextDescription || 'Edit';
@@ -1364,12 +1368,8 @@ export function clearNorth() {
 }
 
 export function loadProject(project: Project) {
-  undoStack.length = 0;
-  redoStack.length = 0;
-  undoGroupDepth = 0;
-  undoGroupSnapshot = null;
-  undoGroupSelection = undefined;
-  _nextDescription = '';
+  undoStack.length = redoStack.length = undoGroupDepth = 0;
+  undoGroupSnapshot = null; undoGroupSelection = undefined; _nextDescription = '';
   resetCoalescing();
   clearFloorContext();
   currentProject.set(project);
