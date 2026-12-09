@@ -75,6 +75,7 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "exportNotice.dwgEmpty": "Füg dem aktiven Geschoss Wände, Möbel, Treppen, Stützen, Staffage, Notizen oder Messungen hinzu, bevor du eine DWG-Datei exportierst.",
   "exportNotice.dwgUnsupported": "Eine DWG-Datei kann keine hochgeladenen Staffage-Symbole und keine Staffage mit 0 % Deckkraft enthalten, und im aktiven Geschoss gibt es sonst nichts zu exportieren. Exportiere stattdessen als SVG, PNG oder PDF.",
   "exportNotice.dwgFailed": "Die DWG-Datei konnte nicht erstellt werden. Versuch es noch einmal oder exportiere JSON, um eine Kopie deines Grundrisses zu behalten.",
+  "exportNotice.packageImagesSkipped": "Einige Bilder liegen außerhalb des Plans, etwa ein Luftbild oder ein Hintergrundbild per Adresse, und konnten nicht geladen werden. Das Paket wurde ohne sie heruntergeladen. Lade eine JSON-Sicherung herunter, um sie zu behalten.",
   "deployment.navigateFailed": "Deine Änderungen konnten nicht gespeichert werden. Bleib hier, um es noch einmal zu versuchen, oder lade eine JSON-Sicherung herunter.",
   "deployment.reloadFailed": "Deine Änderungen konnten nicht gespeichert werden. Versuch noch einmal zu speichern oder lade vor dem Neuladen eine JSON-Sicherung herunter.",
   "deployment.update": "Ein App-Update ist bereit. Lade die Seite neu, um die neueste Version zu verwenden. Dein Projekt wird vorher gespeichert.",
