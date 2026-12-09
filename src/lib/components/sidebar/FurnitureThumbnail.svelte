@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getModelFile } from '$lib/utils/furnitureModelFiles';
+  import { getModelFile, isModelMirrored } from '$lib/utils/furnitureModelFiles';
   import { resolvedTheme } from '$lib/stores/theme';
   import { canvasPalette } from '$lib/utils/canvasPalette';
 
@@ -23,7 +23,7 @@
         // Three.js and model bytes are needed only for visible catalog previews.
         const { generateThumbnail } = await import('$lib/utils/furnitureThumbnails');
         if (disposed) return;
-        const result = await generateThumbnail(file);
+        const result = await generateThumbnail(file, isModelMirrored(catalogId));
         if (!disposed) src = result;
       } catch { /* Keep the usable color placeholder if a preview cannot load. */ }
     };
