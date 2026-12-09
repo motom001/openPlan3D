@@ -80,6 +80,10 @@
   import { isTracingImageType } from '$lib/utils/tracingImage';
   import { addFitPoint, backgroundContains, drawFitMarkers, fitBackgroundToPoints, FIT_POINT_COUNT } from '$lib/utils/backgroundImageFit';
   import BackgroundFitBar from './BackgroundFitBar.svelte';
+  import { RightDragPan } from '$lib/utils/rightDragPan';
+  import { glideView } from '$lib/utils/viewGlide';
+  import { wheelGesture, wheelTurnDegrees } from '$lib/utils/wheelTurn';
+  import { labelCentre, selectionBox, toolbarPlace, TOOLBAR_SIZE } from '$lib/utils/selectionClearance';
   import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, pointInPolygon, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt, findBoxHandleAt } from '$lib/utils/hitTesting';
 
   let canvas: HTMLCanvasElement;
@@ -174,8 +178,10 @@
   let editingRoomPos: { x: number; y: number } = $state({ x: 0, y: 0 });
   let editingRoomName: string = $state('');
 
-  // Pan state
+  // Pan state: middle or right drag, Space+drag, Look mode; a double-click glides the view (stopGlide ends it)
   let isPanning = $state(false);
+  const rightPan = new RightDragPan(); let pendingMenu: MouseEvent | null = null; let plainSelectPress = false; let stopGlide = () => {};
+  const wheelTurn = wheelGesture(beginUndoGroup, () => endUndoGroup('Rotated selection')); // the wheel over a selected object turns it
   let panStartX = 0;
   let panStartY = 0;
   let spaceDown = $state(false);
@@ -747,7 +753,6 @@
   function wallThicknessScreen(w: Wall): number {
     return Math.max(w.thickness * zoom, 4);
   }
-
 
   // ── Delegating wrappers to extracted modules ──────────────────────────
 
@@ -1398,7 +1403,6 @@
     ctx.restore();
   }
 
-
   function draw() {
     if (canvas) updateZoomControlsPosition();
     if (!ctx) return;
@@ -1596,13 +1600,12 @@
           ctx.font = `${fontSize}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          
+          const clearBox = furnitureClearBox(selFurniture), keepClear = [clearBox.handleRect, { ...toolbarPlace(clearBox, height), ...TOOLBAR_SIZE }];
           for (const d of finalDimensions) {
             const fromS = worldToScreen(d.from.x, d.from.y);
             const toS = worldToScreen(d.to.x, d.to.y);
             const dist = Math.hypot(d.to.x - d.from.x, d.to.y - d.from.y);
             if (dist < 1) continue;
-            
             // Dashed line
             ctx.strokeStyle = d.color;
             ctx.lineWidth = 1;
@@ -1612,7 +1615,6 @@
             ctx.lineTo(toS.x, toS.y);
             ctx.stroke();
             ctx.setLineDash([]);
-            
             // Small end caps (perpendicular ticks)
             const dx = toS.x - fromS.x;
             const dy = toS.y - fromS.y;
@@ -1621,9 +1623,6 @@
               const nx = -dy / len;
               const ny = dx / len;
               const tickLen = 4;
-              ctx.strokeStyle = d.color;
-              ctx.lineWidth = 1;
-              ctx.setLineDash([]);
               for (const pt of [fromS, toS]) {
                 ctx.beginPath();
                 ctx.moveTo(pt.x - nx * tickLen, pt.y - ny * tickLen);
@@ -1631,13 +1630,9 @@
                 ctx.stroke();
               }
             }
-            
-            // Dimension pill at midpoint
-            const mx = (fromS.x + toS.x) / 2;
-            const my = (fromS.y + toS.y) / 2;
-            const tw = ctx.measureText(d.label).width;
-            const pw = tw + 8;
-            const ph = fontSize + 4;
+            // Dimension pill at the midpoint, or beside the line where it would cover the rotation handle or the toolbar
+            const pw = ctx.measureText(d.label).width + 8, ph = fontSize + 4;
+            const { x: mx, y: my } = labelCentre(fromS, toS, pw, ph, keepClear);
             ctx.fillStyle = d.color;
             ctx.beginPath();
             ctx.roundRect(mx - pw / 2, my - ph / 2, pw, ph, ph / 2);
@@ -2386,6 +2381,18 @@
     return false;
   }
 
+  /** A piece of furniture's selection box on screen, with its rotation handle. */
+  function furnitureClearBox(fi: FurnitureItem) {
+    const size = getFurnitureSize(fi);
+    return selectionBox(worldToScreen(fi.position.x, fi.position.y), size.width * zoom, size.depth * zoom, fi.rotation);
+  }
+
+  /** The selected object (furniture, stair, column, plant) under a plan point, if any. */
+  function selectedObjectAt(wp: Point) {
+    const hit = currentFloor && (findColumnAt(wp) || findStairAt(wp) || findFurnitureAt(wp) || findEntourageAt(wp, currentFloor.entourage, d => entourageAspect(d, customEntourageDefs)));
+    return hit && fitSelectionIds().has(hit.id) ? hit : null;
+  }
+
   function fitSelectionIds() {
     const ids = new Set(currentSelectedIds);
     for (const id of [currentSelectedId,selectedMeasurementId,selectedAnnotationId,selectedTextAnnotationId,currentSelectedRoomId]) if (id) ids.add(id);
@@ -2582,8 +2589,9 @@
 
   function onMouseDown(e: MouseEvent) {
     markDirty();
+    if (e.button === 2) { finishCanvasGesture(); stopGlide(); rightPan.down(e.clientX, e.clientY); canvasGestureActive = isPanning = true; panStartX = e.clientX; panStartY = e.clientY; return; }
     if (e.button !== 0 && e.button !== 1) return;
-    finishCanvasGesture();
+    finishCanvasGesture(); stopGlide(); wheelTurn.flush(); if (e.detail < 2) plainSelectPress = false;
     // Native double-clicks belong to the original press even if selection opened
     // a sidebar and resized the canvas. Do not select a second object underneath
     // the now-shifted pixel before the dblclick handler runs.
@@ -2624,14 +2632,13 @@
     // Fit to plan owns every click until it ends, whatever the tool or what lies underneath.
     if (isCalibrating) {
       // The second press of a double-click is not another point.
-      if (e.detail < 2) onFitClick(wp);
+      plainSelectPress = false; if (e.detail < 2) onFitClick(wp);
       return;
     }
-    if (boundaryPointerDown(wp, zoom, e.detail) || areaPointerDown(wp, zoom, e.detail) || terrainPointerDown(wp, zoom, e.detail) || buildingPointerDown(wp)) return; // The plot boundary, ground and buildings (#204)
+    if (boundaryPointerDown(wp, zoom, e.detail) || areaPointerDown(wp, zoom, e.detail) || terrainPointerDown(wp, zoom, e.detail) || buildingPointerDown(wp)) { plainSelectPress = false; return; } // The plot boundary, ground and buildings (#204)
     if (tool === 'select' && currentFloor && e.detail === 1) {
-      selectionPress = { floorId: currentFloor.id, x: e.clientX, y: e.clientY, world: wp };
+      selectionPress = { floorId: currentFloor.id, x: e.clientX, y: e.clientY, world: wp }; plainSelectPress = true;
     }
-
 
     // Elevation pick mode: the next wall clicked opens its elevation view;
     // clicking empty canvas cancels. Consumes the click either way so the
@@ -3091,6 +3098,12 @@
     }
   }
 
+  /** Opens the name field over a room's label: double-click on the label, F2, or the context menu. */
+  function startRoomRename(room: Room) {
+    const centroid = roomLabelPosition(room, roomPolygons.get(room.id) ?? [], roomHolePolygons.get(room.id));
+    editingRoomId = room.id; editingRoomName = room.name; editingRoomPos = worldToScreen(centroid.x, centroid.y);
+  }
+
   function onDblClick(e: MouseEvent) {
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
@@ -3142,21 +3155,9 @@
       }
     }
 
-    // Double-click on a room to edit its name inline
-    if (currentTool === 'select') {
-      const wp = selectionPoint;
-      const room = findRoomLabelAt(wp) ?? findRoomAt(wp);
-      if (room) {
-        const poly = (roomPolygons.get(room.id) ?? []);
-        const centroid = roomLabelPosition(room, poly, roomHolePolygons.get(room.id));
-        const sc = worldToScreen(centroid.x, centroid.y);
-        editingRoomId = room.id;
-        editingRoomName = room.name;
-        editingRoomPos = { x: sc.x, y: sc.y };
-        selectedRoomId.set(room.id);
-        return;
-      }
-    }
+    // Double-click on a room's name to edit it inline; elsewhere in the room it centres the view, as in 3D
+    const labelled = currentTool === 'select' ? findRoomLabelAt(selectionPoint) : null;
+    if (labelled) { startRoomRename(labelled); selectedRoomId.set(labelled.id); return; }
 
     // Double-click on a wall in select mode to split it
     if (currentTool === 'select') {
@@ -3173,6 +3174,8 @@
         }
       }
     }
+    // Anywhere else, a double-click brings the point to the middle of the view, like the 3D view's double-click.
+    if (currentTool === 'select' && plainSelectPress) { stopGlide = glideView({ x: camX, y: camY }, selectionPoint, c => { camX = c.x; camY = c.y; markDirty(); }); return; }
     if (currentTool === 'wall' && wallStart && wallSequenceFirst) {
       // Auto-close the wall loop back to the first point if we have at least 2 walls
       if (Math.hypot(wallStart.x - wallSequenceFirst.x, wallStart.y - wallSequenceFirst.y) > 5
@@ -3256,7 +3259,7 @@
       }
       return;
     }
-    if (isPanning) {
+    if (isPanning && (!rightPan.active || rightPan.move(e.clientX, e.clientY))) {
       camX -= (e.clientX - panStartX) / zoom;
       camY -= (e.clientY - panStartY) / zoom;
       panStartX = e.clientX;
@@ -3553,7 +3556,8 @@
 
   function onMouseUp(e: MouseEvent) {
     markDirty();
-    canvasGestureActive = false; if (boundaryPointerUp() || areaPointerUp() || terrainPointerUp() || buildingPointerUp()) return;
+    canvasGestureActive = false; if (rightPan.active) { isPanning = false; const menu = pendingMenu; pendingMenu = null; if (rightPan.up(performance.now()) && menu) onContextMenu(menu); return; }
+    if (boundaryPointerUp() || areaPointerUp() || terrainPointerUp() || buildingPointerUp()) return;
     if (roomDragStart) {
       const room = roomFromDrag(roomDragStart, roomDragEnd ?? roomDragStart);
       roomDragStart = null;
@@ -3662,6 +3666,8 @@
       placingRotation.update(r => (r + delta) % 360);
       return;
     }
+    const turned = !e.ctrlKey && !e.deltaX && e.deltaY && currentFloor ? selectedObjectAt(pointerWorld(e)) : null;
+    if (turned) { wheelTurn.run(() => rotateSelection(fitSelectionIds(), wheelTurnDegrees(e.deltaY))); return; }
 
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
@@ -4193,7 +4199,8 @@
     if (keyCursorKey(e)) return;
     shiftDown = e.shiftKey;
     if (e.code === 'Space') { spaceDown = true; e.preventDefault(); return; }
-
+    const named = e.key === 'F2' && !editingRoomId ? detectedRooms.find(room => room.id === currentSelectedRoomId) : undefined;
+    if (named) { e.preventDefault(); startRoomRename(named); return; } // F2 renames the selected room
 
     // Exact-length entry while drawing a wall (issue #6):
     // type a number, then Enter places the wall at exactly that length.
@@ -4555,6 +4562,7 @@
 
   function onContextMenu(e: MouseEvent) {
     e.preventDefault();
+    const held = rightPan.contextMenu(performance.now()); if (held === 'defer') pendingMenu = e; if (held !== 'open') return; // right-drag pans
 
     // Keep right-click measurement available alongside clicks and taps.
     if (measuring) {
@@ -4698,15 +4706,7 @@
         }
         break;
       case 'rename-room':
-        if (ctxMenuRoom) {
-          // Trigger inline rename via existing mechanism
-          const poly = (roomPolygons.get(ctxMenuRoom.id) ?? []);
-          const centroid = roomLabelPosition(ctxMenuRoom, poly, roomHolePolygons.get(ctxMenuRoom.id));
-          const sp = worldToScreen(centroid.x, centroid.y);
-          editingRoomId = ctxMenuRoom.id;
-          editingRoomName = ctxMenuRoom.name;
-          editingRoomPos = { x: sp.x, y: sp.y };
-        }
+        if (ctxMenuRoom) startRoomRename(ctxMenuRoom);
         break;
       case 'change-floor-texture':
         if (ctxMenuRoom) {
@@ -5094,10 +5094,9 @@
         }
       }
       const furn = f.furniture.find(fi => fi.id === currentSelectedId);
-      if (furn) {
-        const s = worldToScreen(furn.position.x, furn.position.y);
-        return { type: 'furniture', pos: s };
-      }
+      // Below the piece, so the rotation handle above it stays free; `pos` is the bar's top middle plus 44 px.
+      const bar = furn && toolbarPlace(furnitureClearBox(furn), height);
+      if (bar) return { type: 'furniture', pos: { x: bar.x + TOOLBAR_SIZE.w / 2, y: bar.y + 44 } };
       const positioned = [...f.stairs ?? [], ...f.columns ?? [], ...f.entourage ?? []].find(item => item.id === currentSelectedId);
       if (positioned) return { type: 'object', pos: worldToScreen(positioned.position.x, positioned.position.y) };
       return null;
