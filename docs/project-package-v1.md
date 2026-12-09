@@ -170,6 +170,13 @@ Web wall `locked` (boolean, absent = unlocked; the web editor refuses to move, r
 reshape or delete such a wall) has no native slot either. It stays in `web.json`; a
 wall moved on iPhone still returns with its new geometry and its lock.
 
+Web wall `ownHeight` (`true` or absent) says the wall's height was set for it alone. A
+wall without it follows its room height: the `ceilingHeight` of the saved rooms it
+bounds (the highest of them), else its floor's `wallHeight` (default 280 cm); the web
+editor rewrites `height`, `startHeight` and `endHeight` of such walls when one of those
+changes, so readers that only know `height` see the result. A sloped wall counts as
+having its own height. The field has no native slot and stays in `web.json`.
+
 Web project `north` (`{ angle, showArrow?, position? }`: the north direction in degrees
 clockwise from the plan's up direction, 0 ≤ angle < 360, whether its arrow is shown
 (absent = shown) and where the arrow is in plan centimetres (absent = automatic)) has no
