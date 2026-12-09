@@ -22,10 +22,11 @@ import { liveSun, readLiveSun } from '$lib/stores/liveSun';
 import { liveAlerts, readLiveAlerts } from '$lib/stores/liveAlerts';
 import { hostMarks, readHostMarks, type HostMark } from '$lib/stores/hostMarks';
 import { hostOverlay, readHostOverlay, type HostOverlay } from '$lib/stores/hostOverlay';
+import { hostLinkOpened, hostLinks, readHostLinks, readShowId, showElement } from '$lib/stores/hostLinks';
 import { saveSnapshot, setSnapshotLimit, snapshotAfterSave } from '$lib/stores/versionHistory';
 import { normalizeNorthAngle } from '$lib/utils/northArrow';
 import { applyHostLook, readHostLook } from '$lib/services/hostLook';
-import { embedTemplateOffer } from '$lib/services/embedMode';
+import { embedTemplateOffer, isEmbedView } from '$lib/services/embedMode';
 import { setHostTopics } from '$lib/stores/topics'; import { radioForHost } from '$lib/stores/barControls';
 
 /**
@@ -37,7 +38,9 @@ import { setHostTopics } from '$lib/stores/topics'; import { radioForHost } from
  *                  `control` { id: 'wifi', value: 'off' | '2.4' | '5' | 'dect' } (a topic's bar choice, #271)
  *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, connections?, topics? },
  *                  `states` { openings, lights?, shutters?, sun?, alerts? }, `marks` { marks, focus? } (drawn over the plan, never saved),
- *                  `overlay` { rooms?, grids?, arrows?, labels? } (drawn over the house in 3D, never saved)
+ *                  `overlay` { rooms?, grids?, arrows?, labels? } (drawn over the house in 3D, never saved),
+ *                  `links` { links: [{ element, id, label }] } (buttons in an element's properties; a tap is sent back as
+ *                  `open` { id, element }), `show` { id } (switch to the element's floor, select it, centre on it)
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -117,6 +120,8 @@ export type EditorMessage =
   | ({ type: 'openplan3d'; version: number; kind: 'tapped' } & ViewTap)
   /** A topic's bar choice (#271), e.g. the radio band whose coverage the host draws. */
   | { type: 'openplan3d'; version: number; kind: 'control'; id: 'wifi'; value: string }
+  /** The person tapped one of the host's links in an element's properties. */
+  | { type: 'openplan3d'; version: number; kind: 'open'; id: string; element: string }
   | {
       type: 'openplan3d'; version: number; kind: 'changed' | 'done'; project: unknown;
       /** Each room's outline and a point inside it, in cm, as the editor sees them (issue #19). */
@@ -181,6 +186,22 @@ export function readOverlayMessage(data: unknown): HostOverlay | null {
   const message = data as { type?: unknown; version?: unknown; kind?: unknown };
   if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'overlay') return null;
   return readHostOverlay(data);
+}
+
+/** The host's links (`kind: 'links'`), or null for any other message. */
+export function readLinksMessage(data: unknown): ReturnType<typeof readHostLinks> | null {
+  if (!data || typeof data !== 'object') return null;
+  const message = data as { type?: unknown; version?: unknown; kind?: unknown; links?: unknown };
+  if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'links') return null;
+  return readHostLinks(message.links);
+}
+
+/** The id of the element to show (`kind: 'show'`), or null for any other message or a bad id. */
+export function readShowMessage(data: unknown): string | null {
+  if (!data || typeof data !== 'object') return null;
+  const message = data as { type?: unknown; version?: unknown; kind?: unknown; id?: unknown };
+  if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'show') return null;
+  return readShowId(message.id);
 }
 
 /** A host message this editor understands, or null. */
@@ -290,6 +311,9 @@ export function startEmbedHost(
   const origins = allowedOrigins(window.location.origin, configuredOrigins);
   let hostOrigin: string | null = null;
   let loaded = false;
+  // A plan being opened: an element to show waits for it, so it is looked for in the new plan.
+  let loading = false;
+  let pendingShow: string | null = null;
 
   const send = (message: EditorMessage) => {
     for (const origin of hostOrigin ? [hostOrigin] : origins) window.parent.postMessage(message, origin);
@@ -336,8 +360,22 @@ export function startEmbedHost(
       hostOverlay.set(overlay);
       return;
     }
+    const links = readLinksMessage(event.data);
+    if (links) {
+      hostLinks.set(links);
+      return;
+    }
+    const show = readShowMessage(event.data);
+    if (show) {
+      // The view mode only looks; it has no plan to show an element on.
+      if (isEmbedView()) return;
+      if (loaded && !loading) showElement(show);
+      else pendingShow = show;
+      return;
+    }
     const message = readHostMessage(event.data);
     if (!message) return;
+    loading = true;
     hostOrigin = event.origin;
     if (message.language && isLocale(message.language)) void locale.set(message.language);
     if (message.theme) themePreference.set(message.theme);
@@ -368,6 +406,9 @@ export function startEmbedHost(
       if (previous) await saveSnapshot(previous, 'Before opening', true);
       loadProject(project);
       loaded = true;
+      loading = false;
+      if (pendingShow) showElement(pendingShow);
+      pendingShow = null;
       embedTemplateOffer.set(message.start === 'templates');
       onLoaded(project);
       radioSent = null;
@@ -377,6 +418,8 @@ export function startEmbedHost(
     } catch (error) {
       console.warn('[openPlan3D embed] The host sent a plan that could not be read.', error);
       // Never a silent "Loading …": the page says why, and the host hears it too.
+      loading = false;
+      pendingShow = null;
       const reason = error instanceof Error ? error.message : String(error);
       if (!loaded) onRefused(reason);
       send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'refused', reason });
@@ -396,6 +439,11 @@ export function startEmbedHost(
 
   const stopTaps = viewTap.subscribe(tap => {
     if (tap && loaded) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'tapped', ...tap });
+  });
+
+  const openedBefore = get(hostLinkOpened)?.seq;
+  const stopLinks = hostLinkOpened.subscribe(opened => {
+    if (opened && loaded && opened.seq !== openedBefore) send({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'open', id: opened.link.id, element: opened.link.element });
   });
 
   // The topic's radio choice (#271): sent when it changes and once the plan is loaded.
@@ -419,6 +467,7 @@ export function startEmbedHost(
       stopSaves();
       stopTaps();
       stopRadio();
+      stopLinks();
     },
   };
 }

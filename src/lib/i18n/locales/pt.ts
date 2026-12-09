@@ -2160,4 +2160,5 @@ export const pt = {
   "serviceLines.run.ceiling": "no teto",
   "serviceLines.run.ground": "no solo",
   "serviceLines.run.surface": "aparente",
+  "hostLinks.title": "Ligado a",
 } as const;

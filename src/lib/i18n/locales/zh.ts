@@ -2160,4 +2160,5 @@ export const zh = {
   "serviceLines.run.ceiling": "吊顶内",
   "serviceLines.run.ground": "地下",
   "serviceLines.run.surface": "明装",
+  "hostLinks.title": "关联",
 } as const;

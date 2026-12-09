@@ -2160,4 +2160,5 @@ export const de = {
   "serviceLines.run.ceiling": "in der Decke",
   "serviceLines.run.ground": "im Erdreich",
   "serviceLines.run.surface": "auf Putz",
+  "hostLinks.title": "Verknüpft",
 } as const;

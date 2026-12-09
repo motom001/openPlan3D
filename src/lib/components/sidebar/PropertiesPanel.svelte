@@ -49,7 +49,7 @@
     import type { Floor, Wall, Door, Window as Win, Room, FurnitureItem, Stair, Column, RoomCategory, TextAnnotation } from '$lib/models/types';
   import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
   import { propertiesInUse } from '$lib/stores/panelState';
-  import PropertiesPin from './PropertiesPin.svelte';
+  import PropertiesPin from './PropertiesPin.svelte'; import HostLinksBlock from './HostLinksBlock.svelte';
   import PlantProperties from './PlantProperties.svelte';
   import { isPlant } from '$lib/utils/plants';
   import DownpipeProperties from './DownpipeProperties.svelte';
@@ -546,7 +546,7 @@
   <!-- Pin: keep the panel open, also with nothing selected (#135). -->
   <div class="max-md:hidden flex items-center justify-end gap-1 -mt-1 -mr-1 mb-1">
     <PropertiesPin />
-  </div>
+  </div><HostLinksBlock elementId={selectedRoom?.id ?? selId} />
   {#if selectedWall}
     <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
       <span class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center text-xs">▭</span>

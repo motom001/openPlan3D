@@ -69,7 +69,7 @@
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
   import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
-  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { hostOverlay, EMPTY_OVERLAY, type HostOverlay } from '$lib/stores/hostOverlay'; import { drawHostOverlayUnder, drawHostOverlayOver } from '$lib/utils/overlay2d';
+  import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { hostShow, findPlanElement, selectPlanElement } from '$lib/stores/hostLinks'; import { hostOverlay, EMPTY_OVERLAY, type HostOverlay } from '$lib/stores/hostOverlay'; import { drawHostOverlayUnder, drawHostOverlayOver } from '$lib/utils/overlay2d';
   import { rain } from '$lib/stores/rain';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
   import ServiceLineRoute from './ServiceLineRoute.svelte';
@@ -120,14 +120,8 @@
   // What an embedding host points at (embed message `marks`): drawn on top, never saved.
   let marks: HostMarks = { marks: [], focus: null, seq: 0 };
   let focusedSeq = 0; let overlay: HostOverlay = EMPTY_OVERLAY; onDestroy(hostOverlay.subscribe(v => { overlay = v; markDirty(); })); // The host's overlay (#271), e.g. Wi-Fi coverage
-  onDestroy(hostMarks.subscribe(v => {
-    marks = v;
-    if (v.focus && v.seq !== focusedSeq) {
-      focusedSeq = v.seq;
-      focusMark(v.focus);
-    }
-    markDirty();
-  }));
+  onDestroy(hostMarks.subscribe(v => { marks = v; if (v.focus && v.seq !== focusedSeq) { focusedSeq = v.seq; focusMark(v.focus); } markDirty(); }));
+  let shownSeq = 0; onDestroy(hostShow.subscribe(v => { if (v && v.seq !== shownSeq) { shownSeq = v.seq; showHostElement(v.id); } })); // An element the host asked to show
   $effect(() => { canvasZoom.set(zoom); });
   $effect(() => { canvasMinimumZoom.set(minimumZoom); });
   $effect(() => { canvasCamX.set(camX); });
@@ -2393,31 +2387,25 @@
   }
 
   /**
-   * Shows a host mark: its floor, centred, near enough to see the walls around it. Switching the
-   * floor first resets the view, so the view is set once the new floor is in place.
+   * Shows a host mark, or an element the host asked for (`show`): its floor, centred, near enough to
+   * see the walls around it. Switching the floor resets the view, so the view is set a frame later.
    */
-  function focusMark(id: string) {
-    const mark = marks.marks.find(m => m.id === id);
-    const project = get(currentProject);
-    const floor = mark && project?.floors.find(f => f.level === mark.level);
-    if (!mark || !project || !floor) return;
-    const show = () => {
-      const { minX, minY, maxX, maxY } = markBounds(mark);
-      const margin = 300; // 3 m of plan around the mark
-      const fit = Math.min(Math.max(1, width - 80) / (maxX - minX + margin * 2),
-        Math.max(1, visibleCanvasHeight() - 80) / (maxY - minY + margin * 2), 3);
-      zoom = Math.max(minimumZoom, fit);
+  function focusMark(id: string) { const mark = marks.marks.find(m => m.id === id); const floor = mark && get(currentProject)?.floors.find(f => f.level === mark.level); if (mark && floor) focusOn(floor.id, () => markBounds(mark), () => { if (mark.tone === 'problem') selectMarkedRoom(mark); }); }
+  function showHostElement(id: string) { const found = get(currentProject) && findPlanElement(get(currentProject)!, id); if (found) focusOn(found.floorId, () => currentFloor ? boundsForFloor(currentFloor, 1, new Set([id])) : null, () => selectPlanElement(found.kind, id)); }
+  function focusOn(floorId: string, box: () => { minX: number; minY: number; maxX: number; maxY: number } | null, then: () => void, tries = 30) {
+    if (get(currentProject)?.activeFloorId !== floorId) setActiveFloor(floorId);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const bounds = width > 1 && currentFloor?.id === floorId ? box() : null;
+      if (!bounds) { if (tries > 0) focusOn(floorId, box, then, tries - 1); return; }
+      const { minX, minY, maxX, maxY } = bounds;
+      const margin = 300; // 3 m of plan around it
+      zoom = Math.max(minimumZoom, Math.min(Math.max(1, width - 80) / (maxX - minX + margin * 2), Math.max(1, visibleCanvasHeight() - 80) / (maxY - minY + margin * 2), 3));
       camX = (minX + maxX) / 2;
       camY = (minY + maxY) / 2 + (height - visibleCanvasHeight()) / (2 * zoom);
       initialFitDone = true;
-      // A problem points at a room: select it, so it can be changed or deleted at once.
-      if (mark.tone === 'problem') selectMarkedRoom(mark);
+      then();
       markDirty();
-    };
-    if (project.activeFloorId !== floor.id) {
-      setActiveFloor(floor.id);
-      requestAnimationFrame(() => requestAnimationFrame(show));
-    } else show();
+    }));
   }
 
   /** The room under a mark: the one holding its middle, else the one whose middle is nearest. */
