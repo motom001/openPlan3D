@@ -1,6 +1,6 @@
 <script lang="ts">
   import WallMaterialField from './WallMaterialField.svelte'; import WallHeightFollow from './WallHeightFollow.svelte';
-  import { outerWallLock } from '$lib/utils/wallLock';
+  import { outerWallLock } from '$lib/utils/wallLock'; import { commitOnLeave } from '$lib/utils/commitOnLeave';
   import { wallMaterialLabels } from '$lib/i18n/wallMaterialLabels';
   import { entourageLabels } from '$lib/i18n/entourageLabels';
   import { wallEditingMessage } from '$lib/i18n/wallEditingMessages';
@@ -542,7 +542,7 @@
 </script>
 
 <!-- Right sidebar on md+; slides up as a bottom sheet on phones -->
-<div data-plan-properties class="{is3D ? 'w-80' : 'w-64'} shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto p-3 fixed md:static right-0 top-12 bottom-9 z-40 shadow-lg max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-h-[45vh] max-md:border-l-0 max-md:border-t max-md:rounded-t-xl max-md:shadow-2xl" class:hidden={!hasSelection}>
+<div data-plan-properties {@attach commitOnLeave} class="{is3D ? 'w-80' : 'w-64'} shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto p-3 fixed md:static right-0 top-12 bottom-9 z-40 shadow-lg max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-h-[45vh] max-md:border-l-0 max-md:border-t max-md:rounded-t-xl max-md:shadow-2xl" class:hidden={!hasSelection}>
   <!-- Pin: keep the panel open, also with nothing selected (#135). -->
   <div class="max-md:hidden flex items-center justify-end gap-1 -mt-1 -mr-1 mb-1">
     <PropertiesPin />

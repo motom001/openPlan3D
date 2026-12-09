@@ -51,7 +51,7 @@ async function open(page: Page, furniture: object[]) {
   };
   const saved = async () => {
     await expect.poll(() => page.evaluate(() => !!(window as any).__last)).toBe(true);
-    return page.evaluate(() => (window as any).__last.floors[0].furniture as { id: string; position: { x: number; y: number }; rotation: number; width?: number }[]);
+    return page.evaluate(() => (window as any).__last.floors[0].furniture as { id: string; position: { x: number; y: number }; rotation: number; width?: number; name?: string }[]);
   };
   return { editor, at, saved };
 }
@@ -95,4 +95,19 @@ test('the number of gangs sets the width of a socket frame', async ({ page }) =>
   await count.press('Tab');
   await expect(editor.getByRole('spinbutton', { name: /^Width/ })).toHaveValue('29.3');
   await expect.poll(async () => (await saved()).find(f => f.id === 's')?.width).toBe(29.3);
+});
+
+test('a typed name is kept when the next piece is clicked without Enter', async ({ page }) => {
+  const { editor, at, saved } = await open(page, [
+    socket('first', 300, 11, { width: 8, depth: 2, height: 8 }),
+    socket('second', 400, 11, { width: 8, depth: 2, height: 8 }),
+  ]);
+  const name = editor.getByRole('textbox', { name: 'Name', exact: true });
+  let p = await at(300, 13);
+  await page.mouse.click(p.x, p.y);
+  await name.fill('Desk socket');
+  p = await at(400, 13);
+  await page.mouse.click(p.x, p.y);
+  await expect(name).toHaveValue('');
+  await expect.poll(async () => (await saved()).map(f => [f.id, f.name ?? ''])).toEqual([['first', 'Desk socket'], ['second', '']]);
 });
