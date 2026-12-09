@@ -1,36 +1,92 @@
 name: Web checks
 
+# All workflows of the account share 20 runners, so:
+# - a new push cancels the run of the previous one;
+# - a pull request that only changes documentation skips build and browser tests;
+# - draft pull requests run the browser suite in Chromium only. Firefox, WebKit
+#   and the rendering benchmarks run on pull requests that are ready for review
+#   (marking a draft ready starts them), on main and on manual runs. A draft
+#   can't be merged, so nothing reaches main without all engines.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: web-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+      full: ${{ steps.scope.outputs.full }}
+      browsers: ${{ steps.scope.outputs.browsers }}
     steps:
+      - name: Which checks does the change need?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          app=true
+          if [ "$EVENT" = "pull_request" ]; then
+            files="$(gh api --paginate "repos/${REPO}/pulls/${PR}/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)')"
+            count="$(printf '%s\n' "$files" | grep -c . || true)"
+            docs='^docs/|\.md$|^LICENSE$|^\.github/ISSUE_TEMPLATE/|^\.github/pull_request_template\.md$'
+            if [ "$count" -gt 0 ] && [ "$count" -lt 3000 ] && ! printf '%s\n' "$files" | grep -qvE "$docs"; then
+              app=false
+            fi
+          fi
+          if [ "$EVENT" = "pull_request" ] && [ "$DRAFT" = "true" ]; then
+            full=false
+            browsers='["chromium"]'
+          else
+            full=true
+            browsers='["chromium","firefox","webkit"]'
+          fi
+          { echo "app=$app"; echo "full=$full"; echo "browsers=$browsers"; } | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.scope.outputs.app == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        if: steps.scope.outputs.app == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+        if: steps.scope.outputs.app == 'true'
         env:
           NODE_ENV: production
           NPM_CONFIG_INCLUDE: dev
       - run: npm run catalog:check
+        if: steps.scope.outputs.app == 'true'
       # Fails on high and critical advisories, except those excepted in tooling/audit-exceptions.json.
       - run: npm run audit:gate
+        if: steps.scope.outputs.app == 'true'
       - run: npm run check
+        if: steps.scope.outputs.app == 'true'
       - run: npm test
+        if: steps.scope.outputs.app == 'true'
       - run: npm run build
+        if: steps.scope.outputs.app == 'true'
       - name: Production build for all browser engines
+        if: steps.scope.outputs.app == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: browser-build
@@ -40,12 +96,13 @@ jobs:
 
   browser:
     needs: build
+    if: needs.build.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: ${{ fromJSON(needs.build.outputs.browsers) }}
         # Each engine has hundreds of cases; keep the complete suite within
         # the existing per-job limit without dropping tests or assertions.
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
@@ -65,6 +122,14 @@ jobs:
         with:
           name: browser-build
           path: build/
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browser
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Chromium and WebKit regressions
         if: matrix.browser != 'firefox'
@@ -86,6 +151,7 @@ jobs:
 
   benchmark:
     needs: build
+    if: needs.build.outputs.app == 'true' && needs.build.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -108,6 +174,14 @@ jobs:
         with:
           name: browser-build
           path: build/
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browser
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
       - run: npx playwright install --with-deps chromium
       - run: npm run benchmark:viewer -- --project=${{ matrix.profile }}
       - name: Rendering measurements and failure evidence
@@ -120,6 +194,8 @@ jobs:
 
   # Keep the existing check name as an aggregate gate: success includes every
   # engine, and a failed/skipped dependency must not silently pass this job.
+  # Skipped is accepted only where the change asked for it: no browser tests
+  # for documentation, no benchmarks on drafts.
   check:
     if: ${{ always() }}
     needs: [build, browser, benchmark]
@@ -131,4 +207,13 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
           BENCHMARK_RESULT: ${{ needs.benchmark.result }}
-        run: test "$BUILD_RESULT" = success && test "$BROWSER_RESULT" = success && test "$BENCHMARK_RESULT" = success
+          APP: ${{ needs.build.outputs.app }}
+          FULL: ${{ needs.build.outputs.full }}
+        run: |
+          test "$BUILD_RESULT" = success
+          if [ "$APP" = false ]; then exit 0; fi
+          test "$APP" = true
+          test "$BROWSER_RESULT" = success
+          if [ "$FULL" = false ]; then exit 0; fi
+          test "$FULL" = true
+          test "$BENCHMARK_RESULT" = success
