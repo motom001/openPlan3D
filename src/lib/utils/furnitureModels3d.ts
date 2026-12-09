@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { FurnitureDef } from './furnitureCatalog';
 import { proceduralMountOffset } from './furnitureElevation';
+import { createFuseBox } from './fuseBoxModel';
 
 // Helper to darken/lighten colors
 function adjustColor(color: string, factor: number): number {
@@ -31,8 +32,6 @@ function enableShadows(group: THREE.Group): void {
 export function createFurnitureModel(catalogId: string, def: FurnitureDef): THREE.Group {
   const group = new THREE.Group();
   const { width, depth, height, color } = def;
-  
-  // Convert cm to Three.js units (assuming 1 unit = 1cm)
   const w = width;
   const d = depth; 
   const h = height;
@@ -229,6 +228,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       break;
     case 'hearth_plate': createHearthPlate(group, w, d, h); break;
     case 'security_camera': createSecurityCamera(group, w, d, h, color); break;
+    case 'sym_panel': createFuseBox(group, w, d, h); break;
     case 'hedge_row': createHedge(group, w, d, h, color); break;
     case 'flower_bed': createFlowerBed(group, w, d, h); break;
     case 'boulder': createBoulder(group, w, d, h, color); break;

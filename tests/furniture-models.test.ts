@@ -176,6 +176,35 @@ it('continues omitting explicitly 2D-only catalog symbols from placed 3D furnitu
   expect(createPlacedFurnitureModel({ id: 'symbol', catalogId: symbol.id, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } })).toBeNull();
 });
 
+it('hangs the fuse box on its wall in 3D, while the other electrical symbols stay plan-only', async () => {
+  const { createPlacedFurnitureModel } = await import('$lib/utils/furnitureModelLoader');
+  const { pickKindOf } = await import('$lib/utils/viewerPicking');
+  const place = (catalogId: string) => createPlacedFurnitureModel({ id: catalogId, catalogId, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } });
+  const box = place('sym_panel')!;
+  expect(box).not.toBeNull();
+  box.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(box);
+  // Bottom at 120 cm (plus the floor offset), 65 cm tall, 40 cm wide as in the plan.
+  expect(bounds.min.y).toBeCloseTo(121.5, 1);
+  expect(bounds.max.y).toBeCloseTo(186.5, 1);
+  expect(bounds.max.x - bounds.min.x).toBeCloseTo(40, 0);
+  expect(place('sym_outlet')).toBeNull();
+  const floor = { walls: [], doors: [], windows: [], furniture: [
+    { id: 'box', catalogId: 'sym_panel', position: { x: 0, y: 0 }, rotation: 0 },
+    { id: 'outlet', catalogId: 'sym_outlet', position: { x: 0, y: 0 }, rotation: 0 },
+  ] } as never;
+  expect(pickKindOf(floor, 'box')).toBe('furniture');
+  expect(pickKindOf(floor, 'outlet')).toBeNull();
+});
+
+it('lifts wall items built from the floor to their mounting height, not past it', async () => {
+  const { createPlacedFurnitureModel } = await import('$lib/utils/furnitureModelLoader');
+  // The security camera has no GLB; its procedural model used to end up on the floor.
+  const camera = createPlacedFurnitureModel({ id: 'cam', catalogId: 'security_camera', position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } })!;
+  camera.updateMatrixWorld(true);
+  expect(new THREE.Box3().setFromObject(camera).min.y).toBeGreaterThan(200);
+});
+
 it('retries a failed model after a cooldown and shares the recovered source', async () => {
   let now = 0;
   vi.spyOn(Date, 'now').mockImplementation(() => now);

@@ -27,7 +27,18 @@ const MOUNTED: Record<string, (height: number) => number> = {
   kitchen_upper_low: () => 180,
   kitchen_upper_corner: () => 145,
   security_camera: () => 220,
+  // Fuse box: bottom at 120 cm, top at 185 cm, as distribution boards hang (DIN 18015-1).
+  sym_panel: () => 120,
 };
+
+/**
+ * The procedural models above that still build themselves at their mounting height. The rest
+ * (security camera, fuse box, the fallback boxes of GLB-backed items) are built from zero and
+ * only lifted by their elevation.
+ */
+const HUNG_PROCEDURALS = new Set([
+  'wall_art', 'mirror', 'clock', 'wall_sconce', 'ceiling_light', 'chandelier', 'recessed_light', 'pendant_light',
+]);
 
 /**
  * Offset built into a procedural model's geometry before normalisation. The television's
@@ -36,7 +47,7 @@ const MOUNTED: Record<string, (height: number) => number> = {
  */
 export function proceduralMountOffset(catalogId: string, height: number): number {
   if (catalogId === 'television') return 80;
-  return MOUNTED[catalogId]?.(height) ?? 0;
+  return HUNG_PROCEDURALS.has(catalogId) ? MOUNTED[catalogId](height) : 0;
 }
 
 /** Elevation used when an item has none saved: 0 except for the wall and ceiling items above. */
