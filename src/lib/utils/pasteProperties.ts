@@ -36,7 +36,7 @@ export const PROPERTY_RULES = {
   furniture: { list: 'furniture', ...fields<FurnitureItem>()({
     copied: ['color', 'material', 'slotColors', 'tilt', 'plant'],
     alike: ['width', 'depth', 'height', 'scale'],
-    kept: ['id', 'catalogId', 'name', 'customModelId', 'sourceCategory', 'position', 'rotation', 'elevation', 'locked', 'details', 'drainsTo'] }),
+    kept: ['id', 'catalogId', 'name', 'customModelId', 'hostId', 'sourceCategory', 'position', 'rotation', 'elevation', 'locked', 'details', 'drainsTo'] }),
     // Imported objects without a catalog match share one catalogId; their scanned category tells them apart.
     sameModel: (a: Item, b: Item) => a.catalogId === b.catalogId && a.customModelId === b.customModelId && a.sourceCategory === b.sourceCategory },
   stair: { list: 'stairs', ...fields<Stair>()({
