@@ -37,19 +37,28 @@ function addWallDisc(group: THREE.Group, mat: THREE.Material, r: number, t: numb
   group.add(mesh);
 }
 
-/** Socket: a square cover plate on the wall with a round insert and two pin holes. */
+/** Gangs side by side in a `w` wide frame: one per 7.1 cm (the usual spacing), at least one. */
+const gangs = (w: number, h: number) => Math.max(1, Math.round(w / Math.max(7.1, h * 0.9)));
+
+/**
+ * Socket: a cover plate the item's full width and height, flat on the wall, with a round insert and
+ * two pin holes per gang, so an 8 × 8 cm socket looks 8 × 8 cm and a 16 cm wide one is a double socket.
+ */
 function createOutlet(group: THREE.Group, w: number, d: number, h: number) {
-  const side = Math.min(w * 0.6, h), back = -d / 2, plate = 1;
-  addBox(group, material(WHITE), [side, h, plate], [0, 0, back + plate / 2]);
-  addWallDisc(group, material('#e7e5e4'), side * 0.36, 0.6, [0, h / 2, back + plate + 0.3]);
-  for (const x of [-side * 0.12, side * 0.12]) addWallDisc(group, material(DARK), side * 0.04, 0.3, [x, h / 2, back + plate + 0.65]);
+  const back = -d / 2, plate = Math.min(2, d), n = gangs(w, h), cw = w / n;
+  addBox(group, material(WHITE), [w, h, plate], [0, 0, back + plate / 2]);
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + cw * (i + 0.5), r = Math.min(cw, h) * 0.34;
+    addWallDisc(group, material('#e7e5e4'), r, 0.4, [x, h / 2, back + plate + 0.2]);
+    for (const dx of [-r * 0.35, r * 0.35]) addWallDisc(group, material(DARK), r * 0.1, 0.2, [x + dx, h / 2, back + plate + 0.45]);
+  }
 }
 
-/** Light switch: a square cover plate with a rocker. */
+/** Light switch: a cover plate the item's full width and height with a rocker per gang. */
 function createSwitch(group: THREE.Group, w: number, d: number, h: number) {
-  const side = Math.min(w * 0.6, h), back = -d / 2, plate = 1;
-  addBox(group, material(WHITE), [side, h, plate], [0, 0, back + plate / 2]);
-  addBox(group, material('#e7e5e4', 0.35), [side * 0.6, h * 0.6, 0.8], [0, h * 0.2, back + plate + 0.4]);
+  const back = -d / 2, plate = Math.min(2, d), n = gangs(w, h), cw = w / n;
+  addBox(group, material(WHITE), [w, h, plate], [0, 0, back + plate / 2]);
+  for (let i = 0; i < n; i++) addBox(group, material('#e7e5e4', 0.35), [cw * 0.6, h * 0.6, 0.6], [-w / 2 + cw * (i + 0.5), h * 0.2, back + plate + 0.3]);
 }
 
 /** Surface-mounted junction box: a small grey box with a lid. */

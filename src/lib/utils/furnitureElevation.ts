@@ -35,8 +35,9 @@ const MOUNTED: Record<string, (height: number) => number> = {
   wall_fan: () => 200,
   air_valve: height => 260 - height,
   outside_air_grille: () => 220,
-  network_socket: () => 30,
-  phone_socket: () => 30,
+  // Centred at 30 cm like a socket beside them, so a frame of power and data sockets lines up.
+  network_socket: height => 30 - height / 2,
+  phone_socket: height => 30 - height / 2,
   wifi_access_point: height => 260 - height,
   // Electrical symbols, at the usual installation heights (DIN 18015-3) under the 260 cm ceiling:
   // socket centre at 30 cm, switch centre at 105 cm, junction box centre 30 cm below the ceiling,

@@ -26,6 +26,7 @@ import { getEntourageDef } from '$lib/utils/entourageCatalog';
 import type { EntourageItem, CustomEntourageDef } from '$lib/models/types';
 import { interiorRoomExtent } from '$lib/utils/interiorArea';
 import { openingAreaInside } from '$lib/utils/stairwell';
+import { handlePoints } from '$lib/utils/transformHandleLayout';
 
 // ── Wall geometry helpers ────────────────────────────────────────────
 
@@ -947,17 +948,11 @@ export function drawTransformHandles(ctx: CanvasRenderingContext2D, w: number, d
   ctx.strokeStyle = '#3b82f6';
   ctx.lineWidth = 1.5;
   if (!rotateOnly) {
-  // Corner handles
-  for (const [hx, hy] of [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]]) {
-    ctx.fillRect(hx - hs, hy - hs, hs * 2, hs * 2);
-    ctx.strokeRect(hx - hs, hy - hs, hs * 2, hs * 2);
-  }
-
-  // Edge midpoint handles
-  const ehs = 4; // slightly smaller
-  for (const [hx, hy] of [[0, -d/2], [0, d/2], [-w/2, 0], [w/2, 0]]) {
-    ctx.fillRect(hx - ehs, hy - ehs, ehs * 2, ehs * 2);
-    ctx.strokeRect(hx - ehs, hy - ehs, ehs * 2, ehs * 2);
+  // Corner handles, and the slightly smaller edge midpoint handles; none along a side too small to hold them
+  for (const [hx, hy, corner] of handlePoints(w, d)) {
+    const r = corner ? hs : 4;
+    ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+    ctx.strokeRect(hx - r, hy - r, r * 2, r * 2);
   }
   }
 

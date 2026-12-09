@@ -297,8 +297,8 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'mailbox', name: 'Mailbox', category: 'Garden Structures', icon: '📫', color: '#1e293b', width: 30, depth: 20, height: 110 },
 
   // Electrical Symbols: symbols in the plan, small bodies on the wall or ceiling in 3D (height = their 3D size)
-  { id: 'sym_outlet', name: 'Power Outlet', category: 'Electrical', icon: '🔌', color: '#2563eb', width: 15, depth: 15, height: 8, symbol: true, solid: true },
-  { id: 'sym_switch', name: 'Light Switch', category: 'Electrical', icon: '🔘', color: '#2563eb', width: 15, depth: 15, height: 8, symbol: true, solid: true },
+  { id: 'sym_outlet', name: 'Power Outlet', category: 'Electrical', icon: '🔌', color: '#2563eb', width: 8, depth: 2, height: 8, symbol: true, solid: true },
+  { id: 'sym_switch', name: 'Light Switch', category: 'Electrical', icon: '🔘', color: '#2563eb', width: 8, depth: 2, height: 8, symbol: true, solid: true },
   { id: 'sym_ceiling_light', name: 'Ceiling Light (Electrical)', category: 'Electrical', icon: '💡', color: '#eab308', width: 20, depth: 20, height: 8, symbol: true, solid: true },
   { id: 'sym_recessed_light', name: 'Recessed Light (Electrical)', category: 'Electrical', icon: '🔆', color: '#eab308', width: 15, depth: 15, height: 2, symbol: true, solid: true },
   { id: 'sym_pendant', name: 'Pendant Light (Electrical)', category: 'Electrical', icon: '💡', color: '#eab308', width: 18, depth: 18, height: 60, symbol: true, solid: true },

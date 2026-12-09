@@ -13,6 +13,11 @@ import { getRoomPolygon, roomLabelPosition } from '$lib/utils/roomDetection';
 import { wallPointAt, wallTangentAt } from '$lib/utils/canvasRenderer';
 import type { HandleType } from '$lib/utils/canvasInteraction';
 import { projectOntoWall } from './wallProjection';
+import { handleLayout } from './transformHandleLayout';
+import { symbolReach } from './wallMounted';
+
+/** Half the least size (screen pixels) a piece is picked at, so a 2 cm deep socket can be grabbed when zoomed out. */
+const MIN_PICK_PX = 6;
 
 export function pointInPolygon(p: Point, poly: Point[]): boolean {
   let inside = false;
@@ -104,21 +109,27 @@ export function findBoxHandleAt(p: Point, box: HandleBox, zoom: number): HandleT
   const rotHandleDist = 18 / zoom;
   if (Math.abs(rx) < ht && Math.abs(ry - (-hd - rotHandleDist)) < ht) return 'rotate';
 
-  if (Math.abs(rx - (-hw)) < ht && Math.abs(ry - (-hd)) < ht) return 'resize-tl';
-  if (Math.abs(rx - hw) < ht && Math.abs(ry - (-hd)) < ht) return 'resize-tr';
-  if (Math.abs(rx - (-hw)) < ht && Math.abs(ry - hd) < ht) return 'resize-bl';
-  if (Math.abs(rx - hw) < ht && Math.abs(ry - hd) < ht) return 'resize-br';
+  // Only the handles drawn: none along a side too small to hold them (a 2 cm deep socket).
+  const { corners, sides, ends } = handleLayout(box.width * zoom, box.depth * zoom);
+  if (corners) {
+    if (Math.abs(rx - (-hw)) < ht && Math.abs(ry - (-hd)) < ht) return 'resize-tl';
+    if (Math.abs(rx - hw) < ht && Math.abs(ry - (-hd)) < ht) return 'resize-tr';
+    if (Math.abs(rx - (-hw)) < ht && Math.abs(ry - hd) < ht) return 'resize-bl';
+    if (Math.abs(rx - hw) < ht && Math.abs(ry - hd) < ht) return 'resize-br';
+  }
 
   // Edge midpoint handles
-  if (Math.abs(rx) < ht && Math.abs(ry - (-hd)) < ht) return 'resize-t';
-  if (Math.abs(rx) < ht && Math.abs(ry - hd) < ht) return 'resize-b';
-  if (Math.abs(rx - (-hw)) < ht && Math.abs(ry) < ht) return 'resize-l';
-  if (Math.abs(rx - hw) < ht && Math.abs(ry) < ht) return 'resize-r';
+  if (ends && Math.abs(rx) < ht && Math.abs(ry - (-hd)) < ht) return 'resize-t';
+  if (ends && Math.abs(rx) < ht && Math.abs(ry - hd) < ht) return 'resize-b';
+  if (sides && Math.abs(rx - (-hw)) < ht && Math.abs(ry) < ht) return 'resize-l';
+  if (sides && Math.abs(rx - hw) < ht && Math.abs(ry) < ht) return 'resize-r';
 
   return null;
 }
 
-export function findFurnitureAt(p: Point, furniture: FurnitureItem[]): FurnitureItem | null {
+/** The piece under `p`; with `zoom`, a piece thinner than a few pixels on screen can still be picked. */
+export function findFurnitureAt(p: Point, furniture: FurnitureItem[], zoom?: number): FurnitureItem | null {
+  const least = zoom ? MIN_PICK_PX / zoom : 0;
   // Topmost first: a lamp on a table is picked before the table.
   for (const fi of byElevation(furniture).reverse()) {
     const dx = p.x - fi.position.x;
@@ -127,9 +138,11 @@ export function findFurnitureAt(p: Point, furniture: FurnitureItem[]): Furniture
     const rx = dx * Math.cos(angle) - dy * Math.sin(angle);
     const ry = dx * Math.sin(angle) + dy * Math.cos(angle);
     const size = getFurnitureSize(fi);
-    const hw = size.width / 2;
-    const hd = size.depth / 2;
-    if (Math.abs(rx) < hw && Math.abs(ry) < hd) return fi;
+    const hw = Math.max(size.width / 2, least);
+    const hd = Math.max(size.depth / 2, least);
+    // A socket's or switch's plan symbol stands out into the room in front of its thin plate.
+    const front = symbolReach(fi.catalogId, size.width, size.depth);
+    if (Math.abs(rx) < hw && ry > -hd && ry < Math.max(hd, front)) return fi;
   }
   return null;
 }

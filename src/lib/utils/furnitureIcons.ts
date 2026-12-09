@@ -3,7 +3,7 @@
  * Each function draws within a normalized rect: (-w/2, -d/2) to (w/2, d/2)
  * where w = width*zoom, d = depth*zoom. Context is already translated & rotated.
  */
-import { serviceIconDrawers } from './serviceModels3d';
+import { serviceIconDrawers } from './serviceModels3d'; import { drawWallSocket, drawWallSwitch } from './wallSymbolIcons';
 type DrawFn = (ctx: CanvasRenderingContext2D, w: number, d: number, color: string) => void;
 
 // Opaque backing of symbol plates. White everywhere except the editor's dark canvas; set on every drawFurnitureIcon call.
@@ -668,13 +668,12 @@ const drawGenericTable: DrawFn = (ctx, w, d) => {
 // ─── Electrical Symbols ─────────────────────────────────────────────────
 
 const drawSymOutlet: DrawFn = (ctx, w, d, color) => {
+  if (d < w * 0.6) return drawWallSocket(ctx, w, d, color, paper); // thin, on a wall
   const r = Math.min(w, d) * 0.45;
-  // Circle
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fillStyle = paper;
   ctx.fill(); ctx.stroke();
-  // Two vertical slots
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(-r * 0.3, -r * 0.35);
@@ -686,6 +685,7 @@ const drawSymOutlet: DrawFn = (ctx, w, d, color) => {
 };
 
 const drawSymSwitch: DrawFn = (ctx, w, d, color) => {
+  if (d < w * 0.6) return drawWallSwitch(ctx, w, d, color, paper);
   const r = Math.min(w, d) * 0.45;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
