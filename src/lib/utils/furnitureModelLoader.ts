@@ -4,14 +4,27 @@ import { createFurnitureModel } from './furnitureModels3d';
 import { getCatalogItem, getFurnitureSize, isPlanOnly, type FurnitureDef } from './furnitureCatalog';
 import { furnitureTilt, standFurnitureObject } from './furnitureTilt';
 import { solarDataOf, tiltsItself } from './solarModule';
-import type { FurnitureItem, Project } from '$lib/models/types';
+import type { CustomModelOptionalPart, FurnitureItem, Project } from '$lib/models/types';
 import { getModelFile } from './furnitureModelFiles';
 import { placedFurnitureY } from './furnitureElevation';
 import { furnitureFinishes } from './furnitureFinishes';
 import { disposeModel, isModelDisposed, loadCatalogModel, releaseWithModel } from './furnitureModelResources';
 import type { DepthOffset } from './depthOrder';
 
-export interface FurnitureAppearance { color?: string; material?: string; slotColors?: Record<string, string>; ghost?: boolean; depthOffset?: DepthOffset }
+export interface FurnitureAppearance { color?: string; material?: string; slotColors?: Record<string, string>; hiddenParts?: string[]; ghost?: boolean; depthOffset?: DepthOffset }
+
+/** Node names of a custom model's optional parts that are off for this piece: its own choice, else the part's default. */
+export function hiddenParts(item: Pick<FurnitureItem, 'parts'>, parts: CustomModelOptionalPart[] | undefined): string[] {
+  return (parts ?? []).filter(part => !(item.parts && Object.hasOwn(item.parts, part.node) ? item.parts[part.node] : part.on)).map(part => part.node);
+}
+
+/** Hides switched-off parts after fitting, so a piece keeps its size with or without them. */
+function hideParts(model: THREE.Object3D, nodes: string[] | undefined) {
+  for (const node of nodes ?? []) {
+    const part = model.getObjectByName(node);
+    if (part) part.visible = false;
+  }
+}
 
 function applyAppearance(model: THREE.Group, appearance: FurnitureAppearance, tint: boolean) {
   const seen = new Set<THREE.Material>();
@@ -88,7 +101,8 @@ export function createFurnitureModelWithGLB(
 function createProjectFurniture(item: FurnitureItem, def: FurnitureDef, project?: Project, onLoaded?: (model: THREE.Group) => void, depth?: DepthOffset) {
   const container = new THREE.Group();
   container.name = `furniture_${item.customModelId}`;
-  const appearance = { color: item.color, material: item.material, slotColors: item.slotColors, depthOffset: depth };
+  const parts = project?.customModels?.find(model => model.id === item.customModelId)?.optionalParts;
+  const appearance = { color: item.color, material: item.material, slotColors: item.slotColors, hiddenParts: hiddenParts(item, parts), depthOffset: depth };
   const fallback = createFurnitureModel(item.catalogId, def);
   applyAppearance(fallback, appearance, false); container.add(fallback);
   if (!project) return container;
@@ -100,7 +114,7 @@ function createProjectFurniture(item: FurnitureItem, def: FurnitureDef, project?
       const model = await lease.model;
       if (!model) return;
       if (isModelDisposed(container)) { disposeModel(model); return; }
-      try { fitFurnitureModel(model, def); applyAppearance(model, appearance, true); }
+      try { fitFurnitureModel(model, def); applyAppearance(model, appearance, true); hideParts(model, appearance.hiddenParts); }
       catch { disposeModel(model); lease.release(); return; }
       container.remove(fallback); disposeModel(fallback); container.add(model);
       try { onLoaded?.(container); }

@@ -34,7 +34,7 @@ export const PROPERTY_RULES = {
     kept: ['id', 'wallId', 'position', 'details'] }) },
   // The model itself is never swapped. Scale is the size set by dragging a handle; its sign is the target's mirroring.
   furniture: { list: 'furniture', ...fields<FurnitureItem>()({
-    copied: ['color', 'material', 'slotColors', 'tilt', 'plant'],
+    copied: ['color', 'material', 'slotColors', 'parts', 'tilt', 'plant'],
     alike: ['width', 'depth', 'height', 'scale'],
     kept: ['id', 'catalogId', 'name', 'customModelId', 'hostId', 'sourceCategory', 'position', 'rotation', 'elevation', 'locked', 'details', 'drainsTo'] }),
     // Imported objects without a catalog match share one catalogId; their scanned category tells them apart.
