@@ -2171,4 +2171,5 @@ export const es = {
   "serviceLines.run.ceiling": "en el techo",
   "serviceLines.run.ground": "en el terreno",
   "serviceLines.run.surface": "en superficie",
+  "hostLinks.title": "Vinculado",
 } as const;

@@ -2171,4 +2171,5 @@ export const ja = {
   "serviceLines.run.ceiling": "天井内",
   "serviceLines.run.ground": "地中",
   "serviceLines.run.surface": "露出",
+  "hostLinks.title": "リンク",
 } as const;

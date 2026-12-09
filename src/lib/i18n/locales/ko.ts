@@ -2171,4 +2171,5 @@ export const ko = {
   "serviceLines.run.ceiling": "천장 속",
   "serviceLines.run.ground": "땅속",
   "serviceLines.run.surface": "노출",
+  "hostLinks.title": "연결됨",
 } as const;
