@@ -126,6 +126,7 @@ export function readProject(value: unknown): Project {
       if (wall.curvePoint !== undefined) point(wall.curvePoint, `${path}.curvePoint`);
       strings(wall, ['color', 'texture', 'interiorColor', 'interiorTexture', 'exteriorColor', 'exteriorTexture'], path);
       booleans(wall, ['locked'], path);
+      if (wall.ownHeight !== true) delete wall.ownHeight;
       if (wall.material !== undefined) choice(wall.material, [...WALL_MATERIALS], `${path}.material`);
     }, false);
     const walls = new Set<string>(floor.walls.map((wall: any) => wall.id));

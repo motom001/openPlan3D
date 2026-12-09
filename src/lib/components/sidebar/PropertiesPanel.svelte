@@ -1,5 +1,5 @@
 <script lang="ts">
-  import WallMaterialField from './WallMaterialField.svelte';
+  import WallMaterialField from './WallMaterialField.svelte'; import WallHeightFollow from './WallHeightFollow.svelte';
   import { outerWallLock } from '$lib/utils/wallLock';
   import { wallMaterialLabels } from '$lib/i18n/wallMaterialLabels';
   import { entourageLabels } from '$lib/i18n/entourageLabels';
@@ -592,7 +592,7 @@
           <span class="text-xs text-gray-500">{$t('wallProperties.endHeight')} ({unitLabel()})</span>
           <input type="number" value={displayValue(getWallEndHeight(selectedWall))} min="0" step="any" oninput={onWallEndHeight} onblur={onWallEndHeight} class="w-full px-2 py-1 border border-gray-200 rounded text-sm" />
         </label>
-      </div>
+      </div><WallHeightFollow wall={selectedWall} />
       {#if clippedOpenings}
         <p role="status" class="text-xs text-amber-800 bg-amber-50 rounded p-2">{$t('wallProperties.clipped')}</p>
       {/if}

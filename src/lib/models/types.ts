@@ -10,7 +10,7 @@ export interface ItemDetails {
   photos?: string[];
   material?: string | null;
   roomType?: string | null;
-  ceilingHeight?: number | null; // centimetres; metadata, not a wall-height edit
+  ceilingHeight?: number | null; // centimetres; on a room, the walls around it follow it
 }
 export type DetailKind = 'walls' | 'doors' | 'windows' | 'furniture' | 'rooms';
 export type DetailTarget = { floorId: string; kind: DetailKind; id: string };
@@ -55,6 +55,8 @@ export interface Wall {
   locked?: boolean;
   /** What it is built of; not set unless someone said. */
   material?: WallMaterial;
+  /** The height was set for this wall alone; absent, it follows its room's and floor's room height. */
+  ownHeight?: true;
 }
 
 export function validWallHeight(value: unknown): value is number {
@@ -294,7 +296,7 @@ export interface Floor {
   slabThickness?: number;
   /** What that slab is built of; not set unless someone said. */
   slabMaterial?: SlabMaterial;
-  /** Storey height in cm: the height new walls on this floor get; defaults to 280 (#27). */
+  /** Room height in cm: every wall without its own height follows it; defaults to 280 (#27). */
   wallHeight?: number;
   walls: Wall[];
   rooms: Room[];
