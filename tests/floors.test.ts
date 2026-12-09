@@ -1,10 +1,11 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Floor } from '$lib/models/types';
 import { get } from 'svelte/store';
 import { addFloor, createDefaultFloor, currentProject, loadProject, removeFloor, renameFloor, setActiveFloor, undo, redo, selectedElementId, selectedElementIds, elevationWallId, selectedTool } from '$lib/stores/project';
 import { roomProject } from './fixtures/project';
 import { updateFloorElevation, updateFloorSlabThickness } from '$lib/stores/project';
 import { calibrationMode, calibrationPoints } from '$lib/stores/project';
-import { defaultFloorName, floorElevations, floorLevelBelow, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
+import { defaultFloorElevation, defaultFloorName, floorElevations, floorLevelBelow, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 import { stairRises, floorBelow } from '$lib/utils/stairLevels';
 import { undoHistoryStore } from '$lib/stores/project';
 
@@ -102,7 +103,8 @@ it('changes floor elevations independently of geometry and groups undo by floor'
   expect(floorElevations(get(currentProject)!.floors).map(entry => entry.elevation)).toEqual([-50.5, 425.5]);
   expect(get(currentProject)!.floors.map(f => f.walls)).toEqual(original.map(f => f.walls));
   undo();
-  expect(floorElevations(get(currentProject)!.floors).map(entry => entry.elevation)).toEqual([-50.5, 300]);
+  // Without its own elevation the upper floor stands on the lowered ground floor (280 room + 20 ceiling).
+  expect(floorElevations(get(currentProject)!.floors).map(entry => entry.elevation)).toEqual([-50.5, 249.5]);
   redo();
   expect(get(currentProject)!.floors[1].elevation).toBe(425.5);
   updateFloorElevation(upper.id);
@@ -129,9 +131,13 @@ it('adds a new top floor above adjusted floors and preserves elevations through 
   updateFloorElevation(upperId, 425.5);
   addFloor(undefined, 'copy');
   const p = get(currentProject)!;
-  expect(p.floors[2]).toMatchObject({ level: 2, elevation: 725.5 });
+  // The new floor stores no elevation: it stands on the adjusted floor below.
+  expect(p.floors[2].level).toBe(2);
+  expect(p.floors[2].elevation).toBeUndefined();
+  expect(floorElevations(p.floors).map(entry => entry.elevation)).toEqual([0, 425.5, 725.5]);
   removeFloor(upperId);
-  expect(floorElevations(get(currentProject)!.floors).map(entry => entry.elevation)).toEqual([0, 725.5]);
+  // With the floor between gone, it stands on the ground floor, the skipped level counting 300 cm.
+  expect(floorElevations(get(currentProject)!.floors).map(entry => entry.elevation)).toEqual([0, 600]);
   undo();
   expect(floorElevations(get(currentProject)!.floors).map(entry => entry.elevation)).toEqual([0, 425.5, 725.5]);
 });
@@ -184,7 +190,9 @@ it('adds a floor below the lowest one, continuing its elevation, seeded from the
   addFloor(undefined, 'outer', 'below');
   let p = get(currentProject)!;
   const basement = p.floors.find(f => f.id === p.activeFloorId)!;
-  expect(basement).toMatchObject({ name: 'Basement', level: -1, elevation: -260 });
+  expect(basement).toMatchObject({ name: 'Basement', level: -1 });
+  expect(basement.elevation).toBeUndefined();
+  expect(floorElevations(p.floors).find(e => e.floor.id === basement.id)?.elevation).toBe(-260);
   expect(basement.walls).toHaveLength(4);
   expect(basement.walls.every(w => !ground.walls.some(g => g.id === w.id))).toBe(true);
   // Stairs and the floor below follow the new order: the basement sits under the ground floor.
@@ -223,4 +231,33 @@ it('renames floors with trimming and a length cap, ignores blank or unchanged na
   expect(get(currentProject)!.floors[0].name).toHaveLength(MAX_FLOOR_NAME_LENGTH);
   undo();
   expect(get(currentProject)!.floors[0].name).toBe(roomProject().floors[0].name);
+});
+
+describe('floors stand on the room height below', () => {
+  const plain = (id: string, level: number, extra: Partial<Floor> = {}) =>
+    ({ id, name: id, level, walls: [], rooms: [], doors: [], windows: [], furniture: [], stairs: [], columns: [], ...extra } as unknown as Floor);
+
+  it('puts a floor without its own elevation on the floor below: elevation + room height + 20 cm', () => {
+    const floors = [plain('ground', 0, { wallHeight: 250 }), plain('first', 1, { wallHeight: 260 }), plain('attic', 2)];
+    expect(floorElevations(floors).map(e => e.elevation)).toEqual([0, 270, 550]);
+    // The default room height keeps the 300 cm spacing of older plans.
+    expect(floorElevations([plain('a', 0), plain('b', 1), plain('c', 2)]).map(e => e.elevation)).toEqual([0, 300, 600]);
+    // An elevation of its own stays, and the floors above stand on it.
+    floors[1] = { ...floors[1], elevation: 320 };
+    expect(floorElevations(floors).map(e => e.elevation)).toEqual([0, 320, 600]);
+    expect(defaultFloorElevation(floors, 'first')).toBe(270);
+  });
+
+  it('hangs a basement under the floor above by its own room height, and keeps buildings apart', () => {
+    expect(floorElevations([plain('cellar', -1, { wallHeight: 220 }), plain('ground', 0)]).map(e => e.elevation)).toEqual([-240, 0]);
+    const shed = plain('shed', 0, { buildingId: 'shed', elevation: 40 } as Partial<Floor>);
+    expect(floorElevations([plain('ground', 0, { wallHeight: 250 }), plain('first', 1), shed]).map(e => [e.floor.id, e.elevation]))
+      .toEqual([['ground', 0], ['shed', 40], ['first', 270]]);
+  });
+
+  it('lets an automatic stair reach the floor above at its new height', () => {
+    const floors = [plain('ground', 0, { wallHeight: 250 }), plain('first', 1)];
+    expect(stairRises(floors, 'ground').up).toBe(270);
+    expect(stairRises(floors, 'first').down).toBe(270);
+  });
 });

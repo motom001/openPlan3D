@@ -82,7 +82,7 @@ export const pt = {
   "floors.sketchGround": "Terreno",
   "floors.sketchHeight": "Pé-direito",
   "floors.sketchElevation": "Cota",
-  "floors.help": "Defina a altura de cada piso em relação ao solo para a visualização 3D em camadas. Use valores negativos para subsolos. As alturas das paredes e dos outros pisos permanecem iguais. O espaçamento padrão é de 300 cm.",
+  "floors.help": "Sem altura própria, um piso fica sobre o de baixo: a altura dele mais o pé-direito mais 20 cm de laje (300 cm acima com o pé-direito padrão de 280 cm). Ao mudar o pé-direito, os pisos acima e as escadas automáticas acompanham. Uma altura digitada fica fixa; use valores negativos para subsolos.",
   "floors.elevation": "Elevação de {name} (cm)",
   "floors.resetElevation": "Usar elevação padrão para {name}",
   "floors.default": "Usar padrão ({value} cm)",

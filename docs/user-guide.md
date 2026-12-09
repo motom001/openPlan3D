@@ -374,7 +374,8 @@ Bay 200×150cm).
 - Each floor has its own plan view: a floor is fitted to the canvas the first
   time you open it and comes back with the pan and zoom you left it with. To
   compare storeys in place, turn on **Settings → Appearance → Navigation →
-  Keep the view when changing floors**: the plan then keeps its pan and zoom
+  Keep the view when changing floors** (on by default when the editor is
+  embedded in a host app): the plan then keeps its pan and zoom
   whenever the current floor changes (the floor list, **Add Floor**, **Move to
   floor**, removing a floor, Undo).
 - Building on a layout you already drew:
@@ -397,10 +398,13 @@ Bay 200×150cm).
     walls**), copy the doors, windows and objects without the walls; pasting
     the walls too would put a second set on top of the first.
 - **Settings → Project → Floor elevations** sets each floor's "elevation (cm)"
-  ("Set each floor's height above ground for stacked 3D. Use negative values
-  for basements. Wall heights and other floors stay unchanged. Defaults are 300
-  cm apart.") and "slab thickness (cm)" ("Extends below the floor surface in
-  enclosed rooms.").
+  and "slab thickness (cm)" ("Extends below the floor surface in enclosed
+  rooms."). A floor without an elevation of its own stands on the floor below:
+  that floor's elevation, plus its room height, plus a 20 cm ceiling, so 300 cm
+  higher at the default room height of 280 cm. Changing a room height moves the
+  floors above, and stairs with an automatic height reach them at their new
+  height. An elevation you enter stays fixed; basements hang under the floor
+  above by their own room height.
 - The **Layers** popover (bottom right) can show **Floor Below** as a ghost
   while you draw the floor above.
 - In 3D, **Show All Floors Stacked** / **Active Floor Only** switches between
@@ -522,6 +526,10 @@ columns; **Column Properties** has Shape, Diameter or Side Length, and colours.
   with its own height stays on its floor at one end (the foot of an Up stair,
   the head of a Down stair), so in 3D it can stop short of the next floor or
   pass it.
+- A Down stair that reaches the floor below also shows on that floor, at the
+  same spot, as the Up stair it is from there ("UP"), drawn lighter. It stays
+  a stair of the upper floor: select and change it there. A stair the lower
+  floor already has at the same spot is not drawn twice.
 - **Flip stair**, in Stair Properties and on the small toolbar over a selected
   stair, mirrors an L-Shaped stair so it turns the other way. It also moves a
   U-Shaped stair's return flight to the other side and makes a Spiral wind the
@@ -771,7 +779,7 @@ menu) has four tabs:
   print sheet and library thumbnails look the same in either theme, and the 3D
   view keeps its own sky (**Lighting Controls → Time of Day → night** gives a
   dark scene). The Command Palette (Ctrl+K) also has **Theme: Light**,
-  **Theme: Dark** and **Theme: System**. Under **Navigation**, **Swap the mouse buttons in 3D** ("Drag with the left button to pan and with the right button to orbit.") and **Keep the view when changing floors** ("The plan keeps its pan and zoom. The 3D view keeps its position and direction and follows the height of the floor."). Both are off by default and stored in the browser, not in the project.
+  **Theme: Dark** and **Theme: System**. Under **Navigation**, **Swap the mouse buttons in 3D** ("Drag with the left button to pan and with the right button to orbit.") and **Keep the view when changing floors** ("The plan keeps its pan and zoom. The 3D view keeps its position and direction and follows the height of the floor."). Both are off by default (the second is on by default when the editor is embedded in a host app) and stored in the browser, not in the project.
 - **AI**: **Gemini API Key** ("Required for AI-powered photorealistic
   rendering. Your key is stored locally in your browser only - never sent to
   our servers.") and optional **OpenAI API Key** / provider settings. Only
@@ -1057,7 +1065,7 @@ floor names, in metres. It does not carry stairs, columns, dimension or text
 notes, measurements, guides, entourage, background images, wall colours and
 textures, Item details, **Open to floor below** or floor elevations and slab
 thicknesses (a plan that comes back through the file has a slab in every room
-and floors 300 cm apart on 5 cm slabs). A curved wall travels as its straight
+and floors standing on the room height below on 5 cm slabs). A curved wall travels as its straight
 chord, a sloping wall at its taller height, and door types other than single,
 double and sliding become the nearest of those. Anything a sibling planner
 stored in a file you imported (its cabinets, plants, areas or structures) is

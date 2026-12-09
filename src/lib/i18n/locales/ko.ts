@@ -82,7 +82,7 @@ export const ko = {
   "floors.sketchGround": "지면",
   "floors.sketchHeight": "천장고",
   "floors.sketchElevation": "높이 위치",
-  "floors.help": "3D에서 층을 쌓아 표시할 수 있도록 각 층의 지면 기준 높이를 설정합니다. 지하층은 음수 값을 사용하세요. 벽 높이와 다른 층은 바뀌지 않습니다. 기본값은 층마다 300 cm 간격입니다.",
+  "floors.help": "자체 높이가 없는 층은 아래층 위에 놓입니다: 아래층 높이 + 천장 높이 + 천장 두께 20 cm(기본 천장 높이 280 cm이면 300 cm 위). 천장 높이를 바꾸면 위층과 자동 계단도 함께 움직입니다. 직접 입력한 높이는 고정됩니다. 지하층은 음수 값을 사용하세요.",
   "floors.elevation": "{name} 높이(cm)",
   "floors.resetElevation": "{name}에 기본 높이 사용",
   "floors.default": "기본값 사용({value} cm)",

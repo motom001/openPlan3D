@@ -2,7 +2,7 @@
   import { t } from '$lib/i18n';
   import { currentProject, updateFloorElevation, updateFloorSlabMaterial, updateFloorSlabThickness, updateFloorWallHeight, DEFAULT_WALL_HEIGHT } from '$lib/stores/project';
   import { SLAB_MATERIALS, type SlabMaterial } from '$lib/models/types';
-  import { floorElevations, DEFAULT_FLOOR_SPACING } from '$lib/utils/floors';
+  import { defaultFloorElevation, floorElevations } from '$lib/utils/floors';
   import { activeBuildingFloors } from '$lib/utils/buildings';
 
   const entries = $derived(floorElevations(activeBuildingFloors($currentProject)));
@@ -77,7 +77,7 @@
         aria-label={$t('floors.resetElevation', { name: floor.name })}
         onclick={() => updateFloorElevation(floor.id)}
         class="text-xs text-blue-700 dark:text-blue-300 underline disabled:text-gray-400 disabled:no-underline">
-        {$t('floors.default', { value: level * DEFAULT_FLOOR_SPACING })}
+        {$t('floors.default', { value: defaultFloorElevation(activeBuildingFloors($currentProject), floor.id) })}
       </button>
       <label class="block text-sm text-gray-700 dark:text-gray-300">
         {$t('floors.thickness', { name: floor.name })}

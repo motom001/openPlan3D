@@ -45,7 +45,7 @@
   import { ceilingOpenings, groundWithOpenings, holesInside, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
   import { spiralRiserAngle, stairFlights } from '$lib/utils/stairPlanGeometry';
   import { framingContext, shouldFrameScene, type FramingContext } from '$lib/utils/sceneFraming';
-  import { keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
+  import { keepsFloorView, keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
   import { WalkthroughMotion } from '$lib/utils/walkthroughMotion';
   import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
   import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
@@ -104,7 +104,7 @@
   let renderedSignature: string | null = null;
   let framedContext: FramingContext | null = null;
   let wallGroup: THREE.Group; let alertGroup: THREE.Group | undefined; let overlayGroup: THREE.Group | undefined; // markers for a ringing doorbell (#264), over everything; the host's overlay (#264 fork)
-  function placeAlerts() { const project = get(currentProject); if (!alertGroup || !project || !currentFloor) return; placeAlertMarkers(alertGroup, alertSpots(project, currentFloor, get(liveAlerts)), showAllFloors ? 0 : floorElevations([currentFloor])[0].elevation); markSceneDirty(); } function placeHostOverlay() { const project = get(currentProject); if (!overlayGroup || !project || !currentFloor) return; placeOverlay(overlayGroup, project, currentFloor, showAllFloors, get(hostOverlay)); markSceneDirty(); } const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function placeAlerts() { const project = get(currentProject); if (!alertGroup || !project || !currentFloor) return; placeAlertMarkers(alertGroup, alertSpots(project, currentFloor, get(liveAlerts)), showAllFloors ? 0 : floorElevations(project.floors).find(e => e.floor.id === currentFloor!.id)?.elevation ?? 0, project.floors); markSceneDirty(); } function placeHostOverlay() { const project = get(currentProject); if (!overlayGroup || !project || !currentFloor) return; placeOverlay(overlayGroup, project, currentFloor, showAllFloors, get(hostOverlay)); markSceneDirty(); } const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Raycasting for wall selection in 3D
   const raycaster = new THREE.Raycaster();
@@ -2312,7 +2312,7 @@
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
     const context = framingContext(project, currentFloor, showAllFloors);
     // With "Keep the view when changing floors", another floor keeps the viewpoint and only follows the floor's height.
-    if (keepsViewpoint(get(projectSettings).keepViewOnFloorChange, framedContext, context)) {
+    if (keepsViewpoint(keepsFloorView(get(projectSettings)), framedContext, context)) {
       orbitGlide = null;
       raiseViewpoint(camera.position, controls.target, activeFloorElevation - previousElevation);
       controls.update();

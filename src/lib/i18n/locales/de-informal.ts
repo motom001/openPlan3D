@@ -16,7 +16,7 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "settings.createSecretKeyStep": "Klick auf „Create new secret key“",
   "settings.swapMouseButtonsHelp": "Nützlich, wenn du es aus CAD- oder 3D-Programmen andersherum gewohnt bist: Mit der linken Taste verschiebst du die Ansicht, mit der rechten drehst du sie.",
   "settings.planDimensionsHelp": "Ändert nur, was der Plan zeigt. Deine Maße bleiben, wie sie sind.",
-  "floors.help": "Leg für die gestapelte 3D-Ansicht die Höhe jedes Geschosses über dem Gelände fest. Für Keller nimmst du negative Werte. Wandhöhen und andere Geschosse bleiben unverändert. Standardmäßig liegen die Geschosse 300 cm auseinander.",
+  "floors.help": "Ohne eigene Höhenlage steht ein Geschoss auf dem darunter: dessen Höhenlage plus Raumhöhe plus 20 cm Decke (bei 280 cm Raumhöhe also 300 cm höher). Änderst du die Raumhöhe, wandern die Geschosse darüber und automatische Treppen mit. Eine eigene Höhenlage bleibt fest; für Keller nimmst du negative Werte.",
   "provider.help": "Dein Schlüssel bleibt in diesem Browser. Wenn du Modelle lädst oder Bilder erzeugst, gehen Schlüssel und Anfrage direkt an den unten angegebenen Anbieter. Dabei können Kosten beim Anbieter entstehen. OpenPlan3D speichert keine Bilder.",
   "provider.urlHelp": "Leer lassen, um OpenAI zu verwenden. Andere Anbieter müssen CORS-Zugriff aus dem Browser zulassen. HTTP wird für Loopback-Adressen wie localhost unterstützt; ob der Zugriff im lokalen Netzwerk funktioniert, hängt von deinem Browser ab.",
   "provider.changed": "Anbieter geändert. Gib bei Bedarf dessen Schlüssel ein und speichere dann.",

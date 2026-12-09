@@ -291,14 +291,15 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: 'Close floors', exact: true }).click();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await settings();
-    await expect(upper).toHaveValue('300');
+    // Without its own elevation the upper floor stands on the lowered ground floor (280 room height + 20 ceiling).
+    await expect(upper).toHaveValue('249.5');
     await expect(ground).toHaveValue('-50.5');
     await page.getByRole('button', { name: 'Close floors', exact: true }).click();
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     await settings();
     await expect(upper).toHaveValue('425.5');
     await page.getByRole('button', { name: 'Use default elevation for Curved Upper', exact: true }).click();
-    await expect(upper).toHaveValue('300');
+    await expect(upper).toHaveValue('249.5');
     await upper.fill('425.5'); await upper.press('Tab');
     await page.getByRole('button', { name: 'Close floors', exact: true }).click();
     await page.locator('[data-save-button]').click();

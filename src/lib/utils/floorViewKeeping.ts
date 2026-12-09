@@ -1,8 +1,16 @@
 import type { FramingContext } from './sceneFraming';
+import type { ProjectSettings } from '$lib/stores/settings';
+import { isEmbedded } from '$lib/services/embedMode';
 
 // Settings > "Keep the view when changing floors" (issue #161). Off, another floor shows its own
 // view: the plan fits a floor on its first visit and restores its pan and zoom afterwards, and the
 // 3D view fits the scene again. On, the view stays where it is.
+
+/** Whether the option is on: as chosen, else on inside a host app (such as DomusVox), where people
+ *  step through the storeys of one house and expect the camera to stay put, and off on its own. */
+export function keepsFloorView(settings: Pick<ProjectSettings, 'keepFloorView'>, embedded = isEmbedded()): boolean {
+  return settings.keepFloorView ?? embedded;
+}
 
 /** 2D: whether the plan keeps its pan and zoom for this change of view key, the canvas's
  * JSON [project id, floor id]. Only another floor of the same project counts. */

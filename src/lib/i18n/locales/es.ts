@@ -82,7 +82,7 @@ export const es = {
   "floors.sketchGround": "Terreno",
   "floors.sketchHeight": "Altura de la habitación",
   "floors.sketchElevation": "Cota",
-  "floors.help": "Define la altura de cada planta sobre el terreno para apilarlas en 3D. Usa valores negativos para sótanos. La altura de las paredes y las demás plantas no cambian. Por defecto, las plantas están separadas 300 cm.",
+  "floors.help": "Sin altura propia, una planta se apoya en la de abajo: su altura más la altura de sala más 20 cm de techo (300 cm más arriba con la altura de sala de 280 cm por defecto). Si cambias la altura de sala, las plantas de arriba y las escaleras automáticas se mueven con ella. Una altura introducida se mantiene; usa valores negativos para sótanos.",
   "floors.elevation": "Altura de {name} (cm)",
   "floors.resetElevation": "Usar la altura predeterminada para {name}",
   "floors.default": "Usar predeterminada ({value} cm)",

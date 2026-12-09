@@ -15,7 +15,7 @@ export interface ProjectSettings {
   gridSize: number;                      // grid snap size in cm (default 25)
   // Optional: settings saved before these existed, and the literals that predate them, stay valid.
   swap3dMouseButtons?: boolean;          // 3D view: left-drag pans, right-drag orbits
-  keepViewOnFloorChange?: boolean;       // another floor keeps the 2D pan/zoom and the 3D viewpoint
+  keepFloorView?: boolean;               // another floor keeps the 2D pan/zoom and the 3D viewpoint; unset = on when embedded
   floorsBelowIn3D?: boolean;             // 3D view of one floor: the floors beneath it too; unset = on when embedded
 }
 
@@ -32,15 +32,23 @@ const defaultSettings: ProjectSettings = {
   snapToWalls: true,
   gridSize: 25,
   swap3dMouseButtons: false,
-  keepViewOnFloorChange: false,
 };
+
+/**
+ * Settings saved by older versions. `keepViewOnFloorChange` was saved as false by default, so only
+ * a true one is kept, as `keepFloorView`; a false one leaves the new default in place.
+ */
+export function migrateSettings(settings: ProjectSettings & { keepViewOnFloorChange?: boolean }): ProjectSettings {
+  const { keepViewOnFloorChange, ...rest } = settings;
+  return keepViewOnFloorChange === true && rest.keepFloorView === undefined ? { ...rest, keepFloorView: true } : rest;
+}
 
 // Load from localStorage if available
 function loadSettings(): ProjectSettings {
   if (typeof window === 'undefined') return { ...defaultSettings };
   try {
     const saved = localStorage.getItem('o3d_settings');
-    if (saved) return { ...defaultSettings, ...JSON.parse(saved) };
+    if (saved) return migrateSettings({ ...defaultSettings, ...JSON.parse(saved) });
   } catch {}
   return { ...defaultSettings };
 }

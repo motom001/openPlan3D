@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Floor, Stair } from '$lib/models/types';
-import { ceilingOpenings, groundWithOpenings, openingAreaInside, openingsFromBelow, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
+import { ceilingOpenings, groundWithOpenings, openingAreaInside, openingsFromBelow, slabPieces, stairOpenings, stairsFromAbove, stairwellView } from '$lib/utils/stairwell';
 import { sceneSignature } from '$lib/utils/sceneSignature';
 
 function ring(prefix: string, x0: number, y0: number, x1: number, y1: number) {
@@ -140,5 +140,30 @@ describe('a stair can keep the floor above closed (#93)', () => {
     expect(openingAreaInside(room, [half])).toBeCloseTo(100 * 100);
     expect(openingAreaInside(room, [[...half].reverse()])).toBeCloseTo(100 * 100);
     expect(openingAreaInside(room, [[{ x: 600, y: 0 }, { x: 700, y: 0 }, { x: 700, y: 100 }]])).toBe(0);
+  });
+});
+
+describe('a Down stair shows on the floor it leads to', () => {
+  function upstairs() {
+    const ground = floor('ground', 0, 0), first = floor('first', 1, 300);
+    first.stairs = [stair('down', 500, 'down'), stair('short', 800, 'down'), stair('up-to-loft', 1000)];
+    first.stairs[1] = { ...first.stairs[1], height: 100 };
+    return [ground, first];
+  }
+
+  it('draws the Down stairs of the floor above as Up stairs below, at the same spot', () => {
+    const [ground, first] = upstairs();
+    const shown = stairsFromAbove([ground, first], 'ground');
+    // The one stopping short and the Up stair above are not this floor's.
+    expect(shown.map(s => [s.id, s.direction])).toEqual([['down', 'up']]);
+    expect(shown[0].position).toEqual(first.stairs[0].position);
+    expect(first.stairs[0].direction).toBe('down');
+  });
+
+  it('leaves out a stair the floor below already draws there, and shows nothing on the top floor', () => {
+    const [ground, first] = upstairs();
+    ground.stairs = [stair('own', 500)];
+    expect(stairsFromAbove([ground, first], 'ground')).toEqual([]);
+    expect(stairsFromAbove([ground, first], 'first')).toEqual([]);
   });
 });

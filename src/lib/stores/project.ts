@@ -16,7 +16,7 @@ import { hiddenServiceLineLayers, type ServiceLineLayers } from '$lib/utils/serv
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
 import { getOuterWalls } from '$lib/utils/outerWalls'; import { getCatalogItem } from '$lib/utils/furnitureCatalog';
 import { defaultProjectName } from '$lib/utils/defaultNames';
-import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, DEFAULT_FLOOR_SPACING, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
+import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight, SLAB_MATERIALS, type SlabMaterial } from '$lib/models/types';
 import type { DetailTarget, ItemDetails, Room } from '$lib/models/types';
 import { detailItem, itemDetails, validateItemDetails } from '$lib/utils/itemDetails';
@@ -1185,13 +1185,8 @@ export function addFloor(name?: string, seed: FloorSeed = 'outer', position: Flo
   // otherwise hand the next storey a level that is already taken.
   const own = activeBuildingFloors(p), level = position === 'top' ? nextFloorLevel(own) : floorLevelBelow(own);
   const floor = { ...createDefaultFloor(level), ...(p.buildings ? { buildingId: activeKey(p) } : {}) };
-  // Continue from the neighbouring floor's adjusted elevation, retaining any skipped levels.
-  const entries = floorElevations(own);
-  const neighbour = position === 'top' ? entries.at(-1) : entries[0];
-  if (neighbour) {
-    const elevation = neighbour.elevation + (level - neighbour.level) * DEFAULT_FLOOR_SPACING;
-    if (elevation !== level * DEFAULT_FLOOR_SPACING && validFloorElevation(elevation)) floor.elevation = elevation;
-  }
+  // No elevation of its own: it stands on the floor below (or hangs under the one above), following
+  // that floor's elevation and room height (see floorElevations).
   if (name !== undefined) floor.name = name;
   if (seed !== 'empty') {
     const cur = p.floors.find(f => f.id === p.activeFloorId);

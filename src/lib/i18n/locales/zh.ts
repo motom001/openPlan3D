@@ -82,7 +82,7 @@ export const zh = {
   "floors.sketchGround": "地面",
   "floors.sketchHeight": "室内净高",
   "floors.sketchElevation": "标高",
-  "floors.help": "设置每个楼层相对地面的高度，用于3D中的楼层叠放。地下室请使用负值。墙体高度和其他楼层保持不变。默认层间距为300 cm。",
+  "floors.help": "没有自定高度的楼层位于下层之上：下层高度加层高再加20 cm楼板（默认层高280 cm时即高300 cm）。修改层高时，上方楼层和自动楼梯会随之移动。输入的高度保持不变；地下室请使用负值。",
   "floors.elevation": "{name}标高（cm）",
   "floors.resetElevation": "{name}使用默认标高",
   "floors.default": "使用默认值（{value} cm）",
