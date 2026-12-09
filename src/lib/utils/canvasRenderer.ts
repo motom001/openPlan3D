@@ -10,7 +10,7 @@ import { bifoldPoints } from './doorSymbol';
  * All functions are pure — they take canvas context + data and render.
  * Extracted from FloorPlanCanvas.svelte.
  */
-import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, Floor, Annotation } from '$lib/models/types';
+import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, Floor, Annotation, CustomModelDoors } from '$lib/models/types';
 import type { Room } from '$lib/models/types';
 import { roomTypeOfName, type RoomTypeKey } from '$lib/i18n/roomTypeNames';
 import type { CanvasState } from '$lib/utils/canvasInteraction';
@@ -19,7 +19,7 @@ import type { ProjectSettings } from '$lib/stores/settings';
 import type { HostMark } from '$lib/stores/hostMarks';
 import { formatLength, formatArea } from '$lib/stores/settings';
 import { getCatalogItem, getFurnitureSize } from '$lib/utils/furnitureCatalog';
-import { drawFurnitureIcon } from '$lib/utils/furnitureIcons';
+import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { drawFurnitureDoors } from '$lib/utils/furnitureDoors';
 import { getRoomPolygon, roomCentroid, roomLabelPosition } from '$lib/utils/roomDetection';
 import { getWallTextureCanvas, getFloorTextureCanvas } from '$lib/utils/textureGenerator';
 import { getEntourageDef } from '$lib/utils/entourageCatalog';
@@ -825,20 +825,50 @@ export function drawWindowOnWall(cs: CanvasState, wall: Wall, win: Win): void {
 export interface OpeningDistanceSpans { clear: boolean; fromA: number; fromB: number; spanA: { from: number; to: number }; spanB: { from: number; to: number } }
 
 /**
+ * Where the two distance lines of a door or window lie across its wall, in cm from the centre line
+ * along the wall's left normal (-uy, ux), and where their end marks reach. Centerline: on the centre
+ * line, no end marks. Edge to edge: on the face of the room side when it is known, so the line runs
+ * along the surface it is measured on, and not on the centre line, where other lines (an outline,
+ * the next wall's centre line) carry on into the corner; otherwise on the centre line. The end marks
+ * cross the whole wall, so it is plain that a distance ends at a wall face.
+ */
+export function openingDistanceLineOffset(wall: Pick<Wall, 'thickness'>, clear: boolean, roomSide: -1 | 0 | 1): { line: number; marks: [number, number] | null } {
+  if (!clear) return { line: 0, marks: null };
+  const half = wall.thickness / 2;
+  return { line: roomSide * half, marks: [-half, half] };
+}
+
+/**
  * The two blue distance labels of a selected door or window. Without `clear` (Centerline, or a
  * curved wall): from the opening's centre to the wall's end points. With it (Edge to edge): from
- * each edge of the opening to the wall face the distance is measured to.
+ * each edge of the opening to the wall face the distance is measured to, drawn on the room side's
+ * face (`roomSide`, along the wall's left normal; 0 when unknown) with end marks across the wall.
  */
-function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { position: number }, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans): void {
+function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { position: number }, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans, roomSide: -1 | 0 | 1 = 0): void {
   const { ctx, zoom } = cs;
   const wLength = wallLength(wall);
   if (wLength < 10) return;
 
-  let lines: [{ x: number; y: number }, { x: number; y: number }, number][];
+  type ScreenPoint = { x: number; y: number };
+  let lines: [ScreenPoint, ScreenPoint, number][];
+  let marks: [ScreenPoint, ScreenPoint][] = [];
+  let labelShift = { x: 0, y: 0 };
   if (clear?.clear && !wall.curvePoint) {
     const ux = (wall.end.x - wall.start.x) / wLength, uy = (wall.end.y - wall.start.y) / wLength;
-    const at = (cm: number) => wts(cs, wall.start.x + ux * cm, wall.start.y + uy * cm);
+    const nx = -uy, ny = ux;
+    const place = openingDistanceLineOffset(wall, true, roomSide);
+    const at = (cm: number, off = place.line) => wts(cs, wall.start.x + ux * cm + nx * off, wall.start.y + uy * cm + ny * off);
     lines = [[at(clear.spanA.from), at(clear.spanA.to), clear.fromA], [at(clear.spanB.from), at(clear.spanB.to), clear.fromB]];
+    if (place.marks) {
+      const [m1, m2] = place.marks;
+      for (const cm of [clear.spanA.from, clear.spanA.to, clear.spanB.from, clear.spanB.to]) marks.push([at(cm, m1), at(cm, m2)]);
+    }
+    // On a face, the label sits just inside the room, clear of the wall.
+    if (roomSide !== 0) {
+      const fontSize = Math.max(10, 11 * zoom), lift = (fontSize + 6) / 2 + 3;
+      const n = Math.hypot(nx, ny) || 1;
+      labelShift = { x: roomSide * nx / n * lift, y: roomSide * ny / n * lift };
+    }
   } else {
     const center = wallPointAt(wall, opening.position);
     const centerScreen = wts(cs, center.x, center.y);
@@ -848,10 +878,15 @@ function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { p
     ];
   }
 
-  if (dimSettings.showExtensionLines) {
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = '#3b82f6';
+  if (marks.length) {
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([]);
+    for (const [from, to] of marks) { ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); }
+  }
+  if (dimSettings.showExtensionLines || marks.length) {
+    ctx.lineWidth = marks.length ? 1.5 : 1;
+    ctx.setLineDash(marks.length ? [] : [3, 3]);
     for (const [from, to] of lines) { ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); }
     ctx.setLineDash([]);
   }
@@ -862,7 +897,7 @@ function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { p
   ctx.textBaseline = 'middle';
 
   for (const [from, to, dist] of lines) {
-    const midPoint = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    const midPoint = { x: (from.x + to.x) / 2 + labelShift.x, y: (from.y + to.y) / 2 + labelShift.y };
     const labelText = formatLength(dist, dimSettings.units);
     const textWidth = ctx.measureText(labelText).width;
     const pillWidth = textWidth + 12;
@@ -876,17 +911,17 @@ function drawOpeningDistanceDimensions(cs: CanvasState, wall: Wall, opening: { p
   }
 }
 
-export function drawDoorDistanceDimensions(cs: CanvasState, wall: Wall, door: Door, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans): void {
-  drawOpeningDistanceDimensions(cs, wall, door, dimSettings, clear);
+export function drawDoorDistanceDimensions(cs: CanvasState, wall: Wall, door: Door, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans, roomSide: -1 | 0 | 1 = 0): void {
+  drawOpeningDistanceDimensions(cs, wall, door, dimSettings, clear, roomSide);
 }
 
-export function drawWindowDistanceDimensions(cs: CanvasState, wall: Wall, window: Win, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans): void {
-  drawOpeningDistanceDimensions(cs, wall, window, dimSettings, clear);
+export function drawWindowDistanceDimensions(cs: CanvasState, wall: Wall, window: Win, dimSettings: ProjectSettings, clear?: OpeningDistanceSpans, roomSide: -1 | 0 | 1 = 0): void {
+  drawOpeningDistanceDimensions(cs, wall, window, dimSettings, clear, roomSide);
 }
 
 // ── Furniture drawing ────────────────────────────────────────────────
 
-export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected: boolean, caption?: string): void {
+export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected: boolean, caption?: string, doors?: CustomModelDoors): void {
   const { ctx, zoom } = cs;
   const cat = getCatalogItem(item.catalogId);
   const s = wts(cs, item.position.x, item.position.y);
@@ -908,7 +943,7 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
   const itemColor = paletteOf(cs).legible(item.color ?? cat?.color ?? '#888888');
   const strokeColor = selected ? '#3b82f6' : itemColor;
   ctx.lineWidth = selected ? 2 : 1;
-  drawFurnitureIcon(ctx, item.catalogId, w, d, itemColor, strokeColor, paletteOf(cs).paper, gangsOf(item));
+  drawFurnitureIcon(ctx, item.catalogId, w, d, itemColor, strokeColor, paletteOf(cs).paper, gangsOf(item)); if (doors) drawFurnitureDoors(ctx, w, d, doors);
 
   const fontSize = Math.max(8, Math.min(12, Math.min(w, d) * 0.2));
   if (Math.min(w, d) > 20) {

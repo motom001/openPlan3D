@@ -1,5 +1,6 @@
 import { LOCAL_GLB_FILE_LIMIT } from './localGLB';
 import { safePackagePath } from './projectPackageZip';
+import type { CustomModelDoors } from '$lib/models/types';
 
 function fail(message: string): never { throw new Error(`Invalid custom model: ${message}`); }
 const object = (value: any): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -40,6 +41,15 @@ function validateOptionalParts(value: unknown) {
   }
 }
 
+/** At most 8 leaves: `{ swing: ['left' | 'right', …] }` or `{ slide: n }`. */
+export function validDoors(value: unknown): value is CustomModelDoors {
+  if (!object(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== 1) return false;
+  if (keys[0] === 'swing') return Array.isArray(value.swing) && value.swing.length > 0 && value.swing.length <= 8 && value.swing.every(side => side === 'left' || side === 'right');
+  return keys[0] === 'slide' && Number.isInteger(value.slide) && (value.slide as number) >= 2 && (value.slide as number) <= 8;
+}
+
 function validateVariant(value: unknown) {
   if (!object(value) || typeof value.key !== 'string' || !VARIANT_KEY.test(value.key)) fail('A model variant needs a key.');
   text(value.group, 128, 'variant group'); text(value.name, 80, 'variant name');
@@ -76,6 +86,7 @@ export function validateCustomModelDefinitions(value: unknown, assets?: Record<s
     if (model.colorSlots !== undefined) validateColorSlots(model.colorSlots);
     if (model.optionalParts !== undefined) validateOptionalParts(model.optionalParts);
     if (model.variant !== undefined) validateVariant(model.variant);
+    if (model.doors !== undefined && !validDoors(model.doors)) fail('Doors are a list of hinge sides (left or right) or a number of sliding panels, at most 8.');
     if (assets !== undefined) {
       const source = assets[`assets/${model.assetName}`];
       if (typeof source !== 'string') fail('The original model attachment is missing.');

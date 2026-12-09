@@ -373,7 +373,9 @@ Bay 200×150cm).
   1 m and 96 cm. Type a distance to put the door or window exactly that far
   from the wall face; it stays between the two walls it is between, so a
   distance that does not fit there is not taken. The blue labels shown on the
-  plan while a door or window is selected give the same two numbers. Other
+  plan while a door or window is selected give the same two numbers; their
+  lines lie on the wall's face on the room side, with a short mark across the
+  wall where each distance ends. Other
   doors and windows are not counted as obstacles, and on a curved wall the
   distances stay as in Centerline.
 - With a door selected, a small toolbar offers **Flip swing direction

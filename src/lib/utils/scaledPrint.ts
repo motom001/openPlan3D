@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import { pdfText, splitPdfText } from './pdfText';
 import { languageTag, translate, type Locale } from '$lib/i18n';
 import { furnitureCaption } from '$lib/i18n/furnitureNames';
+import { furnitureDoors } from './furnitureDoors';
 import { get } from 'svelte/store';
 import type { Project } from '$lib/models/types';
 import { projectSettings, formatArea } from '$lib/stores/settings';
@@ -76,7 +77,7 @@ export function renderPrintPage(canvas: HTMLCanvasElement, project: Project, opt
   for (const win of floor.windows) { const wall = floor.walls.find(w => w.id === win.wallId); if (wall) drawWindowOnWall(cs, wall, win); }
   // Under furniture, stairs and notes, as in the editor and the other exports, so an uploaded symbol cannot cover a label.
   drawEntourageItems(cs, floor, null, project.customEntourage);
-  for (const item of floor.furniture) drawFurnitureItem(cs, item, false, furnitureCaption(item, project, language));
+  for (const item of floor.furniture) drawFurnitureItem(cs, item, false, furnitureCaption(item, project, language), furnitureDoors(item, project));
   for (const item of floor.stairs ?? []) drawStair(cs, item, false);
   for (const item of floor.columns ?? []) drawColumn(cs, item, false);
   drawAnnotations(cs, floor, null, settings);

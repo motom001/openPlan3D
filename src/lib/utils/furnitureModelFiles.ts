@@ -145,3 +145,14 @@ const MODEL_FILES: Record<string, string> = {
 export function getModelFile(catalogId: string): string | null {
   return Object.hasOwn(MODEL_FILES, catalogId) ? MODEL_FILES[catalogId] : null;
 }
+
+/**
+ * Pieces whose bundled model is the mirror image of their plan symbol: the L of the corner
+ * sofa, the chaise and the corner desk lies on the left in the plan and on the right in
+ * the Kenney model. The model is mirrored so 3D shows the side the plan shows.
+ */
+const MIRRORED_MODELS = new Set(['corner_sofa', 'sofa_chaise', 'desk_corner']);
+
+export function isModelMirrored(catalogId: string): boolean {
+  return MIRRORED_MODELS.has(catalogId);
+}

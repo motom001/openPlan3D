@@ -4,7 +4,7 @@
   import { isDefaultNoteText } from '$lib/i18n/defaultTexts';
   import { decimalPoint } from '$lib/utils/decimalComma';
   import { connectedWallGroup } from '$lib/utils/scanAlignment';
-  import { openingDistances } from '$lib/utils/openingClearDistance';
+  import { openingDistances, openingRoomSide } from '$lib/utils/openingClearDistance';
   import { dimensionAnchor, dimensionOffsetAt, lineEndAt, lineToolbarAnchor, moveLineEnd, translateLine, type LineEnd } from '$lib/utils/dimensionEditing';
   import { furnitureCaption, furnitureName } from '$lib/i18n/furnitureNames';
   import { multiSelectionBounds } from '$lib/utils/multiSelectionBounds';
@@ -33,7 +33,7 @@
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry'; import { isWallMounted, wallMountSnap } from '$lib/utils/wallMounted'; import { CLICK_SLOP_PX, furnitureStackAt, nextInStack, pressedInStack } from '$lib/utils/stackedPick'; import { wallOfPiece } from '$lib/utils/wallPieces'; import { distanceFontSize, objectDistances } from '$lib/utils/objectDistances';
   import { getCatalogItem, getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
-  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
+  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { furnitureDoors } from '$lib/utils/furnitureDoors'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
   import { handleGlobalShortcut, isEditingField, isControlKey, keysElsewhere } from '$lib/utils/shortcuts';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { nudgeDelta, nudgeKeyOf, nudgeStep, nudgeStepLabel, type NudgeKey } from '$lib/utils/nudge';
@@ -755,12 +755,15 @@
   // In Edge to edge mode the two distances are clear distances, as in Properties (openingClearDistance.ts).
   const openingSpans = (wall: Wall, opening: Door | Win) => openingDistances(wall, opening, currentFloor?.walls ?? [], dimSettings.wallMeasureMode);
 
+  // Drawn on the face that looks into the room, so a distance plainly ends at a wall's surface.
+  const openingSide = (wall: Wall, opening: Door | Win) => openingRoomSide(wall, opening.position, [...roomPolygons.values()]);
+
   function drawDoorDistanceDimensions(wall: Wall, door: Door) {
-    _drawDoorDistanceDimensions(getCS(), wall, door, dimSettings, openingSpans(wall, door));
+    _drawDoorDistanceDimensions(getCS(), wall, door, dimSettings, openingSpans(wall, door), openingSide(wall, door));
   }
 
   function drawWindowDistanceDimensions(wall: Wall, window: Win) {
-    _drawWindowDistanceDimensions(getCS(), wall, window, dimSettings, openingSpans(wall, window));
+    _drawWindowDistanceDimensions(getCS(), wall, window, dimSettings, openingSpans(wall, window), openingSide(wall, window));
   }
 
   function drawWall(w: Wall, selected: boolean) {
@@ -796,7 +799,7 @@
   function drawFurniture(item: FurnitureItem, selected: boolean) {
     // With a topic chosen (DomusVox #502), furniture of other topics stays visible but faint.
     const faint = !selected && faintForTopic(item.catalogId, get(activeTopic)), cs = getCS(); if (faint) { cs.ctx.save(); cs.ctx.globalAlpha = 0.3; }
-    drawFurnitureItem(cs, item, selected, furnitureCaption(item, get(currentProject), get(locale))); if (faint) cs.ctx.restore();
+    drawFurnitureItem(cs, item, selected, furnitureCaption(item, get(currentProject), get(locale)), furnitureDoors(item, get(currentProject))); if (faint) cs.ctx.restore();
   }
 
   // Track wall snap during placement preview
