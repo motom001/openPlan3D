@@ -40,9 +40,11 @@ export function getThumbnail(file: string): string | null {
   return cache.get(file) ?? null;
 }
 
-export async function generateThumbnail(file: string): Promise<string | null> {
-  if (cache.has(file)) return cache.get(file)!;
-  if (pending.has(file)) return pending.get(file)!;
+/** With `mirror` the preview shows the model mirrored left to right, as the plan and 3D view place it. */
+export async function generateThumbnail(file: string, mirror = false): Promise<string | null> {
+  const key = mirror ? `${file}#mirrored` : file;
+  if (cache.has(key)) return cache.get(key)!;
+  if (pending.has(key)) return pending.get(key)!;
 
   const promise = (async () => {
     let model: THREE.Group | null = null;
@@ -50,6 +52,7 @@ export async function generateThumbnail(file: string): Promise<string | null> {
       ensureRenderer();
       model = await loadCatalogModel(file);
       if (!model) return null;
+      if (mirror) model.scale.x = -model.scale.x;
 
       // Clear scene of previous models (keep lights)
       const toRemove: THREE.Object3D[] = [];
@@ -91,16 +94,16 @@ export async function generateThumbnail(file: string): Promise<string | null> {
       const dataUrl = renderer!.domElement.toDataURL('image/png');
 
       scene!.remove(model);
-      cache.set(file, dataUrl);
+      cache.set(key, dataUrl);
       return dataUrl;
     } catch {
       return null;
     } finally {
       if (model) { scene?.remove(model); disposeModel(model); }
-      pending.delete(file);
+      pending.delete(key);
     }
   })();
 
-  pending.set(file, promise);
+  pending.set(key, promise);
   return promise;
 }

@@ -5,7 +5,7 @@ import { getCatalogItem, getFurnitureSize, isPlanOnly, type FurnitureDef } from 
 import { furnitureTilt, standFurnitureObject } from './furnitureTilt';
 import { solarDataOf, tiltsItself } from './solarModule';
 import type { CustomModelOptionalPart, FurnitureItem, Project } from '$lib/models/types';
-import { getModelFile } from './furnitureModelFiles';
+import { getModelFile, isModelMirrored } from './furnitureModelFiles';
 import { placedFurnitureY } from './furnitureElevation';
 import { furnitureFinishes } from './furnitureFinishes';
 import { disposeModel, isModelDisposed, loadCatalogModel, releaseWithModel } from './furnitureModelResources';
@@ -83,6 +83,7 @@ export function createFurnitureModelWithGLB(
     if (!model) return;
     if (isModelDisposed(container)) { disposeModel(model); return; }
     try {
+      if (isModelMirrored(catalogId)) model.scale.x = -model.scale.x;
       fitFurnitureModel(model, def);
       applyAppearance(model, appearance, true);
     } catch {
