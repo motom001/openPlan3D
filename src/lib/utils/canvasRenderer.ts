@@ -1,6 +1,6 @@
 import { getEntourageImage } from './entourageImages';
 import { roomHoles, traceRoomRings } from './roomNesting';
-import { furnitureTilt, tiltedPlanDepth } from './furnitureTilt';
+import { furnitureTilt, tiltedPlanDepth } from './furnitureTilt'; import { tiltsItself } from './solarModule';
 import { SPIRAL_START_ANGLE, SPIRAL_SWEEP, stairFlights, stairHandleBox, stairIsFlipped, stairLocalBounds, stairResizable } from './stairPlanGeometry';
 import { mirroredContext } from './mirroredCanvas';
 import { dimensionPlanGeometry } from './dimensionPlanGeometry';
@@ -893,7 +893,7 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
   const sy = item.scale?.y ?? 1;
   const size = getFurnitureSize(item);
   // A tilted item covers less (or more) depth on the plan, kept at its lower front edge.
-  const tilted = tiltedPlanDepth(size.depth, size.height, furnitureTilt(item));
+  const tilted = tiltedPlanDepth(size.depth, tiltsItself(item) ? 0 : size.height, furnitureTilt(item)); // a solar module's stand stays under its panel
   const w = size.width * zoom;
   const d = tilted.depth * zoom;
   const angle = (item.rotation * Math.PI) / 180;

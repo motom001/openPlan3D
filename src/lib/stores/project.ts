@@ -14,7 +14,7 @@ import { movedFloor } from '$lib/utils/buildingTemplates';
 import { outlineFit } from '$lib/utils/outlineFit';
 import { hiddenServiceLineLayers, type ServiceLineLayers } from '$lib/utils/serviceLines';
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
-import { getOuterWalls } from '$lib/utils/outerWalls';
+import { getOuterWalls } from '$lib/utils/outerWalls'; import { getCatalogItem } from '$lib/utils/furnitureCatalog';
 import { defaultProjectName } from '$lib/utils/defaultNames';
 import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, DEFAULT_FLOOR_SPACING, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight, SLAB_MATERIALS, type SlabMaterial } from '$lib/models/types';
@@ -534,11 +534,10 @@ export function addWindow(wallId: string, position: number, windowType: import('
 export function addFurniture(catalogId: string, position: Point): string {
   const id = uid();
   mutate((f) => {
-    f.furniture.push({ id, catalogId, position, rotation: 0, scale: { x: 1, y: 1, z: 1 } });
+    const tilt = getCatalogItem(catalogId)?.tilt; // e.g. a solar module comes on its stand, leaning
+    f.furniture.push({ id, catalogId, position, rotation: 0, scale: { x: 1, y: 1, z: 1 }, ...(tilt ? { tilt } : {}) });
   }, `Added ${catalogId}`);
-  if (typeof window !== 'undefined') {
-    import('$lib/stores/onboarding.svelte').then(m => m.triggerTip('first-furniture', position.x + 20, position.y + 20)).catch(() => {});
-  }
+  if (typeof window !== 'undefined') import('$lib/stores/onboarding.svelte').then(m => m.triggerTip('first-furniture', position.x + 20, position.y + 20)).catch(() => {});
   return id;
 }
 

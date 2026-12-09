@@ -49,7 +49,7 @@ export const objectKinds: readonly ObjectHeading[] = [
   { id: 'network', label: 'catalogCategories.network', furniture: ['network_socket', 'phone_socket', 'wifi_access_point', 'router', 'network_switch', 'nas'] },
   { id: 'lighting', label: 'catalogCategories.lighting', furniture: ['ceiling_light', 'chandelier', 'pendant_light', 'recessed_light', 'floor_lamp', 'table_lamp', 'wall_sconce',
     'lamp_post', 'lamp_post_double', 'bollard_light', 'wall_sconce_outdoor', 'spot_light_outdoor', 'string_lights', 'solar_path_light', 'flood_light'] },
-  { id: 'electrical', label: 'catalogCategories.electrical', furniture: ['sym_outlet', 'sym_switch', 'sym_ceiling_light', 'sym_recessed_light', 'sym_pendant', 'sym_ceiling_fan', 'sym_junction', 'sym_smoke', 'sym_panel', 'security_camera'] },
+  { id: 'electrical', label: 'catalogCategories.electrical', furniture: ['sym_outlet', 'sym_switch', 'sym_ceiling_light', 'sym_recessed_light', 'sym_pendant', 'sym_ceiling_fan', 'sym_junction', 'sym_smoke', 'sym_panel', 'security_camera', 'solar_module'] },
   { id: 'decor', label: 'catalogCategories.decor', furniture: ['rug', 'round_rug', 'runner_rug', 'curtain', 'sheer_curtain', 'wall_art', 'mirror', 'clock', 'fireplace', 'potted_plant', 'floor_plant', 'hanging_plant', 'hearth_plate'] },
   { id: 'trees', label: 'objectBrowse.kind.trees', furniture: trees },
   { id: 'plants', label: 'objectBrowse.kind.plants', furniture: ['potted_plant', 'floor_plant', 'hanging_plant', ...shrubs, ...flowers, ...grasses, ...crops, 'outdoor_pot_large', 'outdoor_pot_small', ...planters] },
@@ -85,7 +85,7 @@ export const objectRooms: readonly ObjectHeading[] = [
     'greenhouse', 'greenhouse_small', 'trellis', 'arbor', 'shed', 'compost_bin', 'rain_barrel', 'downpipe', 'bird_bath', 'fountain', 'statue', 'statue_column', 'obelisk',
     'bench_outdoor', 'stepping_stones', 'solar_path_light', 'spot_light_outdoor'] },
   { id: 'yard', label: 'objectBrowse.room.yard', furniture: [...lawns, ...paths, 'gravel_area', 'driveway', ...fences, 'hedge_row', 'mailbox', 'outdoor_sign',
-    'lamp_post', 'lamp_post_double', 'bollard_light', 'flood_light', 'solar_path_light', 'sandbox', 'shed', 'tent', 'campfire', 'heat_pump_outdoor'] },
+    'lamp_post', 'lamp_post_double', 'bollard_light', 'flood_light', 'solar_path_light', 'sandbox', 'shed', 'tent', 'campfire', 'heat_pump_outdoor', 'solar_module'] },
   { id: 'pool', label: 'catalogCategories.poolSpa', furniture: [...pools, 'lounger', 'umbrella', 'deck_patio'] },
 ];
 

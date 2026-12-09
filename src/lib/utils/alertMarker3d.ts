@@ -7,7 +7,9 @@ import { activeKey } from './buildings';
 /**
  * A ringing doorbell in 3D (#264): a round amber marker with a bell above the door, calmly
  * pulsing (one slow breath every two seconds, steady for people who ask for reduced motion),
- * drawn over everything so it can be seen from any side. Only shown, never saved.
+ * drawn over everything so it can be seen from any side. An intercom someone talks on (DomusVox
+ * #585) has a steady blue marker with a speech bubble. The host's words stand under the marker
+ * (which bell, and what it does), so colour is never the only sign. Only shown, never saved.
  */
 
 /** Height of the marker above the floor of the door, in cm. */
@@ -21,6 +23,10 @@ export interface AlertSpot {
   at: Point;
   /** The floor it stands on. */
   floor: Floor;
+  /** What the bell does: ringing (default) or talking. */
+  signal: 'ringing' | 'talking';
+  /** The host's words under the marker. */
+  label?: string;
 }
 
 function onWall(floor: Floor, wallId: string, position: number): Point | null {
@@ -39,18 +45,58 @@ export function alertSpots(project: Project, active: Floor, alerts: Record<strin
     for (const floor of project.floors) {
       const door = floor.doors.find(d => d.id === id) ?? floor.windows.find(w => w.id === id);
       const point = door ? onWall(floor, door.wallId, door.position) : floor.furniture.find(f => f.id === id)?.position;
-      if (point) { spot = { id, at: point, floor }; break; }
+      if (point) { spot = { id, at: point, floor, signal: 'ringing' }; break; }
     }
     if (!spot && alert.at) {
       const floor = alert.floor === undefined ? active : (building.length ? building : project.floors).find(f => f.level === alert.floor) ?? active;
-      spot = { id, at: alert.at, floor };
+      spot = { id, at: alert.at, floor, signal: 'ringing' };
     }
-    if (spot) spots.push(spot);
+    if (spot) spots.push({ ...spot, signal: alert.signal ?? 'ringing', ...(alert.label ? { label: alert.label } : {}) });
   }
   return spots;
 }
 
 let texture: THREE.CanvasTexture | null = null;
+let talkTexture: THREE.CanvasTexture | null = null;
+
+/** A blue disc with a white speech bubble, drawn once: someone talks on the intercom. */
+function talkingTexture(): THREE.CanvasTexture {
+  if (talkTexture) return talkTexture;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#2563eb';
+  ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(64, 64, 56, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(64, 58, 30, 22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(48, 74); ctx.lineTo(42, 92); ctx.lineTo(62, 78); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#2563eb';
+  for (const x of [52, 64, 76]) { ctx.beginPath(); ctx.arc(x, 58, 4, 0, Math.PI * 2); ctx.fill(); }
+  talkTexture = new THREE.CanvasTexture(c);
+  talkTexture.colorSpace = THREE.SRGBColorSpace;
+  return talkTexture;
+}
+
+/** The host's words on a dark rounded plate, as a texture, and its width to height ratio. */
+function labelTexture(text: string): { map: THREE.CanvasTexture; aspect: number } {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d')!;
+  const font = '600 40px system-ui, sans-serif';
+  ctx.font = font;
+  const width = Math.min(1024, Math.ceil(ctx.measureText(text).width) + 48);
+  c.width = width; c.height = 64;
+  ctx.font = font;
+  ctx.fillStyle = 'rgba(17, 24, 39, 0.85)';
+  ctx.beginPath(); ctx.roundRect(0, 0, width, 64, 18); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillText(text, width / 2, 34, width - 32);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, aspect: width / 64 };
+}
+
 /** An amber disc with a white bell, drawn once. */
 function bellTexture(): THREE.CanvasTexture {
   if (texture) return texture;
@@ -77,15 +123,34 @@ function bellTexture(): THREE.CanvasTexture {
  * floor's when one floor is shown, 0 when the floors are stacked).
  */
 export function placeAlertMarkers(group: THREE.Group, spots: AlertSpot[], base: number): void {
-  for (const child of [...group.children]) { group.remove(child); ((child as THREE.Sprite).material as THREE.Material)?.dispose(); }
+  for (const child of [...group.children]) {
+    group.remove(child);
+    const material = (child as THREE.Sprite).material as THREE.SpriteMaterial | undefined;
+    if (child.userData.label) material?.map?.dispose();
+    material?.dispose();
+  }
   for (const spot of spots) {
-    const material = new THREE.SpriteMaterial({ map: bellTexture(), depthTest: false, transparent: true });
+    const talking = spot.signal === 'talking';
+    const material = new THREE.SpriteMaterial({ map: talking ? talkingTexture() : bellTexture(), depthTest: false, transparent: true });
     const marker = new THREE.Sprite(material);
     marker.scale.set(90, 90, 1);
     marker.renderOrder = 1000;
-    marker.position.set(spot.at.x, floorElevations([spot.floor])[0].elevation - base + MARKER_HEIGHT, spot.at.y);
+    const y = floorElevations([spot.floor])[0].elevation - base + MARKER_HEIGHT;
+    marker.position.set(spot.at.x, y, spot.at.y);
     marker.userData.alert = spot.id;
+    // A ringing bell breathes; a talk in progress stays steady.
+    marker.userData.pulse = !talking;
     group.add(marker);
+    if (spot.label) {
+      const { map, aspect } = labelTexture(spot.label);
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }));
+      label.scale.set(32 * aspect, 32, 1);
+      label.renderOrder = 1001;
+      label.position.set(spot.at.x, y - 70, spot.at.y);
+      label.userData.alert = spot.id;
+      label.userData.label = true;
+      group.add(label);
+    }
   }
 }
 
@@ -98,10 +163,11 @@ export function pulseAt(time: number, reducedMotion: boolean): number {
 let lastPulse = -Infinity;
 /** Sets the markers' strength for `time`; true when the view should redraw (about 15 times a second). */
 export function pulseAlertMarkers(group: THREE.Group | undefined, time: number, reducedMotion: boolean): boolean {
-  if (!group?.children.length || reducedMotion || time - lastPulse < 66) return false;
+  if (!group?.children.some(c => c.userData.pulse) || reducedMotion || time - lastPulse < 66) return false;
   lastPulse = time;
   const strength = pulseAt(time, false);
   for (const child of group.children) {
+    if (!child.userData.pulse) continue;
     const material = (child as THREE.Sprite).material as THREE.SpriteMaterial;
     material.opacity = strength;
     child.scale.setScalar(90 * (0.9 + 0.1 * strength));

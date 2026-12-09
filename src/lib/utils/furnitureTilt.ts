@@ -1,4 +1,5 @@
 import type { FurnitureItem } from '$lib/models/types';
+import { tiltsItself } from './solarModule';
 
 /** Tilt is kept from 0 (as modelled) to 90 degrees. */
 export const MAX_FURNITURE_TILT = 90;
@@ -37,9 +38,10 @@ export function tiltPlacement(tiltDegrees: number, depth: number, yaw: number): 
 
 /** Stand a placed item's 3D object: on its floor at `floorY`, turned on the plan, and tilted. */
 export function standFurnitureObject(object: { position: { set(x: number, y: number, z: number): unknown }; rotation: { order: string; x: number; y: number; z: number } },
-  item: Pick<FurnitureItem, 'position' | 'rotation' | 'tilt'>, y: number, depth: number) {
+  item: Pick<FurnitureItem, 'position' | 'rotation' | 'tilt'> & Partial<Pick<FurnitureItem, 'catalogId'>>, y: number, depth: number) {
   const yaw = -item.rotation * Math.PI / 180;
-  const { rotationX, offset } = tiltPlacement(furnitureTilt(item), depth, yaw);
+  // A solar module on its stand shows its tilt in its own model; the piece itself stays upright.
+  const { rotationX, offset } = tiltPlacement(tiltsItself(item) ? 0 : furnitureTilt(item), depth, yaw);
   object.position.set(item.position.x + offset.x, y + offset.y, item.position.y + offset.z);
   object.rotation.order = 'YXZ';
   object.rotation.x = rotationX;

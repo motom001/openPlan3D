@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawSolarModule } from './solarModule';
 
 /*
  * Heating, ventilation and network for DomusVox's building services: radiators, boilers, manifolds,
@@ -285,5 +286,6 @@ export const serviceIconDrawers: Record<string, DrawFn> = {
   radiator: drawRadiator, towel_radiator: drawRadiator, infrared_panel: drawRadiator, outside_air_grille: drawRadiator,
   underfloor_manifold: drawServiceBox, gas_boiler: drawServiceBox, floor_boiler: drawServiceBox, ventilation_unit: drawServiceBox,
   heat_pump_outdoor: drawFanBox, wall_fan: drawFanBox, air_valve: drawRound,
+  solar_module: drawSolarModule,
   network_socket: drawSocket, phone_socket: drawSocket, wifi_access_point: drawRound, router: drawServiceBox, network_switch: drawServiceBox, nas: drawServiceBox,
 };
