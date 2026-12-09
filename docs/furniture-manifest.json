@@ -427,7 +427,7 @@
     },
     {
       "id": "sink_k",
-      "name": "Sink",
+      "name": "Kitchen Sink",
       "category": "Kitchen",
       "dimensionsCm": {
         "width": 60,
@@ -518,7 +518,7 @@
     },
     {
       "id": "sink_b",
-      "name": "Sink",
+      "name": "Bathroom Sink",
       "category": "Bathroom",
       "dimensionsCm": {
         "width": 60,
@@ -2728,7 +2728,7 @@
     },
     {
       "id": "wall_sconce_outdoor",
-      "name": "Wall Sconce",
+      "name": "Outdoor Wall Sconce",
       "category": "Outdoor Lighting",
       "dimensionsCm": {
         "width": 20,
@@ -2962,7 +2962,7 @@
     },
     {
       "id": "sym_ceiling_light",
-      "name": "Ceiling Light",
+      "name": "Ceiling Light (Electrical)",
       "category": "Electrical",
       "dimensionsCm": {
         "width": 20,
@@ -2975,7 +2975,7 @@
     },
     {
       "id": "sym_recessed_light",
-      "name": "Recessed Light",
+      "name": "Recessed Light (Electrical)",
       "category": "Electrical",
       "dimensionsCm": {
         "width": 15,
@@ -2988,7 +2988,7 @@
     },
     {
       "id": "sym_pendant",
-      "name": "Pendant Light",
+      "name": "Pendant Light (Electrical)",
       "category": "Electrical",
       "dimensionsCm": {
         "width": 18,

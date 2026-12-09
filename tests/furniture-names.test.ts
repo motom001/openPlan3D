@@ -22,3 +22,17 @@ it('covers every built-in and import-preview ID without changing catalog data', 
   expect(undoMessage('Added custom {private}', 'pt')).toBe('Added custom {private}');
   expect(JSON.stringify(furnitureCatalog)).toBe(before);
 });
+
+it('gives every catalog object its own name in each language', () => {
+  // Two cards both called "Deckenleuchte" (the lamp and the electrical plan symbol) read as a duplicate.
+  for (const language of locales) {
+    const seen = new Map<string, string>();
+    for (const item of furnitureCatalog) {
+      const name = furnitureName(item.id, language).toLocaleLowerCase(language);
+      expect(seen.get(name), `${language}: "${name}" is ${seen.get(name)} and ${item.id}`).toBeUndefined();
+      seen.set(name, item.id);
+    }
+  }
+  expect(furnitureName('sym_ceiling_light', 'de')).toBe('Deckenleuchte (Elektro)');
+  expect(furnitureName('ceiling_light', 'de')).toBe('Deckenleuchte');
+});
