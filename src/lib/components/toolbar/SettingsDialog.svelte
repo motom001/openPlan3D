@@ -5,6 +5,7 @@
   import { projectSettings } from '$lib/stores/settings';
   import type { ProjectSettings } from '$lib/stores/settings';
   import { showsFloorsBelow } from '$lib/utils/floorsBelow';
+  import { keepsFloorView } from '$lib/utils/floorViewKeeping';
   import NorthControls from '$lib/components/sidebar/NorthControls.svelte';
   import { currentProject, updateProjectDescription, updateProjectName } from '$lib/stores/project';
   import type { Project } from '$lib/models/types';
@@ -352,8 +353,8 @@
                     <input
                       type="checkbox"
                       aria-describedby="settings-keep-floor-view-help"
-                      checked={!!settings.keepViewOnFloorChange}
-                      onchange={(e) => updateSetting('keepViewOnFloorChange', (e.target as HTMLInputElement).checked)}
+                      checked={keepsFloorView(settings)}
+                      onchange={(e) => updateSetting('keepFloorView', (e.target as HTMLInputElement).checked)}
                       class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
                         before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
                     />

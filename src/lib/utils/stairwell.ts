@@ -82,6 +82,31 @@ export function openingsFromBelow(floors: Floor[], floorId: string): Point[][] {
   return stairOpenings(floors, floorId).filter(ring => !own.has(key(ring)));
 }
 
+/** The floor directly above, by elevation. */
+function floorAbove(floors: Floor[], floorId: string): Floor | undefined {
+  const entries = floorElevations(sameBuildingFloors(floors, floorId));
+  const index = entries.findIndex(entry => entry.floor.id === floorId);
+  return index >= 0 ? entries[index + 1]?.floor : undefined;
+}
+
+/**
+ * The Down stairs of the floor above that land on this floor, turned into the Up stairs this floor
+ * sees: the same flight, so the same footprint, only the arrow and caption read "UP". A stair set in
+ * the upper floor shows in the floor it leads to without being drawn twice. Stairs this floor already
+ * draws over the same footprint are left out, and so is one that stops short of this floor (its own
+ * height). Shown only; they stay stairs of the floor above.
+ */
+export function stairsFromAbove(floors: Floor[], floorId: string): Stair[] {
+  floors = sameBuildingFloors(floors, floorId);
+  const floor = floors.find(f => f.id === floorId), above = floorAbove(floors, floorId);
+  if (!floor || !above) return [];
+  const key = (ring: Point[]) => ring.map(p => `${Math.round(p.x)},${Math.round(p.y)}`).sort().join(' ');
+  const own = new Set((floor.stairs ?? []).filter(s => s.direction !== 'down').map(s => key(stairFootprint(s))));
+  return (above.stairs ?? [])
+    .filter(s => s.direction === 'down' && reachesNeighbour(floors, above.id, { ...s, closedAbove: false }) && !own.has(key(stairFootprint(s))))
+    .map(s => ({ ...s, direction: 'up' as const }));
+}
+
 /** The holes in this floor's ceiling: the footprints of its Up stairs that reach the floor above. */
 export function ceilingOpenings(floors: Floor[], floorId: string): Point[][] {
   floors = sameBuildingFloors(floors, floorId);

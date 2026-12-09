@@ -374,7 +374,8 @@ Bay 200×150cm).
 - Each floor has its own plan view: a floor is fitted to the canvas the first
   time you open it and comes back with the pan and zoom you left it with. To
   compare storeys in place, turn on **Settings → Appearance → Navigation →
-  Keep the view when changing floors**: the plan then keeps its pan and zoom
+  Keep the view when changing floors** (on by default when the editor is
+  embedded in a host app): the plan then keeps its pan and zoom
   whenever the current floor changes (the floor list, **Add Floor**, **Move to
   floor**, removing a floor, Undo).
 - Building on a layout you already drew:
@@ -522,6 +523,10 @@ columns; **Column Properties** has Shape, Diameter or Side Length, and colours.
   with its own height stays on its floor at one end (the foot of an Up stair,
   the head of a Down stair), so in 3D it can stop short of the next floor or
   pass it.
+- A Down stair that reaches the floor below also shows on that floor, at the
+  same spot, as the Up stair it is from there ("UP"), drawn lighter. It stays
+  a stair of the upper floor: select and change it there. A stair the lower
+  floor already has at the same spot is not drawn twice.
 - **Flip stair**, in Stair Properties and on the small toolbar over a selected
   stair, mirrors an L-Shaped stair so it turns the other way. It also moves a
   U-Shaped stair's return flight to the other side and makes a Spiral wind the
@@ -771,7 +776,7 @@ menu) has four tabs:
   print sheet and library thumbnails look the same in either theme, and the 3D
   view keeps its own sky (**Lighting Controls → Time of Day → night** gives a
   dark scene). The Command Palette (Ctrl+K) also has **Theme: Light**,
-  **Theme: Dark** and **Theme: System**. Under **Navigation**, **Swap the mouse buttons in 3D** ("Drag with the left button to pan and with the right button to orbit.") and **Keep the view when changing floors** ("The plan keeps its pan and zoom. The 3D view keeps its position and direction and follows the height of the floor."). Both are off by default and stored in the browser, not in the project.
+  **Theme: Dark** and **Theme: System**. Under **Navigation**, **Swap the mouse buttons in 3D** ("Drag with the left button to pan and with the right button to orbit.") and **Keep the view when changing floors** ("The plan keeps its pan and zoom. The 3D view keeps its position and direction and follows the height of the floor."). Both are off by default (the second is on by default when the editor is embedded in a host app) and stored in the browser, not in the project.
 - **AI**: **Gemini API Key** ("Required for AI-powered photorealistic
   rendering. Your key is stored locally in your browser only - never sent to
   our servers.") and optional **OpenAI API Key** / provider settings. Only

@@ -45,7 +45,7 @@
   import { ceilingOpenings, groundWithOpenings, holesInside, slabPieces, stairOpenings, stairwellView } from '$lib/utils/stairwell';
   import { spiralRiserAngle, stairFlights } from '$lib/utils/stairPlanGeometry';
   import { framingContext, shouldFrameScene, type FramingContext } from '$lib/utils/sceneFraming';
-  import { keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
+  import { keepsFloorView, keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
   import { WalkthroughMotion } from '$lib/utils/walkthroughMotion';
   import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
   import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
@@ -2312,7 +2312,7 @@
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
     const context = framingContext(project, currentFloor, showAllFloors);
     // With "Keep the view when changing floors", another floor keeps the viewpoint and only follows the floor's height.
-    if (keepsViewpoint(get(projectSettings).keepViewOnFloorChange, framedContext, context)) {
+    if (keepsViewpoint(keepsFloorView(get(projectSettings)), framedContext, context)) {
       orbitGlide = null;
       raiseViewpoint(camera.position, controls.target, activeFloorElevation - previousElevation);
       controls.update();

@@ -60,7 +60,7 @@
   import { projectSettings, formatLength, formatArea } from '$lib/stores/settings';
   import { drawnWallEnd, drawnWallStatedLength, planStatedWallResize } from '$lib/utils/wallClearSpan';
   import { laserMeter } from '$lib/stores/laserMeter';
-  import { keepsPlanView } from '$lib/utils/floorViewKeeping';
+  import { keepsFloorView, keepsPlanView } from '$lib/utils/floorViewKeeping';
   import type { ProjectSettings } from '$lib/stores/settings';
   import SnapMenu from './SnapMenu.svelte';
   import { areaSummaryOpen } from '$lib/stores/panelState';
@@ -68,7 +68,7 @@
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
   import { drawWall as _drawWall, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, drawStairOpenings as _drawStairOpenings, drawHostMarks, entourageAspect } from '$lib/utils/canvasRenderer';
-  import { openingsFromBelow, stairOpenings } from '$lib/utils/stairwell';
+  import { openingsFromBelow, stairOpenings, stairsFromAbove } from '$lib/utils/stairwell';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { hostShow, findPlanElement, selectPlanElement } from '$lib/stores/hostLinks'; import { hostOverlay, EMPTY_OVERLAY, type HostOverlay } from '$lib/stores/hostOverlay'; import { drawHostOverlayUnder, drawHostOverlayOver } from '$lib/utils/overlay2d';
   import { rain } from '$lib/stores/rain';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
@@ -1667,6 +1667,16 @@
     }
 
     // Stairs
+    if (showStairs) {
+      // A Down stair set on the floor above lands here: shown as the Up stair it is from this floor,
+      // subdued, since it is edited on the floor above.
+      const fromAbove = stairsFromAbove(get(currentProject)?.floors ?? [floor], floor.id);
+      if (fromAbove.length) {
+        ctx.save(); ctx.globalAlpha *= .6;
+        for (const stair of fromAbove) drawStair(stair, false);
+        ctx.restore();
+      }
+    }
     if (showStairs && floor.stairs) {
       for (const stair of floor.stairs) {
         drawStair(stair, isSelected(stair.id));
@@ -2070,7 +2080,7 @@
       if (viewKey !== activeViewKey) {
         if (activeViewKey) floorViews.set(activeViewKey, { x: camX, y: camY, zoom, minimumZoom, fitted: initialFitDone });
         // With "Keep the view when changing floors" (#161), another floor leaves pan and zoom where they are.
-        const keepView = keepsPlanView(get(projectSettings).keepViewOnFloorChange, activeViewKey, viewKey);
+        const keepView = keepsPlanView(keepsFloorView(get(projectSettings)), activeViewKey, viewKey);
         activeViewKey = viewKey;
         const saved = viewKey && !keepView ? floorViews.get(viewKey) : undefined;
         if (!keepView) {

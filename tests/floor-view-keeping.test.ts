@@ -3,7 +3,8 @@ import { get } from 'svelte/store';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { activeFloor, addFloor, addFurniture, currentProject, loadProject, moveSelectionToFloor, redo, removeFloor, setActiveFloor, undo } from '$lib/stores/project';
 import { projectSettings } from '$lib/stores/settings';
-import { keepsPlanView, keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
+import { keepsFloorView, keepsPlanView, keepsViewpoint, raiseViewpoint } from '$lib/utils/floorViewKeeping';
+import { migrateSettings } from '$lib/stores/settings';
 import { framingContext, shouldFrameScene, type FramingContext } from '$lib/utils/sceneFraming';
 import { floorElevations } from '$lib/utils/floors';
 import { benchmarkProject } from './fixtures/render-benchmark';
@@ -12,6 +13,23 @@ import { benchmarkProject } from './fixtures/render-benchmark';
 
 const key = (project: string, floor: string) => JSON.stringify([project, floor]);
 const home: FramingContext = { projectId: 'home', floorId: 'ground', stacked: false };
+
+describe('the option', () => {
+  it('is on inside a host app and off on its own until chosen', () => {
+    expect(keepsFloorView({}, true)).toBe(true);
+    expect(keepsFloorView({}, false)).toBe(false);
+    expect(keepsFloorView({ keepFloorView: false }, true)).toBe(false);
+    expect(keepsFloorView({ keepFloorView: true }, false)).toBe(true);
+  });
+
+  it('keeps an older choice of "on" and drops the old default "off"', () => {
+    const base = get(projectSettings);
+    expect(migrateSettings({ ...base, keepFloorView: undefined, keepViewOnFloorChange: true }).keepFloorView).toBe(true);
+    const old = migrateSettings({ ...base, keepFloorView: undefined, keepViewOnFloorChange: false });
+    expect(old.keepFloorView).toBeUndefined();
+    expect('keepViewOnFloorChange' in old).toBe(false);
+  });
+});
 
 describe('the plan view', () => {
   it('is kept for another floor of the same project, only with the option on', () => {
@@ -81,7 +99,7 @@ it('covers the floor selector, adding and removing a floor, Move to floor and Un
     const view = () => {
       const project = get(currentProject), floor = get(activeFloor);
       if (!project || !floor) return;
-      const option = get(projectSettings).keepViewOnFloorChange;
+      const option = keepsFloorView(get(projectSettings));
       const nextKey = JSON.stringify([project.id, floor.id]);
       if (nextKey !== planKey && keepsPlanView(option, planKey, nextKey)) kept2D.push(step);
       planKey = nextKey;
@@ -92,7 +110,7 @@ it('covers the floor selector, adding and removing a floor, Move to floor and Un
       framed = context; elevation = nextElevation;
     };
     const act = (name: string, action: () => void) => { step = name; action(); };
-    projectSettings.update(settings => ({ ...settings, keepViewOnFloorChange: enabled }));
+    projectSettings.update(settings => ({ ...settings, keepFloorView: enabled }));
     loadProject(structuredClone(benchmarkProject('medium')));
     const stop = activeFloor.subscribe(floor => { if (floor) view(); });
     try {

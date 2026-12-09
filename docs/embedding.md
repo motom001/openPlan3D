@@ -26,6 +26,7 @@ named at build time: `PUBLIC_EMBED_ALLOWED_ORIGINS=https://home.example,https://
 - Opening other projects, other planners, sharing with an assistant and imports are hidden; the
   host app owns its plans. Exports (PNG, SVG, DXF, PDF, JSON) stay.
 - The plan is still autosaved in the browser, so nothing is lost if the host does not answer.
+- Changing floors keeps the plan's pan and zoom and the 3D viewpoint (**Keep the view when changing floors** is on unless the person turned it off), and the 3D view of an upper floor shows the floors below it.
 
 ## Messages
 

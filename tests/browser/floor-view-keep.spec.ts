@@ -27,7 +27,7 @@ async function keepView(page: Page, on: boolean) {
   await expect(option).toHaveAccessibleDescription("Useful to compare floors at the same spot, such as what lies above a room. The plan keeps its section and zoom; the 3D view keeps its position and direction and follows the floor's height.");
   await option.setChecked(on);
   await dialog.getByRole('button', { name: 'Close settings', exact: true }).click();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('o3d_settings')!).keepViewOnFloorChange)).toBe(on);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('o3d_settings')!).keepFloorView)).toBe(on);
 }
 const selectFloor = (page: Page, id: string) => page.getByRole('combobox', { name: 'Current floor', exact: true }).selectOption(id);
 
