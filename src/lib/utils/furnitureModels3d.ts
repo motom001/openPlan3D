@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { FurnitureDef } from './furnitureCatalog';
 import { proceduralMountOffset } from './furnitureElevation';
+import { createServiceModel } from './serviceModels3d';
 
 // Helper to darken/lighten colors
 function adjustColor(color: string, factor: number): number {
@@ -227,8 +228,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'metal_fence':
       createMetalFence(group, w, d, h, color);
       break;
-    case 'hearth_plate': createHearthPlate(group, w, d, h); break;
-    case 'security_camera': createSecurityCamera(group, w, d, h, color); break;
+    case 'hearth_plate': createHearthPlate(group, w, d, h); break; case 'security_camera': createSecurityCamera(group, w, d, h, color); break;
     case 'hedge_row': createHedge(group, w, d, h, color); break;
     case 'flower_bed': createFlowerBed(group, w, d, h); break;
     case 'boulder': createBoulder(group, w, d, h, color); break;
@@ -342,7 +342,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       createArbor(group, w, d, h, color);
       break;
     default:
-      // Fallback to simple box
+      if (createServiceModel(catalogId, group, w, d, h, color)) break; // heating and ventilation
       const geometry = new THREE.BoxGeometry(w, h, d);
       const material = createMaterial(color);
       const mesh = new THREE.Mesh(geometry, material);

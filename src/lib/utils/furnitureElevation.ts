@@ -27,6 +27,14 @@ const MOUNTED: Record<string, (height: number) => number> = {
   kitchen_upper_low: () => 180,
   kitchen_upper_corner: () => 145,
   security_camera: () => 220,
+  radiator: () => 15,
+  towel_radiator: () => 20,
+  infrared_panel: () => 120,
+  underfloor_manifold: () => 30,
+  gas_boiler: () => 120,
+  wall_fan: () => 200,
+  air_valve: height => 260 - height,
+  outside_air_grille: () => 220,
 };
 
 /**

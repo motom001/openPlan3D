@@ -106,6 +106,19 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'security_camera', name: 'Security Camera', category: 'Electrical', icon: '📹', color: '#e5e7eb', width: 12, depth: 28, height: 14 },
   { id: 'hearth_plate', name: 'Hearth Glass Plate', category: 'Living Room', icon: '⬜', color: '#cfe3ea', width: 100, depth: 80, height: 1 },
 
+  // Heating and ventilation: radiators, boilers and manifolds on the wall, fans and units (DomusVox building services)
+  { id: 'radiator', name: 'Radiator', category: 'Heating', icon: '🔥', color: '#f1f5f9', width: 100, depth: 12, height: 60 },
+  { id: 'towel_radiator', name: 'Towel Radiator', category: 'Heating', icon: '🔥', color: '#f1f5f9', width: 60, depth: 10, height: 120 },
+  { id: 'infrared_panel', name: 'Infrared Heater', category: 'Heating', icon: '🔥', color: '#f8fafc', width: 60, depth: 3, height: 100 },
+  { id: 'underfloor_manifold', name: 'Underfloor Heating Manifold', category: 'Heating', icon: '🔥', color: '#e5e7eb', width: 55, depth: 11, height: 70 },
+  { id: 'gas_boiler', name: 'Gas Boiler', category: 'Heating', icon: '🔥', color: '#f8fafc', width: 44, depth: 35, height: 72 },
+  { id: 'floor_boiler', name: 'Floor-standing Boiler', category: 'Heating', icon: '🔥', color: '#e2e8f0', width: 70, depth: 90, height: 130 },
+  { id: 'heat_pump_outdoor', name: 'Heat Pump Outdoor Unit', category: 'Heating', icon: '🔥', color: '#e5e7eb', width: 110, depth: 45, height: 90 },
+  { id: 'wall_fan', name: 'Wall Fan', category: 'Ventilation', icon: '💨', color: '#f8fafc', width: 20, depth: 8, height: 20 },
+  { id: 'ventilation_unit', name: 'Ventilation Unit', category: 'Ventilation', icon: '💨', color: '#f1f5f9', width: 75, depth: 60, height: 85 },
+  { id: 'air_valve', name: 'Air Valve', category: 'Ventilation', icon: '💨', color: '#f8fafc', width: 16, depth: 16, height: 5 },
+  { id: 'outside_air_grille', name: 'Outside Air Grille', category: 'Ventilation', icon: '💨', color: '#9ca3af', width: 25, depth: 5, height: 25 },
+
   // Outdoor Furniture
   { id: 'patio_table', name: 'Patio Table', category: 'Outdoor Furniture', icon: '🪑', color: '#92400e', width: 120, depth: 120, height: 75 },
   { id: 'patio_chair', name: 'Patio Chair', category: 'Outdoor Furniture', icon: '🪑', color: '#a16207', width: 55, depth: 55, height: 85 },

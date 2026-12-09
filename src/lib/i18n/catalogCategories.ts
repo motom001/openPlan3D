@@ -16,6 +16,8 @@ export const catalogCategoryLabels: Record<string, TranslationKey> = {
   "Structures": "catalogCategories.structures",
   "Electrical": "catalogCategories.electrical",
   "Plumbing": "catalogCategories.plumbing",
+  "Heating": "catalogCategories.heating",
+  "Ventilation": "catalogCategories.ventilation",
   "Garage": "catalogCategories.garage",
   "Garden Structures": "catalogCategories.gardenStructures",
   "Imported": "catalogCategories.imported",

@@ -44,6 +44,8 @@ export const objectKinds: readonly ObjectHeading[] = [
   { id: 'storage', label: 'objectBrowse.kind.storage', furniture: ['bookshelf', 'storage', 'tv_stand', 'dresser', 'wardrobe', 'nightstand', 'counter', 'tool_cabinet', 'kitchen_upper', 'kitchen_upper_double', 'kitchen_upper_low', 'kitchen_upper_corner', 'kitchen_corner', 'kitchen_corner_round'] },
   { id: 'appliances', label: 'objectBrowse.kind.appliances', furniture: ['fridge', 'stove', 'oven', 'dishwasher', 'washer_dryer', 'television', 'bbq_grill', 'computer_screen', 'range_hood', 'fridge_small', 'fridge_builtin', 'microwave', 'coffee_machine', 'blender', 'toaster', 'speaker', 'speaker_small', 'washer', 'dryer', 'laptop'] },
   { id: 'plumbing', label: 'catalogCategories.plumbing', furniture: ['sink_k', 'sink_b', 'toilet', 'bathtub', 'shower', 'sym_water_supply', 'sym_drain', 'sym_water_heater', 'sym_washer_hookup', 'sym_gas_line'] },
+  { id: 'heating', label: 'catalogCategories.heating', furniture: ['radiator', 'towel_radiator', 'infrared_panel', 'underfloor_manifold', 'gas_boiler', 'floor_boiler', 'heat_pump_outdoor'] },
+  { id: 'ventilation', label: 'catalogCategories.ventilation', furniture: ['wall_fan', 'ventilation_unit', 'air_valve', 'outside_air_grille'] },
   { id: 'lighting', label: 'catalogCategories.lighting', furniture: ['ceiling_light', 'chandelier', 'pendant_light', 'recessed_light', 'floor_lamp', 'table_lamp', 'wall_sconce',
     'lamp_post', 'lamp_post_double', 'bollard_light', 'wall_sconce_outdoor', 'spot_light_outdoor', 'string_lights', 'solar_path_light', 'flood_light'] },
   { id: 'electrical', label: 'catalogCategories.electrical', furniture: ['sym_outlet', 'sym_switch', 'sym_ceiling_light', 'sym_recessed_light', 'sym_pendant', 'sym_ceiling_fan', 'sym_junction', 'sym_smoke', 'sym_panel', 'security_camera'] },
@@ -65,12 +67,13 @@ export const objectKinds: readonly ObjectHeading[] = [
 
 export const objectRooms: readonly ObjectHeading[] = [
   { id: 'living', label: 'catalogCategories.living', furniture: ['sofa', 'corner_sofa', 'loveseat', 'chair', 'coffee_table', 'side_table', 'table', 'tv_stand', 'television', 'bookshelf', 'storage', 'fireplace',
-    'rug', 'round_rug', 'floor_lamp', 'table_lamp', 'ceiling_light', 'floor_plant', 'potted_plant', 'curtain', 'sheer_curtain', 'wall_art', 'clock', 'sofa_chaise', 'ottoman', 'speaker', 'speaker_small', 'hearth_plate'] },
+    'rug', 'round_rug', 'floor_lamp', 'table_lamp', 'ceiling_light', 'floor_plant', 'potted_plant', 'curtain', 'sheer_curtain', 'wall_art', 'clock', 'sofa_chaise', 'ottoman', 'speaker', 'speaker_small', 'hearth_plate', 'radiator', 'infrared_panel'] },
   { id: 'bedroom', label: 'catalogCategories.bedroom', furniture: ['bed_queen', 'bed_twin', 'nightstand', 'dresser', 'wardrobe', 'chair', 'table_lamp', 'ceiling_light',
-    'rug', 'round_rug', 'mirror', 'curtain', 'sheer_curtain', 'wall_art'] },
+    'rug', 'round_rug', 'mirror', 'curtain', 'sheer_curtain', 'wall_art', 'radiator'] },
   { id: 'kitchen', label: 'catalogCategories.kitchen', furniture: ['fridge', 'stove', 'oven', 'dishwasher', 'sink_k', 'counter', 'table', 'dining_chair', 'bar_stool', 'bar_stool_back', 'pendant_light', 'recessed_light', 'range_hood', 'kitchen_upper', 'kitchen_upper_double', 'kitchen_upper_low', 'kitchen_upper_corner', 'kitchen_corner', 'kitchen_corner_round', 'kitchen_bar', 'kitchen_bar_end', 'fridge_small', 'fridge_builtin', 'microwave', 'coffee_machine', 'blender', 'toaster'] },
   { id: 'dining', label: 'roomChoices.dining', furniture: ['dining_table', 'dining_chair', 'bar_stool', 'bar_stool_back', 'storage', 'chandelier', 'pendant_light', 'rug', 'curtain', 'sheer_curtain', 'wall_art', 'kitchen_bar'] },
-  { id: 'bathroom', label: 'catalogCategories.bathroom', furniture: ['toilet', 'sink_b', 'bathtub', 'shower', 'washer_dryer', 'mirror', 'storage', 'wall_sconce', 'recessed_light', 'potted_plant'] },
+  { id: 'bathroom', label: 'catalogCategories.bathroom', furniture: ['toilet', 'sink_b', 'bathtub', 'shower', 'washer_dryer', 'mirror', 'storage', 'wall_sconce', 'recessed_light', 'potted_plant', 'towel_radiator', 'wall_fan', 'air_valve'] },
+  { id: 'utility', label: 'objectBrowse.room.utility', furniture: ['gas_boiler', 'floor_boiler', 'underfloor_manifold', 'ventilation_unit', 'outside_air_grille', 'air_valve', 'storage'] },
   { id: 'laundry', label: 'objectBrowse.room.laundry', furniture: ['washer_dryer', 'counter', 'storage', 'ceiling_light', 'washer', 'dryer'] },
   { id: 'office', label: 'roomChoices.office', furniture: ['desk', 'office_chair', 'bookshelf', 'storage', 'table_lamp', 'floor_lamp', 'rug', 'wall_art', 'clock', 'potted_plant', 'computer_screen', 'desk_corner', 'laptop'] },
   { id: 'hallway', label: 'objectBrowse.room.hallway', furniture: ['runner_rug', 'mirror', 'side_table', 'storage', 'wall_art', 'clock', 'wall_sconce', 'ceiling_light', 'hanging_plant', 'potted_plant', 'security_camera'] },
@@ -81,7 +84,7 @@ export const objectRooms: readonly ObjectHeading[] = [
     'greenhouse', 'greenhouse_small', 'trellis', 'arbor', 'shed', 'compost_bin', 'rain_barrel', 'downpipe', 'bird_bath', 'fountain', 'statue', 'statue_column', 'obelisk',
     'bench_outdoor', 'stepping_stones', 'solar_path_light', 'spot_light_outdoor'] },
   { id: 'yard', label: 'objectBrowse.room.yard', furniture: [...lawns, ...paths, 'gravel_area', 'driveway', ...fences, 'hedge_row', 'mailbox', 'outdoor_sign',
-    'lamp_post', 'lamp_post_double', 'bollard_light', 'flood_light', 'solar_path_light', 'sandbox', 'shed', 'tent', 'campfire'] },
+    'lamp_post', 'lamp_post_double', 'bollard_light', 'flood_light', 'solar_path_light', 'sandbox', 'shed', 'tent', 'campfire', 'heat_pump_outdoor'] },
   { id: 'pool', label: 'catalogCategories.poolSpa', furniture: [...pools, 'lounger', 'umbrella', 'deck_patio'] },
 ];
 
