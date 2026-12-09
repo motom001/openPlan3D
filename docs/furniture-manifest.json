@@ -3045,10 +3045,10 @@
       "dimensionsCm": {
         "width": 40,
         "depth": 15,
-        "height": 0
+        "height": 65
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
