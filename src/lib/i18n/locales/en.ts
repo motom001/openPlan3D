@@ -917,6 +917,7 @@ export const en = {
   "catalogCategories.plumbing": "Plumbing",
   "catalogCategories.heating": "Heating",
   "catalogCategories.ventilation": "Ventilation",
+  "catalogCategories.network": "Network",
   "catalogCategories.garage": "Garage",
   "catalogCategories.gardenStructures": "Garden Structures",
   "catalogCategories.imported": "Imported",

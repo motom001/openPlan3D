@@ -917,6 +917,7 @@ export const zh = {
   "catalogCategories.plumbing": "给排水",
   "catalogCategories.heating": "供暖",
   "catalogCategories.ventilation": "通风",
+  "catalogCategories.network": "网络",
   "catalogCategories.garage": "车库",
   "catalogCategories.gardenStructures": "花园构筑物",
   "catalogCategories.imported": "已导入",

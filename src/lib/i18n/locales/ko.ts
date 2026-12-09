@@ -917,6 +917,7 @@ export const ko = {
   "catalogCategories.plumbing": "배관",
   "catalogCategories.heating": "난방",
   "catalogCategories.ventilation": "환기",
+  "catalogCategories.network": "네트워크",
   "catalogCategories.garage": "차고",
   "catalogCategories.gardenStructures": "정원 구조물",
   "catalogCategories.imported": "가져온 항목",

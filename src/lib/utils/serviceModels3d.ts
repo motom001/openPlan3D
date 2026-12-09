@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /*
- * Heating and ventilation for DomusVox's building services: radiators, boilers, manifolds,
- * fans and units, as 3D models and plan icons. Each model stands on its own bottom (y = 0)
+ * Heating, ventilation and network for DomusVox's building services: radiators, boilers, manifolds,
+ * fans, units, sockets and network gear, as 3D models and plan icons. Each model stands on its own bottom (y = 0)
  * with its back to the wall at -Z; the elevation lifts the wall-hung ones to their usual height.
  */
 
@@ -174,6 +174,53 @@ function createAirGrille(group: THREE.Group, w: number, d: number, h: number, co
   }
 }
 
+/** Wall socket (network or phone): a square frame with a small port opening. */
+function createWallSocket(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const body = createMaterial(color || '#f8fafc', 0.4, 0.05);
+  const dark = createMaterial('#1f2937', 0.6, 0.1);
+  addBox(group, body, w, h, d, 0, 0, 0);
+  addBox(group, dark, w * 0.3, h * 0.22, 0.3, -w * 0.18, h * 0.32, d / 2 + 0.15);
+  addBox(group, dark, w * 0.3, h * 0.22, 0.3, w * 0.18, h * 0.32, d / 2 + 0.15);
+}
+
+/** Ceiling access point: a flat round puck with a status light, hanging from the ceiling. */
+function createAccessPoint(group: THREE.Group, w: number, _d: number, h: number, color: string): void {
+  const body = createMaterial(color || '#f8fafc', 0.35, 0.05);
+  addRod(group, body, w / 2, h * 0.8, 0, 0, 0);
+  addRod(group, body, w * 0.42, h * 0.2, 0, h * 0.8, 0);
+  const led = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.08, w * 0.08, 0.2, 16), glowMaterial('#38bdf8', 0.9));
+  led.position.set(0, -0.1, 0); group.add(led);
+}
+
+/** Upright router: a slim casing on a foot with two antennas and a row of status lights. */
+function createRouter(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const body = createMaterial(color || '#e5e7eb', 0.4, 0.1);
+  const red = createMaterial('#b91c1c', 0.5, 0.1);
+  addBox(group, red, w * 0.8, h * 0.06, d * 1.6, 0, 0, 0); // foot
+  addBox(group, body, w, h * 0.94, d, 0, h * 0.06, 0);
+  for (let i = 0; i < 5; i++) {
+    const led = new THREE.Mesh(new THREE.BoxGeometry(w * 0.06, 0.4, 0.2), glowMaterial('#22c55e', 0.8));
+    led.position.set(-w * 0.3 + i * w * 0.12, h * 0.85, d / 2 + 0.1); group.add(led);
+  }
+}
+
+/** Network switch: a flat box with a row of ports on the front. */
+function createNetworkSwitch(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const body = createMaterial(color || '#475569', 0.45, 0.4);
+  const dark = createMaterial('#0f172a', 0.6, 0.1);
+  addBox(group, body, w, h, d, 0, 0, 0);
+  const ports = Math.max(4, Math.min(24, Math.round(w / 2.4)));
+  for (let i = 0; i < ports; i++) addBox(group, dark, w * 0.6 / ports, h * 0.5, 0.3, -w * 0.38 + (i + 0.5) * (w * 0.76) / ports, h * 0.25, d / 2 + 0.15);
+}
+
+/** Network storage: a dark box with two drive bays on the front. */
+function createNas(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const body = createMaterial(color || '#1f2937', 0.5, 0.3);
+  const bay = createMaterial('#374151', 0.4, 0.3);
+  addBox(group, body, w, h, d, 0, 0, 0);
+  for (const x of [-w * 0.2, w * 0.2]) addBox(group, bay, w * 0.36, h * 0.8, 0.4, x, h * 0.1, d / 2 + 0.2);
+}
+
 const MODELS: Record<string, (group: THREE.Group, w: number, d: number, h: number, color: string) => void> = {
   radiator: createPanelRadiator,
   towel_radiator: createTowelRadiator,
@@ -186,9 +233,15 @@ const MODELS: Record<string, (group: THREE.Group, w: number, d: number, h: numbe
   ventilation_unit: createVentilationUnit,
   air_valve: createAirValve,
   outside_air_grille: createAirGrille,
+  network_socket: createWallSocket,
+  phone_socket: createWallSocket,
+  wifi_access_point: createAccessPoint,
+  router: createRouter,
+  network_switch: createNetworkSwitch,
+  nas: createNas,
 };
 
-/** Builds the heating or ventilation model for a catalog id into the group; false for any other id. */
+/** Builds the heating, ventilation or network model for a catalog id into the group; false for any other id. */
 export function createServiceModel(catalogId: string, group: THREE.Group, w: number, d: number, h: number, color: string): boolean {
   const build = MODELS[catalogId];
   if (!build) return false;
@@ -221,9 +274,16 @@ const drawRound: DrawFn = (ctx, w, d) => {
   ctx.beginPath(); ctx.ellipse(0, 0, w / 4, d / 4, 0, 0, Math.PI * 2); ctx.stroke();
 };
 
-/** Plan icons of the heating and ventilation items. */
+/** Wall socket from above: a small box with a triangle pointing into the room (data outlet symbol). */
+const drawSocket: DrawFn = (ctx, w, d) => {
+  ctx.fillRect(-w / 2, -d / 2, w, d); ctx.strokeRect(-w / 2, -d / 2, w, d);
+  ctx.beginPath(); ctx.moveTo(-w / 2, d / 2); ctx.lineTo(0, d / 2 + w * 0.6); ctx.lineTo(w / 2, d / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+};
+
+/** Plan icons of the heating, ventilation and network items. */
 export const serviceIconDrawers: Record<string, DrawFn> = {
   radiator: drawRadiator, towel_radiator: drawRadiator, infrared_panel: drawRadiator, outside_air_grille: drawRadiator,
   underfloor_manifold: drawServiceBox, gas_boiler: drawServiceBox, floor_boiler: drawServiceBox, ventilation_unit: drawServiceBox,
   heat_pump_outdoor: drawFanBox, wall_fan: drawFanBox, air_valve: drawRound,
+  network_socket: drawSocket, phone_socket: drawSocket, wifi_access_point: drawRound, router: drawServiceBox, network_switch: drawServiceBox, nas: drawServiceBox,
 };

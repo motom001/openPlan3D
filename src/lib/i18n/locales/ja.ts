@@ -917,6 +917,7 @@ export const ja = {
   "catalogCategories.plumbing": "給排水設備",
   "catalogCategories.heating": "暖房",
   "catalogCategories.ventilation": "換気",
+  "catalogCategories.network": "ネットワーク",
   "catalogCategories.garage": "ガレージ",
   "catalogCategories.gardenStructures": "庭の構造物",
   "catalogCategories.imported": "読み込んだ項目",

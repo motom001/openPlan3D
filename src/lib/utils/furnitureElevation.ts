@@ -35,6 +35,9 @@ const MOUNTED: Record<string, (height: number) => number> = {
   wall_fan: () => 200,
   air_valve: height => 260 - height,
   outside_air_grille: () => 220,
+  network_socket: () => 30,
+  phone_socket: () => 30,
+  wifi_access_point: height => 260 - height,
 };
 
 /**

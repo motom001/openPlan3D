@@ -118,6 +118,13 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'ventilation_unit', name: 'Ventilation Unit', category: 'Ventilation', icon: '💨', color: '#f1f5f9', width: 75, depth: 60, height: 85 },
   { id: 'air_valve', name: 'Air Valve', category: 'Ventilation', icon: '💨', color: '#f8fafc', width: 16, depth: 16, height: 5 },
   { id: 'outside_air_grille', name: 'Outside Air Grille', category: 'Ventilation', icon: '💨', color: '#9ca3af', width: 25, depth: 5, height: 25 },
+  // Network: sockets on the wall, access point on the ceiling, router, switch and storage (DomusVox network topic)
+  { id: 'network_socket', name: 'Network Socket (LAN)', category: 'Network', icon: '🔌', color: '#f8fafc', width: 8, depth: 2, height: 8 },
+  { id: 'phone_socket', name: 'Phone Socket', category: 'Network', icon: '📞', color: '#f8fafc', width: 8, depth: 2, height: 8 },
+  { id: 'wifi_access_point', name: 'Wi-Fi Access Point', category: 'Network', icon: '📶', color: '#f8fafc', width: 20, depth: 20, height: 4 },
+  { id: 'router', name: 'Router with Wi-Fi', category: 'Network', icon: '📶', color: '#e5e7eb', width: 24, depth: 5, height: 20 },
+  { id: 'network_switch', name: 'Network Switch', category: 'Network', icon: '🔀', color: '#475569', width: 20, depth: 12, height: 3 },
+  { id: 'nas', name: 'Network Storage (NAS)', category: 'Network', icon: '💾', color: '#1f2937', width: 20, depth: 23, height: 17 },
 
   // Outdoor Furniture
   { id: 'patio_table', name: 'Patio Table', category: 'Outdoor Furniture', icon: '🪑', color: '#92400e', width: 120, depth: 120, height: 75 },

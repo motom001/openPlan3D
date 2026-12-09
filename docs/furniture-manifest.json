@@ -1388,6 +1388,84 @@
       "model": null
     },
     {
+      "id": "network_socket",
+      "name": "Network Socket (LAN)",
+      "category": "Network",
+      "dimensionsCm": {
+        "width": 8,
+        "depth": 2,
+        "height": 8
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "phone_socket",
+      "name": "Phone Socket",
+      "category": "Network",
+      "dimensionsCm": {
+        "width": 8,
+        "depth": 2,
+        "height": 8
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "wifi_access_point",
+      "name": "Wi-Fi Access Point",
+      "category": "Network",
+      "dimensionsCm": {
+        "width": 20,
+        "depth": 20,
+        "height": 4
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "router",
+      "name": "Router with Wi-Fi",
+      "category": "Network",
+      "dimensionsCm": {
+        "width": 24,
+        "depth": 5,
+        "height": 20
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "network_switch",
+      "name": "Network Switch",
+      "category": "Network",
+      "dimensionsCm": {
+        "width": 20,
+        "depth": 12,
+        "height": 3
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
+      "id": "nas",
+      "name": "Network Storage (NAS)",
+      "category": "Network",
+      "dimensionsCm": {
+        "width": 20,
+        "depth": 23,
+        "height": 17
+      },
+      "dimensionStatus": "catalog-defaults-not-product-measurements",
+      "webRepresentation": "procedural",
+      "model": null
+    },
+    {
       "id": "patio_table",
       "name": "Patio Table",
       "category": "Outdoor Furniture",
