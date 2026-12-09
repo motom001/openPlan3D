@@ -39,19 +39,23 @@ export function newRoof(shape: RoofShape): Roof {
     : { shape, pitch: shape === 'flat' ? 0 : shape === 'shed' ? 15 : ROOF_DEFAULTS.pitch, overhang: ROOF_DEFAULTS.overhang };
 }
 
-/** The rectangle the roof covers: the outside of the floor's walls, in plan cm. */
-export function roofFootprint(floor: Pick<Floor, 'walls'>): { minX: number; minY: number; maxX: number; maxY: number } | null {
-  if (!floor.walls.length) return null;
-  const boxes = floor.walls.map(wallPlanBounds);
+/**
+ * The rectangle the roof covers: the outside of the floor's walls and posts, in plan cm. A carport
+ * has posts and no walls, so its roof rests on the posts.
+ */
+export function roofFootprint(floor: Pick<Floor, 'walls'> & { columns?: Floor['columns'] }): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  const posts = (floor.columns ?? []).map(c => ({ minX: c.position.x - c.diameter / 2, minY: c.position.y - c.diameter / 2, maxX: c.position.x + c.diameter / 2, maxY: c.position.y + c.diameter / 2 }));
+  const boxes = [...floor.walls.map(wallPlanBounds), ...posts];
+  if (!boxes.length) return null;
   return {
     minX: Math.min(...boxes.map(b => b.minX)), minY: Math.min(...boxes.map(b => b.minY)),
     maxX: Math.max(...boxes.map(b => b.maxX)), maxY: Math.max(...boxes.map(b => b.maxY)),
   };
 }
 
-/** Where the roof starts: the top of the floor's highest wall above the floor surface, in cm. */
-export function roofBaseHeight(floor: Pick<Floor, 'walls' | 'wallHeight'>): number {
-  return Math.max(0, ...floor.walls.map(w => Math.max(w.height, w.endHeight ?? 0))) || (floor.wallHeight ?? 280);
+/** Where the roof starts: the top of the floor's highest wall or post above the floor surface, in cm. */
+export function roofBaseHeight(floor: Pick<Floor, 'walls' | 'wallHeight'> & { columns?: Floor['columns'] }): number {
+  return Math.max(0, ...floor.walls.map(w => Math.max(w.height, w.endHeight ?? 0)), ...(floor.columns ?? []).map(c => c.height)) || (floor.wallHeight ?? 280);
 }
 
 /** The ridge direction in use: as set, or along the longer side of the footprint. */

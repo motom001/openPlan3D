@@ -10,6 +10,7 @@ import { projectSettings } from '$lib/stores/settings';
 import { currentProject, loadProject, setActiveFloor } from '$lib/stores/project';
 import { hostView, type HostView } from '$lib/stores/hostView';
 import { activeBuildingFloors } from '$lib/utils/buildings';
+import { adoptKeptHistory, keepUndoHistory, readUndoHistory } from '$lib/services/undoPersistence';
 import { lastSavedAt, autoSave } from '$lib/stores/saveStatus';
 import { readProject } from '$lib/utils/projectValidation';
 import { localStore } from '$lib/services/datastore';
@@ -396,7 +397,11 @@ export function startEmbedHost(
       // The state before this visit stays in the version history, whatever happens next.
       setSnapshotLimit(EMBED_SNAPSHOTS);
       if (previous) await saveSnapshot(previous, 'Before opening', true);
+      // The host closes the editor when the person looks at something else. Its own project again
+      // brings back the Undo steps from before; a plan converted afresh starts without any.
+      const kept = message.project !== undefined ? await readUndoHistory(project.id) : null;
       loadProject(project);
+      adoptKeptHistory(kept);
       // A floor the host asked for before the plan was read.
       applyHostView(get(hostView));
       loaded = true;
@@ -416,6 +421,7 @@ export function startEmbedHost(
   };
   const listener = (event: MessageEvent) => { void onMessage(event); };
   window.addEventListener('message', listener);
+  const stopKeeping = keepUndoHistory();
 
   // lastSavedAt changes only when a save completed for the open project and its latest edits.
   // Every save also keeps a version now and then, so the host's user can go back minutes later.
@@ -451,6 +457,7 @@ export function startEmbedHost(
       stopSaves();
       stopTaps();
       stopRadio();
+      stopKeeping();
     },
   };
 }
