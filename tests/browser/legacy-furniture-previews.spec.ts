@@ -46,7 +46,7 @@ for (const width of [1440, 390]) test(`saved legacy furniture refreshes without 
   test.slow();
   await page.setViewportSize({ width, height: 900 });
   const { models, check } = observe(page), { raw, history } = await seed(page);
-  for (const name of ['🪥 Sink', '🪜 Imported stairs', '📦 Unrecognized item']) {
+  for (const name of ['🪥 Bathroom Sink', '🪜 Imported stairs', '📦 Unrecognized item']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: '📦 Unrecognized item', exact: true }).click();

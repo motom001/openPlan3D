@@ -50,5 +50,7 @@ test('Portuguese room properties retain names, geometry and material IDs', async
   await ceiling.fill('275.5'); await ceiling.press('Tab');
   const metadata = await exported();
   expect(metadata.rooms.find((candidate: any) => candidate.id === room.id).details).toMatchObject({ roomType: 'pantry', ceilingHeight: 275.5 });
-  expect(metadata.walls).toEqual(restored.walls);
+  // The room's own height: the walls around it follow it (they have no height of their own).
+  const around = new Set(room.walls);
+  expect(metadata.walls).toEqual(restored.walls.map((wall: any) => around.has(wall.id) ? { ...wall, height: 275.5, startHeight: 275.5, endHeight: 275.5 } : wall));
 });

@@ -1,7 +1,7 @@
 import { selectionRotation } from '$lib/utils/selectionRotation';
 import { splitWallRoomReferences } from '$lib/utils/splitWallRooms';
 import { splitWallGeometry } from '$lib/utils/splitWallGeometry';
-import { wallPathProfile } from '$lib/utils/wallProfiles';
+import { wallPathProfile } from '$lib/utils/wallProfiles'; import { applyRoomHeights, heightEditMark, wallsAtRoomHeight, wallsFollowChange } from '$lib/utils/roomHeights';
 import { duplicatePlanSelection, pasteClipboardSelection, shiftedOpeningPosition, type PasteOptions, type PasteResult } from '$lib/utils/duplicateSelection';
 import { applyCopiedProperties, type PropertyPaste } from '$lib/utils/pasteProperties';
 import { settleStacks } from '$lib/utils/furnitureStacking';
@@ -18,7 +18,7 @@ import { getOuterWalls } from '$lib/utils/outerWalls';
 import { defaultProjectName } from '$lib/utils/defaultNames';
 import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, DEFAULT_FLOOR_SPACING, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight, SLAB_MATERIALS, type SlabMaterial } from '$lib/models/types';
-import type { DetailTarget, ItemDetails } from '$lib/models/types';
+import type { DetailTarget, ItemDetails, Room } from '$lib/models/types';
 import { detailItem, itemDetails, validateItemDetails } from '$lib/utils/itemDetails';
 import { readProject } from '$lib/utils/projectValidation'; import { activeKey, activeBuildingFloors, onSite } from '$lib/utils/buildings';
 import { mergeRoomPlanFloors, selectableContentIds, type AddedContent } from '$lib/utils/roomplanMerge';
@@ -1005,7 +1005,7 @@ export function updateWall(id: string, updates: Partial<Wall>) {
   mutate((f) => {
     const w = f.walls.find((w) => w.id === id);
     if (w) {
-      Object.assign(w, updates);
+      Object.assign(w, updates, heightEditMark(updates));
       if (updates.height !== undefined && updates.startHeight === undefined && updates.endHeight === undefined) {
         w.startHeight = updates.height;
         w.endHeight = updates.height;
@@ -1135,7 +1135,7 @@ export function updateItemDetails(target: DetailTarget, patch: ItemDetails) {
   if (!item) return;
   const details = { ...itemDetails(project, target), ...patch };
   validateItemDetails(details, target.kind);
-  item.details = details;
+  item.details = details; if (target.kind === 'rooms' && 'ceilingHeight' in patch) applyRoomHeights(floor, (item as Room).walls);
   commitItemDetails(project, next, 'Changed item details', coalesceKeyFor(`details:${target.floorId}:${target.kind}`, target.id, { ...patch }));
 }
 
@@ -1287,8 +1287,8 @@ export function updateFloorSlabMaterial(floorId: string, material?: SlabMaterial
 }
 
 /**
- * The storey height of a floor (#27): new walls get it, and with `applyToWalls` every wall of the
- * floor is set to it (sloped walls too). Undefined goes back to the default.
+ * The room height of a floor (#27): new walls get it and every wall without its own height follows it (or its
+ * room's own height); with `applyToWalls` hand-set and sloped walls follow again too. Undefined: the default.
  */
 export function updateFloorWallHeight(floorId: string, height?: number, applyToWalls = false) {
   const p = get(currentProject);
@@ -1296,12 +1296,12 @@ export function updateFloorWallHeight(floorId: string, height?: number, applyToW
   const floor = p.floors.find(f => f.id === floorId);
   if (!floor) return;
   const target = height ?? DEFAULT_WALL_HEIGHT;
-  const wallsChange = applyToWalls && floor.walls.some(w => w.height !== target || (w.startHeight ?? target) !== target || (w.endHeight ?? target) !== target);
+  const wallsChange = wallsFollowChange(floor, target, applyToWalls);
   if (!wallsChange && (height === undefined ? floor.wallHeight === undefined : floor.wallHeight === height)) return;
   snapshot(applyToWalls ? 'Changed wall heights' : 'Changed storey height', applyToWalls ? undefined : `floor-wall-height:${floorId}`);
   if (height === undefined) delete floor.wallHeight;
   else floor.wallHeight = height;
-  if (applyToWalls) floor.walls = floor.walls.map(w => ({ ...w, height: target, startHeight: target, endHeight: target }));
+  floor.walls = wallsAtRoomHeight(floor, target, applyToWalls);
   p.updatedAt = new Date();
   currentProject.set({ ...p });
 }

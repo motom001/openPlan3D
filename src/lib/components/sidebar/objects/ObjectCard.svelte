@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { t } from '$lib/i18n';
+  import { locale, t } from '$lib/i18n';
+  import { withSoftHyphens } from '$lib/i18n/hyphenate';
   import type { FurnitureDef } from '$lib/utils/furnitureCatalog';
   import { highlightParts } from '$lib/utils/objectSearch';
   import FurnitureThumbnail from '../FurnitureThumbnail.svelte';
@@ -37,7 +38,7 @@
     onmouseleave={() => onpreview(null)}
   >
     <div class={compact ? 'w-9 h-9' : 'w-12 h-12'}><FurnitureThumbnail catalogId={item.id} {name} color={item.color} /></div>
-    <span class="{compact ? 'text-[10px] leading-tight' : 'text-xs'} font-medium text-gray-600 text-center break-words hyphens-auto max-w-full">{#each highlightParts(name, query) as part}{#if part.match}<mark class="bg-yellow-200 text-black rounded-sm">{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
+    <span class="{compact ? 'text-[10px] leading-tight' : 'text-xs'} font-medium text-gray-600 text-center break-words hyphens-auto max-w-full">{#each withSoftHyphens(highlightParts(name, query), $locale) as part}{#if part.match}<mark class="bg-yellow-200 text-black rounded-sm">{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
     <span class="text-[10px] text-gray-400">{item.width}×{item.depth}cm</span>
   </button>
   <button
