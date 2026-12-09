@@ -135,6 +135,9 @@ export interface FurnitureItem {
   name?: string;
   /** Original unsupported import category, used only by the imported_object preview. */
   sourceCategory?: string;
+  /** The host's id of the object this piece was placed from in embed mode (docs/embedding.md), e.g. a
+   *  package element; kept so the host knows the piece again when the plan comes back. */
+  hostId?: string;
   position: Point;
   rotation: number;
   scale: { x: number; y: number; z: number };

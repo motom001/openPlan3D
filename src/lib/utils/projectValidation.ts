@@ -2,7 +2,7 @@ import type { Project, DetailKind } from '$lib/models/types';
 import { SLAB_MATERIALS, WALL_MATERIALS } from '$lib/models/types';
 import { validateItemDetails, validateRetainedDetailState } from './itemDetails';
 import { refreshLegacyFurnitureCategories } from './legacyFurnitureCategories';
-import { validateCustomModelDefinitions } from './customModelDefinitions';
+import { HOST_ID, validateCustomModelDefinitions } from './customModelDefinitions';
 import { MAX_FURNITURE_ELEVATION } from './furnitureElevation';
 import { isDoorFrameColor } from './doorStyle';
 import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT } from './stairLevels';
@@ -161,6 +161,7 @@ export function readProject(value: unknown): Project {
       readPlant(item.plant, `${path}.plant`, fail);
       readDrainsTo(item, new Set((Array.isArray(floor.furniture) ? floor.furniture : []).map((f: { id?: unknown }) => f?.id as string)), `${path}.drainsTo`, fail);
       strings(item, ['color', 'material', 'sourceCategory', 'name'], path); booleans(item, ['locked'], path);
+      if (item.hostId !== undefined && (typeof item.hostId !== 'string' || !HOST_ID.test(item.hostId))) fail(`${path}.hostId`, 'must be letters, digits and :._- (at most 120)');
       if (item.slotColors !== undefined) {
         record(item.slotColors, `${path}.slotColors`);
         for (const [slot, color] of Object.entries(item.slotColors)) {
