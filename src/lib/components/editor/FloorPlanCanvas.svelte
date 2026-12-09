@@ -4,7 +4,7 @@
   import { isDefaultNoteText } from '$lib/i18n/defaultTexts';
   import { decimalPoint } from '$lib/utils/decimalComma';
   import { connectedWallGroup } from '$lib/utils/scanAlignment';
-  import { openingDistances } from '$lib/utils/openingClearDistance';
+  import { openingDistances, openingRoomSide } from '$lib/utils/openingClearDistance';
   import { dimensionAnchor, dimensionOffsetAt, lineEndAt, lineToolbarAnchor, moveLineEnd, translateLine, type LineEnd } from '$lib/utils/dimensionEditing';
   import { furnitureCaption, furnitureName } from '$lib/i18n/furnitureNames';
   import { multiSelectionBounds } from '$lib/utils/multiSelectionBounds';
@@ -753,12 +753,15 @@
   // In Edge to edge mode the two distances are clear distances, as in Properties (openingClearDistance.ts).
   const openingSpans = (wall: Wall, opening: Door | Win) => openingDistances(wall, opening, currentFloor?.walls ?? [], dimSettings.wallMeasureMode);
 
+  // Drawn on the face that looks into the room, so a distance plainly ends at a wall's surface.
+  const openingSide = (wall: Wall, opening: Door | Win) => openingRoomSide(wall, opening.position, [...roomPolygons.values()]);
+
   function drawDoorDistanceDimensions(wall: Wall, door: Door) {
-    _drawDoorDistanceDimensions(getCS(), wall, door, dimSettings, openingSpans(wall, door));
+    _drawDoorDistanceDimensions(getCS(), wall, door, dimSettings, openingSpans(wall, door), openingSide(wall, door));
   }
 
   function drawWindowDistanceDimensions(wall: Wall, window: Win) {
-    _drawWindowDistanceDimensions(getCS(), wall, window, dimSettings, openingSpans(wall, window));
+    _drawWindowDistanceDimensions(getCS(), wall, window, dimSettings, openingSpans(wall, window), openingSide(wall, window));
   }
 
   function drawWall(w: Wall, selected: boolean) {
