@@ -409,6 +409,8 @@ export const pt = {
   "exportNotice.dwgEmpty": "Adicione paredes, móveis, escadas, colunas, elementos de entorno, notas ou medidas ao piso ativo antes de exportar um DWG.",
   "exportNotice.dwgUnsupported": "Um DWG não pode incluir símbolos de entorno enviados nem elementos de entorno com 0% de opacidade, e o piso ativo não tem mais nada para exportar. Exporte como SVG, PNG ou PDF em vez disso.",
   "exportNotice.dwgFailed": "Não foi possível preparar o DWG. Tente novamente ou exporte JSON para guardar uma cópia da planta.",
+  "exportNotice.packageImagesTitle": "Pacote salvo sem algumas imagens",
+  "exportNotice.packageImagesSkipped": "Algumas imagens estão guardadas fora da planta, como uma foto aérea ou uma imagem de decalque por endereço, e não puderam ser obtidas. O pacote foi baixado sem elas. Baixe um backup JSON para mantê-las.",
   "deployment.navigateFailed": "Não foi possível salvar suas alterações. Fique nesta página para tentar novamente ou baixe um backup JSON.",
   "deployment.reloadFailed": "Não foi possível salvar suas alterações. Tente salvar novamente ou baixe um backup JSON antes de recarregar.",
   "deployment.update": "Uma atualização do aplicativo está disponível. Recarregue para usar a versão mais recente. Seu projeto será salvo primeiro.",

@@ -409,6 +409,8 @@ export const fr = {
   "exportNotice.dwgEmpty": "Ajoutez des murs, des meubles, des escaliers, des poteaux, des éléments d’environnement, des notes ou des mesures au niveau actif avant d’exporter un DWG.",
   "exportNotice.dwgUnsupported": "Un DWG ne peut pas contenir les symboles d’environnement importés ni les éléments d’environnement à 0 % d’opacité, et le niveau actif ne contient rien d’autre à exporter. Exportez plutôt en SVG, PNG ou PDF.",
   "exportNotice.dwgFailed": "Le DWG n’a pas pu être préparé. Réessayez, ou exportez en JSON pour garder une copie de votre plan.",
+  "exportNotice.packageImagesTitle": "Paquet enregistré sans certaines images",
+  "exportNotice.packageImagesSkipped": "Certaines images sont stockées en dehors du plan, comme une photo aérienne ou une image de calque par adresse, et n’ont pas pu être récupérées. Le paquet a été téléchargé sans elles. Téléchargez une sauvegarde JSON pour les conserver.",
   "deployment.navigateFailed": "Vos modifications n’ont pas pu être enregistrées. Restez sur cette page pour réessayer ou téléchargez une sauvegarde JSON.",
   "deployment.reloadFailed": "Vos modifications n’ont pas pu être enregistrées. Réessayez l’enregistrement ou téléchargez une sauvegarde JSON avant de recharger.",
   "deployment.update": "Une mise à jour de l’application est prête. Rechargez la page pour utiliser la dernière version. Votre projet sera d’abord enregistré.",
