@@ -59,6 +59,8 @@ export const fr = {
   "settings.swapMouseButtonsHelp": "Utile si vous avez l’habitude inverse dans des logiciels de CAO ou 3D : faites glisser avec le bouton gauche pour déplacer la vue et avec le droit pour la faire tourner.",
   "settings.keepFloorView": "Conserver la vue en changeant de niveau",
   "settings.keepFloorViewHelp": "Utile pour comparer les niveaux au même endroit, par exemple ce qui se trouve au-dessus d’une pièce. Le plan conserve son cadrage et son zoom ; la vue 3D conserve sa position et sa direction et suit la hauteur du niveau.",
+  "settings.floorsBelowIn3D": "Afficher les niveaux inférieurs en 3D",
+  "settings.floorsBelowIn3DHelp": "La vue 3D d’un niveau supérieur montre aussi les niveaux en dessous : il se trouve à sa hauteur et non au sol.",
   "settings.metricsUnitHelp": "Affiche les longueurs en mètres et centimètres ou en pieds et pouces. Le plan lui-même ne change pas.",
   "settings.planDimensions": "Cotes sur le plan",
   "settings.planDimensionsHelp": "Change seulement ce que le plan affiche. Vos mesures restent les mêmes.",

@@ -59,6 +59,8 @@ export const ko = {
   "settings.swapMouseButtonsHelp": "CAD나 3D 프로그램에서 반대로 쓰는 데 익숙할 때 유용합니다. 왼쪽 버튼으로 드래그하면 화면이 이동하고, 오른쪽 버튼으로 드래그하면 회전합니다.",
   "settings.keepFloorView": "층을 전환해도 보기 유지",
   "settings.keepFloorViewHelp": "방 바로 위에 무엇이 있는지처럼 같은 위치에서 층을 비교할 때 유용합니다. 평면도는 화면 위치와 확대/축소를 유지하고, 3D 보기는 위치와 방향을 유지한 채 층 높이를 따라갑니다.",
+  "settings.floorsBelowIn3D": "아래층을 3D로 표시",
+  "settings.floorsBelowIn3DHelp": "위층의 3D 보기에서 아래층도 함께 표시하여, 그 층이 땅이 아니라 제 높이에 놓이게 합니다.",
   "settings.metricsUnitHelp": "길이를 미터와 센티미터 또는 피트와 인치로 표시합니다. 도면 자체는 바뀌지 않습니다.",
   "settings.planDimensions": "도면의 치수",
   "settings.planDimensionsHelp": "도면에 보이는 것만 바뀝니다. 치수 값은 그대로입니다.",

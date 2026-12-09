@@ -59,6 +59,8 @@ export const de = {
   "settings.swapMouseButtonsHelp": "Nützlich, wenn Sie es aus CAD- oder 3D-Programmen andersherum gewohnt sind: Mit der linken Taste verschieben Sie die Ansicht, mit der rechten drehen Sie sie.",
   "settings.keepFloorView": "Ansicht beim Geschosswechsel beibehalten",
   "settings.keepFloorViewHelp": "Hilfreich, um Geschosse an derselben Stelle zu vergleichen, etwa was über einem Raum liegt. Der Grundriss behält Ausschnitt und Zoom, die 3D-Ansicht Position und Blickrichtung und folgt der Höhe des Geschosses.",
+  "settings.floorsBelowIn3D": "Darunterliegende Geschosse in 3D zeigen",
+  "settings.floorsBelowIn3DHelp": "Die 3D-Ansicht eines oberen Geschosses zeigt auch die Geschosse darunter, so steht das Geschoss auf seiner Höhe und nicht auf dem Boden.",
   "settings.metricsUnitHelp": "Zeigt Längen in Metern und Zentimetern oder in Fuß und Zoll. Der Plan selbst ändert sich nicht.",
   "settings.planDimensions": "Maße im Plan",
   "settings.planDimensionsHelp": "Ändert nur, was der Plan zeigt. Ihre Maße bleiben, wie sie sind.",

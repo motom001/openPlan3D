@@ -34,7 +34,7 @@
   import { createSlopedBoxGeometry, mapWallUVs } from '$lib/utils/slopedWallGeometry';
   import { buildWallSegments, baseboardSegment, roomCeilingHeight, wallProfileSpans, wallPathProfile, pathOpening } from '$lib/utils/wallProfiles';
   import { doorFrameColor, doorOpeningSide, isDoorFrameColor, isGlazedDoor, pocketDoorTravel, swingLeaves } from '$lib/utils/doorStyle';
-  import { assembleFloorStack, stackedFloorMaterial, stackedFloorOccludes, type StackedFloorsStyle } from '$lib/utils/floorStack';
+  import { assembleFloorStack, stackedFloorMaterial, stackedFloorOccludes, type StackedFloorsStyle } from '$lib/utils/floorStack'; import { floorsBelowActive, floorsBelowSignature, groundBelow, showsFloorsBelow } from '$lib/utils/floorsBelow';
   import { setFloorCameraPose } from '$lib/utils/floorCamera';
   import { orbitMouseButtons } from '$lib/utils/orbitMouseButtons';
   import { frameScene } from '$lib/utils/frameScene';
@@ -2292,20 +2292,20 @@
   function rebuildScene(force = false) {
     const project = get(currentProject);
     if (!project || !currentFloor) return;
-    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights)) + JSON.stringify(get(liveShutters)) + (get(rain) ? `rain:${get(rain)!.strength}:${get(rain)!.total}` : '');
+    const signature = sceneSignature(project, currentFloor, showAllFloors, get(projectSettings).units, otherFloorsStyle) + floorsBelowSignature(project, currentFloor, showAllFloors, showsFloorsBelow(get(projectSettings))) + JSON.stringify(get(liveOpenings)) + JSON.stringify(get(liveLights)) + JSON.stringify(get(liveShutters)) + (get(rain) ? `rain:${get(rain)!.strength}:${get(rain)!.total}` : '');
     if (!force && signature === renderedSignature) return;
     const walkingPosition = walkthroughMode ? camera.position.clone() : null;
     const walkingRotation = walkthroughMode ? camera.quaternion.clone() : null;
     const previousElevation = activeFloorElevation;
     if (showAllFloors) {
-      cutGround([]);
+      cutGround([]); siteFloor.position.y = 0.5;
       buildAllFloorsStacked();
     } else if (currentFloor) {
-      activeFloorElevation = 0;
-      floorPlane.constant = 0;
-      sceneGround.position.y = -1;
+      activeFloorElevation = 0; siteFloor.position.y = 0.5; const below = showsFloorsBelow(get(projectSettings)) ? floorsBelowActive(project, currentFloor.id) : [];
+      floorPlane.constant = 0; // An upper floor stands at its height on the floors below it, not on the ground: the ground moves down.
+      sceneGround.position.y = -1; if (below.length) { const ground = groundBelow(project, currentFloor.id, below); siteFloor.position.y = ground.site; sceneGround.position.y = ground.ground; }
       buildWalls(currentFloor);
-      buildStairwell(stairwellView(project.floors, currentFloor.id));
+      if (below.length) { cutGround([]); for (const { floor, yOffset } of below) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); group.traverse(object => { object.userData.stackedFloor = true; }); for (const child of [...group.children]) wallGroup.add(child); } } else buildStairwell(stairwellView(project.floors, currentFloor.id));
     } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } const ground = terrainMesh(project, currentFloor, showAllFloors); if (ground) wallGroup.add(ground); const water = rainLines(project, get(rain), currentFloor, showAllFloors); if (water) wallGroup.add(water); // Other buildings, grey (#203), and the ground (#204)
     for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof);
     for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,

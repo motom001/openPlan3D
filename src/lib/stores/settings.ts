@@ -16,6 +16,7 @@ export interface ProjectSettings {
   // Optional: settings saved before these existed, and the literals that predate them, stay valid.
   swap3dMouseButtons?: boolean;          // 3D view: left-drag pans, right-drag orbits
   keepViewOnFloorChange?: boolean;       // another floor keeps the 2D pan/zoom and the 3D viewpoint
+  floorsBelowIn3D?: boolean;             // 3D view of one floor: the floors beneath it too; unset = on when embedded
 }
 
 const defaultSettings: ProjectSettings = {

@@ -59,6 +59,8 @@ export const zh = {
   "settings.swapMouseButtonsHelp": "如果您在 CAD 或 3D 软件中习惯相反的操作，这会很有用：按住左键拖动可平移视图，按住右键拖动可旋转视图。",
   "settings.keepFloorView": "切换楼层时保持视图",
   "settings.keepFloorViewHelp": "便于在同一位置比较楼层，例如查看房间正上方有什么。平面图保持取景和缩放；3D 视图保持位置和方向，并跟随楼层高度。",
+  "settings.floorsBelowIn3D": "在 3D 中显示下方楼层",
+  "settings.floorsBelowIn3DHelp": "上层楼层的 3D 视图也会显示其下方的楼层，使该楼层位于自身高度，而不是放在地面上。",
   "settings.metricsUnitHelp": "以米和厘米或英尺和英寸显示长度。平面图本身不会改变。",
   "settings.planDimensions": "平面图上的尺寸",
   "settings.planDimensionsHelp": "只改变平面图显示的内容，您的尺寸数据保持不变。",

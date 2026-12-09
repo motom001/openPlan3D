@@ -4,6 +4,7 @@
   import { modalDialog } from '$lib/utils/modalDialog';
   import { projectSettings } from '$lib/stores/settings';
   import type { ProjectSettings } from '$lib/stores/settings';
+  import { showsFloorsBelow } from '$lib/utils/floorsBelow';
   import NorthControls from '$lib/components/sidebar/NorthControls.svelte';
   import { currentProject, updateProjectDescription, updateProjectName } from '$lib/stores/project';
   import type { Project } from '$lib/models/types';
@@ -358,6 +359,20 @@
                     />
                   </label>
                   <p id="settings-keep-floor-view-help" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{$t('settings.keepFloorViewHelp')}</p>
+                </div>
+                <div class="px-4 py-3.5">
+                  <label class="flex items-center justify-between gap-3 cursor-pointer">
+                    <span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.floorsBelowIn3D')}</span>
+                    <input
+                      type="checkbox"
+                      aria-describedby="settings-floors-below-help"
+                      checked={showsFloorsBelow(settings)}
+                      onchange={(e) => updateSetting('floorsBelowIn3D', (e.target as HTMLInputElement).checked)}
+                      class="w-10 h-5 shrink-0 rounded-full appearance-none cursor-pointer bg-gray-300 checked:bg-slate-700 relative transition-colors
+                        before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-5"
+                    />
+                  </label>
+                  <p id="settings-floors-below-help" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{$t('settings.floorsBelowIn3DHelp')}</p>
                 </div>
               </div>
             </div>
