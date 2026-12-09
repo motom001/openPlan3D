@@ -14,7 +14,7 @@
     {#each links as link (link.id)}
       <button type="button" onclick={() => openHostLink(link)}
         class="w-full flex items-center gap-2 px-2 py-1.5 border border-blue-200 bg-blue-50 text-blue-700 rounded text-sm text-left hover:bg-blue-100 transition-colors">
-        <span class="flex-1 min-w-0 truncate">{link.label}</span><span aria-hidden="true">→</span>
+        <span class="flex-1 min-w-0 break-words">{link.label}</span><span aria-hidden="true">→</span>
       </button>
     {/each}
   </nav>
