@@ -37,7 +37,7 @@ for (const width of [1440, 390]) test(`furniture category previews and original 
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('link', { name: 'QA Furniture Categories (Imported copy)', exact: true }).click();
   await page.locator('[data-save-button]').press('l');
-  for (const name of ['🛏️ Double Bed', '🧊 Fridge', '🪥 Sink', '🪜 Imported stairs', '📦 Unrecognized item']) {
+  for (const name of ['🛏️ Double Bed', '🧊 Fridge', '🪥 Bathroom Sink', '🪜 Imported stairs', '📦 Unrecognized item']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: '📦 Unrecognized item', exact: true }).click();
