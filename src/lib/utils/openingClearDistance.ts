@@ -1,4 +1,5 @@
 import { wallEdgeInsets } from './canvasRenderer';
+import { pointInPolygon } from './hitTesting';
 import { wallLength } from './wallEditing';
 import { measuresClearSpan, type WallMeasureMode } from './wallClearSpan';
 import type { Point, Wall } from '$lib/models/types';
@@ -109,4 +110,24 @@ export function openingPositionForDistance(wall: Wall, opening: Opening, walls: 
   const fits = Math.max(0, Math.min(distance, bay.to - bay.from - opening.width));
   const centre = side === 'A' ? bay.from + fits + half : bay.to - fits - half;
   return Math.max(0, Math.min(1, centre / length));
+}
+
+/**
+ * Which face of a straight wall looks into a room at an opening centred at `position` (0…1): +1 for
+ * the side of the wall's left normal (-uy, ux), -1 for the other, 0 when both or neither side is in a
+ * room (a wall between two rooms, a wall with no room found), or the wall is curved. The distances
+ * of a door or window are drawn on that face, the one a tape measure is laid along.
+ */
+export function openingRoomSide(wall: Wall, position: number, rooms: readonly Point[][]): -1 | 0 | 1 {
+  const length = wallLength(wall);
+  if (wall.curvePoint || !(length > 0)) return 0;
+  const ux = (wall.end.x - wall.start.x) / length, uy = (wall.end.y - wall.start.y) / length;
+  const cx = wall.start.x + ux * length * position, cy = wall.start.y + uy * length * position;
+  const reach = wall.thickness / 2 + 15;
+  const inRoom = (sign: number) => {
+    const probe = { x: cx - uy * reach * sign, y: cy + ux * reach * sign };
+    return rooms.some(polygon => polygon.length >= 3 && pointInPolygon(probe, polygon as Point[]));
+  };
+  const left = inRoom(1), right = inRoom(-1);
+  return left === right ? 0 : left ? 1 : -1;
 }

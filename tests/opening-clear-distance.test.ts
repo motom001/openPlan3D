@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { openingBay, openingDistances, openingPositionForDistance, wallJunctions } from '$lib/utils/openingClearDistance';
+import { openingBay, openingDistances, openingPositionForDistance, openingRoomSide, wallJunctions } from '$lib/utils/openingClearDistance';
+import { openingDistanceLineOffset } from '$lib/utils/canvasRenderer';
 import { wallStatedLength } from '$lib/utils/wallClearSpan';
 import { rectangleWalls } from './fixtures/project';
 import type { Wall } from '$lib/models/types';
@@ -154,5 +155,30 @@ describe('typing a door or window distance', () => {
     expect(openingPositionForDistance(host, door, walls, 'centerline', 'A', 127)).toBe(127 / 500);
     expect(openingPositionForDistance(host, door, walls, 'centerline', 'B', 199)).toBe(1 - 199 / 500);
     expect(openingPositionForDistance({ ...host, end: host.start }, door, walls, 'edge', 'A', 10)).toBeNull();
+  });
+});
+
+// "Beim Verschieben von Fenstern sehe ich wieder die Maße bis Wandmitte": the numbers were clear
+// distances, but the lines lay on the wall's centre line, where the house outline and the next wall's
+// centre line carry on into the corner. They are drawn on the room's face, with marks across the wall.
+describe('where the distances of a door or window are drawn', () => {
+  const square = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }];
+
+  it('finds the face that looks into the room', () => {
+    // Left normal of a wall running +x is +y: into the room below it.
+    expect(openingRoomSide(wall('top', 0, 0, 400, 0, 30), 0.5, [square])).toBe(1);
+    expect(openingRoomSide(wall('top', 400, 0, 0, 0, 30), 0.5, [square])).toBe(-1);
+    // Rooms on both sides, or none: unknown, the centre line.
+    const next = [{ x: 0, y: -300 }, { x: 400, y: -300 }, { x: 400, y: 0 }, { x: 0, y: 0 }];
+    expect(openingRoomSide(wall('top', 0, 0, 400, 0, 12), 0.5, [square, next])).toBe(0);
+    expect(openingRoomSide(wall('top', 0, 0, 400, 0, 30), 0.5, [])).toBe(0);
+    expect(openingRoomSide({ ...wall('arc', 0, 0, 400, 0, 30), curvePoint: { x: 200, y: 50 } }, 0.5, [square])).toBe(0);
+  });
+
+  it('puts the lines on that face and the end marks across the wall, in Edge to edge only', () => {
+    expect(openingDistanceLineOffset({ thickness: 30 }, true, 1)).toEqual({ line: 15, marks: [-15, 15] });
+    expect(openingDistanceLineOffset({ thickness: 30 }, true, -1)).toEqual({ line: -15, marks: [-15, 15] });
+    expect(openingDistanceLineOffset({ thickness: 30 }, true, 0)).toEqual({ line: 0, marks: [-15, 15] });
+    expect(openingDistanceLineOffset({ thickness: 30 }, false, 1)).toEqual({ line: 0, marks: null });
   });
 });
