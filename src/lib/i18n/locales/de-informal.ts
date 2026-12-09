@@ -206,6 +206,7 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "customModel.changed": "Das Projekt wurde geändert. Prüf das Modell und füg es noch einmal hinzu.",
   "customModel.saved": "Modell hinzugefügt. Speichere das Projekt, um es in diesem Browser zu behalten.",
   "customModel.placed": "In der Mitte der Ansicht platziert. Verschieb das ausgewählte Element oder ändere seine Größe und speichere dann.",
+  "objectControls.placedHere": "Dort platziert, wo du es abgelegt hast. Verschieb es oder ändere seine Größe und speichere dann.",
   "customModel.removed": "Nicht verwendetes Modell entfernt. Speichere, um diese Änderung zu behalten.",
   "customModelError.file": "Wähl eine GLB-Datei bis 16 MiB.",
   "customModelError.filename": "Nimm einen Dateinamen für das Modell mit höchstens 256 Zeichen.",

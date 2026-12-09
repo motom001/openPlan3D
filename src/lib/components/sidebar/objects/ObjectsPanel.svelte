@@ -11,14 +11,14 @@
   import { onDestroy, tick } from 'svelte';
   import { t, locale, translate, type TranslationKey } from '$lib/i18n';
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
-  import { customModelError } from '$lib/i18n/customModelMessages';
   import { entourageLabels } from '$lib/i18n/entourageLabels';
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import type { CustomEntourageDef } from '$lib/models/types';
   import { favoriteFurnitureIds, noteRecentFurniture, recentFurnitureIds, toggleFavoriteFurniture } from '$lib/stores/objectShelf';
   import { currentProject, keyboardPlacement, placingEntourageId, placingFurnitureId, selectedTool } from '$lib/stores/project';
-  import { placeCustomModelAtViewCenter } from '$lib/utils/customModelPlacement';
-  import { hostCatalog, placeHostCatalogItem, type HostCatalogItem } from '$lib/services/hostCatalog';
+  import { hostCatalog } from '$lib/services/hostCatalog';
+  import { HOST_OBJECT_DRAG, MODEL_OBJECT_DRAG, ownObjectNotice, ownObjectPreview, placeOwnObject, placingOwnObject } from '$lib/services/ownObjectPlacement';
+  import { ownObjects, type OwnObject } from '$lib/utils/ownObjects';
   import { entourageCatalog, entourageCategories, type EntourageDef } from '$lib/utils/entourageCatalog';
   import { furnitureCatalog, type FurnitureDef } from '$lib/utils/furnitureCatalog';
   import { gridNeighbor, isGridKey } from '$lib/utils/gridNavigation';
@@ -42,13 +42,18 @@
   let panel: HTMLDivElement;
   let searchInput: HTMLInputElement;
 
-  const catalogById = new Map(furnitureCatalog.map(item => [item.id, item]));
-  const known = (ids: string[]) => ids.map(id => catalogById.get(id)).filter((item): item is FurnitureDef => !!item);
+  // Every 3D object is shown alike: the catalog's own, the host's (its packages) and the project's models, once each.
+  type Entry = { item: FurnitureDef; own?: undefined } | { own: OwnObject; item?: undefined };
+  const customSymbols = $derived($currentProject?.customEntourage ?? []);
+  const customModels = $derived($currentProject?.customModels ?? []);
+  const own = $derived(ownObjects($hostCatalog.items, customModels));
+  const catalogEntries: Entry[] = furnitureCatalog.map(item => ({ item }));
+  const entryByKey = $derived(new Map<string, Entry>([...catalogEntries.map(entry => [entry.item!.id, entry] as const),
+    ...own.map(object => [object.key, { own: object }] as const)]));
+  const known = (ids: string[]) => ids.map(id => entryByKey.get(id)).filter((entry): entry is Entry => !!entry);
   const favoriteItems = $derived(known($favoriteFurnitureIds));
   const recentItems = $derived(known($recentFurnitureIds));
   const favorites = $derived(new Set($favoriteFurnitureIds));
-  const customSymbols = $derived($currentProject?.customEntourage ?? []);
-  const customModels = $derived($currentProject?.customModels ?? []);
 
   const grouping = $derived(session.view === 'mine' ? null : session.view);
   const headings = $derived(grouping ? objectHeadings[grouping] : []);
@@ -108,10 +113,11 @@
     const furniture = searchObjects(query, furnitureCatalog, item => furnitureFields.get(item.id)!);
     const symbols = searchObjects(query, entourageCatalog, def => ({ names: [symbolName(def), def.name], labels: [...entourage, ...both(`entourageLabels.${def.category}`)] }));
     const ownSymbols = searchObjects(query, customSymbols, def => ({ names: [def.name], labels: [...entourage, ...both('entourageLabels.custom')] }));
-    const models = searchObjects(query, customModels, model => ({ names: [model.name], labels: both('customModel.heading') }));
-    const host = searchObjects(query, $hostCatalog.items, item => ({ names: [item.name], labels: [hostTitle, ...(item.category ? [item.category] : [])] }));
-    const groups = [furniture.length, symbols.length + ownSymbols.length, models.length, host.length].filter(Boolean).length;
-    return { furniture, symbols, ownSymbols, models, host, groups, count: furniture.length + symbols.length + ownSymbols.length + models.length + host.length };
+    // One list, best match first, whatever the object comes from.
+    const objects = searchObjects(query, [...catalogEntries, ...own.map((object): Entry => ({ own: object }))], entry => entry.item
+      ? furnitureFields.get(entry.item.id)! : { names: [entry.own.name], labels: [origin(entry.own), ...both('customModel.heading'), ...(entry.own.source === 'host' && entry.own.item.category ? [entry.own.item.category] : [])] });
+    const groups = [objects.length, symbols.length + ownSymbols.length].filter(Boolean).length;
+    return { objects, symbols, ownSymbols, groups, count: objects.length + symbols.length + ownSymbols.length };
   });
 
   function clearSearch() {
@@ -119,29 +125,11 @@
     searchInput.focus();
   }
 
-  // --- The project's own 3D models are placed at the view center, as in their list under My items ---
-  let modelStatus = $state(''), modelError = $state('');
-  function placeModel(id: string) {
-    modelStatus = ''; modelError = '';
-    try {
-      if (placeCustomModelAtViewCenter(id)) modelStatus = $t('customModel.placed');
-    } catch (e) { modelError = e instanceof Error ? e.message : $t('customModel.failed'); }
-  }
-  $effect(() => { void query; modelStatus = ''; modelError = ''; hostStatus = ''; hostError = ''; });
-
-  // --- Objects the host app offers in embed mode; placing one keeps its model in the project ---
+  // --- Objects the host app offers in embed mode and the project's own models: placed at the view center or where dropped ---
+  // The label says where an object comes from: the host's package (or the host's name for its catalog), or the project's models.
   const hostTitle = $derived($hostCatalog.title ?? $t('hostCatalog.heading'));
-  let hostBusy = $state<string | null>(null), hostStatus = $state(''), hostError = $state('');
-  async function placeHost(item: HostCatalogItem) {
-    if (hostBusy) return;
-    hostBusy = item.id; hostStatus = $t('hostCatalog.loading'); hostError = '';
-    try {
-      await placeHostCatalogItem(item);
-      hostStatus = $t('customModel.placed');
-    } catch (e) {
-      hostStatus = ''; hostError = e instanceof Error ? e.message : $t('customModel.failed');
-    } finally { hostBusy = null; }
-  }
+  const origin = (object: OwnObject) => object.source === 'host' ? object.item.category ?? hostTitle : $t('objectBrowse.ownModel');
+  $effect(() => { void query; ownObjectNotice.set(null); });
 
   // --- Keyboard: arrows walk the cards from the search box, Enter places, Escape clears the search ---
   const cards = () => [...panel.querySelectorAll<HTMLElement>('[data-object-card]')];
@@ -237,11 +225,31 @@
 
 {#snippet card(item: FurnitureDef, compact: boolean, marked: string)}
   <ObjectCard
-    {item} {compact} query={marked} name={furnitureName(item.id, $locale)}
+    {compact} query={marked} name={furnitureName(item.id, $locale)} width={item.width} depth={item.depth}
+    catalogId={item.id} color={item.color} drag={{ type: 'furniture', id: item.id }}
     armed={$placingFurnitureId === item.id} favorite={favorites.has(item.id)}
     onplace={(e) => place(item, e)} onfavorite={() => toggleFavorite(item.id)}
     onplaced={() => noteRecentFurniture(item.id)} onpreview={(e) => preview(e, item)}
   />
+{/snippet}
+
+{#snippet ownCard(object: OwnObject, compact: boolean, marked: string)}
+  <ObjectCard
+    {compact} query={marked} name={object.name} width={object.width} depth={object.depth}
+    preview={() => ownObjectPreview(object)} color="#6b7280" origin={origin(object)}
+    drag={{ type: object.source === 'host' ? HOST_OBJECT_DRAG : MODEL_OBJECT_DRAG, id: object.source === 'host' ? object.item.id : object.model.id }}
+    armed={false} busy={$placingOwnObject === object.key} favorite={favorites.has(object.key)}
+    onplace={() => placeOwnObject(object)} onfavorite={() => toggleFavorite(object.key)}
+    onplaced={() => {}}
+  />
+{/snippet}
+
+{#snippet entryCard(entry: Entry, compact: boolean, marked: string)}
+  {#if entry.item}{@render card(entry.item, compact, marked)}{:else}{@render ownCard(entry.own, compact, marked)}{/if}
+{/snippet}
+
+{#snippet ownNotice()}
+  {#if $ownObjectNotice}<p role={$ownObjectNotice.error ? 'alert' : 'status'} class="text-xs {$ownObjectNotice.error ? 'text-red-700' : 'text-gray-600'}">{$ownObjectNotice.text}</p>{/if}
 {/snippet}
 
 {#snippet symbol(def: EntourageDef)}
@@ -259,28 +267,16 @@
   </SymbolTile>
 {/snippet}
 
-{#snippet hostSection(items: HostCatalogItem[])}
-  <section aria-labelledby="objects-host" class="space-y-1.5">
+{#snippet ownSection(objects: OwnObject[])}
+  <section aria-labelledby="objects-own" class="space-y-1.5">
     <div class="flex items-baseline justify-between gap-2">
-      <h3 id="objects-host" class={sectionTitle}>{hostTitle}</h3>
-      <span class="text-[10px] text-gray-400">{items.length}</span>
+      <h3 id="objects-own" class={sectionTitle}>{$t('objectBrowse.moreModels')}</h3>
+      <span class="text-[10px] text-gray-400">{objects.length}</span>
     </div>
     <div class="grid grid-cols-2 gap-2">
-      {#each items as item (item.id)}
-        <button
-          type="button" data-object-card aria-busy={hostBusy === item.id}
-          class="w-full text-left rounded-lg border border-gray-200 p-2 hover:border-blue-300 hover:bg-blue-50 transition-colors scroll-mt-28 scroll-mb-16 disabled:opacity-60"
-          disabled={!!hostBusy}
-          onclick={() => placeHost(item)}
-        >
-          <span class="block text-xs font-medium text-gray-700 break-words">{item.name}</span>
-          {#if item.category}<span class="block text-[10px] text-gray-500 break-words">{item.category}</span>{/if}
-          <span class="block text-[10px] text-gray-400">{Math.round(item.width)} × {Math.round(item.depth)} × {Math.round(item.height)} cm</span>
-        </button>
-      {/each}
+      {#each objects as object (object.key)}{@render ownCard(object, false, '')}{/each}
     </div>
-    {#if hostError}<p role="alert" class="text-xs text-red-700">{customModelError(hostError, $locale)}</p>{/if}
-    {#if hostStatus}<p role="status" class="text-xs text-gray-600">{hostStatus}</p>{/if}
+    {@render ownNotice()}
   </section>
 {/snippet}
 
@@ -336,12 +332,13 @@
           <button type="button" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-100" onclick={clearSearch}>{$t('objectControls.clear')}</button>
         </div>
       {/if}
-      {#if results.furniture.length}
+      {#if results.objects.length}
         <section aria-label={$t('objectBrowse.catalog')}>
           {#if results.groups > 1}<h3 class="{sectionTitle} mb-1.5">{$t('objectBrowse.catalog')}</h3>{/if}
           <div class="grid grid-cols-2 gap-2">
-            {#each results.furniture as item (item.id)}{@render card(item, false, query)}{/each}
+            {#each results.objects as entry (entry.item?.id ?? entry.own!.key)}{@render entryCard(entry, false, query)}{/each}
           </div>
+          {@render ownNotice()}
         </section>
       {/if}
       {#if results.symbols.length || results.ownSymbols.length}
@@ -351,25 +348,6 @@
             {#each results.symbols as def (def.id)}{@render symbol(def)}{/each}
             {#each results.ownSymbols as def (def.id)}{@render ownSymbol(def)}{/each}
           </div>
-        </section>
-      {/if}
-      {#if results.host.length}{@render hostSection(results.host)}{/if}
-      {#if results.models.length}
-        <section aria-labelledby="objects-found-models" class="space-y-1.5">
-          <h3 id="objects-found-models" class={sectionTitle}>{$t('customModel.heading')}</h3>
-          {#each results.models as model (model.id)}
-            <button
-              type="button" data-object-card
-              class="w-full text-left rounded-lg border border-gray-200 p-2 hover:border-blue-300 hover:bg-blue-50 transition-colors scroll-mt-28 scroll-mb-16"
-              onclick={() => placeModel(model.id)}
-            >
-              <span class="block text-xs font-medium text-gray-700 break-words">{model.name}</span>
-              <span class="block text-[10px] text-gray-400">{model.width.toFixed(1)} × {model.depth.toFixed(1)} × {model.height.toFixed(1)} cm</span>
-              <span class="block text-[10px] text-blue-600">{$t('customModel.place')}</span>
-            </button>
-          {/each}
-          {#if modelError}<p role="alert" class="text-xs text-red-700">{customModelError(modelError, $locale)}</p>{/if}
-          {#if modelStatus}<p role="status" class="text-xs text-gray-600">{modelStatus}</p>{/if}
         </section>
       {/if}
     </div>
@@ -385,13 +363,13 @@
           {/each}
         </div>
 
-        {#if !heading && $hostCatalog.items.length}{@render hostSection($hostCatalog.items)}{/if}
+        {#if !heading && own.length}{@render ownSection(own)}{/if}
 
         {#if !heading && recentItems.length}
           <section aria-labelledby="objects-recent">
             <h3 id="objects-recent" class="{sectionTitle} mb-1.5">{$t('objectControls.recent')}</h3>
             <div class="grid grid-cols-3 gap-1.5">
-              {#each recentItems.slice(0, RECENT_STRIP) as item (item.id)}{@render card(item, true, '')}{/each}
+              {#each recentItems.slice(0, RECENT_STRIP) as entry (entry.item?.id ?? entry.own!.key)}{@render entryCard(entry, true, '')}{/each}
             </div>
           </section>
         {/if}
@@ -439,7 +417,7 @@
           <h3 id="objects-favorites" class="{sectionTitle} mb-1.5">{$t('objectControls.favorites')}</h3>
           {#if favoriteItems.length}
             <div class="grid grid-cols-2 gap-2">
-              {#each favoriteItems as item (item.id)}{@render card(item, false, '')}{/each}
+              {#each favoriteItems as entry (entry.item?.id ?? entry.own!.key)}{@render entryCard(entry, false, '')}{/each}
             </div>
           {:else}
             <p class="text-xs text-gray-500">{$t('objectBrowse.favoritesEmpty')}</p>
@@ -449,7 +427,7 @@
           <h3 id="objects-recent" class="{sectionTitle} mb-1.5">{$t('objectControls.recent')}</h3>
           {#if recentItems.length}
             <div class="grid grid-cols-2 gap-2">
-              {#each recentItems as item (item.id)}{@render card(item, false, '')}{/each}
+              {#each recentItems as entry (entry.item?.id ?? entry.own!.key)}{@render entryCard(entry, false, '')}{/each}
             </div>
           {:else}
             <p class="text-xs text-gray-500">{$t('objectBrowse.recentEmpty')}</p>

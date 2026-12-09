@@ -147,13 +147,19 @@ export function readHostCatalog(data: unknown, base: string, origins: string[], 
   return { title: text(title, 80), items };
 }
 
-/** Fetches one look of the item, checks it against the catalog and adds it to `project` once (not saved). */
-async function admitHostModel(project: Project, item: HostCatalogItem, look: { key?: string; model: string; sha256: string; name?: string }, fetcher: typeof fetch) {
+/** The bytes of one look of a host's object, checked against its digest. */
+export async function fetchHostModel(look: { model: string; sha256: string }, fetcher: typeof fetch = fetch): Promise<Uint8Array<ArrayBuffer>> {
   const response = await fetcher(look.model, { credentials: 'same-origin' });
   if (!response.ok) throw new Error(`The model could not be loaded (${response.status}).`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (!bytes.length || bytes.length > LOCAL_GLB_FILE_LIMIT) throw new Error('Choose a GLB file up to 16 MiB.');
   if ((await sha256Hex(bytes)) !== look.sha256) throw new Error('The model does not match the catalog. Reload the plan and try again.');
+  return bytes;
+}
+
+/** Fetches one look of the item, checks it against the catalog and adds it to `project` once (not saved). */
+async function admitHostModel(project: Project, item: HostCatalogItem, look: { key?: string; model: string; sha256: string; name?: string }, fetcher: typeof fetch) {
+  const bytes = await fetchHostModel(look, fetcher);
   const { prepareCustomModel, attachCustomModel } = await import('./customModelImport');
   const file = `${[item.id, look.key].filter(Boolean).join('-').replace(/[^A-Za-z0-9._-]/g, '-')}.glb`;
   const prepared = await prepareCustomModel(new File([bytes], file));
@@ -171,14 +177,17 @@ async function admitHostModel(project: Project, item: HostCatalogItem, look: { k
   }
 }
 
-/** Fetches the item's model, adds it to the open project once and places it at the middle of the view. */
-export async function placeHostCatalogItem(item: HostCatalogItem, fetcher: typeof fetch = fetch): Promise<void> {
+/**
+ * Fetches the item's model, adds it to the open project once and places it at `position`
+ * (a plan point, e.g. where it was dropped), else at the middle of the view.
+ */
+export async function placeHostCatalogItem(item: HostCatalogItem, fetcher: typeof fetch = fetch, position?: { x: number; y: number }): Promise<void> {
   const project = get(currentProject);
   if (!project) return;
   const result = await admitHostModel(project, item, item.variants?.[0] ?? { model: item.model, sha256: item.sha256 }, fetcher);
   if (!result.reused) commitItemDetails(project, result.project, 'Imported custom model');
   // The piece keeps the host's id, so the host knows it again when the plan comes back.
-  placeCustomModelAtViewCenter(result.model.id, item.id);
+  placeCustomModelAtViewCenter(result.model.id, item.id, position);
 }
 
 /**

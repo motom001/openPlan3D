@@ -3,14 +3,22 @@
   import { resolvedTheme } from '$lib/stores/theme';
   import { canvasPalette } from '$lib/utils/canvasPalette';
 
-  let { catalogId, name, color }: { catalogId: string; name: string; color: string } = $props();
+  let { catalogId, preview, name, color }: {
+    /** A catalog item, previewed from its model file. */
+    catalogId?: string;
+    /** Any other model (a project's own, a host's object): makes its preview, or null when it has none. */
+    preview?: () => Promise<string | null>;
+    name: string;
+    color: string;
+  } = $props();
   let element: HTMLDivElement;
   let src = $state<string | null>(null);
   // The placeholder of an item without a preview: a near-black catalogue colour would vanish on the dark sidebar.
   const swatch = $derived(canvasPalette($resolvedTheme).legible(color));
 
   $effect(() => {
-    const file = getModelFile(catalogId);
+    const file = catalogId ? getModelFile(catalogId) : undefined;
+    const make = preview;
     if (!element) return;
     src = null;
     let disposed = false;
@@ -18,12 +26,12 @@
     const load = async () => {
       if (started) return;
       started = true;
-      if (!file) return;
+      if (!file && !make) return;
       try {
         // Three.js and model bytes are needed only for visible catalog previews.
         const { generateThumbnail } = await import('$lib/utils/furnitureThumbnails');
         if (disposed) return;
-        const result = await generateThumbnail(file, isModelMirrored(catalogId));
+        const result = file ? await generateThumbnail(file, isModelMirrored(catalogId!)) : await make!();
         if (!disposed) src = result;
       } catch { /* Keep the usable color placeholder if a preview cannot load. */ }
     };

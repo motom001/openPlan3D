@@ -61,8 +61,12 @@ as `tapped`, so the host can open its own controls for it; the view itself chang
 ### Offering own objects
 
 A host can offer objects of its own beside the built-in catalog, e.g. furniture from its packages.
-`catalog` is a list; `catalogTitle` is the heading above it in the Objects panel, in the host's
-language. Each entry:
+`catalog` is a list. Its entries are cards like the catalog's own, with a preview drawn from their
+model, a favorite heart and their `category` as a small label; search lists them in one grid with
+the built-in objects, and they can be clicked (placed in the middle of the view) or dragged onto the
+plan. A piece placed from an entry stays one card: the project's copy of its model is not listed
+again under the project's own 3D models. `catalogTitle` names the host where an entry has no
+`category`, in the host's language. Each entry:
 
 | Field | Meaning |
 | --- | --- |

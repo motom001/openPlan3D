@@ -87,10 +87,10 @@ test('search finds and places the project\'s own 3D model and uploaded symbol', 
   await expect(page.getByText('1 result for "north"', { exact: true })).toBeVisible();
   await expect(results.getByRole('button', { name: /North arrow/ })).toHaveAttribute('aria-pressed', 'false');
 
-  // Enter in the search box picks the first result; a model goes to the view center, as from its own list.
+  // The model is a card like the catalog's, labelled as the project's own; Enter in the search box places it at the view center.
   await search.fill('gnome');
-  await expect(results.getByRole('heading', { name: 'My 3D models', exact: true })).toBeVisible();
-  await expect(results.getByRole('button', { name: /^Garden gnome .* Place at view center$/ })).toHaveCount(1);
+  await expect(results.getByRole('button', { name: /^Garden gnome .*My model$/ })).toHaveCount(1);
+  await expect(results.getByRole('button', { name: 'Add Garden gnome to favorites', exact: true })).toBeVisible();
   await search.press('Enter');
   await expect(results.getByRole('status').filter({ hasText: 'Placed at the view center.' })).toBeVisible();
   const project = await exported(page);
