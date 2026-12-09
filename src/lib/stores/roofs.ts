@@ -28,7 +28,7 @@ export function setRoof(floorId: string, roof: Roof | undefined) {
  */
 export function roofFloor(floors: Floor[], floorId: string): Floor | undefined {
   const own = [...sameBuildingFloors(floors, floorId)].sort((a, b) => b.level - a.level);
-  return own.find(f => f.roof) ?? own.find(f => f.walls.length > 0) ?? own[0];
+  return own.find(f => f.roof) ?? own.find(f => f.walls.length > 0 || (f.columns?.length ?? 0) > 0) ?? own[0];
 }
 
 /** Further floors of the same building that also carry a roof, which then sits inside the house. */

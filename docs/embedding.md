@@ -102,8 +102,15 @@ A minimal host:
 The clock in the top bar lists earlier states of the plan. Embedded, the editor keeps more of
 them than standalone: one when the plan is opened (and the stored state from the last visit, if
 it differs), and one after a save at most once a minute while drawing, up to 60 per plan. Going
-back to one loads it like any edit, so the host receives it as `changed`. Undo itself lives only
-as long as the page; the version history outlives it when the host sends the same `id`.
+back to one loads it like any edit, so the host receives it as `changed`. The version history
+outlives the page when the host sends the same `id`.
+
+Undo and Redo outlive it too. A host usually closes the editor's frame when the person looks at
+something else, and opens it again later, or the page is reloaded. The editor keeps its Undo and
+Redo steps in this browser per `id` (IndexedDB database `openplan3d-undo`, written a moment after
+each step), and a `load` with a `project` under that `id` brings them back, so **Last steps** and
+Undo carry on where the person left. A `load` with a `roomPlan` is a plan converted afresh and
+starts without steps. Steps of a plan not opened for 30 days are removed.
 
 
 ## The whole plot

@@ -22,4 +22,11 @@ describe('the floor that carries the roof', () => {
     expect(roofFloor(floors, 'cellar')?.id).toBe('upper');
     expect(extraRoofFloors(floors, 'ground').map(f => f.id)).toEqual(['cellar']);
   });
+
+  it('is the carport floor with posts, above an empty floor added below it', () => {
+    const post = { id: 'p', position: { x: 0, y: 0 }, rotation: 0, shape: 'square' as const, diameter: 12, height: 230, color: '#8b6b4a' };
+    const carport = { ...floor('carport', 0, false), columns: [post] };
+    expect(roofFloor([floor('below', -1, false), carport], 'below')?.id).toBe('carport');
+    expect(roofFloor([carport, floor('above', 1, false)], 'carport')?.id).toBe('carport');
+  });
 });
