@@ -10,6 +10,7 @@ describe('buildings from templates and moved on the plot (#204)', () => {
     let n = 0; const id = () => `t${++n}`;
     expect(templateContent('carport', id)).toMatchObject({ walls: [], doors: [] });
     expect(templateContent('carport', id).columns).toHaveLength(6);
+    expect(templateContent('carport', id).roof).toMatchObject({ shape: 'flat' });
     const garage = templateContent('garage', id);
     expect(garage.walls).toHaveLength(4);
     expect(garage.doors).toMatchObject([{ type: 'garage', wallId: garage.walls[2].id }]);

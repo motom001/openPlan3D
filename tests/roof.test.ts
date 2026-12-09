@@ -23,6 +23,17 @@ describe('roofs (#230)', () => {
     expect(ridgeAxis({ ridge: 'y' }, area)).toBe('y');
   });
 
+  it('rests on the posts of a carport, which has no walls', () => {
+    const project: Project = createDefaultProject('Mine');
+    const floor = project.floors[0];
+    floor.columns = [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 550 }, { x: 0, y: 550 }]
+      .map((position, i) => ({ id: `c${i}`, position, rotation: 0, shape: 'square' as const, diameter: 12, height: 230, color: '#8b6b4a' }));
+    expect(roofFootprint(floor)).toEqual({ minX: -6, minY: -6, maxX: 306, maxY: 556 });
+    expect(roofBaseHeight(floor)).toBe(230);
+    floor.roof = newRoof('flat');
+    expect(roofMeshes(project, floor, true)).toHaveLength(1);
+  });
+
   it('builds every shape, with the ridge as high as the pitch says', () => {
     for (const shape of ROOF_SHAPES) expect(roofTriangles(newRoof(shape), area).length).toBeGreaterThan(1);
     // Half of 620 cm across at 45° rises 310 cm, whatever the overhang.
