@@ -8,6 +8,8 @@ function text(value: unknown, limit: number, name: string) {
 }
 
 export const SLOT_NAME = /^[a-z][a-z0-9_]{0,19}$/;
+export const PART_NODE = /^[a-z][a-z0-9_]{0,39}$/;
+export const VARIANT_KEY = /^[a-z][a-z0-9_]{0,39}$/;
 export const HEX_COLOR = /^#[0-9a-f]{6}$/;
 
 function validateColorSlots(value: unknown) {
@@ -23,6 +25,22 @@ function validateColorSlots(value: unknown) {
       text(option.name, 80, 'colour name');
     }
   }
+}
+
+function validateOptionalParts(value: unknown) {
+  if (!Array.isArray(value) || value.length > 8) fail('Use at most 8 optional parts per model.');
+  const nodes = new Set<string>();
+  for (const part of value) {
+    if (!object(part) || typeof part.node !== 'string' || !PART_NODE.test(part.node) || nodes.has(part.node)) fail('Optional parts need unique node names.');
+    nodes.add(part.node);
+    text(part.name, 80, 'optional part name');
+    if (typeof part.on !== 'boolean') fail('An optional part is on or off when placed.');
+  }
+}
+
+function validateVariant(value: unknown) {
+  if (!object(value) || typeof value.key !== 'string' || !VARIANT_KEY.test(value.key)) fail('A model variant needs a key.');
+  text(value.group, 128, 'variant group'); text(value.name, 80, 'variant name');
 }
 
 /** Structural project validation, not model admission or renderer permission.
@@ -54,6 +72,8 @@ export function validateCustomModelDefinitions(value: unknown, assets?: Record<s
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) fail('Use a public HTTP or HTTPS source URL.');
     }
     if (model.colorSlots !== undefined) validateColorSlots(model.colorSlots);
+    if (model.optionalParts !== undefined) validateOptionalParts(model.optionalParts);
+    if (model.variant !== undefined) validateVariant(model.variant);
     if (assets !== undefined) {
       const source = assets[`assets/${model.assetName}`];
       if (typeof source !== 'string') fail('The original model attachment is missing.');

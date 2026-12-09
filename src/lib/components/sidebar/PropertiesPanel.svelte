@@ -17,7 +17,7 @@
   import { resolveRoomGeometry } from '$lib/utils/roomDetection';
   import { roomRectangle, roomStatedSize, planStatedRoomResize, ROOM_ANCHORS, type RoomAnchor, type RoomAxis } from '$lib/utils/roomRectangle';
   import { onDestroy } from 'svelte';
-  import ItemDetailsPanel from './ItemDetailsPanel.svelte';
+  import ItemDetailsPanel from './ItemDetailsPanel.svelte'; import ModelLookControls from './ModelLookControls.svelte';
   import { roomOutlines, wallSideRooms } from '$lib/utils/wallSides';
   import { itemDetailLabels } from '$lib/i18n/itemDetailLabels';
   import { ROOM_TYPES } from '$lib/utils/itemDetails';
@@ -927,6 +927,7 @@
           onchange={onFurnitureName}
         />
       </label>
+      <ModelLookControls furniture={selectedFurniture} />
       <!-- Colour per part of a model that names its parts (body, fronts) -->
       {#each colorSlots as slot (slot.slot)}
         {@const chosen = selectedFurniture.slotColors?.[slot.slot] ?? slot.options[0]?.color}

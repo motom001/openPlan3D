@@ -167,6 +167,11 @@ export function readProject(value: unknown): Project {
           if (!/^[a-z][a-z0-9_]{0,19}$/.test(slot) || typeof color !== 'string' || !/^#[0-9a-f]{6}$/.test(color)) fail(`${path}.slotColors`, 'must map material names to colours like #f2f1ed');
         }
       }
+      if (item.parts !== undefined) {
+        record(item.parts, `${path}.parts`);
+        const parts = Object.entries(item.parts);
+        if (parts.length > 8 || parts.some(([node, on]) => !/^[a-z][a-z0-9_]{0,39}$/.test(node) || typeof on !== 'boolean')) fail(`${path}.parts`, 'must map up to 8 part names to true or false');
+      }
     });
     elements('stairs', (item, path) => {
       positioned(item, path); positive(item.width, `${path}.width`); positive(item.depth, `${path}.depth`);

@@ -73,8 +73,10 @@ language. Each entry:
 | `sha256` | hex digest of the GLB; the editor refuses a model that does not match |
 | `license`, `attribution`, `sourceUrl` | optional, kept with the model |
 | `colors` | optional parts whose colour people choose: `[{ slot, name, options: [{ name, color }] }]`; `slot` names a material in the GLB (e.g. `body`, `front`), `color` is `#rrggbb`, the first option is the default |
+| `parts` | optional parts people switch on or off: `[{ node, name, on }]`; `node` names a node in the GLB (e.g. `backrest`), `on` says whether it shows when placed; at most 8 |
+| `variants` | optional looks of the object, one GLB each: `[{ key, name, model, sha256 }]`, the first being the entry's own `model` and `sha256`; at most 12 (e.g. closed, mirror or glass fronts) |
 
-Entries that miss a field or point elsewhere are left out. Versions of an object that need another model (say mirror instead of closed fronts) are separate entries. With `colors`, the properties of a placed piece offer a row of swatches per part, and the 3D view recolours only that material (`slotColors` on the furniture item). When someone places an object, the
+Entries that miss a field or point elsewhere are left out. With `variants`, the properties of a placed piece offer its looks (**Look**); choosing one fetches that GLB once, checks its digest, keeps it in the project and shows the piece in it, keeping its place, size, colours and parts, as one Undo step. Without the host, the looks already kept in the project stay to choose from (`variant: { group, key, name }` on the custom model). With `parts`, the properties show a switch per part (**Parts**) and the piece keeps its choice in `parts` (node → shown); the 3D view hides switched-off nodes after fitting the model, so the piece keeps its size. With `colors`, the properties of a placed piece offer a row of swatches per part, and the 3D view recolours only that material (`slotColors` on the furniture item). When someone places an object, the
 editor fetches the GLB, checks its digest and keeps it in the project as a custom model with its
 licence and source, so the project stays complete when it is exported or opened elsewhere.
 

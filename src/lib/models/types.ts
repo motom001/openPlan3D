@@ -152,6 +152,8 @@ export interface FurnitureItem {
   material?: string; // material name/id
   /** Colour per named part of a custom model (its colorSlots), material name → "#rrggbb". */
   slotColors?: Record<string, string>;
+  /** Optional parts of a custom model (its optionalParts) switched against their default, node name → shown. */
+  parts?: Record<string, boolean>;
   locked?: boolean;
   /** Trees, bushes, beds and other plants: species, year planted, water and sun (#241). */
   plant?: Plant;
@@ -335,6 +337,24 @@ export interface CustomModelDef {
   sourceUrl?: string;
   /** Parts whose colour people choose, e.g. body and fronts; `slot` names a material in the GLB. */
   colorSlots?: CustomModelColorSlot[];
+  /** Parts people switch on or off, e.g. a stool's backrest; `node` names a node in the GLB. */
+  optionalParts?: CustomModelOptionalPart[];
+  /** One look of an object that comes in several (closed, mirror or glass fronts); models sharing `group` are its looks. */
+  variant?: CustomModelVariant;
+}
+
+export interface CustomModelOptionalPart {
+  node: string;
+  name: string;
+  /** Shown when placed. */
+  on: boolean;
+}
+
+export interface CustomModelVariant {
+  /** The object the looks belong to, e.g. a host catalog id. */
+  group: string;
+  key: string;
+  name: string;
 }
 
 export interface CustomModelColorSlot {

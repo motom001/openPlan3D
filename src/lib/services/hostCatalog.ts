@@ -1,6 +1,6 @@
 import { get, writable } from 'svelte/store';
-import type { CustomModelColorSlot } from '$lib/models/types';
-import { HEX_COLOR, SLOT_NAME } from '$lib/utils/customModelDefinitions';
+import type { CustomModelColorSlot, CustomModelOptionalPart, Project } from '$lib/models/types';
+import { HEX_COLOR, PART_NODE, SLOT_NAME, VARIANT_KEY } from '$lib/utils/customModelDefinitions';
 import { sha256Hex } from '$lib/utils/contentHash';
 import { LOCAL_GLB_FILE_LIMIT } from '$lib/utils/localGLB';
 import { getSnapshots } from '$lib/stores/versionHistory';
@@ -30,6 +30,18 @@ export interface HostCatalogItem {
   sourceUrl?: string;
   /** Parts whose colour people choose; `slot` names a material in the GLB. */
   colorSlots?: CustomModelColorSlot[];
+  /** Parts people switch on or off; `node` names a node in the GLB. */
+  optionalParts?: CustomModelOptionalPart[];
+  /** Looks of the object, one GLB each (closed, mirror or glass fronts); the first is `model`. */
+  variants?: HostCatalogVariant[];
+}
+
+export interface HostCatalogVariant {
+  key: string;
+  name: string;
+  /** Absolute URL of the GLB on an allowed origin. */
+  model: string;
+  sha256: string;
 }
 
 export interface HostCatalog {
@@ -63,6 +75,45 @@ function readColorSlots(value: unknown): CustomModelColorSlot[] | undefined {
   return slots.length ? slots : undefined;
 }
 
+/** Optional parts of an entry: `[{ node, name, on }]`; broken ones are left out. */
+function readOptionalParts(value: unknown): CustomModelOptionalPart[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const parts: CustomModelOptionalPart[] = [];
+  for (const raw of value.slice(0, 8)) {
+    const entry = (raw ?? {}) as Record<string, unknown>;
+    const name = text(entry.name, 80);
+    if (typeof entry.node !== 'string' || !PART_NODE.test(entry.node) || !name || typeof entry.on !== 'boolean' || parts.some(p => p.node === entry.node)) continue;
+    parts.push({ node: entry.node, name, on: entry.on });
+  }
+  return parts.length ? parts : undefined;
+}
+
+/** A GLB URL relative to the editor's page or absolute on one of `origins`, else undefined. */
+function modelUrl(value: unknown, base: string, origins: string[]): string | undefined {
+  try {
+    const url = typeof value === 'string' ? new URL(value, base) : undefined;
+    if (url && origins.includes(url.origin) && /\.glb$/i.test(url.pathname)) return url.href;
+  } catch { /* not a URL */ }
+  return undefined;
+}
+const digest = (value: unknown) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value) ? value : undefined;
+
+/** Looks of an entry: `[{ key, name, model, sha256 }]`, the first being the entry's own model; fewer than two → none. */
+function readVariants(value: unknown, base: string, origins: string[], model: string, sha256: string): HostCatalogVariant[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const variants: HostCatalogVariant[] = [];
+  for (const raw of value.slice(0, 12)) {
+    const entry = (raw ?? {}) as Record<string, unknown>;
+    const name = text(entry.name, 80);
+    const url = modelUrl(entry.model, base, origins);
+    const hash = digest(entry.sha256);
+    if (typeof entry.key !== 'string' || !VARIANT_KEY.test(entry.key) || !name || !url || !hash || variants.some(v => v.key === entry.key)) continue;
+    variants.push({ key: entry.key, name, model: url, sha256: hash });
+  }
+  // The first look is what the entry places; a list that starts elsewhere is not trusted.
+  return variants.length > 1 && variants[0].model === model && variants[0].sha256 === sha256 ? variants : undefined;
+}
+
 /**
  * The usable entries of a host's `catalog` field. Model URLs may be relative to the editor's page
  * or absolute on one of `origins`; anything else, and any incomplete entry, is left out.
@@ -77,43 +128,65 @@ export function readHostCatalog(data: unknown, base: string, origins: string[], 
     const id = typeof entry.id === 'string' && /^[A-Za-z0-9][A-Za-z0-9:._-]{0,119}$/.test(entry.id) ? entry.id : undefined;
     const name = text(entry.name, 120);
     const [width, depth, height] = [size(entry.width), size(entry.depth), size(entry.height)];
-    const sha256 = typeof entry.sha256 === 'string' && /^[0-9a-f]{64}$/.test(entry.sha256) ? entry.sha256 : undefined;
-    let model: string | undefined;
-    try {
-      const url = typeof entry.model === 'string' ? new URL(entry.model, base) : undefined;
-      if (url && origins.includes(url.origin) && /\.glb$/i.test(url.pathname)) model = url.href;
-    } catch { /* not a URL */ }
+    const sha256 = digest(entry.sha256);
+    const model = modelUrl(entry.model, base, origins);
     if (!id || ids.has(id) || !name || !width || !depth || !height || !sha256 || !model) continue;
     ids.add(id);
     const sourceUrl = text(entry.sourceUrl, 2048);
     items.push({ id, name, width, depth, height, model, sha256,
       category: text(entry.category, 60), license: text(entry.license, 120), attribution: text(entry.attribution, 300),
       sourceUrl: sourceUrl && /^https?:\/\//.test(sourceUrl) ? sourceUrl : undefined,
-      colorSlots: readColorSlots(entry.colors) });
+      colorSlots: readColorSlots(entry.colors), optionalParts: readOptionalParts(entry.parts),
+      variants: readVariants(entry.variants, base, origins, model, sha256) });
   }
   return { title: text(title, 80), items };
+}
+
+/** Fetches one look of the item, checks it against the catalog and adds it to `project` once (not saved). */
+async function admitHostModel(project: Project, item: HostCatalogItem, look: { key?: string; model: string; sha256: string; name?: string }, fetcher: typeof fetch) {
+  const response = await fetcher(look.model, { credentials: 'same-origin' });
+  if (!response.ok) throw new Error(`The model could not be loaded (${response.status}).`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > LOCAL_GLB_FILE_LIMIT) throw new Error('Choose a GLB file up to 16 MiB.');
+  if ((await sha256Hex(bytes)) !== look.sha256) throw new Error('The model does not match the catalog. Reload the plan and try again.');
+  const { prepareCustomModel, attachCustomModel } = await import('./customModelImport');
+  const file = `${[item.id, look.key].filter(Boolean).join('-').replace(/[^A-Za-z0-9._-]/g, '-')}.glb`;
+  const prepared = await prepareCustomModel(new File([bytes], file));
+  try {
+    const history = await getSnapshots(project.id);
+    const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
+    if (get(currentProject) !== project) throw new Error('The plan changed while the model was loading. Try again.');
+    return attachCustomModel(project, prepared, {
+      name: item.name, attribution: item.attribution, license: item.license, sourceUrl: item.sourceUrl,
+      colorSlots: item.colorSlots, optionalParts: item.optionalParts,
+      variant: item.variants && look.key && look.name ? { group: item.id, key: look.key, name: look.name } : undefined,
+    }, history, estimate);
+  } finally {
+    prepared.dispose();
+  }
 }
 
 /** Fetches the item's model, adds it to the open project once and places it at the middle of the view. */
 export async function placeHostCatalogItem(item: HostCatalogItem, fetcher: typeof fetch = fetch): Promise<void> {
   const project = get(currentProject);
   if (!project) return;
-  const response = await fetcher(item.model, { credentials: 'same-origin' });
-  if (!response.ok) throw new Error(`The model could not be loaded (${response.status}).`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (!bytes.length || bytes.length > LOCAL_GLB_FILE_LIMIT) throw new Error('Choose a GLB file up to 16 MiB.');
-  if ((await sha256Hex(bytes)) !== item.sha256) throw new Error('The model does not match the catalog. Reload the plan and try again.');
-  const { prepareCustomModel, attachCustomModel } = await import('./customModelImport');
-  const prepared = await prepareCustomModel(new File([bytes], `${item.id.replace(/[^A-Za-z0-9._-]/g, '-')}.glb`));
-  try {
-    const history = await getSnapshots(project.id);
-    const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
-    if (get(currentProject) !== project) throw new Error('The plan changed while the model was loading. Try again.');
-    const result = attachCustomModel(project, prepared,
-      { name: item.name, attribution: item.attribution, license: item.license, sourceUrl: item.sourceUrl, colorSlots: item.colorSlots }, history, estimate);
-    if (!result.reused) commitItemDetails(project, result.project, 'Imported custom model');
-    placeCustomModelAtViewCenter(result.model.id);
-  } finally {
-    prepared.dispose();
-  }
+  const result = await admitHostModel(project, item, item.variants?.[0] ?? { model: item.model, sha256: item.sha256 }, fetcher);
+  if (!result.reused) commitItemDetails(project, result.project, 'Imported custom model');
+  placeCustomModelAtViewCenter(result.model.id);
+}
+
+/**
+ * Shows a placed piece in another look of its host catalog item (#203): the look's model is fetched once and
+ * kept in the project; the piece keeps its place, size, colours and parts. One undo step.
+ */
+export async function switchHostVariant(furnitureId: string, item: HostCatalogItem, key: string, fetcher: typeof fetch = fetch): Promise<void> {
+  const project = get(currentProject);
+  const look = item.variants?.find(variant => variant.key === key);
+  if (!project || !look) return;
+  const own = project.customModels?.find(model => model.sha256 === look.sha256);
+  const result = own ? { project: structuredClone(project), model: own } : await admitHostModel(project, item, look, fetcher);
+  const piece = result.project.floors.flatMap(floor => floor.furniture).find(f => f.id === furnitureId);
+  if (!piece) throw new Error('The piece is no longer in the plan.');
+  piece.customModelId = result.model.id;
+  commitItemDetails(project, result.project, 'Changed look');
 }
