@@ -1,5 +1,6 @@
 import type { Project } from '$lib/models/types';
 import { projectPackageBytes } from './projectPackage';
+import { preparePackageImages } from './projectPackageImages';
 
 /** Share with Assistant from the web editor: upload the project package and show the code and secret once. */
 export const ASSISTANT_SHARE_ENDPOINT = '/api/assistant-shares';
@@ -28,7 +29,8 @@ async function failure(response: Response): Promise<AssistantShareError> {
 
 /** Never retried: an uncertain response may already hold a quota reservation. */
 export async function shareWithAssistant(project: Project, includePhotos: boolean, fetchImpl: typeof fetch = fetch): Promise<AssistantShare> {
-  const bytes = projectPackageBytes(project);
+  // Pictures stored outside the plan are embedded, or left out when they cannot be fetched.
+  const bytes = projectPackageBytes((await preparePackageImages(project)).project);
   if (bytes.byteLength > ASSISTANT_SHARE_MAX_BYTES) throw new AssistantShareError(413, 'This project is too large to share with an assistant: 64 MiB with photos, 16 MiB without.');
   const response = await fetchImpl(includePhotos ? ASSISTANT_SHARE_ENDPOINT : `${ASSISTANT_SHARE_ENDPOINT}?photos=0`, {
     method: 'POST', headers: { 'Content-Type': 'application/zip', Accept: 'application/json' }, body: bytes as Uint8Array<ArrayBuffer>,

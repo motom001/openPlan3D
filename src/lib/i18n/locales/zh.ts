@@ -470,6 +470,8 @@ export const zh = {
   "exportNotice.dwgEmpty": "导出DWG前，请先在当前楼层添加墙体、家具、楼梯、柱子、配景、注释或测量。",
   "exportNotice.dwgUnsupported": "DWG无法包含上传的配景符号或不透明度为0%的配景，而当前楼层没有其他可导出的内容。请改为导出SVG、PNG或PDF。",
   "exportNotice.dwgFailed": "无法生成DWG。请重试，或导出JSON以保留平面图副本。",
+  "exportNotice.packageImagesTitle": "已保存软件包，但缺少部分图片",
+  "exportNotice.packageImagesSkipped": "部分图片存储在平面图之外（例如航拍照片或通过地址引用的描图底图），无法获取。软件包已在不含这些图片的情况下下载。如需保留它们，请下载JSON备份。",
   "deployment.navigateFailed": "无法保存你的更改。请留在此页面重试，或下载JSON备份。",
   "deployment.reloadFailed": "无法保存你的更改。请在重新加载前重试保存，或下载JSON备份。",
   "deployment.update": "应用已有更新。重新加载即可使用最新版本，你的项目会先保存。",

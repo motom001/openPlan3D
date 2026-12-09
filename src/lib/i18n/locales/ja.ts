@@ -470,6 +470,8 @@ export const ja = {
   "exportNotice.dwgEmpty": "DWGを書き出す前に、現在の階に壁、家具、階段、柱、添景、メモ、または計測を追加してください。",
   "exportNotice.dwgUnsupported": "DWGには、アップロードした添景シンボルや不透明度0%の添景を含めることができず、現在の階にはほかに書き出せるものがありません。代わりにSVG、PNG、またはPDFで書き出してください。",
   "exportNotice.dwgFailed": "DWGを作成できませんでした。もう一度試すか、JSONを書き出して間取り図のコピーを残してください。",
+  "exportNotice.packageImagesTitle": "一部の画像を除いてパッケージを保存しました",
+  "exportNotice.packageImagesSkipped": "航空写真やアドレス指定の下絵画像など、一部の画像は図面の外に保存されており、取得できませんでした。パッケージはそれらを含めずにダウンロードされました。画像を残すにはJSONバックアップをダウンロードしてください。",
   "deployment.navigateFailed": "変更内容を保存できませんでした。このページにとどまって再試行するか、JSONバックアップをダウンロードしてください。",
   "deployment.reloadFailed": "変更内容を保存できませんでした。再読み込みする前に、保存を再試行するか、JSONバックアップをダウンロードしてください。",
   "deployment.update": "アプリのアップデートがあります。再読み込みすると最新バージョンになります。プロジェクトは先に保存されます。",

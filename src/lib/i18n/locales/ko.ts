@@ -470,6 +470,8 @@ export const ko = {
   "exportNotice.dwgEmpty": "DWG를 내보내기 전에 현재 층에 벽, 가구, 계단, 기둥, 점경, 메모 또는 측정을 추가하세요.",
   "exportNotice.dwgUnsupported": "DWG에는 업로드한 점경 심볼이나 불투명도 0%인 점경을 포함할 수 없는데, 현재 층에는 그 밖에 내보낼 항목이 없습니다. 대신 SVG, PNG 또는 PDF로 내보내세요.",
   "exportNotice.dwgFailed": "DWG를 준비할 수 없습니다. 다시 시도하거나, 평면도 사본을 보관하려면 JSON으로 내보내세요.",
+  "exportNotice.packageImagesTitle": "일부 이미지 없이 패키지를 저장함",
+  "exportNotice.packageImagesSkipped": "항공 사진이나 주소로 지정한 밑그림 이미지 등 일부 이미지가 평면도 밖에 저장되어 있어 가져올 수 없었습니다. 패키지는 해당 이미지 없이 다운로드되었습니다. 이미지를 보관하려면 JSON 백업을 다운로드하세요.",
   "deployment.navigateFailed": "변경 사항을 저장할 수 없습니다. 이 페이지에 머물러 다시 시도하거나 JSON 백업을 다운로드하세요.",
   "deployment.reloadFailed": "변경 사항을 저장할 수 없습니다. 새로 고치기 전에 다시 저장하거나 JSON 백업을 다운로드하세요.",
   "deployment.update": "앱 업데이트가 준비되었습니다. 최신 버전을 사용하려면 새로 고치세요. 프로젝트는 먼저 저장됩니다.",
