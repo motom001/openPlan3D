@@ -73,6 +73,7 @@
   const touchScreen = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
   let shortcutCopyState = $state<'idle' | 'copying' | 'copied' | 'failed'>('idle');
   let shortcutCopyGeneration = 0;
+  const canvasMouse = $derived([[$t('shortcuts.panCanvas'), $t('shortcuts.panDrag')], [$t('shortcuts.panCanvas'), $t('shortcuts.spaceDrag')], [$t('shortcuts.centerView'), $t('shortcuts.doubleClick')], [$t('shortcuts.rotate'), $t('shortcuts.wheelOver')], [$t('shortcuts.renameRoom'), 'F2']] as const);
   $effect(() => {
     $helpOpen;
     shortcutCopyGeneration++;
@@ -369,7 +370,6 @@
     </button>
   {/if}
 
-
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
 
   <!-- The host asked to start from a template (#213). -->
@@ -443,7 +443,7 @@
                   '── ' + $t('shortcuts.canvas') + ' ──',
                   $t('shortcuts.scroll') + ' ' + $t('shortcuts.zoom'),
                   "+/-        " + $t('shortcuts.zoom'),
-                  $t('shortcuts.spaceDrag') + ' ' + $t('shortcuts.panCanvas'),
+                  ...canvasMouse.map(([label, keys]) => keys + ' ' + label),
                   '',
                   '── ' + $t('shortcuts.walls') + ' ──',
                   $t('shortcuts.doubleClick') + ' ' + $t('shortcuts.finishWall'),
@@ -562,7 +562,7 @@
               <div class="space-y-1.5 mb-5">
                 <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.zoom')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">{$t('shortcuts.scroll')}</kbd></div>
                 <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.zoom')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">+ / −</kbd></div>
-                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.panCanvas')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">{$t('shortcuts.spaceDrag')}</kbd></div>
+                {#each canvasMouse as [label, keys] (label + keys)}<div class="flex justify-between"><span class="text-gray-600">{label}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">{keys}</kbd></div>{/each}
               </div>
 
               <!-- Walls -->
