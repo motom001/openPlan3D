@@ -7,7 +7,9 @@ import { locale, setHostWords } from '$lib/i18n';
 import { isLocale } from '$lib/i18n/languages';
 import { themePreference } from '$lib/stores/theme';
 import { projectSettings } from '$lib/stores/settings';
-import { currentProject, loadProject } from '$lib/stores/project';
+import { currentProject, loadProject, setActiveFloor } from '$lib/stores/project';
+import { hostView, type HostView } from '$lib/stores/hostView';
+import { activeBuildingFloors } from '$lib/utils/buildings';
 import { lastSavedAt, autoSave } from '$lib/stores/saveStatus';
 import { readProject } from '$lib/utils/projectValidation';
 import { localStore } from '$lib/services/datastore';
@@ -37,7 +39,8 @@ import { setHostTopics } from '$lib/stores/topics'; import { radioForHost } from
  *                  `control` { id: 'wifi', value: 'off' | '2.4' | '5' | 'dect' } (a topic's bar choice, #271)
  *   host → editor: `load` { project | roomPlan, id?, name?, language?, theme?, look?, start?, wallMeasure?, done?, outlines?, north?, catalog?, catalogTitle?, connections?, topics? },
  *                  `states` { openings, lights?, shutters?, sun?, alerts? }, `marks` { marks, focus? } (drawn over the plan, never saved),
- *                  `overlay` { rooms?, grids?, arrows?, labels? } (drawn over the house in 3D, never saved)
+ *                  `overlay` { rooms?, grids?, arrows?, labels? } (drawn over the house in 3D, never saved),
+ *                  `view` { floor: level | 'all' } (which floor the view mode shows, framed anew; never saved)
  */
 export const EMBED_PROTOCOL = 1;
 
@@ -173,6 +176,27 @@ export function readMarksMessage(data: unknown): { marks: HostMark[]; focus: str
   const marks = readHostMarks(message.marks);
   const focus = typeof message.focus === 'string' && marks.some(m => m.id === message.focus) ? message.focus : null;
   return { marks, focus };
+}
+
+/** The floor the host wants shown (`kind: 'view'`), or null for any other message. */
+export function readViewMessage(data: unknown): HostView | null {
+  if (!data || typeof data !== 'object') return null;
+  const message = data as { type?: unknown; version?: unknown; kind?: unknown; floor?: unknown };
+  if (message.type !== 'openplan3d' || message.version !== EMBED_PROTOCOL || message.kind !== 'view') return null;
+  if (message.floor === 'all') return { floor: 'all' };
+  return typeof message.floor === 'number' && Number.isInteger(message.floor) ? { floor: message.floor } : null;
+}
+
+/**
+ * Shows the floor the host asked for: the floor of that level in the building that is open
+ * (the house, not a garage or the plot's own level). Nothing changes when there is none.
+ */
+export function applyHostView(view: HostView | null) {
+  hostView.set(view);
+  const project = get(currentProject);
+  if (!view || view.floor === 'all' || !project) return;
+  const floor = activeBuildingFloors(project).find(f => f.level === view.floor);
+  if (floor) setActiveFloor(floor.id);
 }
 
 /** The host's overlay for the 3D view (`kind: 'overlay'`), or null for any other message. */
@@ -336,6 +360,12 @@ export function startEmbedHost(
       hostOverlay.set(overlay);
       return;
     }
+    // Which floor to show; kept until the plan arrives when it comes first.
+    const view = readViewMessage(event.data);
+    if (view) {
+      applyHostView(view);
+      return;
+    }
     const message = readHostMessage(event.data);
     if (!message) return;
     hostOrigin = event.origin;
@@ -367,6 +397,8 @@ export function startEmbedHost(
       setSnapshotLimit(EMBED_SNAPSHOTS);
       if (previous) await saveSnapshot(previous, 'Before opening', true);
       loadProject(project);
+      // A floor the host asked for before the plan was read.
+      applyHostView(get(hostView));
       loaded = true;
       embedTemplateOffer.set(message.start === 'templates');
       onLoaded(project);
