@@ -18,7 +18,7 @@ import { getOuterWalls } from '$lib/utils/outerWalls';
 import { defaultProjectName } from '$lib/utils/defaultNames';
 import { nextFloorLevel, floorLevelBelow, defaultFloorName, floorElevations, validFloorElevation, orderedFloors, DEFAULT_FLOOR_SPACING, MAX_FLOOR_NAME_LENGTH } from '$lib/utils/floors';
 import { getWallStartHeight, getWallEndHeight, getWallHeightAt, validWallHeight, SLAB_MATERIALS, type SlabMaterial } from '$lib/models/types';
-import type { DetailTarget, ItemDetails } from '$lib/models/types';
+import type { DetailTarget, ItemDetails, Room } from '$lib/models/types';
 import { detailItem, itemDetails, validateItemDetails } from '$lib/utils/itemDetails';
 import { readProject } from '$lib/utils/projectValidation'; import { activeKey, activeBuildingFloors, onSite } from '$lib/utils/buildings';
 import { mergeRoomPlanFloors, selectableContentIds, type AddedContent } from '$lib/utils/roomplanMerge';
@@ -1131,7 +1131,7 @@ export function updateItemDetails(target: DetailTarget, patch: ItemDetails) {
   if (!item) return;
   const details = { ...itemDetails(project, target), ...patch };
   validateItemDetails(details, target.kind);
-  item.details = details; if (target.kind === 'rooms') applyRoomHeights(floor);
+  item.details = details; if (target.kind === 'rooms' && 'ceilingHeight' in patch) applyRoomHeights(floor, (item as Room).walls);
   commitItemDetails(project, next, 'Changed item details', coalesceKeyFor(`details:${target.floorId}:${target.kind}`, target.id, { ...patch }));
 }
 

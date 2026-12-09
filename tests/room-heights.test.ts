@@ -81,6 +81,17 @@ describe('room height per floor', () => {
     expect([wall(outer[3]).height, wall(mid).height, wall(outer[1]).height]).toEqual([250, 250, 240]);
   });
 
+  it('moves only the walls around a room when its own height or another detail changes', () => {
+    const ids = floor().walls.map(w => w.id);
+    const p = get(currentProject)!;
+    p.floors[0].rooms = [{ id: 'r1', name: 'Hall', walls: [ids[1]], floorTexture: 'wood', area: 6 }];
+    currentProject.set({ ...p });
+    updateItemDetails({ floorId: floor().id, kind: 'rooms', id: 'r1' }, { roomType: 'hallway' });
+    expect(heights().map(h => h[0])).toEqual([250, 280, 280]);
+    updateItemDetails({ floorId: floor().id, kind: 'rooms', id: 'r1' }, { ceilingHeight: 260 });
+    expect(heights().map(h => h[0])).toEqual([250, 260, 280]);
+  });
+
   it('keeps the mark through saving and opening again', () => {
     const [first] = floor().walls.map(w => w.id);
     updateWall(first, { height: 310 });

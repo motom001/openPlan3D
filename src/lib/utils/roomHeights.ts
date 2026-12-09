@@ -49,12 +49,16 @@ export function followedWallHeight(floor: Pick<Floor, 'wallHeight' | 'rooms' | '
   return heights.length ? Math.max(...heights) : base;
 }
 
-/** Sets every following wall of the floor to its followed height; true when one changed. */
-export function applyRoomHeights(floor: Floor): boolean {
+/**
+ * Sets every following wall of the floor to its followed height, or only the walls in `only` (those
+ * around a room whose own height changed, so an older plan's other walls stay as they are).
+ * True when one changed.
+ */
+export function applyRoomHeights(floor: Floor, only?: string[]): boolean {
   let changed = false;
   const rooms = detectRooms(floor.walls);
   floor.walls = floor.walls.map(wall => {
-    if (!followsRoomHeight(wall)) return wall;
+    if (!followsRoomHeight(wall) || (only && !only.includes(wall.id))) return wall;
     const height = followedWallHeight(floor, wall.id, rooms);
     if (wall.height === height && wall.startHeight === height && wall.endHeight === height) return wall;
     changed = true;
