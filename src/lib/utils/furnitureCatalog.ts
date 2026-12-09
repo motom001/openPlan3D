@@ -14,6 +14,10 @@ export interface FurnitureDef {
   symbol?: boolean;
   /** A plan symbol that still stands in 3D as a body of `height` cm, e.g. the fuse box on its wall */
   solid?: boolean;
+  /** Placed tilted by this many degrees (a solar module on its stand); for a placed item, its own tilt. */
+  tilt?: number;
+  /** A placed solar module: drawn on its stand (default) rather than flush on a roof, railing or façade. */
+  onStand?: boolean;
 }
 
 /** Whether the item is drawn only in the plan: a symbol with no 3D body and no model of its own. */
@@ -276,6 +280,7 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'spot_light_outdoor', name: 'Spot Light', category: 'Outdoor Lighting', icon: '🔆', color: '#1e293b', width: 15, depth: 15, height: 25 },
   { id: 'string_lights', name: 'String Lights', category: 'Outdoor Lighting', icon: '✨', color: '#fbbf24', width: 300, depth: 10, height: 250 },
   { id: 'solar_path_light', name: 'Solar Path Light', category: 'Outdoor Lighting', icon: '☀️', color: '#374151', width: 12, depth: 12, height: 40 },
+  { id: 'solar_module', name: 'Solar Module', category: 'Electrical', icon: '☀️', color: '#1d2a44', width: 113, depth: 172, height: 30, tilt: 30 },
   { id: 'flood_light', name: 'Flood Light', category: 'Outdoor Lighting', icon: '🔦', color: '#1e293b', width: 25, depth: 20, height: 30 },
 
   // Garden Structures

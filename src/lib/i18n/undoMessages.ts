@@ -55,7 +55,7 @@ const keys: Extract<TranslationKey, `undoAction.${string}`>[] = [
   'undoAction.itemPhoto',
   'undoAction.reusePhoto',
   'undoAction.deleteAttachment',
-  'undoAction.importCustomModel',
+  'undoAction.importCustomModel', 'undoAction.changeSolarModule',
   'undoAction.placeCustomModel',
   'undoAction.removeCustomModel',
   'undoAction.lock',
