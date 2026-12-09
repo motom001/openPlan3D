@@ -409,6 +409,8 @@ export const de = {
   "exportNotice.dwgEmpty": "Fügen Sie dem aktiven Geschoss Wände, Möbel, Treppen, Stützen, Staffage, Notizen oder Messungen hinzu, bevor Sie eine DWG-Datei exportieren.",
   "exportNotice.dwgUnsupported": "Eine DWG-Datei kann keine hochgeladenen Staffage-Symbole und keine Staffage mit 0 % Deckkraft enthalten, und im aktiven Geschoss gibt es sonst nichts zu exportieren. Exportieren Sie stattdessen als SVG, PNG oder PDF.",
   "exportNotice.dwgFailed": "Die DWG-Datei konnte nicht erstellt werden. Versuchen Sie es erneut oder exportieren Sie JSON, um eine Kopie Ihres Grundrisses zu behalten.",
+  "exportNotice.packageImagesTitle": "Paket ohne einige Bilder gespeichert",
+  "exportNotice.packageImagesSkipped": "Einige Bilder liegen außerhalb des Plans, etwa ein Luftbild oder ein Hintergrundbild per Adresse, und konnten nicht geladen werden. Das Paket wurde ohne sie heruntergeladen. Laden Sie eine JSON-Sicherung herunter, um sie zu behalten.",
   "deployment.navigateFailed": "Ihre Änderungen konnten nicht gespeichert werden. Bleiben Sie hier, um es erneut zu versuchen, oder laden Sie eine JSON-Sicherung herunter.",
   "deployment.reloadFailed": "Ihre Änderungen konnten nicht gespeichert werden. Versuchen Sie erneut zu speichern oder laden Sie vor dem Neuladen eine JSON-Sicherung herunter.",
   "deployment.update": "Ein App-Update ist bereit. Laden Sie die Seite neu, um die neueste Version zu verwenden. Ihr Projekt wird vorher gespeichert.",

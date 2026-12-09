@@ -7,12 +7,13 @@ import { prepareLibraryRestore } from './libraryRestore';
 import type { DetailKind } from '$lib/models/types';
 import { upgradeLegacyFurnitureCategories } from '$lib/utils/legacyFurnitureCategories';
 import { randomUUID } from '$lib/utils/contentHash';
+import { EMBEDDED_RASTER } from './projectPackageImages';
 
 type PackageState = { version: 1; furnitureCategoriesVersion?: 1; native: Record<string, any>; mapping: PackageMapping; assets: Record<string, string> };
 const docs = ['manifest.json', 'plan.json', 'web.json', 'baseline.json', 'mapping.json'];
 const reservedAssets = new Set(['plan.json', 'room.json', 'room.usdz', 'session.json', 'manifest.json', 'info.json', 'thumbnail.jpg']);
 const rasterTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'];
-const embeddedRaster = /^data:image\/(?:png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]*={0,2}$/;
+const embeddedRaster = EMBEDDED_RASTER;
 function validateLocalImages(project: Project) {
   const images = (project.customEntourage ?? []).map(item => item.dataUrl);
   for (const floor of project.floors) {
