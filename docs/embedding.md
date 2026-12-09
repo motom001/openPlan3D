@@ -69,14 +69,16 @@ language. Each entry:
 | `name` | shown on the card, in the host's language |
 | `category` | optional small label, e.g. `Storage` |
 | `width`, `depth`, `height` | size in centimetres |
-| `model` | URL of a GLB (metres, Y up, front towards +Z), relative to the editor page or on an allowed origin |
+| `model` | URL of a GLB (metres, Y up, front towards +Z), relative to the editor page or on an allowed origin; a host that keeps its models in the browser may hand them over as `blob:` URLs made on its own origin (`URL.createObjectURL`), valid while its page is open |
 | `sha256` | hex digest of the GLB; the editor refuses a model that does not match |
 | `license`, `attribution`, `sourceUrl` | optional, kept with the model |
 | `colors` | optional parts whose colour people choose: `[{ slot, name, options: [{ name, color }] }]`; `slot` names a material in the GLB (e.g. `body`, `front`), `color` is `#rrggbb`, the first option is the default |
 
 Entries that miss a field or point elsewhere are left out. Versions of an object that need another model (say mirror instead of closed fronts) are separate entries. With `colors`, the properties of a placed piece offer a row of swatches per part, and the 3D view recolours only that material (`slotColors` on the furniture item). When someone places an object, the
 editor fetches the GLB, checks its digest and keeps it in the project as a custom model with its
-licence and source, so the project stays complete when it is exported or opened elsewhere.
+licence and source, so the project stays complete when it is exported or opened elsewhere. The
+placed piece keeps the entry's `id` as `hostId` (`floors[].furniture[].hostId`), so the host knows
+which of its objects each piece is when the project comes back in `changed` (DomusVox #200).
 
 A minimal host:
 

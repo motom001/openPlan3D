@@ -9,6 +9,8 @@ function text(value: unknown, limit: number, name: string) {
 
 export const SLOT_NAME = /^[a-z][a-z0-9_]{0,19}$/;
 export const HEX_COLOR = /^#[0-9a-f]{6}$/;
+/** An id a host app gives its own objects in embed mode (docs/embedding.md). */
+export const HOST_ID = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,119}$/;
 
 function validateColorSlots(value: unknown) {
   if (!Array.isArray(value) || value.length > 4) fail('Use at most 4 colour slots per model.');

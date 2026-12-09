@@ -1,6 +1,6 @@
 import { get, writable } from 'svelte/store';
 import type { CustomModelColorSlot } from '$lib/models/types';
-import { HEX_COLOR, SLOT_NAME } from '$lib/utils/customModelDefinitions';
+import { HEX_COLOR, HOST_ID, SLOT_NAME } from '$lib/utils/customModelDefinitions';
 import { sha256Hex } from '$lib/utils/contentHash';
 import { LOCAL_GLB_FILE_LIMIT } from '$lib/utils/localGLB';
 import { getSnapshots } from '$lib/stores/versionHistory';
@@ -22,7 +22,7 @@ export interface HostCatalogItem {
   width: number;
   depth: number;
   height: number;
-  /** Absolute URL of the GLB on an allowed origin. */
+  /** Absolute URL of the GLB on an allowed origin, or a `blob:` URL the host made for it. */
   model: string;
   sha256: string;
   license?: string;
@@ -64,8 +64,9 @@ function readColorSlots(value: unknown): CustomModelColorSlot[] | undefined {
 }
 
 /**
- * The usable entries of a host's `catalog` field. Model URLs may be relative to the editor's page
- * or absolute on one of `origins`; anything else, and any incomplete entry, is left out.
+ * The usable entries of a host's `catalog` field. Model URLs may be relative to the editor's page,
+ * absolute on one of `origins`, or `blob:` URLs made on one of them; anything else, and any
+ * incomplete entry, is left out.
  */
 export function readHostCatalog(data: unknown, base: string, origins: string[], title?: unknown): HostCatalog {
   if (!Array.isArray(data)) return { items: [] };
@@ -74,14 +75,15 @@ export function readHostCatalog(data: unknown, base: string, origins: string[], 
   for (const raw of data.slice(0, HOST_CATALOG_LIMIT)) {
     if (!raw || typeof raw !== 'object') continue;
     const entry = raw as Record<string, unknown>;
-    const id = typeof entry.id === 'string' && /^[A-Za-z0-9][A-Za-z0-9:._-]{0,119}$/.test(entry.id) ? entry.id : undefined;
+    const id = typeof entry.id === 'string' && HOST_ID.test(entry.id) ? entry.id : undefined;
     const name = text(entry.name, 120);
     const [width, depth, height] = [size(entry.width), size(entry.depth), size(entry.height)];
     const sha256 = typeof entry.sha256 === 'string' && /^[0-9a-f]{64}$/.test(entry.sha256) ? entry.sha256 : undefined;
     let model: string | undefined;
     try {
       const url = typeof entry.model === 'string' ? new URL(entry.model, base) : undefined;
-      if (url && origins.includes(url.origin) && /\.glb$/i.test(url.pathname)) model = url.href;
+      // A host that keeps its models in the browser hands them over as blob: URLs of its own origin.
+      if (url && origins.includes(url.origin) && (url.protocol === 'blob:' || /\.glb$/i.test(url.pathname))) model = url.href;
     } catch { /* not a URL */ }
     if (!id || ids.has(id) || !name || !width || !depth || !height || !sha256 || !model) continue;
     ids.add(id);
@@ -112,7 +114,8 @@ export async function placeHostCatalogItem(item: HostCatalogItem, fetcher: typeo
     const result = attachCustomModel(project, prepared,
       { name: item.name, attribution: item.attribution, license: item.license, sourceUrl: item.sourceUrl, colorSlots: item.colorSlots }, history, estimate);
     if (!result.reused) commitItemDetails(project, result.project, 'Imported custom model');
-    placeCustomModelAtViewCenter(result.model.id);
+    // The piece keeps the host's id, so the host knows it again when the plan comes back.
+    placeCustomModelAtViewCenter(result.model.id, item.id);
   } finally {
     prepared.dispose();
   }
