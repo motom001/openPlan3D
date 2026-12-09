@@ -47,12 +47,21 @@ test('a Down stair on the upper floor shows as UP on the floor below', async ({ 
   await importPlan(page, { id: 'stairs', name: 'Stairs QA', floors: [ground, upper], activeFloorId: 'upper', createdAt: new Date(), updatedAt: new Date() } as any);
 
   await expect.poll(async () => (await captions(page)).map(c => c.text)).toEqual(['DN']);
-  const above = (await captions(page))[0];
+  // An imported plan draws once at zoom 1 and is fitted a frame later: wait until the caption stays put.
+  const settled = async (text: string) => {
+    let last = '';
+    await expect.poll(async () => {
+      const shown = (await captions(page)).filter(c => c.text === text).map(c => `${Math.round(c.x)},${Math.round(c.y)}`).join(' ');
+      const same = shown !== '' && shown === last; last = shown; return same;
+    }, { intervals: [250] }).toBe(true);
+    return (await captions(page)).find(c => c.text === text)!;
+  };
+  const above = await settled('DN');
   await page.getByRole('combobox', { name: 'Current floor', exact: true }).selectOption('ground');
   // In the host app the view stays where it was; on its own the floor is fitted, and both floors
   // have the same walls, so the stair is drawn at the same spot either way.
   await expect.poll(async () => (await captions(page)).map(c => c.text)).toEqual(['UP']);
-  const below = (await captions(page))[0];
+  const below = await settled('UP');
   expect(Math.abs(below.x - above.x)).toBeLessThan(3);
   expect(Math.abs(below.y - above.y)).toBeLessThan(3);
   if (process.env.STAIR_SHOTS) await page.screenshot({ path: `${process.env.STAIR_SHOTS}/eg-treppe-von-oben.png` });
