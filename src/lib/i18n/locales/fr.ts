@@ -2106,6 +2106,7 @@ export const fr = {
   "customModelValidation.153": "Modèle personnalisé non valide : nom d’élément optionnel non valide.",
   "customModelValidation.154": "Modèle personnalisé non valide : groupe de finition non valide.",
   "customModelValidation.155": "Modèle personnalisé non valide : nom de finition non valide.",
+  "customModelValidation.156": "Modèle personnalisé non valide : les portes sont une liste de côtés de charnière (gauche ou droite) ou un nombre de panneaux coulissants, 8 au maximum.",
   "customModelValidation.104": "Modèle personnalisé non valide : empreinte de la source non valide.",
   "customModelValidation.105": "Modèle personnalisé non valide : taille en octets de la source non valide.",
   "customModelValidation.106": "Modèle personnalisé non valide : dimensions du modèle en centimètres non valides.",

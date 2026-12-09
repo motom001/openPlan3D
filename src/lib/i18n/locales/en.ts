@@ -2106,6 +2106,7 @@ export const en = {
   "customModelValidation.153": "Invalid custom model: Invalid optional part name.",
   "customModelValidation.154": "Invalid custom model: Invalid variant group.",
   "customModelValidation.155": "Invalid custom model: Invalid variant name.",
+  "customModelValidation.156": "Invalid custom model: Doors are a list of hinge sides (left or right) or a number of sliding panels, at most 8.",
   "customModelValidation.104": "Invalid custom model: Invalid source digest.",
   "customModelValidation.105": "Invalid custom model: Invalid source byte length.",
   "customModelValidation.106": "Invalid custom model: Invalid model dimensions in centimeters.",

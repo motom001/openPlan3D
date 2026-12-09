@@ -10,7 +10,7 @@ import { hasPlanExportContent } from './planExportContent';
 import { dimensionPlanGeometry } from './dimensionPlanGeometry';
 import { textAnnotationBounds, textAnnotationLines } from './textAnnotationLayout';
 import { canvasSymbolSvg } from './canvasSymbolSvg';
-import { furnitureSvg } from './furnitureSvg';
+import { furnitureSvg } from './furnitureSvg'; import { furnitureDoors } from './furnitureDoors';
 import { furniturePlanBounds } from './furniturePlanBounds';
 import { furnitureCaptionBounds, furnitureCaptionLayout } from './furnitureCaption';
 import { canvasPNG } from './canvasPNG';
@@ -316,7 +316,7 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
 
       for (const item of floor.furniture) drawFurnitureItem({
         ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY,
-      }, item, false, furnitureCaption(item, snapshot, get(locale)));
+      }, item, false, furnitureCaption(item, snapshot, get(locale)), furnitureDoors(item, snapshot));
 
       ctx.save();
       for (const stair of floor.stairs ?? []) drawStair({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, stair, false);
@@ -542,7 +542,7 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
     const cat=getCatalogItem(fi.catalogId), {width:fw,depth:fd}=getFurnitureSize(fi);
     const color=fi.color ?? cat?.color ?? '#888888';
     paths+=`  <g data-furniture="${escapeXml(fi.id)}" data-width="${fw}" data-depth="${fd}" transform="translate(${fx},${fy}) rotate(${fi.rotation || 0})">\n`;
-    paths+=`<g transform="scale(${Math.sign(fi.scale?.x ?? 1)||1},${Math.sign(fi.scale?.y ?? 1)||1})">${furnitureSvg(fi.catalogId,fw,fd,color)}</g>\n`;
+    paths+=`<g transform="scale(${Math.sign(fi.scale?.x ?? 1)||1},${Math.sign(fi.scale?.y ?? 1)||1})">${furnitureSvg(fi.catalogId,fw,fd,color,furnitureDoors(fi,project))}</g>\n`;
     const label=furnitureCaptionLayout(fi);
     if(label) paths+=`<text x="0" y="${label.y}" text-anchor="middle" dominant-baseline="central" font-size="${label.size}" fill="#374151" font-family="sans-serif">${escapeXml(caption(fi))}</text>\n`;
     paths+='  </g>\n';
@@ -828,7 +828,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
 
   for (const item of floor.furniture) drawFurnitureItem({
     ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY,
-  }, item, false, furnitureCaption(item, project, language));
+  }, item, false, furnitureCaption(item, project, language), furnitureDoors(item, project));
 
   ctx.save();
   for (const stair of floor.stairs ?? []) drawStair({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, stair, false);

@@ -2106,6 +2106,7 @@ export const ja = {
   "customModelValidation.153": "無効なカスタムモデル: オプションパーツ名が無効です。",
   "customModelValidation.154": "無効なカスタムモデル: 仕様グループが無効です。",
   "customModelValidation.155": "無効なカスタムモデル: 仕様名が無効です。",
+  "customModelValidation.156": "無効なカスタムモデル: 扉は蝶番の側（左または右）のリスト、または引き戸の枚数（最大8）です。",
   "customModelValidation.104": "無効なカスタムモデル：元ファイルのダイジェストが無効です。",
   "customModelValidation.105": "無効なカスタムモデル：元ファイルのバイト長が無効です。",
   "customModelValidation.106": "無効なカスタムモデル：モデルの寸法（センチメートル）が無効です。",

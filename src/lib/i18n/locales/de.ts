@@ -2106,6 +2106,7 @@ export const de = {
   "customModelValidation.153": "Ungültiges eigenes Modell: Ungültiger Name eines abschaltbaren Teils.",
   "customModelValidation.154": "Ungültiges eigenes Modell: Ungültige Gruppe der Ausführung.",
   "customModelValidation.155": "Ungültiges eigenes Modell: Ungültiger Name der Ausführung.",
+  "customModelValidation.156": "Ungültiges eigenes Modell: Türen sind eine Liste von Anschlagseiten (links oder rechts) oder eine Zahl von Schiebetüren, höchstens 8.",
   "customModelValidation.104": "Ungültiges eigenes Modell: Ungültiger Quell-Digest.",
   "customModelValidation.105": "Ungültiges eigenes Modell: Ungültige Bytelänge der Quelle.",
   "customModelValidation.106": "Ungültiges eigenes Modell: Ungültige Modellabmessungen in Zentimetern.",

@@ -344,6 +344,18 @@ export interface CustomModelDef {
   optionalParts?: CustomModelOptionalPart[];
   /** One look of an object that comes in several (closed, mirror or glass fronts); models sharing `group` are its looks. */
   variant?: CustomModelVariant;
+  /** Doors across its front, so the plan shows how much room they need when open (a cupboard's swing). */
+  doors?: CustomModelDoors;
+}
+
+/**
+ * Doors across the front of a model (+Z in the GLB, the lower edge of its plan symbol), of equal width,
+ * left to right as seen from the front: `swing` gives the hinge side of each leaf, `slide` the number of
+ * sliding panels. The plan draws a leaf's swing, or the panels' tracks.
+ */
+export interface CustomModelDoors {
+  swing?: ('left' | 'right')[];
+  slide?: number;
 }
 
 export interface CustomModelOptionalPart {

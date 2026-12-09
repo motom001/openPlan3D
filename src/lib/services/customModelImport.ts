@@ -10,7 +10,7 @@ import { photoStorageBytes, PHOTO_PROJECT_BUDGET } from './itemPhotos';
 
 type LoadedModel = Awaited<ReturnType<typeof loadLocalGLBModel>>;
 export type PreparedCustomModel = LoadedModel & { readonly sourceFilename: string };
-export type CustomModelMetadata = Pick<CustomModelDef, 'name' | 'attribution' | 'license' | 'sourceUrl' | 'colorSlots' | 'optionalParts' | 'variant'>;
+export type CustomModelMetadata = Pick<CustomModelDef, 'name' | 'attribution' | 'license' | 'sourceUrl' | 'colorSlots' | 'optionalParts' | 'variant' | 'doors'>;
 // Admission reads private immutable source data, never the editable preview scene.
 const sources = new WeakMap<PreparedCustomModel, { data: string; definition: CustomModelDef }>();
 function canceled(signal?: AbortSignal) {
@@ -57,7 +57,8 @@ export function attachCustomModel(project: Project, prepared: PreparedCustomMode
     attribution: metadata.attribution, license: metadata.license, sourceUrl: metadata.sourceUrl,
     ...(metadata.colorSlots?.length ? { colorSlots: metadata.colorSlots } : {}),
     ...(metadata.optionalParts?.length ? { optionalParts: metadata.optionalParts } : {}),
-    ...(metadata.variant ? { variant: metadata.variant } : {}) };
+    ...(metadata.variant ? { variant: metadata.variant } : {}),
+    ...(metadata.doors ? { doors: metadata.doors } : {}) };
   validateCustomModelDefinitions([definition]);
   const next = readProject(project);
   const existing = next.customModels?.find(model => model.sha256 === definition.sha256);

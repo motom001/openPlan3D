@@ -2106,6 +2106,7 @@ export const es = {
   "customModelValidation.153": "Modelo personalizado no válido: nombre de pieza opcional no válido.",
   "customModelValidation.154": "Modelo personalizado no válido: grupo de acabado no válido.",
   "customModelValidation.155": "Modelo personalizado no válido: nombre de acabado no válido.",
+  "customModelValidation.156": "Modelo propio no válido: las puertas son una lista de lados de bisagra (izquierda o derecha) o un número de paneles correderos, como máximo 8.",
   "customModelValidation.104": "Modelo personalizado no válido: resumen (digest) de origen no válido.",
   "customModelValidation.105": "Modelo personalizado no válido: longitud en bytes del origen no válida.",
   "customModelValidation.106": "Modelo personalizado no válido: dimensiones del modelo en centímetros no válidas.",

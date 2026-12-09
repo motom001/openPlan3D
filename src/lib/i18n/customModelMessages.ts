@@ -153,6 +153,7 @@ export const customModelMessages: Record<string, TranslationKey> = {
   "Invalid custom model: Invalid optional part name.": "customModelValidation.153",
   "Invalid custom model: Invalid variant group.": "customModelValidation.154",
   "Invalid custom model: Invalid variant name.": "customModelValidation.155",
+  "Invalid custom model: Doors are a list of hinge sides (left or right) or a number of sliding panels, at most 8.": "customModelValidation.156",
   "Repacked GLB geometry exceeds 64 MiB.": "customModelValidation.114",
   "Repacked GLB metadata exceeds 4 MiB.": "customModelValidation.115",
   "Decoded model texture dimensions do not match its bounded header.": "customModelValidation.116",
