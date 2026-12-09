@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { FurnitureDef } from './furnitureCatalog';
 import { proceduralMountOffset } from './furnitureElevation';
 import { createServiceModel } from './serviceModels3d';
+import { createElectricalSymbol } from './electricalModels';
 
 // Helper to darken/lighten colors
 function adjustColor(color: string, factor: number): number {
@@ -32,8 +33,6 @@ function enableShadows(group: THREE.Group): void {
 export function createFurnitureModel(catalogId: string, def: FurnitureDef): THREE.Group {
   const group = new THREE.Group();
   const { width, depth, height, color } = def;
-  
-  // Convert cm to Three.js units (assuming 1 unit = 1cm)
   const w = width;
   const d = depth; 
   const h = height;
@@ -342,7 +341,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       createArbor(group, w, d, h, color);
       break;
     default:
-      if (createServiceModel(catalogId, group, w, d, h, color)) break; // heating and ventilation
+      if (createServiceModel(catalogId, group, w, d, h, color) || createElectricalSymbol(group, catalogId, w, d, h)) break; // services, electrical symbols
       const geometry = new THREE.BoxGeometry(w, h, d);
       const material = createMaterial(color);
       const mesh = new THREE.Mesh(geometry, material);

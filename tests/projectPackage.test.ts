@@ -109,7 +109,7 @@ it('retains web height when an older native encoder omits it', () => {
 
 it('retains flat catalog symbols without emitting invalid native dimensions', () => {
   const source = webFixture();
-  source.floors[0].furniture[0].catalogId = 'sym_ceiling_fan';
+  source.floors[0].furniture[0].catalogId = 'sym_drain';
   delete source.floors[0].furniture[0].height;
   const bytes = projectPackageBytes(source);
   expect(packageJSON(readPackageZip(bytes)['plan.json']).furniture[0].height).toBeUndefined();

@@ -3162,10 +3162,10 @@
       "dimensionsCm": {
         "width": 15,
         "depth": 15,
-        "height": 0
+        "height": 8
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3175,10 +3175,10 @@
       "dimensionsCm": {
         "width": 15,
         "depth": 15,
-        "height": 0
+        "height": 8
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3188,10 +3188,10 @@
       "dimensionsCm": {
         "width": 20,
         "depth": 20,
-        "height": 0
+        "height": 8
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3201,10 +3201,10 @@
       "dimensionsCm": {
         "width": 15,
         "depth": 15,
-        "height": 0
+        "height": 2
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3214,10 +3214,10 @@
       "dimensionsCm": {
         "width": 18,
         "depth": 18,
-        "height": 0
+        "height": 60
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3227,10 +3227,10 @@
       "dimensionsCm": {
         "width": 25,
         "depth": 25,
-        "height": 0
+        "height": 30
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3240,10 +3240,10 @@
       "dimensionsCm": {
         "width": 12,
         "depth": 12,
-        "height": 0
+        "height": 8
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3253,10 +3253,10 @@
       "dimensionsCm": {
         "width": 15,
         "depth": 15,
-        "height": 0
+        "height": 5
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {
@@ -3266,10 +3266,10 @@
       "dimensionsCm": {
         "width": 40,
         "depth": 15,
-        "height": 0
+        "height": 65
       },
       "dimensionStatus": "catalog-defaults-not-product-measurements",
-      "webRepresentation": "2d-symbol",
+      "webRepresentation": "2d-symbol-with-procedural-3d",
       "model": null
     },
     {

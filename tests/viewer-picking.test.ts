@@ -58,13 +58,14 @@ it('names a room by its boundary walls, whatever order they come in', () => {
 it('knows which selected elements the 3D view draws', () => {
   const floor = roomProject().floors[0];
   const base = { position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } };
-  floor.furniture = [{ id: 'sofa', catalogId: 'sofa', ...base }, { id: 'outlet', catalogId: 'sym_outlet', ...base }];
+  floor.furniture = [{ id: 'sofa', catalogId: 'sofa', ...base }, { id: 'drain', catalogId: 'sym_drain', ...base }, { id: 'outlet', catalogId: 'sym_outlet', ...base }];
   floor.doors = [{ id: 'door', wallId: 'a-0', position: 0.5, width: 80, type: 'single' } as never];
   floor.textAnnotations = [{ id: 'note', x: 0, y: 0, text: 'Note', fontSize: 16, color: '#000', rotation: 0 }];
   expect(pickKindOf(floor, 'a-0')).toBe('wall');
   expect(pickKindOf(floor, 'door')).toBe('door');
   expect(pickKindOf(floor, 'sofa')).toBe('furniture');
-  expect(pickKindOf(floor, 'outlet')).toBeNull(); // a plan symbol has no 3D model
+  expect(pickKindOf(floor, 'drain')).toBeNull(); // a plan-only symbol has no 3D model
+  expect(pickKindOf(floor, 'outlet')).toBe('furniture'); // electrical symbols have a 3D body
   expect(pickKindOf(floor, 'note')).toBeNull();
   expect(pickKindOf(floor, 'missing')).toBeNull();
 });

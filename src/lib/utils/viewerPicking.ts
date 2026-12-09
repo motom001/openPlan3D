@@ -1,5 +1,5 @@
 import type { Floor } from '$lib/models/types';
-import { getCatalogItem } from './furnitureCatalog';
+import { getCatalogItem, isPlanOnly } from './furnitureCatalog';
 import type { StackedFloorsStyle } from './floorStack';
 
 /** What a click in the 3D view can select. Text, dimensions and entourage are plan-only and have no 3D shape. */
@@ -62,7 +62,7 @@ export function pickKindOf(floor: Floor, id: string): Exclude<PickKind, 'room'> 
   if (floor.doors.some(item => item.id === id)) return 'door';
   if (floor.windows.some(item => item.id === id)) return 'window';
   const furniture = floor.furniture.find(item => item.id === id);
-  if (furniture) return getCatalogItem(furniture.catalogId)?.symbol && !furniture.customModelId ? null : 'furniture';
+  if (furniture) return isPlanOnly(getCatalogItem(furniture.catalogId), furniture.customModelId) ? null : 'furniture';
   if (floor.stairs?.some(item => item.id === id)) return 'stair';
   if (floor.columns?.some(item => item.id === id)) return 'column';
   return null;

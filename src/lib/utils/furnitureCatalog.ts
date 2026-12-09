@@ -10,8 +10,15 @@ export interface FurnitureDef {
   width: number;
   depth: number;
   height: number;
-  /** If set, this is a 2D-only architectural symbol (not rendered in 3D) */
+  /** If set, this is an architectural plan symbol: drawn as a symbol in 2D, not rendered in 3D unless `solid` */
   symbol?: boolean;
+  /** A plan symbol that still stands in 3D as a body of `height` cm, e.g. the fuse box on its wall */
+  solid?: boolean;
+}
+
+/** Whether the item is drawn only in the plan: a symbol with no 3D body and no model of its own. */
+export function isPlanOnly(def: FurnitureDef | undefined, customModelId?: string): boolean {
+  return !!def?.symbol && !def.solid && !customModelId;
 }
 
 export const furnitureCatalog: FurnitureDef[] = [
@@ -284,16 +291,16 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'statue', name: 'Garden Statue', category: 'Garden Structures', icon: '🗿', color: '#d6d3d1', width: 40, depth: 40, height: 120 },
   { id: 'mailbox', name: 'Mailbox', category: 'Garden Structures', icon: '📫', color: '#1e293b', width: 30, depth: 20, height: 110 },
 
-  // Electrical Symbols (2D only)
-  { id: 'sym_outlet', name: 'Power Outlet', category: 'Electrical', icon: '🔌', color: '#2563eb', width: 15, depth: 15, height: 0, symbol: true },
-  { id: 'sym_switch', name: 'Light Switch', category: 'Electrical', icon: '🔘', color: '#2563eb', width: 15, depth: 15, height: 0, symbol: true },
-  { id: 'sym_ceiling_light', name: 'Ceiling Light (Electrical)', category: 'Electrical', icon: '💡', color: '#eab308', width: 20, depth: 20, height: 0, symbol: true },
-  { id: 'sym_recessed_light', name: 'Recessed Light (Electrical)', category: 'Electrical', icon: '🔆', color: '#eab308', width: 15, depth: 15, height: 0, symbol: true },
-  { id: 'sym_pendant', name: 'Pendant Light (Electrical)', category: 'Electrical', icon: '💡', color: '#eab308', width: 18, depth: 18, height: 0, symbol: true },
-  { id: 'sym_ceiling_fan', name: 'Ceiling Fan', category: 'Electrical', icon: '🌀', color: '#2563eb', width: 25, depth: 25, height: 0, symbol: true },
-  { id: 'sym_junction', name: 'Junction Box', category: 'Electrical', icon: '⬜', color: '#2563eb', width: 12, depth: 12, height: 0, symbol: true },
-  { id: 'sym_smoke', name: 'Smoke Detector', category: 'Electrical', icon: '🔔', color: '#dc2626', width: 15, depth: 15, height: 0, symbol: true },
-  { id: 'sym_panel', name: 'Fuse Box', category: 'Electrical', icon: '⚡', color: '#2563eb', width: 40, depth: 15, height: 0, symbol: true },
+  // Electrical Symbols: symbols in the plan, small bodies on the wall or ceiling in 3D (height = their 3D size)
+  { id: 'sym_outlet', name: 'Power Outlet', category: 'Electrical', icon: '🔌', color: '#2563eb', width: 15, depth: 15, height: 8, symbol: true, solid: true },
+  { id: 'sym_switch', name: 'Light Switch', category: 'Electrical', icon: '🔘', color: '#2563eb', width: 15, depth: 15, height: 8, symbol: true, solid: true },
+  { id: 'sym_ceiling_light', name: 'Ceiling Light (Electrical)', category: 'Electrical', icon: '💡', color: '#eab308', width: 20, depth: 20, height: 8, symbol: true, solid: true },
+  { id: 'sym_recessed_light', name: 'Recessed Light (Electrical)', category: 'Electrical', icon: '🔆', color: '#eab308', width: 15, depth: 15, height: 2, symbol: true, solid: true },
+  { id: 'sym_pendant', name: 'Pendant Light (Electrical)', category: 'Electrical', icon: '💡', color: '#eab308', width: 18, depth: 18, height: 60, symbol: true, solid: true },
+  { id: 'sym_ceiling_fan', name: 'Ceiling Fan', category: 'Electrical', icon: '🌀', color: '#2563eb', width: 25, depth: 25, height: 30, symbol: true, solid: true },
+  { id: 'sym_junction', name: 'Junction Box', category: 'Electrical', icon: '⬜', color: '#2563eb', width: 12, depth: 12, height: 8, symbol: true, solid: true },
+  { id: 'sym_smoke', name: 'Smoke Detector', category: 'Electrical', icon: '🔔', color: '#dc2626', width: 15, depth: 15, height: 5, symbol: true, solid: true },
+  { id: 'sym_panel', name: 'Fuse Box', category: 'Electrical', icon: '⚡', color: '#2563eb', width: 40, depth: 15, height: 65, symbol: true, solid: true },
 
   // Plumbing Symbols (2D only)
   { id: 'sym_water_supply', name: 'Water Supply', category: 'Plumbing', icon: '💧', color: '#0ea5e9', width: 15, depth: 15, height: 0, symbol: true },

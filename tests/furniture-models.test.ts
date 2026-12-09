@@ -172,8 +172,61 @@ it('keeps the depth offset on a catalog GLB that replaces the procedural fallbac
 
 it('continues omitting explicitly 2D-only catalog symbols from placed 3D furniture', async () => {
   const { createPlacedFurnitureModel } = await import('$lib/utils/furnitureModelLoader');
-  const symbol = furnitureCatalog.find(item => item.symbol)!;
+  const symbol = furnitureCatalog.find(item => item.symbol && !item.solid)!;
   expect(createPlacedFurnitureModel({ id: 'symbol', catalogId: symbol.id, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } })).toBeNull();
+});
+
+it('hangs the fuse box on its wall in 3D, while the plumbing symbols stay plan-only', async () => {
+  const { createPlacedFurnitureModel } = await import('$lib/utils/furnitureModelLoader');
+  const { pickKindOf } = await import('$lib/utils/viewerPicking');
+  const place = (catalogId: string) => createPlacedFurnitureModel({ id: catalogId, catalogId, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } });
+  const box = place('sym_panel')!;
+  expect(box).not.toBeNull();
+  box.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(box);
+  // Bottom at 120 cm (plus the floor offset), 65 cm tall, 40 cm wide as in the plan.
+  expect(bounds.min.y).toBeCloseTo(121.5, 1);
+  expect(bounds.max.y).toBeCloseTo(186.5, 1);
+  expect(bounds.max.x - bounds.min.x).toBeCloseTo(40, 0);
+  expect(place('sym_drain')).toBeNull();
+  const floor = { walls: [], doors: [], windows: [], furniture: [
+    { id: 'box', catalogId: 'sym_panel', position: { x: 0, y: 0 }, rotation: 0 },
+    { id: 'drain', catalogId: 'sym_drain', position: { x: 0, y: 0 }, rotation: 0 },
+  ] } as never;
+  expect(pickKindOf(floor, 'box')).toBe('furniture');
+  expect(pickKindOf(floor, 'drain')).toBeNull();
+});
+
+it.each([
+  // [symbol, lowest and highest point in cm above the floor, incl. its 1.5 cm offset]
+  ['sym_outlet', 27.5, 35.5],
+  ['sym_switch', 102.5, 110.5],
+  ['sym_junction', 227.5, 235.5],
+  ['sym_ceiling_light', 253.5, 261.5],
+  ['sym_recessed_light', 259.5, 261.5],
+  ['sym_pendant', 201.5, 261.5],
+  ['sym_ceiling_fan', 231.5, 261.5],
+  ['sym_smoke', 256.5, 261.5],
+] as const)('shows %s in 3D at its usual installation height', async (catalogId, bottom, top) => {
+  const { createPlacedFurnitureModel } = await import('$lib/utils/furnitureModelLoader');
+  const model = createPlacedFurnitureModel({ id: catalogId, catalogId, position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } })!;
+  expect(model).not.toBeNull();
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  expect(bounds.min.y).toBeCloseTo(bottom, 0);
+  expect(bounds.max.y).toBeCloseTo(top, 0);
+  if (['sym_outlet', 'sym_switch', 'sym_junction'].includes(catalogId)) {
+    // Against the wall: its back is the back edge of the plan symbol, where snapping puts the wall.
+    expect(bounds.min.z).toBeCloseTo(-getCatalogItem(catalogId)!.depth / 2, 1);
+  }
+});
+
+it('lifts wall items built from the floor to their mounting height, not past it', async () => {
+  const { createPlacedFurnitureModel } = await import('$lib/utils/furnitureModelLoader');
+  // The security camera has no GLB; its procedural model used to end up on the floor.
+  const camera = createPlacedFurnitureModel({ id: 'cam', catalogId: 'security_camera', position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1, z: 1 } })!;
+  camera.updateMatrixWorld(true);
+  expect(new THREE.Box3().setFromObject(camera).min.y).toBeGreaterThan(200);
 });
 
 it('retries a failed model after a cooldown and shares the recovered source', async () => {

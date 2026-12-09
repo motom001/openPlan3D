@@ -51,7 +51,7 @@ const items = furnitureCatalog.map(item => {
     id: item.id, name: item.name, category: item.category,
     dimensionsCm: { width: item.width, depth: item.depth, height: item.height },
     dimensionStatus: 'catalog-defaults-not-product-measurements',
-    webRepresentation: item.symbol ? '2d-symbol' : model ? 'glb-with-procedural-fallback' : 'procedural',
+    webRepresentation: item.symbol && !item.solid ? '2d-symbol' : item.symbol ? '2d-symbol-with-procedural-3d' : model ? 'glb-with-procedural-fallback' : 'procedural',
     model: model ?? null,
   };
 });

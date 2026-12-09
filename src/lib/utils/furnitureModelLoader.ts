@@ -1,7 +1,7 @@
 /** Lazy GLB furniture with an immediate procedural fallback. */
 import * as THREE from 'three';
 import { createFurnitureModel } from './furnitureModels3d';
-import { getCatalogItem, getFurnitureSize, type FurnitureDef } from './furnitureCatalog';
+import { getCatalogItem, getFurnitureSize, isPlanOnly, type FurnitureDef } from './furnitureCatalog';
 import { standFurnitureObject } from './furnitureTilt';
 import type { FurnitureItem, Project } from '$lib/models/types';
 import { getModelFile } from './furnitureModelFiles';
@@ -118,7 +118,7 @@ function createProjectFurniture(item: FurnitureItem, def: FurnitureDef, project?
 export function createPlacedFurnitureModel(item: FurnitureItem, onLoaded?: (model: THREE.Group) => void, project?: Project, depth?: DepthOffset): THREE.Group | null {
   const catalog = getCatalogItem(item.catalogId);
   const custom = project?.customModels?.find(model => model.id === item.customModelId);
-  if (catalog?.symbol && !item.customModelId) return null;
+  if (isPlanOnly(catalog, item.customModelId)) return null;
   const definition: FurnitureDef = {
     id: item.catalogId, name: custom?.name ?? 'Unknown furniture', category: 'Unknown', icon: '🪑',
     ...catalog,
