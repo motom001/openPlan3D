@@ -18,3 +18,17 @@ it('places an independently editable model reference and prevents definition rem
   expect(() => placeCustomModel(project, 'box', { x: Infinity, y: 0 })).toThrow('supported plan area');
   expect(() => placeCustomModel(project, 'missing', { x: 0, y: 0 })).toThrow('no longer available');
 });
+
+it('keeps the host object a piece was placed from (DomusVox #200)', async () => {
+  const { readProject } = await import('$lib/utils/projectValidation');
+  const project = roomProject();
+  project.customModels = [{ id: 'box', name: 'Box', assetName: 'box.glb', sourceFilename: 'Box.glb',
+    sha256: 'a'.repeat(64), byteLength: 20, width: 100, depth: 50, height: 80 }];
+  const next = placeCustomModel(project, 'box', { x: 0, y: 0 }, 'furniture_home:wardrobe:mirror');
+  const item = next.floors.find(f => f.id === next.activeFloorId)!.furniture.at(-1)!;
+  expect(item.hostId).toBe('furniture_home:wardrobe:mirror');
+  expect(readProject(structuredClone(next)).floors.find(f => f.id === next.activeFloorId)!.furniture.at(-1)!.hostId)
+    .toBe('furniture_home:wardrobe:mirror');
+  item.hostId = 'no spaces';
+  expect(() => readProject(next)).toThrow('hostId');
+});

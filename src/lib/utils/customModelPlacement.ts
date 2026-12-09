@@ -4,12 +4,12 @@ import { canvasCamX, canvasCamY, commitItemDetails, currentProject, selectedElem
 
 /**
  * Puts one of the project's own 3D models at the middle of the plan view and selects it, as one undo step.
- * Returns false when no project is open; throws the service's message when the model or floor is gone.
+ * `hostId` is the host's object it was placed from in embed mode. Returns false when no project is open; throws the service's message when the model or floor is gone.
  */
-export function placeCustomModelAtViewCenter(id: string): boolean {
+export function placeCustomModelAtViewCenter(id: string, hostId?: string): boolean {
   const project = get(currentProject);
   if (!project) return false;
-  const next = placeCustomModel(project, id, { x: get(canvasCamX), y: get(canvasCamY) });
+  const next = placeCustomModel(project, id, { x: get(canvasCamX), y: get(canvasCamY) }, hostId);
   const floor = next.floors.find(floor => floor.id === next.activeFloorId)!;
   const item = floor.furniture.at(-1)!;
   commitItemDetails(project, next, 'Placed custom model');

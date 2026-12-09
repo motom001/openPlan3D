@@ -104,6 +104,14 @@ describe('host catalog', () => {
     expect(readHostMessage({ type: 'openplan3d', version: 1, kind: 'load', project: {}, catalog: [good] })).not.toBeNull();
   });
 
+  it('takes blob: models the host made on its own origin, and no others (DomusVox #200)', () => {
+    const catalog = readHostCatalog([
+      { ...good, id: 'own', model: 'blob:https://home.example/0b6a3c1e-5f1d-4c39-9a51-2b7c1f0a9e11' },
+      { ...good, id: 'foreign', model: 'blob:https://elsewhere.example/0b6a3c1e-5f1d-4c39-9a51-2b7c1f0a9e11' },
+    ], base, origins);
+    expect(catalog.items.map(item => item.id)).toEqual(['own']);
+  });
+
   it('drops source links that are not web addresses', () => {
     expect(readHostCatalog([{ ...good, sourceUrl: 'javascript:alert(1)' }], base, origins).items[0].sourceUrl).toBeUndefined();
   });

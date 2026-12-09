@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh, plotGroundMesh, plotBoundary } from '$lib/utils/terrain3d'; import { hostView } from '$lib/stores/hostView'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain'; import { hostOverlay } from '$lib/stores/hostOverlay'; import { placeOverlay } from '$lib/utils/overlay3d';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh, plotGroundMesh, plotBoundary } from '$lib/utils/terrain3d'; import { hostView } from '$lib/stores/hostView'; import { houseBounds } from '$lib/utils/houseBounds3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain'; import { hostOverlay } from '$lib/stores/hostOverlay'; import { placeOverlay } from '$lib/utils/overlay3d';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -1199,26 +1199,8 @@
 
   function autoCenterCamera() {
     orbitGlide = null;
-    frameScene(camera, houseBounds(), controls.target);
+    frameScene(camera, houseBounds(wallGroup), controls.target);
     controls.update();
-  }
-
-  /**
-   * What the camera frames: the scene without the plot around the building (its ground, other
-   * buildings, trees and lamps), so the house fills the view on a large plot.
-   */
-  function houseBounds(): THREE.Box3 {
-    const box = new THREE.Box3();
-    wallGroup.updateMatrixWorld(true);
-    const add = (object: THREE.Object3D) => {
-      const data = object.userData;
-      if (data.terrain || data.otherBuilding || data.plotItem) return;
-      // Anything drawn counts as setFromObject counts it; a group is looked into piece by piece.
-      if ((object as THREE.Mesh).geometry) box.expandByObject(object);
-      else for (const child of object.children) add(child);
-    };
-    for (const child of wallGroup.children) add(child);
-    return box.isEmpty() ? new THREE.Box3().setFromObject(wallGroup) : box;
   }
 
   /** Generate a wall texture. Wall UVs already count 200 cm tiles (mapWallUVs), so it sets no repeat. */
@@ -2382,7 +2364,7 @@
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = damping;
-    frameScene(camera, houseBounds(), controls.target);
+    frameScene(camera, houseBounds(wallGroup), controls.target);
     controls.update();
     markSceneDirty();
   }
@@ -2396,7 +2378,7 @@
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = damping;
-    frameScene(camera, houseBounds(), controls.target,
+    frameScene(camera, houseBounds(wallGroup), controls.target,
       { view: 'top-down', verticalInset: Math.min(64 / container.clientHeight, 0.2) });
     controls.update();
     markSceneDirty();
