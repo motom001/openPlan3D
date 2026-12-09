@@ -259,8 +259,13 @@
     if (!project) return;
     const snapshot = structuredClone(project);
     try {
-      const { downloadProjectPackage } = await import('$lib/services/projectPackage');
-      if (!openingLifetime.signal.aborted) downloadProjectPackage(snapshot);
+      const [{ downloadProjectPackage }, { preparePackageImages }] = await Promise.all([import('$lib/services/projectPackage'), import('$lib/services/projectPackageImages')]);
+      // Pictures stored outside the plan (an aerial photo, a tracing image by address) are embedded;
+      // one that cannot be fetched is left out of the package with a notice instead of failing the export.
+      const prepared = await preparePackageImages(snapshot);
+      if (openingLifetime.signal.aborted) return;
+      downloadProjectPackage(prepared.project);
+      if (prepared.skipped > 0) exportNotice.set({ title: 'exportNotice.packageImagesTitle', message: 'exportNotice.packageImagesSkipped' });
     } catch (error) { packageError = error instanceof Error ? error.message : 'Could not export this project package.'; }
   }
 

@@ -470,6 +470,8 @@ export const es = {
   "exportNotice.dwgEmpty": "Añade paredes, muebles, escaleras, columnas, ambientación, notas o mediciones a la planta activa antes de exportar un DWG.",
   "exportNotice.dwgUnsupported": "Un DWG no puede incluir símbolos de ambientación subidos ni ambientación con opacidad del 0 %, y la planta activa no tiene nada más que exportar. Exporta en SVG, PNG o PDF.",
   "exportNotice.dwgFailed": "No se pudo preparar el DWG. Inténtalo de nuevo o exporta un JSON para conservar una copia de tu plano.",
+  "exportNotice.packageImagesTitle": "Paquete guardado sin algunas imágenes",
+  "exportNotice.packageImagesSkipped": "Algunas imágenes están guardadas fuera del plano, como una foto aérea o una imagen de calco por dirección, y no se pudieron obtener. El paquete se descargó sin ellas. Descarga una copia JSON para conservarlas.",
   "deployment.navigateFailed": "No se pudieron guardar tus cambios. Quédate aquí para reintentarlo o descarga una copia de seguridad JSON.",
   "deployment.reloadFailed": "No se pudieron guardar tus cambios. Vuelve a intentar guardar o descarga una copia de seguridad JSON antes de recargar.",
   "deployment.update": "Hay una actualización de la aplicación. Recarga para usar la versión más reciente. Primero se guardará tu proyecto.",

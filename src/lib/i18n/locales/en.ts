@@ -470,6 +470,8 @@ export const en = {
   "exportNotice.dwgEmpty": "Add walls, furniture, stairs, columns, entourage, notes or measurements to the active floor before exporting a DWG.",
   "exportNotice.dwgUnsupported": "A DWG can't include uploaded entourage symbols or entourage at 0% opacity, and the active floor has nothing else to export. Export as SVG, PNG or PDF instead.",
   "exportNotice.dwgFailed": "The DWG could not be prepared. Try again, or export JSON to keep a copy of your plan.",
+  "exportNotice.packageImagesTitle": "Package saved without some pictures",
+  "exportNotice.packageImagesSkipped": "Some pictures are stored outside the plan, such as an aerial photo or a tracing image by address, and could not be fetched. The package was downloaded without them. Download a JSON backup to keep them.",
   "deployment.navigateFailed": "Your changes could not be saved. Stay here to retry or download a JSON backup.",
   "deployment.reloadFailed": "Your changes could not be saved. Retry saving or download a JSON backup before reloading.",
   "deployment.update": "An app update is ready. Reload to use the latest version. Your project will be saved first.",
