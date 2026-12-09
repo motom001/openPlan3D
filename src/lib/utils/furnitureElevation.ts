@@ -27,6 +27,17 @@ const MOUNTED: Record<string, (height: number) => number> = {
   kitchen_upper_low: () => 180,
   kitchen_upper_corner: () => 145,
   security_camera: () => 220,
+  radiator: () => 15,
+  towel_radiator: () => 20,
+  infrared_panel: () => 120,
+  underfloor_manifold: () => 30,
+  gas_boiler: () => 120,
+  wall_fan: () => 200,
+  air_valve: height => 260 - height,
+  outside_air_grille: () => 220,
+  network_socket: () => 30,
+  phone_socket: () => 30,
+  wifi_access_point: height => 260 - height,
   // Electrical symbols, at the usual installation heights (DIN 18015-3) under the 260 cm ceiling:
   // socket centre at 30 cm, switch centre at 105 cm, junction box centre 30 cm below the ceiling,
   // lights, fan and smoke detector at the ceiling. Fuse box: bottom at 120 cm, top at 185 cm.

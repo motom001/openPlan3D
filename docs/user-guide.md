@@ -265,8 +265,9 @@ through walls with **Previous wall** / **Next wall**.
 Rooms are detected automatically wherever walls form a closed loop; the status
 bar count updates as you draw. A room gets a label with its name and area.
 
-- **Name a room:** double-click inside it and type, or select it and use **Room
-  Properties → Room Name**. Right-click → **Rename Room** does the same.
+- **Name a room:** double-click its name and type, or select it and press **F2**, or use **Room
+  Properties → Room Name**. Right-click → **Rename Room** does the same. A double-click elsewhere
+  in the room brings that point to the middle of the view, as in 3D.
 - **Room Type** (Living Room, Bedroom, Kitchen, Bathroom, Dining Room, Office,
   Hallway, Closet, Laundry, Garage, Custom) fills in the matching **Room
   Name**; Custom keeps whatever you typed. **Category** (Indoor, Outdoor,
@@ -441,11 +442,14 @@ picks one (in the box, the first result) and **Esc** clears the search.
 ### Placing and editing
 
 - Click an item, then click on the canvas, or drag the item onto the canvas.
-  While placing, **R** turns the preview in 15° steps. With **Wall snapping**
+  While placing, **R** or the mouse wheel turns the preview in 15° steps. With **Wall snapping**
   on (Settings → Dimensions), "Furniture automatically aligns its back edge
   with nearby walls".
 - Select an item (V) and drag to move. Drag the corner handles to resize; hold
-  **Shift** to keep the proportions. **R** rotates the selection in 15° steps.
+  **Shift** to keep the proportions. **R** rotates the selection in 15° steps; so
+  does the mouse wheel with the pointer over the selected item (one wheel turn is one undo step).
+  The distance labels step aside and the item's toolbar sits below it, so the rotation handle
+  above it stays free.
 - Right-click an item: **Duplicate**, **Rotate 90°**, **Flip Horizontal**,
   **Bring to Front**, **Send to Back**, **Lock** / **Unlock** (also Ctrl+L),
   **Properties**, **Delete**.
@@ -651,8 +655,9 @@ nothing is drawn and nothing changes.
   used once snapping is back on.
 - **Map** shows a mini-map of the whole floor for large plans.
 - Zoom with the mouse wheel or pinch; **F** (**Show whole plan**) fits the
-  whole plan, **Shift+F** (**Show selection**) fits the selection. Pan with **Space+drag**, the middle mouse button, **Pan
-  mode (H)**, or Shift+drag on empty canvas.
+  whole plan, **Shift+F** (**Show selection**) fits the selection. Pan by dragging with the right or the middle mouse button
+  (as in 3D; a right-click without a drag still opens the menu), **Space+drag**, **Pan
+  mode (H)**, or Shift+drag on empty canvas. A double-click brings the point to the middle of the view.
 - While **Pan mode** is on, a click on the plan only moves the view. Choosing
   anything to draw or place (a tool, a door or window type, stairs, a column,
   an object or symbol, **Fit to Plan**, a wall for the elevation view) switches
@@ -678,7 +683,7 @@ hides it in both.
 
 Press **Tab** or click **3D** in the top bar ("Loading 3D viewer…" appears the
 first time while the viewer downloads). Drag to orbit, scroll or pinch to zoom,
-right-drag (two fingers on touch) to pan, double-click a point to orbit around
+right-drag or middle-drag (two fingers on touch) to pan, as in the plan, double-click a point to orbit around
 it. **Settings → Appearance → Navigation → Swap the mouse buttons in 3D** makes
 a left-drag pan and a right-drag orbit instead. Switching floors in 3D rebuilds the scene for that floor and fits the view
 to it; with **Keep the view when changing floors** (Settings → Appearance →
@@ -1343,7 +1348,10 @@ Press **?** in the editor to see this list on screen (**Copy All** copies it;
 | **Ctrl+L** | Lock / Unlock (furniture, symbols and walls) |
 | **Ctrl+G** / **Ctrl+Shift+G** | Group / Ungroup |
 | **Mouse wheel** or pinch | Zoom |
-| **Space+drag**, middle button, or Shift+drag on empty canvas | Pan |
+| Right or middle button drag, **Space+drag**, or Shift+drag on empty canvas | Pan (right and middle drag pan in 3D too) |
+| **Double-click** (select tool) | Bring the point to the middle of the view, as in 3D; on a room's name, a note or a dimension: edit it |
+| **F2** | Rename the selected room |
+| **Mouse wheel** over the selected item | Rotate it in 15° steps |
 | **Shift+click** | Add to / remove from selection |
 | **Ctrl+click** | Select one member of a group |
 | **Double-click** (wall tool) | Finish the wall chain |

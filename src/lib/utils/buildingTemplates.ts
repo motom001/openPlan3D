@@ -22,11 +22,11 @@ function door(id: Id, wall: Wall, width: number, height: number, type: Door['typ
 }
 
 /** The content of a template's ground floor, with its top-left corner at 0,0 (cm). */
-export function templateContent(template: BuildingTemplate, id: Id): Pick<Floor, 'walls' | 'doors' | 'columns'> & { wallHeight?: number } {
+export function templateContent(template: BuildingTemplate, id: Id): Pick<Floor, 'walls' | 'doors' | 'columns'> & Partial<Pick<Floor, 'roof'>> & { wallHeight?: number } {
   if (template === 'carport') {
-    // Posts at the corners of a 3 × 5.5 m bay; the roof follows with the roof work.
+    // Posts at the corners of a 3 × 5.5 m bay under a flat roof; the roof dialog changes it.
     const posts: Point[] = [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 550 }, { x: 0, y: 550 }, { x: 0, y: 275 }, { x: 300, y: 275 }];
-    return { walls: [], doors: [], columns: posts.map(position => ({ id: id(), position, rotation: 0, shape: 'square', diameter: 12, height: 230, color: '#8b6b4a' })), wallHeight: 230 };
+    return { walls: [], doors: [], columns: posts.map(position => ({ id: id(), position, rotation: 0, shape: 'square', diameter: 12, height: 230, color: '#8b6b4a' })), roof: { shape: 'flat', pitch: 0, overhang: 30, color: '#6b7280' }, wallHeight: 230 };
   }
   if (template === 'garage') {
     const walls = box(id, { width: 300, depth: 600, height: 250, thickness: 24, color: '#e5e7eb' });

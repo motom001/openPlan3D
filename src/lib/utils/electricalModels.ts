@@ -124,8 +124,8 @@ function createSmokeDetector(group: THREE.Group, w: number, h: number) {
   group.add(led);
 }
 
-/** Build the 3D body of an electrical symbol into `group`. */
-export function createElectricalSymbol(group: THREE.Group, catalogId: string, w: number, d: number, h: number): void {
+/** Build the 3D body of an electrical symbol into `group`; false for any other catalog id. */
+export function createElectricalSymbol(group: THREE.Group, catalogId: string, w: number, d: number, h: number): boolean {
   switch (catalogId) {
     case 'sym_outlet': createOutlet(group, w, d, h); break;
     case 'sym_switch': createSwitch(group, w, d, h); break;
@@ -136,5 +136,7 @@ export function createElectricalSymbol(group: THREE.Group, catalogId: string, w:
     case 'sym_pendant': createPendant(group, w, h); break;
     case 'sym_ceiling_fan': createCeilingFan(group, w, h); break;
     case 'sym_smoke': createSmokeDetector(group, w, h); break;
+    default: return false;
   }
+  return true;
 }

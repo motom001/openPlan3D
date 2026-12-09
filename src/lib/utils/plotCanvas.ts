@@ -14,6 +14,7 @@ import { terrainEditable, TERRAIN_HANDLE_RADIUS } from './terrainEditing';
 import { boundaryEditable, boundaryHandles, BOUNDARY_HANDLE_RADIUS } from './boundaryEditing';
 import { drawGardenAreas } from './gardenAreasCanvas';
 import { drawRain } from './rainCanvas';
+import { plotContextAlpha } from './upperFloorCue';
 
 /**
  * The rest of the plot around the floor being edited (#203): the plot boundary and the other
@@ -102,6 +103,9 @@ function drawOtherBuilding(cs: CanvasState, name: string, floor: Floor) {
 export function drawPlotContext(cs: CanvasState): void {
   const project = get(currentProject);
   if (!project) return;
+  // On an upper floor the plot lies on the ground below: it steps back, so the floor does not look like the ground floor.
+  cs.ctx.save();
+  cs.ctx.globalAlpha *= plotContextAlpha(project);
   for (const { building, floor } of otherBuildingFloors(project)) drawOtherBuilding(cs, building.name, floor);
   drawLinks(cs, linkLines(project));
   drawTerrain(cs, terrainPoints(project), terrainEditable());
@@ -109,6 +113,7 @@ export function drawPlotContext(cs: CanvasState): void {
   if (project.site?.boundary) drawBoundary(cs, project.site.boundary);
   if (project.site?.boundary && boundaryEditable()) drawBoundaryHandles(cs, project.site.boundary);
   drawRain(cs);
+  cs.ctx.restore();
 }
 
 /** Corners as filled dots, the side handles that add a corner as hollow ones (#204). */

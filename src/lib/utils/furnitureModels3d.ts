@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { FurnitureDef } from './furnitureCatalog';
 import { proceduralMountOffset } from './furnitureElevation';
+import { createServiceModel } from './serviceModels3d';
 import { createElectricalSymbol } from './electricalModels';
 
 // Helper to darken/lighten colors
@@ -226,9 +227,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'metal_fence':
       createMetalFence(group, w, d, h, color);
       break;
-    case 'hearth_plate': createHearthPlate(group, w, d, h); break;
-    case 'security_camera': createSecurityCamera(group, w, d, h, color); break;
-    case 'sym_outlet': case 'sym_switch': case 'sym_junction': case 'sym_panel': case 'sym_ceiling_light': case 'sym_recessed_light': case 'sym_pendant': case 'sym_ceiling_fan': case 'sym_smoke': createElectricalSymbol(group, catalogId, w, d, h); break;
+    case 'hearth_plate': createHearthPlate(group, w, d, h); break; case 'security_camera': createSecurityCamera(group, w, d, h, color); break;
     case 'hedge_row': createHedge(group, w, d, h, color); break;
     case 'flower_bed': createFlowerBed(group, w, d, h); break;
     case 'boulder': createBoulder(group, w, d, h, color); break;
@@ -342,7 +341,7 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
       createArbor(group, w, d, h, color);
       break;
     default:
-      // Fallback to simple box
+      if (createServiceModel(catalogId, group, w, d, h, color) || createElectricalSymbol(group, catalogId, w, d, h)) break; // services, electrical symbols
       const geometry = new THREE.BoxGeometry(w, h, d);
       const material = createMaterial(color);
       const mesh = new THREE.Mesh(geometry, material);
