@@ -1204,18 +1204,20 @@
   }
 
   /**
-   * What the camera frames: the open building's walls, rooms and furniture, not the plot's ground,
-   * the other buildings or the lines around them, so the house fills the view on a large plot.
-   * Everything when the building has none of these yet.
+   * What the camera frames: the scene without the plot around the building (its ground, other
+   * buildings, trees and lamps), so the house fills the view on a large plot.
    */
   function houseBounds(): THREE.Box3 {
     const box = new THREE.Box3();
     wallGroup.updateMatrixWorld(true);
-    wallGroup.traverse(object => {
+    const add = (object: THREE.Object3D) => {
       const data = object.userData;
-      if (data.otherBuilding || data.terrain || !(object as THREE.Mesh).isMesh) return;
-      if (typeof data.wallId === 'string' || data.pick) box.expandByObject(object);
-    });
+      if (data.terrain || data.otherBuilding || data.plotItem) return;
+      // Anything drawn counts as setFromObject counts it; a group is looked into piece by piece.
+      if ((object as THREE.Mesh).geometry) box.expandByObject(object);
+      else for (const child of object.children) add(child);
+    };
+    for (const child of wallGroup.children) add(child);
     return box.isEmpty() ? new THREE.Box3().setFromObject(wallGroup) : box;
   }
 
@@ -2324,7 +2326,7 @@
       if (below.length) { cutGround([]); for (const { floor, yOffset } of below) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); group.traverse(object => { object.userData.stackedFloor = true; }); for (const child of [...group.children]) wallGroup.add(child); } } else buildStairwell(stairwellView(project.floors, currentFloor.id));
     } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } const ground = terrainMesh(project, currentFloor, showAllFloors) ?? plotGroundMesh(project, currentFloor, showAllFloors); if (ground) wallGroup.add(ground); siteFloor.visible = !plotBoundary(project); // A plot with a boundary shows its own ground, not the endless planks. const water = rainLines(project, get(rain), currentFloor, showAllFloors); if (water) wallGroup.add(water); // Other buildings, grey (#203), and the ground (#204)
     for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof);
-    for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
+    for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; m.userData.plotItem = true; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
     const context = framingContext(project, currentFloor, showAllFloors);
     // With "Keep the view when changing floors", another floor keeps the viewpoint and only follows the floor's height.
