@@ -2108,6 +2108,7 @@ export const ko = {
   "customModelValidation.153": "잘못된 사용자 모델: 선택 부품 이름이 잘못되었습니다.",
   "customModelValidation.154": "잘못된 사용자 모델: 사양 그룹이 잘못되었습니다.",
   "customModelValidation.155": "잘못된 사용자 모델: 사양 이름이 잘못되었습니다.",
+  "customModelValidation.156": "잘못된 사용자 모델: 문은 경첩 방향(왼쪽 또는 오른쪽) 목록이거나 미닫이 패널 수(최대 8)입니다.",
   "customModelValidation.104": "잘못된 사용자 지정 모델: 원본 다이제스트가 잘못되었습니다.",
   "customModelValidation.105": "잘못된 사용자 지정 모델: 원본 바이트 길이가 잘못되었습니다.",
   "customModelValidation.106": "잘못된 사용자 지정 모델: 센티미터 단위의 모델 치수가 잘못되었습니다.",

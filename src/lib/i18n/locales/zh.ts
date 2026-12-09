@@ -2108,6 +2108,7 @@ export const zh = {
   "customModelValidation.153": "无效的自定义模型：可选部件名称无效。",
   "customModelValidation.154": "无效的自定义模型：款式组无效。",
   "customModelValidation.155": "无效的自定义模型：款式名称无效。",
+  "customModelValidation.156": "无效的自定义模型：门是铰链侧（左或右）的列表，或推拉门板的数量，最多 8 个。",
   "customModelValidation.104": "自定义模型无效：源文件摘要无效。",
   "customModelValidation.105": "自定义模型无效：源文件字节长度无效。",
   "customModelValidation.106": "自定义模型无效：模型尺寸（厘米）无效。",

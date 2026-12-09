@@ -33,7 +33,7 @@
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry';
   import { getCatalogItem, getFurnitureSize, type FurnitureDef } from '$lib/utils/furnitureCatalog';
-  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
+  import { drawFurnitureIcon } from '$lib/utils/furnitureIcons'; import { furnitureDoors } from '$lib/utils/furnitureDoors'; import { activeTopic, faintForTopic } from '$lib/stores/topics';
   import { handleGlobalShortcut, isEditingField, isControlKey, keysElsewhere } from '$lib/utils/shortcuts';
   import { hasOpenModal } from '$lib/utils/modalDialog';
   import { nudgeDelta, nudgeKeyOf, nudgeStep, nudgeStepLabel, type NudgeKey } from '$lib/utils/nudge';
@@ -797,7 +797,7 @@
   function drawFurniture(item: FurnitureItem, selected: boolean) {
     // With a topic chosen (DomusVox #502), furniture of other topics stays visible but faint.
     const faint = !selected && faintForTopic(item.catalogId, get(activeTopic)), cs = getCS(); if (faint) { cs.ctx.save(); cs.ctx.globalAlpha = 0.3; }
-    drawFurnitureItem(cs, item, selected, furnitureCaption(item, get(currentProject), get(locale))); if (faint) cs.ctx.restore();
+    drawFurnitureItem(cs, item, selected, furnitureCaption(item, get(currentProject), get(locale)), furnitureDoors(item, get(currentProject))); if (faint) cs.ctx.restore();
   }
 
   // Track wall snap during placement preview

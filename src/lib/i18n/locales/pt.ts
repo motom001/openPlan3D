@@ -2108,6 +2108,7 @@ export const pt = {
   "customModelValidation.153": "Modelo personalizado inválido: nome de peça opcional inválido.",
   "customModelValidation.154": "Modelo personalizado inválido: grupo de acabamento inválido.",
   "customModelValidation.155": "Modelo personalizado inválido: nome de acabamento inválido.",
+  "customModelValidation.156": "Modelo personalizado inválido: as portas são uma lista de lados de dobradiça (esquerda ou direita) ou um número de painéis de correr, no máximo 8.",
   "customModelValidation.104": "Modelo personalizado inválido: Resumo criptográfico do arquivo de origem inválido.",
   "customModelValidation.105": "Modelo personalizado inválido: Tamanho em bytes do arquivo de origem inválido.",
   "customModelValidation.106": "Modelo personalizado inválido: Dimensões do modelo em centímetros inválidas.",

@@ -1,6 +1,6 @@
 import { get, writable } from 'svelte/store';
-import type { CustomModelColorSlot, CustomModelOptionalPart, Project } from '$lib/models/types';
-import { HEX_COLOR, HOST_ID, PART_NODE, SLOT_NAME, VARIANT_KEY } from '$lib/utils/customModelDefinitions';
+import type { CustomModelColorSlot, CustomModelDoors, CustomModelOptionalPart, Project } from '$lib/models/types';
+import { HEX_COLOR, HOST_ID, PART_NODE, SLOT_NAME, VARIANT_KEY, validDoors } from '$lib/utils/customModelDefinitions';
 import { sha256Hex } from '$lib/utils/contentHash';
 import { LOCAL_GLB_FILE_LIMIT } from '$lib/utils/localGLB';
 import { getSnapshots } from '$lib/stores/versionHistory';
@@ -34,6 +34,8 @@ export interface HostCatalogItem {
   optionalParts?: CustomModelOptionalPart[];
   /** Looks of the object, one GLB each (closed, mirror or glass fronts); the first is `model`. */
   variants?: HostCatalogVariant[];
+  /** Doors across its front, drawn with their swing on the plan: `{ swing: ['left', 'right'] }` or `{ slide: 2 }`. */
+  doors?: CustomModelDoors;
 }
 
 export interface HostCatalogVariant {
@@ -139,7 +141,8 @@ export function readHostCatalog(data: unknown, base: string, origins: string[], 
       category: text(entry.category, 60), license: text(entry.license, 120), attribution: text(entry.attribution, 300),
       sourceUrl: sourceUrl && /^https?:\/\//.test(sourceUrl) ? sourceUrl : undefined,
       colorSlots: readColorSlots(entry.colors), optionalParts: readOptionalParts(entry.parts),
-      variants: readVariants(entry.variants, base, origins, model, sha256) });
+      variants: readVariants(entry.variants, base, origins, model, sha256),
+      doors: validDoors(entry.doors) ? structuredClone(entry.doors) : undefined });
   }
   return { title: text(title, 80), items };
 }
@@ -160,7 +163,7 @@ async function admitHostModel(project: Project, item: HostCatalogItem, look: { k
     if (get(currentProject) !== project) throw new Error('The plan changed while the model was loading. Try again.');
     return attachCustomModel(project, prepared, {
       name: item.name, attribution: item.attribution, license: item.license, sourceUrl: item.sourceUrl,
-      colorSlots: item.colorSlots, optionalParts: item.optionalParts,
+      colorSlots: item.colorSlots, optionalParts: item.optionalParts, doors: item.doors,
       variant: item.variants && look.key && look.name ? { group: item.id, key: look.key, name: look.name } : undefined,
     }, history, estimate);
   } finally {
