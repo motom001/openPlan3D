@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh } from '$lib/utils/terrain3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain'; import { hostOverlay } from '$lib/stores/hostOverlay'; import { placeOverlay } from '$lib/utils/overlay3d';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { terrainMesh, plotGroundMesh, plotBoundary } from '$lib/utils/terrain3d'; import { hostView } from '$lib/stores/hostView'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain'; import { hostOverlay } from '$lib/stores/hostOverlay'; import { placeOverlay } from '$lib/utils/overlay3d';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle, sashPose, liftShare } from '$lib/stores/liveOpenings';
@@ -1199,8 +1199,26 @@
 
   function autoCenterCamera() {
     orbitGlide = null;
-    frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target);
+    frameScene(camera, houseBounds(), controls.target);
     controls.update();
+  }
+
+  /**
+   * What the camera frames: the scene without the plot around the building (its ground, other
+   * buildings, trees and lamps), so the house fills the view on a large plot.
+   */
+  function houseBounds(): THREE.Box3 {
+    const box = new THREE.Box3();
+    wallGroup.updateMatrixWorld(true);
+    const add = (object: THREE.Object3D) => {
+      const data = object.userData;
+      if (data.terrain || data.otherBuilding || data.plotItem) return;
+      // Anything drawn counts as setFromObject counts it; a group is looked into piece by piece.
+      if ((object as THREE.Mesh).geometry) box.expandByObject(object);
+      else for (const child of object.children) add(child);
+    };
+    for (const child of wallGroup.children) add(child);
+    return box.isEmpty() ? new THREE.Box3().setFromObject(wallGroup) : box;
   }
 
   /** Generate a wall texture. Wall UVs already count 200 cm tiles (mapWallUVs), so it sets no repeat. */
@@ -2306,9 +2324,9 @@
       sceneGround.position.y = -1; if (below.length) { const ground = groundBelow(project, currentFloor.id, below); siteFloor.position.y = ground.site; sceneGround.position.y = ground.ground; }
       buildWalls(currentFloor);
       if (below.length) { cutGround([]); for (const { floor, yOffset } of below) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); group.traverse(object => { object.userData.stackedFloor = true; }); for (const child of [...group.children]) wallGroup.add(child); } } else buildStairwell(stairwellView(project.floors, currentFloor.id));
-    } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } const ground = terrainMesh(project, currentFloor, showAllFloors); if (ground) wallGroup.add(ground); const water = rainLines(project, get(rain), currentFloor, showAllFloors); if (water) wallGroup.add(water); // Other buildings, grey (#203), and the ground (#204)
+    } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid'); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } const ground = terrainMesh(project, currentFloor, showAllFloors) ?? plotGroundMesh(project, currentFloor, showAllFloors); if (ground) wallGroup.add(ground); siteFloor.visible = !plotBoundary(project); // A plot with a boundary shows its own ground, not the endless planks. const water = rainLines(project, get(rain), currentFloor, showAllFloors); if (water) wallGroup.add(water); // Other buildings, grey (#203), and the ground (#204)
     for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof);
-    for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
+    for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; m.userData.plotItem = true; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
     // unit changes and arriving textures keep the user's view. Walkthrough restores its pose below.
     const context = framingContext(project, currentFloor, showAllFloors);
     // With "Keep the view when changing floors", another floor keeps the viewpoint and only follows the floor's height.
@@ -2364,7 +2382,7 @@
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = damping;
-    frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target);
+    frameScene(camera, houseBounds(), controls.target);
     controls.update();
     markSceneDirty();
   }
@@ -2378,7 +2396,7 @@
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = damping;
-    frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target,
+    frameScene(camera, houseBounds(), controls.target,
       { view: 'top-down', verticalInset: Math.min(64 / container.clientHeight, 0.2) });
     controls.update();
     markSceneDirty();
@@ -2567,7 +2585,7 @@
     // Live door, window and gate states from the host redraw the scene.
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopRain = rain.subscribe(() => { if (currentFloor) rebuildScene(); });
-    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts()); const stopOverlay = hostOverlay.subscribe(() => placeHostOverlay());
+    const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts()); const stopOverlay = hostOverlay.subscribe(() => placeHostOverlay()); const stopView = hostView.subscribe(view => { const all = view?.floor === 'all'; if (view && all !== showAllFloors) { showAllFloors = all; if (currentFloor) rebuildScene(); } }); // The host's floor choice (`view`): all floors stacked, or the one it made active.
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
     const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north?.angle)); updateSunPosition(); };
     // The sun by place, day and time the user chose (#205) wins over the host's sun while it is on.
@@ -2599,7 +2617,7 @@
       resizeObs.disconnect();
       unsub();
       stopSettings();
-      stopLive(); stopStudy(); stopAlerts(); stopOverlay();
+      stopLive(); stopStudy(); stopAlerts(); stopOverlay(); stopView();
       stopShutters(); stopRain();
       stopLights();
       stopSun();
