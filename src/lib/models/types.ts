@@ -31,6 +31,16 @@ export type WallMaterial = (typeof WALL_MATERIALS)[number];
 export const SLAB_MATERIALS = ['concrete', 'wood'] as const;
 export type SlabMaterial = (typeof SLAB_MATERIALS)[number];
 
+/** What an insulation layer in a floor or ceiling is made of. */
+export const INSULATION_MATERIALS = ['eps', 'xps', 'mineral_wool', 'wood_fibre', 'pur', 'cellulose', 'impact_sound'] as const;
+export type InsulationMaterial = (typeof INSULATION_MATERIALS)[number];
+
+/** An insulation layer of a whole floor: what it is made of and how thick it is (cm). Either may be unknown. */
+export interface Insulation {
+  material?: InsulationMaterial;
+  thickness?: number;
+}
+
 export interface Wall {
   details?: ItemDetails;
   id: string;
@@ -301,6 +311,10 @@ export interface Floor {
   slabThickness?: number;
   /** What that slab is built of; not set unless someone said. */
   slabMaterial?: SlabMaterial;
+  /** Insulation in the floor build-up of this floor (under the screed), for the whole floor. */
+  floorInsulation?: Insulation;
+  /** Insulation of this floor's ceiling (towards the floor above or the roof), for the whole floor. */
+  ceilingInsulation?: Insulation;
   /** Room height in cm: every wall without its own height follows it; defaults to 280 (#27). */
   wallHeight?: number;
   walls: Wall[];

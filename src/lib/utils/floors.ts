@@ -8,6 +8,9 @@ const DEFAULT_ROOM_HEIGHT = 280;
 /** Between one floor's ceiling and the next floor's surface, in cm: 280 + 20 is the 300 cm default. */
 export const CEILING_DEPTH = DEFAULT_FLOOR_SPACING - DEFAULT_ROOM_HEIGHT;
 
+/** The ceiling between a floor and the one below it: the upper floor's own slab thickness, else 20 cm. */
+export const ceilingDepthUnder = (floor: Pick<Floor, 'slabThickness'>) =>
+  typeof floor.slabThickness === 'number' && Number.isFinite(floor.slabThickness) && floor.slabThickness > 0 ? floor.slabThickness : CEILING_DEPTH;
 const roomHeightOf = (floor: Floor) => validWallHeight(floor.wallHeight) && floor.wallHeight > 0 ? floor.wallHeight : DEFAULT_ROOM_HEIGHT;
 
 export function validFloorElevation(value: unknown): value is number {
@@ -23,7 +26,7 @@ export function orderedFloors(floors: Floor[]): { floor: Floor; level: number }[
 /**
  * Each floor's height above the plan's zero, in cm, lowest first. A floor with its own elevation keeps
  * it. Without one it stands on the floor below: that floor's elevation, plus its room height, plus the
- * ceiling (20 cm). So a lower room height on one floor brings the floors above, and the stairs that
+ * ceiling between them (this floor's slab thickness, else 20 cm). So a lower room height on one floor brings the floors above, and the stairs that
  * reach them, down with it. With the default room height of 280 cm the floors are 300 cm apart, as
  * they always were. Below ground, a floor without its own elevation hangs under the floor above it;
  * skipped levels count 300 cm each. Floors of different buildings (#203) stand on their own building's
@@ -45,14 +48,14 @@ function stackBuilding(ordered: { floor: Floor; level: number }[], elevation: Ma
   for (let i = ground < 0 ? ordered.length : ground; i < ordered.length; i++) {
     const { floor, level } = ordered[i], below = i > ground ? ordered[i - 1] : undefined;
     elevation.set(floor, own(floor) ?? (below
-      ? elevation.get(below.floor)! + roomHeightOf(below.floor) + CEILING_DEPTH + (level - below.level - 1) * DEFAULT_FLOOR_SPACING
+      ? elevation.get(below.floor)! + roomHeightOf(below.floor) + ceilingDepthUnder(floor) + (level - below.level - 1) * DEFAULT_FLOOR_SPACING
       : level * DEFAULT_FLOOR_SPACING));
   }
   // Downwards into the basements.
   for (let i = (ground < 0 ? ordered.length : ground) - 1; i >= 0; i--) {
     const { floor, level } = ordered[i], above = ordered[i + 1];
     elevation.set(floor, own(floor) ?? (above
-      ? elevation.get(above.floor)! - roomHeightOf(floor) - CEILING_DEPTH - (above.level - level - 1) * DEFAULT_FLOOR_SPACING
+      ? elevation.get(above.floor)! - roomHeightOf(floor) - ceilingDepthUnder(above.floor) - (above.level - level - 1) * DEFAULT_FLOOR_SPACING
       : level * DEFAULT_FLOOR_SPACING));
   }
 }

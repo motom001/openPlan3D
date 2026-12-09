@@ -177,6 +177,14 @@ editor rewrites `height`, `startHeight` and `endHeight` of such walls when one o
 changes, so readers that only know `height` see the result. A sloped wall counts as
 having its own height. The field has no native slot and stays in `web.json`.
 
+Web floor `floorInsulation` and `ceilingInsulation` (`{ material?, thickness? }`, both
+optional) describe the insulation in a floor's build-up and in its ceiling, for the whole
+floor. `material` is one of `eps`, `xps`, `mineral_wool`, `wood_fibre`, `pur`,
+`cellulose`, `impact_sound`; `thickness` is in cm. A floor without its own `elevation`
+stands on the floor below: that floor's elevation, plus its `wallHeight` (280), plus its
+own `slabThickness` (20 when absent; the slab drawn in 3D keeps its 5 cm default). The
+fields have no native slot and stay in `web.json`.
+
 Web project `north` (`{ angle, showArrow?, position? }`: the north direction in degrees
 clockwise from the plan's up direction, 0 ≤ angle < 360, whether its arrow is shown
 (absent = shown) and where the arrow is in plan centimetres (absent = automatic)) has no

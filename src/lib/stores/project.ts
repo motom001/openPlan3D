@@ -1259,7 +1259,7 @@ export function updateFloorSlabThickness(floorId: string, thickness?: number) {
   const p = get(currentProject);
   if (!p || (thickness !== undefined && (typeof thickness !== 'number' || !Number.isFinite(thickness) || thickness <= 0))) return;
   const floor = p.floors.find(f => f.id === floorId);
-  if (!floor || (thickness === undefined ? floor.slabThickness === undefined : (floor.slabThickness ?? 5) === thickness)) return;
+  if (!floor || (thickness === undefined ? floor.slabThickness === undefined : floor.slabThickness === thickness)) return;
   snapshot('Changed slab thickness', `floor-slab:${floorId}`);
   if (thickness === undefined) delete floor.slabThickness;
   else floor.slabThickness = thickness;
