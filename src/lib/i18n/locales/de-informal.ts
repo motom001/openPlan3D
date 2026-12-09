@@ -134,7 +134,7 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "itemDetailMessage.photoQuota": "Im Browserspeicher ist zu wenig Platz für dieses Foto und seine gespeicherten Versionen. Exportiere eine Sicherung, gib Speicherplatz frei und versuch es dann noch einmal.",
   "itemDetailMessage.usedByModel": "Dieser Anhang wird noch von einem eigenen Modell verwendet. Entferne zuerst dessen Modelldefinition.",
   "help.howTo.rooms": "Räume entstehen von selbst, sobald Wände eine Fläche umschließen. Tipp auf einen Raum, um ihn zu benennen und die Raumart zu wählen.",
-  "help.howTo.view": "Oben schalten 2D und 3D die Ansicht um. In 3D drehst du durch Ziehen und zoomst mit zwei Fingern oder dem Mausrad.",
+  "help.howTo.view": "Oben schalten 2D und 3D die Ansicht um. In 3D drehst du durch Ziehen und zoomst mit zwei Fingern oder dem Mausrad. In beiden Ansichten verschiebst du die Ansicht mit gedrückter rechter oder mittlerer Maustaste, ein Doppelklick holt einen Punkt in die Mitte.",
   "help.howTo.saving": "Dein Plan speichert sich selbst. Unter „Laden“ findest du frühere Versionen und Sicherungen.",
   "captureImport.network": "Netzwerkfehler beim Herunterladen der Aufnahme. Prüf deine Verbindung und versuch es noch einmal.",
   "captureImport.missing": "Der Aufnahmecode {code} wurde nicht gefunden. Vielleicht ist er abgelaufen – teil die Aufnahme noch einmal aus der iOS-App.",

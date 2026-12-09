@@ -7,14 +7,14 @@ import { mockStorage } from './fixtures/indexeddb';
 // Issue #161: an option to swap the 3D view's left and right mouse buttons.
 
 describe('the 3D view\'s mouse buttons', () => {
-  it('orbit with the left button and pan with the right unless swapped', () => {
-    const usual = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
+  it('orbit with the left button and pan with the right and the middle unless swapped', () => {
+    const usual = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.PAN };
     expect(orbitMouseButtons(false)).toEqual(usual);
     expect(orbitMouseButtons(undefined)).toEqual(usual); // settings saved before the option existed
   });
 
-  it('pan with the left button and orbit with the right when swapped, leaving the wheel alone', () => {
-    expect(orbitMouseButtons(true)).toEqual({ LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE });
+  it('pan with the left button and orbit with the right when swapped; the middle pans either way', () => {
+    expect(orbitMouseButtons(true)).toEqual({ LEFT: MOUSE.PAN, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE });
   });
 });
 

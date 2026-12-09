@@ -17,7 +17,7 @@ import { COLLAPSED_WALL_LENGTH, validateRoomPlan } from './roomplanValidation';
 import { importedFurnitureCategory } from './furnitureCategories';
 import { MAX_FURNITURE_TILT } from './furnitureTilt';
 import { isValidFurnitureElevation } from './furnitureElevation';
-import { openingDropTarget } from './openingDrop';
+import { openingDropTarget } from './openingDrop'; import { commonWallHeight } from './roomHeights';
 import { ROOM_TYPES } from './itemDetails';
 export { validateRoomPlan, isRoomPlanJson } from './roomplanValidation';
 
@@ -980,7 +980,7 @@ export function createProjectFromRoomPlan(
     target.name = floor.name;
     const slab = (jsonData.stories ?? []).find((s: RPStory) => s.index === floor.level)?.slabMaterial;
     if (isSlabMaterial(slab)) target.slabMaterial = slab;
-    target.walls = floor.walls;
+    target.walls = floor.walls; const roomHeight = commonWallHeight(floor.walls); if (roomHeight !== undefined) target.wallHeight = roomHeight;
     target.rooms = floor.rooms;
     target.doors = floor.doors;
     target.windows = floor.windows;
