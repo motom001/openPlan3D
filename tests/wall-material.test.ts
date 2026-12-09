@@ -42,6 +42,19 @@ it('reads materials from a project file and rejects unknown ones (#238)', () => 
   expect(() => readProject(file)).toThrow(/slabMaterial/);
 });
 
+it('reads floor and ceiling insulation from a project file and rejects unknown values', () => {
+  const file = JSON.parse(JSON.stringify(roomProject()));
+  file.floors[0].floorInsulation = { material: 'xps', thickness: 8 };
+  file.floors[0].ceilingInsulation = { thickness: 24 };
+  const read = readProject(file);
+  expect(read.floors[0].floorInsulation).toEqual({ material: 'xps', thickness: 8 });
+  expect(read.floors[0].ceilingInsulation).toEqual({ thickness: 24 });
+  file.floors[0].floorInsulation.material = 'straw';
+  expect(() => readProject(file)).toThrow(/floorInsulation\.material/);
+  file.floors[0].floorInsulation = { thickness: 0 };
+  expect(() => readProject(file)).toThrow(/floorInsulation\.thickness/);
+});
+
 describe('materials from the host (#258)', () => {
   const at = (identifier: string, x1: number, x2: number, extra = {}) => ({
     identifier, category: { wall: {} }, dimensions: [x2 - x1, 2.5, 0.2], ...extra,

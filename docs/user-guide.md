@@ -399,14 +399,20 @@ Bay 200×150cm).
     floor already has the walls (it was added with **Exterior walls** or **All
     walls**), copy the doors, windows and objects without the walls; pasting
     the walls too would put a second set on top of the first.
-- **Settings → Project → Floor elevations** sets each floor's "elevation (cm)"
-  and "slab thickness (cm)" ("Extends below the floor surface in enclosed
-  rooms."). A floor without an elevation of its own stands on the floor below:
-  that floor's elevation, plus its room height, plus a 20 cm ceiling, so 300 cm
-  higher at the default room height of 280 cm. Changing a room height moves the
-  floors above, and stairs with an automatic height reach them at their new
-  height. An elevation you enter stays fixed; basements hang under the floor
-  above by their own room height.
+- **Floors…** (in the floor menu) shows every floor of the building as a row
+  of a table, top floor first: **Room height**, **Elevation**, **Ceiling
+  thickness** (the slab under this floor), **Ceiling built of** (concrete or
+  wood, which says how much it dampens radio between floors, for Wi‑Fi
+  coverage in a host app), and the **floor insulation** and **ceiling
+  insulation** of the whole floor, each with its kind (EPS, XPS, mineral wool,
+  wood fibre, PUR/PIR, cellulose, impact sound insulation) and thickness. A
+  floor without an elevation of its own stands on the floor below: that
+  floor's elevation, plus its room height, plus this floor's ceiling thickness
+  (20 cm when not set), so 300 cm higher at the default room height of 280 cm.
+  Changing a room height or a ceiling thickness moves the floors above, and
+  stairs with an automatic height reach them at their new height. An elevation
+  you enter stays fixed and can be set back to automatic; basements hang under
+  the floor above by their own room height.
 - The **Layers** popover (bottom right) can show **Floor Below** as a ghost
   while you draw the floor above.
 - In 3D, **Show All Floors Stacked** / **Active Floor Only** switches between

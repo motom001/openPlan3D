@@ -261,3 +261,33 @@ describe('floors stand on the room height below', () => {
     expect(stairRises(floors, 'first').down).toBe(270);
   });
 });
+
+describe('the ceiling thickness between floors', () => {
+  const plain = (id: string, level: number, extra: Partial<Floor> = {}) =>
+    ({ id, name: id, level, walls: [], rooms: [], doors: [], windows: [], furniture: [], stairs: [], columns: [], ...extra } as unknown as Floor);
+
+  it('puts the upper floor above the room height by its own slab thickness, else 20 cm', () => {
+    expect(floorElevations([plain('ground', 0, { wallHeight: 250 }), plain('first', 1, { slabThickness: 30 })]).map(e => e.elevation)).toEqual([0, 280]);
+    expect(floorElevations([plain('cellar', -1, { wallHeight: 220 }), plain('ground', 0, { slabThickness: 25 })]).map(e => e.elevation)).toEqual([-245, 0]);
+  });
+});
+
+describe('floor insulation', () => {
+  it('keeps material and thickness per floor and side, one undo step each, and drops an empty layer', async () => {
+    const { updateFloorInsulation } = await import('$lib/stores/floorInsulation');
+    const id = get(currentProject)!.floors[0].id;
+    updateFloorInsulation(id, 'floor', { material: 'eps' });
+    updateFloorInsulation(id, 'floor', { thickness: 6 });
+    updateFloorInsulation(id, 'ceiling', { material: 'mineral_wool', thickness: 20 });
+    updateFloorInsulation(id, 'floor', { thickness: -1 });
+    updateFloorInsulation(id, 'floor', { material: 'gold' as never });
+    let floor = get(currentProject)!.floors[0];
+    expect(floor.floorInsulation).toEqual({ material: 'eps', thickness: 6 });
+    expect(floor.ceilingInsulation).toEqual({ material: 'mineral_wool', thickness: 20 });
+    undo();
+    expect(get(currentProject)!.floors[0].ceilingInsulation).toBeUndefined();
+    updateFloorInsulation(id, 'floor', { material: undefined, thickness: undefined });
+    floor = get(currentProject)!.floors[0];
+    expect(floor).not.toHaveProperty('floorInsulation');
+  });
+});

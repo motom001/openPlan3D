@@ -212,7 +212,9 @@ test('room slabs preserve recesses and separate rooms across active-floor switch
   await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Floors…', exact: true }).click();
   const thickness = page.getByRole('spinbutton', { name: 'Slab Floor 1 slab thickness (cm)', exact: true });
-  await expect(thickness).toHaveValue('5');
+  // Not set: empty, the automatic 20 cm shown as its placeholder.
+  await expect(thickness).toHaveValue('');
+  await expect(thickness).toHaveAttribute('placeholder', '20');
   await thickness.fill('32.5'); await thickness.press('Tab');
   await thickness.fill('0'); await thickness.press('Tab');
   await expect(thickness).toHaveValue('32.5');
