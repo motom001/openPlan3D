@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dropOwnObject } from '$lib/services/ownObjectPlacement';
   import { byElevation, onTopOfColumn } from '$lib/utils/furnitureStacking';
   import { t, locale, translate, type TranslationKey } from '$lib/i18n';
   import { isDefaultNoteText } from '$lib/i18n/defaultTexts';
@@ -4446,8 +4447,6 @@
       const rect = canvas.getBoundingClientRect();
       const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
       const itemType = e.dataTransfer?.types.includes('application/o3d-type') ? 'item' : '';
-      // Default preview size (furniture ~60x60cm, room ~400x300cm)
-      const isRoom = e.dataTransfer?.types.includes('application/o3d-type');
       dragPreview = { x: wp.x, y: wp.y, type: itemType, width: 60, depth: 60 };
     }
   }
@@ -4469,6 +4468,7 @@
     const wp = screenToWorld(sx, sy);
     const pos = { x: snap(wp.x), y: snap(wp.y) };
 
+    if (dropOwnObject(itemType, itemId, pos)) return; // a host's object or one of the project's own models
     if (itemType === 'furniture') {
       const id = addFurniture(itemId, pos);
       selectedElementId.set(id);

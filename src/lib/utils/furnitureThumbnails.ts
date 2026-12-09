@@ -41,18 +41,30 @@ export function getThumbnail(file: string): string | null {
 }
 
 /** With `mirror` the preview shows the model mirrored left to right, as the plan and 3D view place it. */
-export async function generateThumbnail(file: string, mirror = false): Promise<string | null> {
-  const key = mirror ? `${file}#mirrored` : file;
+export function generateThumbnail(file: string, mirror = false): Promise<string | null> {
+  return renderThumbnail(mirror ? `${file}#mirrored` : file, async () => {
+    const model = await loadCatalogModel(file);
+    if (!model) return null;
+    if (mirror) model.scale.x = -model.scale.x;
+    return { model, release: () => disposeModel(model) };
+  });
+}
+
+/**
+ * A preview of any model, cached under `key`: the catalog's own, a project's 3D model or a host's object.
+ * `load` hands over the model and how to free it once drawn.
+ */
+export async function renderThumbnail(key: string, load: () => Promise<{ model: THREE.Object3D; release: () => void } | null>): Promise<string | null> {
   if (cache.has(key)) return cache.get(key)!;
   if (pending.has(key)) return pending.get(key)!;
 
   const promise = (async () => {
-    let model: THREE.Group | null = null;
+    let loaded: { model: THREE.Object3D; release: () => void } | null = null;
     try {
       ensureRenderer();
-      model = await loadCatalogModel(file);
-      if (!model) return null;
-      if (mirror) model.scale.x = -model.scale.x;
+      loaded = await load();
+      if (!loaded) return null;
+      const model = loaded.model;
 
       // Clear scene of previous models (keep lights)
       const toRemove: THREE.Object3D[] = [];
@@ -99,7 +111,7 @@ export async function generateThumbnail(file: string, mirror = false): Promise<s
     } catch {
       return null;
     } finally {
-      if (model) { scene?.remove(model); disposeModel(model); }
+      if (loaded) { scene?.remove(loaded.model); loaded.release(); }
       pending.delete(key);
     }
   })();

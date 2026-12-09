@@ -35,7 +35,7 @@ test('a host cupboard keeps its doors and the plan draws their swing in front of
   }, { timeout: 30_000 }).toBe(true);
 
   await editor.getByRole('button', { name: 'Objects', exact: true }).click();
-  await editor.getByRole('button', { name: /Office cabinet, 5 binder heights/ }).click();
+  await editor.getByRole('button', { name: /^Office cabinet, 5 binder heights / }).click();
   await expect.poll(() => page.evaluate(() => {
     const projects = (window as unknown as { changed: { customModels?: { doors?: unknown }[] }[] }).changed;
     return projects.at(-1)?.customModels?.map(model => model.doors);
