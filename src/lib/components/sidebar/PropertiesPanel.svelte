@@ -53,6 +53,7 @@
   import PlantProperties from './PlantProperties.svelte'; import SolarModuleFields from './SolarModuleFields.svelte'; import FrameGangsField from './FrameGangsField.svelte'; import { hasGangs } from '$lib/utils/frameGangs'; import { isSolarModule } from '$lib/utils/solarModule';
   import { isPlant } from '$lib/utils/plants';
   import DownpipeProperties from './DownpipeProperties.svelte';
+  import { viewOnly } from '$lib/stores/viewOnly';
   import { northArrowSelected } from '$lib/stores/northArrow';
   import NorthControls from './NorthControls.svelte';
 
@@ -547,6 +548,9 @@
   <div class="max-md:hidden flex items-center justify-end gap-1 -mt-1 -mr-1 mb-1">
     <PropertiesPin />
   </div><HostLinksBlock elementId={selectedRoom?.id ?? selId} />
+  <!-- Look (stores/viewOnly.ts): the details can be read, not changed. One fieldset turns every control off. -->
+  {#if $viewOnly}<p data-look-note class="mb-2 rounded bg-gray-100 px-2 py-1 text-xs text-gray-600">{$t('lookEdit.readOnly')}</p>{/if}
+  <fieldset disabled={$viewOnly} class="m-0 min-w-0 border-0 p-0">
   {#if selectedWall}
     <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
       <span class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center text-xs">▭</span>
@@ -1475,4 +1479,5 @@
       </div>
     </div>
   {/if}
+  </fieldset>
 </div>

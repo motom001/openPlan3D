@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 // Issue #173: with "move the view" (the hand) on, picking something to place looked ready, but the
 // click on the plan only moved the view. Choosing anything to draw or place now switches the hand off.
+// Since upstream's Look (#174, taken in #311) the hand is Look: the tools are not shown in Look at all,
+// and a tool chosen another way (the command palette) switches to Edit.
 
 async function openEditor(page: Page) {
   await page.addInitScript(() => {
@@ -36,13 +38,21 @@ async function clickPlan(page: Page, x: number, y: number) {
   await page.mouse.click(box.x + box.width / 2 + x, box.y + box.height / 2 + y);
 }
 
-test('a sofa picked from the Objects panel is placed although the hand was on, and undo removes it', async ({ page }) => {
+test('Look puts the piece in hand down and hides the tools; Edit brings them back', async ({ page }) => {
   await openEditor(page);
-  await switchHandOn(page);
   await page.getByRole('button', { name: 'Objects', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search furniture...', exact: true }).fill('sofa');
-  await page.getByRole('button', { name: /^Sofa(?: Sofa)? 200×90cm$/ }).click();
-  await expect.poll(() => handOn(page)).toBe(false);
+  const sofa = page.getByRole('button', { name: /^Sofa(?: Sofa)? 200×90cm$/ });
+  await sofa.click();
+  await switchHandOn(page);
+  await expect(page.getByRole('button', { name: 'Objects', exact: true })).toHaveCount(0);
+  await clickPlan(page, 0, 0);
+  expect((await floor(page)).furniture).toEqual([]);
+
+  await pointer(page).click();
+  await page.getByRole('button', { name: 'Objects', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search furniture...', exact: true }).fill('sofa');
+  await sofa.click();
   await clickPlan(page, 0, 0);
   expect((await floor(page)).furniture).toMatchObject([{ catalogId: 'sofa' }]);
 
@@ -50,47 +60,7 @@ test('a sofa picked from the Objects panel is placed although the hand was on, a
   expect((await floor(page)).furniture).toEqual([]);
 });
 
-test('stairs, a column, the drawing tools and a symbol switch the hand off too', async ({ page }) => {
-  await openEditor(page);
-
-  await switchHandOn(page);
-  await page.getByRole('button', { name: /^Add Stairs/ }).click();
-  await expect.poll(() => handOn(page)).toBe(false);
-  await clickPlan(page, -200, -100);
-
-  await switchHandOn(page);
-  await page.getByRole('button', { name: 'Round Column', exact: true }).click();
-  await expect.poll(() => handOn(page)).toBe(false);
-  await clickPlan(page, 0, -100);
-
-  await switchHandOn(page);
-  await page.getByRole('button', { name: /^Draw Wall/ }).click();
-  await expect.poll(() => handOn(page)).toBe(false);
-  await clickPlan(page, -200, 100);
-  await clickPlan(page, 100, 100);
-  await page.keyboard.press('Escape');
-
-  for (const tool of [/^Text Label/, /^Dimension/, /^Measure/, /^Single/, /^Standard/]) {
-    await switchHandOn(page);
-    await page.getByRole('button', { name: tool }).click();
-    await expect.poll(() => handOn(page)).toBe(false);
-  }
-
-  await switchHandOn(page);
-  await page.getByRole('button', { name: 'Objects', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Search furniture...', exact: true }).fill('sedan');
-  await page.getByRole('button', { name: 'Sedan', exact: true }).click();
-  await expect.poll(() => handOn(page)).toBe(false);
-  await clickPlan(page, 200, -100);
-
-  const placed = await floor(page);
-  expect(placed.stairs).toHaveLength(1);
-  expect(placed.columns).toHaveLength(1);
-  expect(placed.walls).toHaveLength(1);
-  expect(placed.entourage).toMatchObject([{ defId: 'car-sedan' }]);
-});
-
-test('the command palette and the Select tool switch the hand off', async ({ page }) => {
+test('a tool chosen in the command palette while Look is on switches to Edit and works at once', async ({ page }) => {
   await openEditor(page);
   await switchHandOn(page);
   await page.keyboard.press('ControlOrMeta+k');
@@ -99,24 +69,4 @@ test('the command palette and the Select tool switch the hand off', async ({ pag
   await expect.poll(() => handOn(page)).toBe(false);
   await clickPlan(page, 0, 0);
   expect((await floor(page)).furniture).toHaveLength(1);
-
-  await switchHandOn(page);
-  await page.getByRole('button', { name: 'Build', exact: true }).click();
-  await page.getByRole('button', { name: /^Select V/ }).click();
-  await expect.poll(() => handOn(page)).toBe(false);
-});
-
-test('the hand switched on after a pick pauses the placement, and the pointer takes it up again', async ({ page }) => {
-  await openEditor(page);
-  await page.getByRole('button', { name: 'Objects', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Search furniture...', exact: true }).fill('sofa');
-  await page.getByRole('button', { name: /^Sofa(?: Sofa)? 200×90cm$/ }).click();
-  await switchHandOn(page);
-  await expect(canvas(page)).toHaveCSS('cursor', 'grab');
-  await clickPlan(page, 0, 0);
-  expect((await floor(page)).furniture).toEqual([]);
-
-  await pointer(page).click();
-  await clickPlan(page, 0, 0);
-  expect((await floor(page)).furniture).toMatchObject([{ catalogId: 'sofa' }]);
 });

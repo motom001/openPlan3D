@@ -3,6 +3,8 @@ import { get } from 'svelte/store';
 import { manualSave } from '$lib/stores/saveStatus';
 import { hasOpenModal } from './modalDialog';
 export { keysElsewhere } from '$lib/stores/splitView';
+import { setEditorMode, viewOnly } from '$lib/stores/viewOnly';
+import { lookBlocksKey } from './lookMode';
 
 export interface ShortcutContext {
   rotateFurniture?: () => void;
@@ -34,6 +36,8 @@ export function handleGlobalShortcut(e: KeyboardEvent, ctx: ShortcutContext = {}
     return true;
   }
   if (isEditingField(e.target) || isControlKey(e)) return false;
+  // Look: the keys that edit do nothing (and the browser keeps none of them for itself).
+  if (get(viewOnly) && lookBlocksKey(e)) return false;
 
   // Ctrl+Z undo
   if (mod && e.key === 'z' && !e.shiftKey) {
@@ -80,8 +84,9 @@ export function handleGlobalShortcut(e: KeyboardEvent, ctx: ShortcutContext = {}
   }
   if (e.key === 'w' || e.key === 'W') { selectedTool.set('wall'); panMode.set(false); return true; }
   if (e.key === 'd' || e.key === 'D') { selectedTool.set('door'); panMode.set(false); return true; }
-  if (e.key === 'v' || e.key === 'V') { selectedTool.set('select'); panMode.set(false); return true; }
-  if (e.key === 'h' || e.key === 'H') { panMode.set(true); return true; }
+  // Fork (#129): V and H are the keys of the Look / Edit switch, which is upstream's Look (#174) now.
+  if (e.key === 'v' || e.key === 'V') { selectedTool.set('select'); panMode.set(false); setEditorMode('edit'); return true; }
+  if (e.key === 'h' || e.key === 'H') { setEditorMode('look'); return true; }
   if (e.key === 't' || e.key === 'T') { selectedTool.set('text'); panMode.set(false); return true; }
   if (e.key === 'r' || e.key === 'R') {
     if (ctx.rotateFurniture) ctx.rotateFurniture();

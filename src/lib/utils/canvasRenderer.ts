@@ -219,7 +219,7 @@ export function drawWall(
       ctx.fillText(formatLength(wlen, dimSettings.units), midS.x - midTan.y * offsetDist, midS.y + midTan.x * offsetDist);
     }
 
-    if (selected) {
+    if (selected && cs.handles !== false) {
       const handleSize = 5;
       for (const pt of [s, e]) {
         ctx.fillStyle = '#ffffff';
@@ -388,7 +388,7 @@ export function drawWall(
   ctx.fillStyle = dimSettings.dimensionLineColor;
   ctx.fillText(dimLabel, dimMx, dimMy);
 
-  if (selected) {
+  if (selected && cs.handles !== false) {
     const handleSize = 5;
     for (const pt of [s, e]) {
       ctx.fillStyle = '#ffffff';
@@ -961,7 +961,12 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
   if (selected) {
     // The handles stay on the item's own box, where the editor picks them up.
     if (tilted.centre) ctx.translate(0, -tilted.centre * zoom * (Math.sign(sy) || 1));
-    drawTransformHandles(ctx, w, size.depth * zoom);
+    // Look: the selection is outlined, with nothing to grab.
+    if (cs.handles === false) {
+      ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+      ctx.strokeRect(-w / 2 - 2, -size.depth * zoom / 2 - 2, w + 4, size.depth * zoom + 4);
+      ctx.setLineDash([]);
+    } else drawTransformHandles(ctx, w, size.depth * zoom);
   }
 
   ctx.restore();
@@ -1212,7 +1217,7 @@ export function drawStair(cs: CanvasState, stair: Stair, selected: boolean): voi
     ctx.strokeRect(b.minX * zoom - 2, b.minY * zoom - 2, (b.maxX - b.minX) * zoom + 4, (b.maxY - b.minY) * zoom + 4);
     ctx.setLineDash([]);
     const box = stairHandleBox(stair);
-    drawTransformHandles(cs.ctx, box.width * zoom, box.depth * zoom, !stairResizable(stair));
+    if (cs.handles !== false) drawTransformHandles(cs.ctx, box.width * zoom, box.depth * zoom, !stairResizable(stair));
   }
 
   ctx.restore();
@@ -1320,7 +1325,7 @@ export function drawPersistedMeasurements(cs: CanvasState, floor: Floor, selecte
     ctx.setLineDash([]);
 
     for (const p of [s, e]) {
-      if (selected) { drawLineEndHandle(ctx, p); continue; }
+      if (selected && cs.handles !== false) { drawLineEndHandle(ctx, p); continue; }
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
     }
@@ -1433,7 +1438,7 @@ export function drawAnnotation(cs: CanvasState, a: Annotation, selected: boolean
   ctx.fillStyle = color;
   ctx.fillText(label, dimMx, dimMy);
 
-  if (selected) for (const p of [s1, s2]) drawLineEndHandle(ctx, p);
+  if (selected && cs.handles !== false) for (const p of [s1, s2]) drawLineEndHandle(ctx, p);
 }
 
 export function drawAnnotations(cs: CanvasState, floor: Floor, selectedAnnotationId: string | null, dimSettings: ProjectSettings): void {
@@ -1846,7 +1851,7 @@ export function drawEntourageItem(
     // SE resize handle
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.rect(wPx / 2 - 1, hPx / 2 - 1, 8, 8);
+    if (cs.handles !== false) ctx.rect(wPx / 2 - 1, hPx / 2 - 1, 8, 8);
     ctx.fill();
     ctx.stroke();
     if (item.locked) {

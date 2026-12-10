@@ -61,11 +61,11 @@ describe('tilt in the handoff format (#79)', () => {
     const { readFileSync } = await import('node:fs');
     const { validateRoomPlan } = await import('$lib/utils/roomplanValidation');
     const { projectToPreparedRoomPlan } = await import('$lib/utils/interchange');
-    const { projectFromHost } = await import('$lib/services/embedHost');
+    const { createProjectFromRoomPlan } = await import('$lib/utils/roomplanImport');
     const data = JSON.parse(readFileSync(new URL('./fixtures/handoff-roomplan.json', import.meta.url), 'utf8'));
     data.objects[0].tilt = 35;
     validateRoomPlan(data);
-    const project = projectFromHost({ type: 'openplan3d', version: 1, kind: 'load', roomPlan: data });
+    const project = createProjectFromRoomPlan(data, 'Floor plan');
     expect(project.floors[0].furniture[0].tilt).toBe(35);
     const back = projectToPreparedRoomPlan(project) as { objects: { tilt?: number }[] };
     expect(back.objects[0].tilt).toBe(35);
@@ -79,11 +79,11 @@ describe('a piece\'s name in the handoff format (#234)', () => {
     const { readFileSync } = await import('node:fs');
     const { validateRoomPlan } = await import('$lib/utils/roomplanValidation');
     const { projectToPreparedRoomPlan } = await import('$lib/utils/interchange');
-    const { projectFromHost } = await import('$lib/services/embedHost');
+    const { createProjectFromRoomPlan } = await import('$lib/utils/roomplanImport');
     const data = JSON.parse(readFileSync(new URL('./fixtures/handoff-roomplan.json', import.meta.url), 'utf8'));
     data.objects[0].name = '  Verteiler Flur ';
     validateRoomPlan(data);
-    const project = projectFromHost({ type: 'openplan3d', version: 1, kind: 'load', roomPlan: data });
+    const project = createProjectFromRoomPlan(data, 'Floor plan');
     expect(project.floors[0].furniture[0].name).toBe('Verteiler Flur');
     const back = projectToPreparedRoomPlan(project) as { objects: { name?: string }[] };
     expect(back.objects[0].name).toBe('Verteiler Flur');
