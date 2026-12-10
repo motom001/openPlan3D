@@ -29,7 +29,7 @@ import { nudgeFloor, type NudgeOutcome } from '$lib/utils/nudge';
 import { isWallLocked, lockedWallIds, nextWallLock, outerWallLock, unlockedWallUpdates } from '$lib/utils/wallLock';
 import { noticeWallLocked, withdrawUndoNotice } from './planNotice';
 import { announce, quietly } from './announce';
-import { viewOnly, refusedInLook } from './viewOnly';
+import { viewOnly, refusedInLook, setEditorMode } from './viewOnly';
 import { locale, translate } from '$lib/i18n';
 import { undoMessage } from '$lib/i18n/undoMessages';
 
@@ -96,11 +96,15 @@ export const activeFloor = derived(currentProject, ($p) => {
 });
 
 export type Tool = 'select' | 'wall' | 'room' | 'door' | 'window' | 'furniture' | 'text' | 'measure' | 'annotate' | 'line';
-/** Choosing anything to draw, place, measure or pick on the plan switches "move the view" off; see armingStore. */
-function handOff() { panMode.set(false); }
-/** The same for everything that draws, places or changes the plan; in Look it refuses, so no such tool can be armed. */
+/** Choosing anything to draw, place, measure or pick on the plan switches "move the view" off; see armingStore.
+ *  Fork (#173): the fork's Look / Edit switch is Look, so choosing a tool switches Look off too, as the hand did. */
+function handOff() {
+  panMode.set(false);
+  if (get(viewOnly)) setEditorMode('edit');
+}
+/** The same for everything that draws, places or changes the plan. Fork (#173): in Look it switches to Edit
+ *  instead of refusing, so the tool the person chose works at once. */
 function armEdit(): boolean {
-  if (refusedInLook()) return false;
   handOff();
   return true;
 }
@@ -115,7 +119,7 @@ export function chooseTool(tool: Tool) {
 
 /** Shared activation for the sidebar and keyboard measurement tools. */
 export function activateMeasurementTool(tool: 'measure' | 'annotate') {
-  panMode.set(false);
+  handOff();
   placingFurnitureId.set(null);
   placingStair.set(false);
   placingColumn.set(false);

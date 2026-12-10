@@ -211,7 +211,7 @@ describe('the project store in Look', () => {
     expect(get(store.currentProject)!.name).toBe('Restored');
   });
 
-  it('puts down the tool in hand and lets none be picked up, except choosing a wall to look at', () => {
+  it('puts down the tool in hand; picking one up again switches to Edit (fork #173)', () => {
     store.selectedTool.set('wall');
     store.placingFurnitureId.set('sofa');
     store.placingStair.set(true);
@@ -222,21 +222,17 @@ describe('the project store in Look', () => {
     expect(get(store.placingStair)).toBe(false);
     expect(get(store.calibrationMode)).toBe(false);
 
-    store.selectedTool.set('wall');
+    // Fork (#173): the fork's Look / Edit switch is the old hand, and choosing a tool takes the hand off.
     store.chooseTool('door');
-    store.activateMeasurementTool('measure');
+    expect(get(viewOnly)).toBe(false);
+    expect(get(store.selectedTool)).toBe('door');
+    setEditorMode('look');
     store.placingFurnitureId.set('sofa');
-    store.placingEntourageId.set('car-sedan');
-    store.placingColumn.set(true);
-    store.placingStair.update(() => true);
-    store.doorJoinMode.set({ firstDoorId: ids.door });
-    expect(get(store.selectedTool)).toBe('select');
-    expect(get(store.placingFurnitureId)).toBeNull();
-    expect(get(store.placingEntourageId)).toBeNull();
-    expect(get(store.placingColumn)).toBe(false);
-    expect(get(store.placingStair)).toBe(false);
-    expect(get(store.doorJoinMode)).toBeNull();
-    expect(get(planNotice)?.message).toBe('lookEdit.blocked');
+    expect(get(viewOnly)).toBe(false);
+    expect(get(store.placingFurnitureId)).toBe('sofa');
+    store.placingFurnitureId.set(null);
+    setEditorMode('look');
+    expect(get(planNotice)).toBeNull();
 
     dismissPlanNotice();
     store.elevationPickMode.set(true);
