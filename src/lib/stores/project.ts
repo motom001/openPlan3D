@@ -97,17 +97,9 @@ export const activeFloor = derived(currentProject, ($p) => {
 
 export type Tool = 'select' | 'wall' | 'room' | 'door' | 'window' | 'furniture' | 'text' | 'measure' | 'annotate' | 'line';
 /** Choosing anything to draw, place, measure or pick on the plan switches "move the view" off; see armingStore.
- *  Fork (#173): the fork's Look / Edit switch is Look, so choosing a tool switches Look off too, as the hand did. */
-function handOff() {
-  panMode.set(false);
-  if (get(viewOnly)) setEditorMode('edit');
-}
-/** The same for everything that draws, places or changes the plan. Fork (#173): in Look it switches to Edit
- *  instead of refusing, so the tool the person chose works at once. */
-function armEdit(): boolean {
-  handOff();
-  return true;
-}
+ *  Fork (#173): the fork's switch is Look, so a chosen tool switches to Edit instead of being refused. */
+function handOff() { panMode.set(false); if (get(viewOnly)) setEditorMode('edit'); }
+function armEdit(): boolean { handOff(); return true; }
 const isSet = (value: unknown) => value !== null && value !== false;
 export const selectedTool = armingStore<Tool>('select', (tool) => tool !== 'select', armEdit);
 
