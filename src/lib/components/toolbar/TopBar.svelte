@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { isEmbedded, embedSession, embedShowsDone, embedHostChoices } from '$lib/services/embedMode';
+  import { isEmbedded } from '$lib/services/embedMode';
+  import { embedUi, requestEmbedDone } from '$lib/embed/session';
+  import { viewOnly } from '$lib/stores/viewOnly';
+  import { lookEditEditing, chooseEditing } from '$lib/stores/lookEdit';
   const embedded = isEmbedded();
   import { t, locale } from '$lib/i18n';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
@@ -24,7 +27,7 @@
   import { resolve } from '$app/paths';
   import { orderedFloors } from '$lib/utils/floors';
   import type { FloorPosition, FloorSeed } from '$lib/stores/project';
-  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, canvasZoom, canvasMinimumZoom, panMode, viewerEditMode, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
+  import { currentProject, viewMode, undo, redo, addFloor, removeFloor, renameFloor, setActiveFloor, updateProjectName, createDefaultProject, canvasZoom, canvasMinimumZoom, showFurnitureStore, layerVisibility, activeFloor, selectedElementId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { get } from 'svelte/store';
   import { laserMeter, laserMeterSupported, connect as connectLaser, disconnect as disconnectLaser } from '$lib/stores/laserMeter';
   import { projectSettings, formatLength } from '$lib/stores/settings';
@@ -140,6 +143,7 @@
   function onNameBlur() {
     editingName = false;
     updateProjectName(projectName);
+    projectName = get(currentProject)?.name ?? projectName; // a refused rename (Look, a host's name) shows the kept name
   }
 
   function onNameKeydown(e: KeyboardEvent) {
@@ -270,7 +274,7 @@
   }
 
   function onShareWithAssistant() {
-    const project = get(currentProject);
+    const project = $embedUi.active ? null : get(currentProject);
     exportOpen = false;
     if (project) assistantShareProject = structuredClone(project);
   }
@@ -417,14 +421,15 @@
   }
 </script>
 
-<div data-top-bar class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-2xl:px-2 max-2xl:gap-1 max-sm:gap-0.5 shrink-0 shadow-sm">
+<div data-top-bar data-testid="top-bar" class="h-12 bg-gradient-to-r from-slate-800 to-slate-700 flex items-center px-4 gap-2 max-2xl:px-2 max-2xl:gap-1 max-sm:gap-0.5 shrink-0 shadow-sm">
   {#if embedded}
     <!-- Embedded: the host app owns the plan; "Done" saves and hands it back (docs/embedding.md). -->
-    {#if $embedShowsDone}
+    {#if $embedUi.showDone}
     <button
+      data-embed-done
       class="flex items-center gap-1 text-white/70 hover:text-white text-sm transition-colors"
       title={$t('embed.doneHint')}
-      onclick={() => void $embedSession?.done()}
+      onclick={() => void requestEmbedDone()}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       <span>{$t('embed.done')}</span>
@@ -444,10 +449,10 @@
 
   <div data-before-name class="h-5 w-px bg-white/20 max-xl:hidden"></div>
 
-  {#if embedded && $embedHostChoices.name}
+  {#if $embedUi.nameLocked}
     <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). A host
          that hands over its look shows the name in its own bar, so it is left out there (#208). -->
-    <span data-host-name class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem]" title={projectName}>{projectName}</span>
+    <span data-host-name class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem] max-[399px]:hidden" title={projectName}>{projectName}</span>
   {:else if editingName}
     <input
       use:focusInlineEditor={{ select: true }}
@@ -460,8 +465,8 @@
     />
   {:else}
     <button
-      class="font-semibold text-white text-sm hover:bg-white/10 px-2 py-0.5 rounded transition-colors max-w-[12rem] truncate max-xl:max-w-[4rem]"
-      onclick={() => editingName = true}
+      class="font-semibold text-white text-sm hover:bg-white/10 px-2 py-0.5 rounded transition-colors max-w-[12rem] truncate max-xl:max-w-[4rem]{$embedUi.active ? ' max-[399px]:max-w-[2.5rem]!' : ''}"
+      onclick={() => { if (!$viewOnly) editingName = true; }}
       title={$t('projectToolbar.rename')}
     >{projectName}</button>
   {/if}
@@ -476,17 +481,17 @@
   <div class="flex-1"></div>
 
   <!-- Edit -->
-  <button onclick={undo} class="p-1.5 max-sm:p-1 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors" title={$t('projectToolbar.undoHint')} aria-label={$t('projectToolbar.undo')}>
+  <button onclick={undo} disabled={$viewOnly} class="p-1.5 max-sm:p-1 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none" title={$t('projectToolbar.undoHint')} aria-label={$t('projectToolbar.undo')}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
   </button>
-  <button onclick={redo} class="p-1.5 max-sm:p-1 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors" title={$t('projectToolbar.redoHint')} aria-label={$t('projectToolbar.redo')}>
+  <button onclick={redo} disabled={$viewOnly} class="p-1.5 max-sm:p-1 text-white/80 hover:text-white hover:bg-white/10 rounded transition-colors disabled:opacity-40 disabled:pointer-events-none" title={$t('projectToolbar.redoHint')} aria-label={$t('projectToolbar.redo')}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10"/></svg>
   </button>
   <!-- The list of last steps opens where undo and redo are (#23). -->
   {#if onToggleHistory}
     <button
       onclick={(event) => onToggleHistory?.(event.currentTarget)}
-      class="p-1 -ml-1 rounded transition-colors {historyOpen ? 'bg-white/20 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'}"
+      class="p-1 -ml-1 max-sm:ml-0 max-[359px]:hidden rounded transition-colors {historyOpen ? 'bg-white/20 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'}"
       title={$t('undoHistory.title')}
       aria-label={$t('editorPanels.history')}
       aria-expanded={historyOpen}
@@ -530,11 +535,8 @@
   <!-- Embedded, the host's own modes (DomusVox: Home / Workbench) are the only ones (#224). -->
   {#if !embedded}
   <div data-pan-switch class="max-md:hidden">
-    {#if mode === '2d'}
-      <LookEditSwitch editing={!$panMode} onchange={(editing) => panMode.set(!editing)} keys={{ look: 'H', edit: 'V' }} />
-    {:else}
-      <LookEditSwitch editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} />
-    {/if}
+    <!-- Look is laanlabs' view-only mode (#174): nothing in the plan changes until Edit is chosen. -->
+    <LookEditSwitch editing={$lookEditEditing} onchange={chooseEditing} keys={$viewMode === '3d' ? undefined : { look: 'H', edit: 'V' }} />
   </div>
   {/if}
 
@@ -747,11 +749,11 @@
               {fl.name}{fl.id === activeFloorId ? ' ✓' : ''}
             </button>
           {/each}
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { onAddFloor('outer'); }}>+ {$t('floorControls.add')} <span class="text-gray-400">{$t('floorControls.outerHint')}</span></button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { onAddFloor('copy'); }}>+ {$t('floorControls.add')} <span class="text-gray-400">{$t('floorControls.allHint')}</span></button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { onAddFloor('empty'); }}>+ {$t('floorControls.add')} <span class="text-gray-400">{$t('floorControls.emptyHint')}</span></button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { onAddFloor('outer', 'below'); }}>+ {$t('floorControls.below')} <span class="text-gray-400">{$t('floorControls.outerHint')}</span></button>
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { onAddFloor('empty', 'below'); }}>+ {$t('floorControls.below')} <span class="text-gray-400">{$t('floorControls.emptyHint')}</span></button>
+          <button class="disabled:opacity-40 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" disabled={$viewOnly} onclick={() => { onAddFloor('outer'); }}>+ {$t('floorControls.add')} <span class="text-gray-400">{$t('floorControls.outerHint')}</span></button>
+          <button class="disabled:opacity-40 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" disabled={$viewOnly} onclick={() => { onAddFloor('copy'); }}>+ {$t('floorControls.add')} <span class="text-gray-400">{$t('floorControls.allHint')}</span></button>
+          <button class="disabled:opacity-40 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" disabled={$viewOnly} onclick={() => { onAddFloor('empty'); }}>+ {$t('floorControls.add')} <span class="text-gray-400">{$t('floorControls.emptyHint')}</span></button>
+          <button class="disabled:opacity-40 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" disabled={$viewOnly} onclick={() => { onAddFloor('outer', 'below'); }}>+ {$t('floorControls.below')} <span class="text-gray-400">{$t('floorControls.outerHint')}</span></button>
+          <button class="disabled:opacity-40 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" disabled={$viewOnly} onclick={() => { onAddFloor('empty', 'below'); }}>+ {$t('floorControls.below')} <span class="text-gray-400">{$t('floorControls.emptyHint')}</span></button>
           {#if editingFloorName}
             <input
               use:focusInlineEditor={{ select: true }}
@@ -764,9 +766,9 @@
               class="mx-3 my-1 w-[calc(100%-1.5rem)] rounded border border-gray-300 px-2 py-1 text-sm text-gray-800 outline-none focus:border-blue-400"
             />
           {:else}
-            <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={startFloorRename}>{$t('floorControls.rename')}</button>
+            <button class="disabled:opacity-40 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" disabled={$viewOnly} onclick={startFloorRename}>{$t('floorControls.rename')}</button>
           {/if}
-          <button class="w-full px-3 py-2 text-sm text-red-700 hover:bg-gray-100 text-left disabled:opacity-40" disabled={floors.length <= 1}
+          <button class="w-full px-3 py-2 text-sm text-red-700 hover:bg-gray-100 text-left disabled:opacity-40" disabled={floors.length <= 1 || $viewOnly}
             onclick={() => { onRemoveFloor(activeFloorId); moreOpen = false; }}>{$t('floorControls.remove')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { floorsOpen = true; moreOpen = false; }}>{$t('floorsDialog.title')}</button>
           <div class="h-px bg-gray-100 my-1"></div>
@@ -784,10 +786,8 @@
         <!-- Look / Edit on phones, in 2D and 3D (#187); not when embedded (#224). -->
         {#if embedded}
           <!-- The host has its own modes. -->
-        {:else if mode === '2d'}
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => panMode.update(v => !v)}>{$panMode ? '✓ ' : ''}{$t('lookEdit.lookOnly')}</button>
         {:else}
-          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => viewerEditMode.update(v => !v)}>{$viewerEditMode ? '' : '✓ '}{$t('lookEdit.lookOnly')}</button>
+          <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => chooseEditing(!$lookEditEditing)}>{$lookEditEditing ? '' : '✓ '}{$t('lookEdit.lookOnly')}</button>
         {/if}
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={toggleElevationView}>{$elevationWallId ? '✓ ' : ''}{$t('toolbarView.elevationView')}</button>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => { areaSummaryOpen.set(true); moreOpen = false; }}>{$t('areaSummary.title')}</button>
@@ -801,7 +801,7 @@
        tools; only an error stands out (#131). -->
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
   <div class="relative shrink-0">
-    <button data-save-button data-save-status={$saveState} onclick={save}
+    <button data-save-button data-testid="save-state" data-save-status={$saveState} onclick={save}
       class="w-36 max-sm:w-auto px-2 py-1.5 max-sm:px-1.5 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors flex items-center justify-end gap-1.5 whitespace-nowrap overflow-hidden {$saveError ? 'text-rose-300' : $saveState === 'unsaved' ? 'text-white/80' : 'text-white/60'}"
       title={`${lastSavedText} · ${$t('saveControls.keepVersion')} (Ctrl+S)`}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -827,7 +827,7 @@
   <div role="alert" class="flex flex-wrap items-center gap-3 bg-red-50 border-b border-red-200 px-4 py-3 text-sm text-red-900">
     <span class="flex-1 min-w-48">{$t('saveControls.error')} {projectServiceMessage($saveError, $locale)}</span>
     {#if $saveConflict}
-      <button class="font-semibold underline disabled:opacity-50" disabled={$savingCopy} onclick={saveCurrentAsCopy}>{$savingCopy ? $t('saveControls.savingCopy') : $t('saveControls.copy')}</button>
+      <button class="font-semibold underline disabled:opacity-50" hidden={$embedUi.active} disabled={$savingCopy} onclick={saveCurrentAsCopy}>{$savingCopy ? $t('saveControls.savingCopy') : $t('saveControls.copy')}</button>
     {:else}
       <button class="font-semibold underline" onclick={save}>{$t('saveControls.retry')}</button>
     {/if}

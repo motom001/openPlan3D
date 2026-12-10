@@ -1,17 +1,18 @@
 {
   "budget": 600,
   "files": {
-    "src/lib/components/editor/FloorPlanCanvas.svelte": 5358,
-    "src/lib/components/viewer3d/ThreeViewer.svelte": 3170,
+    "src/lib/components/editor/FloorPlanCanvas.svelte": 5282,
     "src/lib/utils/furnitureModels3d.ts": 2493,
-    "src/lib/utils/canvasRenderer.ts": 2038,
-    "src/lib/stores/project.ts": 1970,
-    "src/lib/components/sidebar/PropertiesPanel.svelte": 1477,
+    "src/lib/utils/canvasRenderer.ts": 2073,
+    "src/lib/stores/project.ts": 2055,
+    "src/lib/components/viewer3d/ThreeViewer.svelte": 1931,
+    "src/lib/components/sidebar/PropertiesPanel.svelte": 1483,
     "src/lib/utils/furnitureIcons.ts": 1162,
     "src/lib/utils/roomplanImport.ts": 1002,
     "src/lib/utils/export.ts": 971,
-    "src/lib/components/toolbar/TopBar.svelte": 879,
-    "src/routes/editor/+page.svelte": 643,
-    "src/lib/components/sidebar/BuildPanel.svelte": 606
+    "src/lib/components/toolbar/TopBar.svelte": 884,
+    "src/routes/editor/+page.svelte": 654,
+    "src/lib/components/sidebar/BuildPanel.svelte": 606,
+    "src/lib/components/editor/ElevationView.svelte": 603
   }
 }

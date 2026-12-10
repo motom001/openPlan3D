@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t, locale, whenLocaleReady } from '$lib/i18n';
+  import { isLocale } from '$lib/i18n/languages';
   import { projectServiceMessage } from '$lib/i18n/projectServiceMessages';
   import { projectValidationMessage } from '$lib/i18n/projectValidationMessages';
   import { CaptureImportError } from '$lib/i18n/captureImportError';
@@ -10,17 +11,15 @@
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { reportLoadingFailure } from '$lib/services/deployment';
-  import { currentProject, viewMode, selectedElementId, selectedRoomId, createDefaultProject, loadProject, selectedTool, placingFurnitureId, placingEntourageId, elevationWallId, elevationPickMode, viewerEditMode } from '$lib/stores/project';
+  import { currentProject, viewMode, selectedElementId, selectedRoomId, createDefaultProject, loadProject, selectedTool, placingFurnitureId, placingEntourageId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { USER_GUIDE_URL } from '$lib/stores/exportNotice';
   import { interchangeProjectName } from '$lib/utils/interchange';
   import { captureProjectName } from '$lib/utils/defaultNames';
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
-  import { isEmbedded, isEmbedView, embedSession, embedShowsDone, embedHostChoices, embedTemplateOffer } from '$lib/services/embedMode';
+  import { isEmbedded, isEmbedView, embedTemplateOffer } from '$lib/services/embedMode';
   import EmbedTemplates from '$lib/components/EmbedTemplates.svelte';
-  import { startEmbedHost } from '$lib/services/embedHost';
-  import * as env from '$app/env/public';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
   import TopBar from '$lib/components/toolbar/TopBar.svelte';
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
@@ -44,12 +43,15 @@
   import LookEditSwitch from '$lib/components/shared/LookEditSwitch.svelte';
   import { splitPreferred, wideScreen } from '$lib/stores/splitView';
   import OnboardingTooltip from '$lib/components/OnboardingTooltip.svelte';
+  import LookHint from '$lib/components/editor/LookHint.svelte';
+  import { viewOnly, startEditorMode } from '$lib/stores/viewOnly';
+  import { lookEditEditing, chooseEditing } from '$lib/stores/lookEdit';
   import { closeTip, closeTipOutside } from '$lib/stores/onboarding.svelte';
 
   // Embedded view mode: the plan in 3D only, nothing to edit (docs/embedding.md).
-  const viewOnly = isEmbedView();
+  const embedView = isEmbedView();
   const embedded = isEmbedded();
-  if (viewOnly) viewMode.set('3d');
+  if (embedView) viewMode.set('3d');
 
   let commandPaletteOpen = $state(false);
   let printOpen = $state(false);
@@ -67,7 +69,7 @@
 
   let mode = $state<'2d' | '3d'>('2d');
   // Plan and 3D side by side on a wide screen (#206); narrower screens show the plan alone.
-  let split = $derived(mode === '2d' && !viewOnly && $splitPreferred && $wideScreen);
+  let split = $derived(mode === '2d' && !embedView && $splitPreferred && $wideScreen);
   let ready = $state(false);
   // A wall tablet has no keyboard: the shortcuts start folded there (#30).
   const touchScreen = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
@@ -158,27 +160,12 @@
     }
   });
 
-  let stopEmbed: (() => void) | null = null;
-
   async function initializeEditor() {
     loadError = null;
     try {
       // A new plan's first floor is named in the interface language, which arrives just after the page mounts.
       await whenLocaleReady();
       const url = new URL(window.location.href);
-
-      // Embed mode: the host app sends the plan and receives every save (docs/embedding.md).
-      if (isEmbedded(url)) {
-        const session = startEmbedHost(() => { ready = true; }, env.PUBLIC_EMBED_ALLOWED_ORIGINS, options => {
-          embedShowsDone.set(options.done);
-          embedHostChoices.set({ language: options.language, theme: options.theme, ai: options.ai, name: options.name });
-        }, reason => { embedRefused = reason; });
-        if (session) {
-          embedSession.set(session);
-          stopEmbed = () => { session.stop(); embedSession.set(null); };
-          return;
-        }
-      }
 
       // iOS capture handoff: ?import=CODE
       const rawCode = url.searchParams.get('import');
@@ -222,14 +209,33 @@
     }
   }
 
+  // Embed mode (docs/embedding-v1.md): nothing is opened from the library or the address; the plan comes from
+  // the host page in a message. The message code is fetched only here.
+  let embedWaiting = $state(false);
+  function startEmbedded(): () => void {
+    embedWaiting = true;
+    let stop = () => {}, left = false;
+    void Promise.all([import('$lib/embed/controller'), whenLocaleReady()]).then(([embed]) => {
+      if (!left) stop = embed.startEmbedController(() => { ready = true; embedWaiting = false; embedRefused = null; }, (reason, language) => {
+        // Nothing is on screen yet: the page says why in the host's language.
+        if (language && isLocale(language)) void locale.set(language);
+        embedRefused = reason;
+      });
+    }).catch(() => reportLoadingFailure());
+    return () => { left = true; stop(); };
+  }
+
   onMount(() => {
-    void initializeEditor();
+    // Look or Edit: the user's last choice, or Look on a phone or tablet (stores/viewOnly.ts).
+    startEditorMode();
+    const embedded = isEmbedded();
+    const stopEmbedded = embedded ? startEmbedded() : (void initializeEditor(), () => {});
     // Local agent bridge (dev server only): agents read and edit this project; see docs/agent-bridge.md.
     const stopAgentBridge = startAgentBridge();
     // Imports can replace the active project from either sidebar or toolbar.
     // Keep reloads pointed at that project once initial route loading is complete.
     const stopSyncProjectUrl = currentProject.subscribe((project) => {
-      if (!ready || !project) return;
+      if (!ready || !project || embedded) return;
       const url = new URL(window.location.href);
       if (url.searchParams.get('id') === project.id) return;
       url.searchParams.delete('import');
@@ -260,7 +266,7 @@
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      stopEmbed?.();
+      stopEmbedded();
       stopAgentBridge();
       stopSyncProjectUrl();
       stopHintWatch.forEach(stop => stop());
@@ -269,9 +275,10 @@
     };
   });
   function onEditorKeydown(e: KeyboardEvent) {
-    if (viewOnly || hasOpenModal()) return;
+    if (embedView || hasOpenModal()) return;
     const target = e.target as HTMLElement | null;
-    const typing = !!target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+    // A checkbox takes no text: L closes the Element List also right after one of its boxes was ticked.
+    const typing = !!target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) && (target as HTMLInputElement).type !== 'checkbox';
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === 'p' && mod) { e.preventDefault(); printOpen = true; }
     if ((e.key === 'k' && mod) || (e.key === '/' && !mod && !e.altKey && !typing)) {
@@ -286,7 +293,7 @@
 <svelte:window on:keydown={onEditorKeydown} />
 
 <LiveAnnouncer />
-{#if ready && viewOnly}
+{#if ready && embedView}
   <!-- View mode: only the 3D view, with its own few controls. -->
   <main class="h-screen overflow-hidden" data-view-only>
     {#if ThreeViewer}
@@ -300,8 +307,8 @@
     <TopBar onToggleHistory={toggleHistory} historyOpen={showUndoHistory} />
     <!-- Keep canvas/viewer controls beneath toolbar menus and project dialogs. -->
     <div class="flex flex-1 overflow-hidden isolate">
-      {#if mode === '2d'}
-        <!-- Build panel: inline sidebar on md+, off-canvas drawer on phones -->
+      {#if mode === '2d' && !$viewOnly}
+        <!-- Build panel: inline sidebar on md+, off-canvas drawer on phones. Look has nothing to build with. -->
         {#if buildPanelOpen}
           <div
             class="md:hidden fixed inset-x-0 top-12 bottom-0 bg-black/40 z-40"
@@ -316,7 +323,7 @@
       <div class="flex-1 min-w-0 relative">
         {#snippet planArea()}
           <FloorPlanCanvas />
-          <AlignmentToolbar />
+          {#if !$viewOnly}<AlignmentToolbar />{/if}
           {#if $elevationWallId}
             <!-- Integrated elevation view replaces the plan canvas area (sidebars stay) -->
             <ElevationView />
@@ -326,7 +333,7 @@
           {#if ThreeViewer}
             <ThreeViewer />
             <!-- The top bar's Look / Edit belongs to the plan here; the 3D side has its own. -->
-            {#if !embedded}<div class="absolute top-2 left-2 z-10"><LookEditSwitch tone="viewer" editing={$viewerEditMode} onchange={(editing) => viewerEditMode.set(editing)} /></div>{/if}
+            {#if !embedded}<div class="absolute top-2 left-2 z-10"><LookEditSwitch tone="viewer" editing={$lookEditEditing} onchange={chooseEditing} /></div>{/if}
           {:else}
             <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
           {/if}
@@ -347,6 +354,7 @@
           </div>
         {/if}
         <PropertiesTab />
+        <LookHint />
       </div>
       <!-- Elements, in 2D and 3D: what the plan holds and shows (#193). -->
       {#if $elementsOpen}
@@ -358,7 +366,7 @@
   </div>
 
   <!-- Tools drawer FAB (mobile only) -->
-  {#if mode === '2d'}
+  {#if mode === '2d' && !$viewOnly}
     <button
       class="md:hidden fixed bottom-4 left-4 w-12 h-12 rounded-full bg-blue-600 text-white shadow-lg active:bg-blue-700 transition-colors z-40 flex items-center justify-center"
       onclick={() => buildPanelOpen = !buildPanelOpen}
@@ -373,7 +381,7 @@
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
 
   <!-- The host asked to start from a template (#213). -->
-  {#if $embedTemplateOffer && !viewOnly}
+  {#if $embedTemplateOffer && !embedView}
     <EmbedTemplates />
   {/if}
 
@@ -486,6 +494,7 @@
           <!-- Open where there is a keyboard; on a touch screen it stays one line until asked for. -->
           <details open={!touchScreen} class="border-t border-gray-100 pt-3">
             <summary class="mb-3 cursor-pointer select-none text-sm font-semibold text-slate-800">{$t('shortcuts.title')}</summary>
+          {#if $viewOnly}<p class="mb-3 rounded bg-gray-100 px-2 py-1 text-xs text-gray-600">{$t('lookEdit.shortcuts')}</p>{/if}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 sm:gap-y-0 text-sm [&_kbd]:shrink-0 [&_kbd]:self-start [&_kbd]:whitespace-nowrap [&_.justify-between]:gap-3">
             <!-- Left column -->
             <div>
@@ -624,6 +633,8 @@
     {:else if importingCapture}
       <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
       <p class="text-gray-400">{$t('editorRecovery.importing')}</p>
+    {:else if embedWaiting}
+      <p role="status" class="text-gray-400">{$t('embed.waiting')}</p>
     {:else}
       <p class="text-gray-400">{$t('editorRecovery.loading')}</p>
     {/if}

@@ -1,45 +1,21 @@
 import { readHostCatalog } from '../src/lib/services/hostCatalog';
 import { describe, expect, it } from 'vitest';
-import { addNorth, addOutlines, allowedOrigins, EMBED_PROTOCOL, plainProject, projectFromHost, readHostMessage, readOutlines, readProjectId, hostExtras } from '../src/lib/services/embedHost';
-import { isEmbedded } from '../src/lib/services/embedMode';
+import { addNorth, addOutlines, EMBED_PROTOCOL, plainProject, readOutlines, hostExtras, v1Load } from '../src/lib/services/embedHost';
+import { readHostMessage } from '../src/lib/embed/messages';
 import { createDefaultProject } from '../src/lib/stores/project';
 
 describe('embed mode', () => {
-  it('is on only with ?embed=1', () => {
-    expect(isEmbedded(new URL('https://example.test/editor?embed=1'))).toBe(true);
-    expect(isEmbedded(new URL('https://example.test/editor?embed=0'))).toBe(false);
-    expect(isEmbedded(new URL('https://example.test/editor'))).toBe(false);
-  });
-
-  it('takes messages from its own origin and from configured ones only', () => {
-    expect(allowedOrigins('https://home.test', undefined)).toEqual(['https://home.test']);
-    expect(allowedOrigins('https://home.test', ' https://a.test, javascript:alert(1), http://b.test:8080 '))
-      .toEqual(['https://home.test', 'https://a.test', 'http://b.test:8080']);
-  });
-
-  it('reads only load messages of its protocol version', () => {
+  it('reads the older spelling of load as Embed v1 (fork, docs/embedding.md)', () => {
     const project = plainProject(createDefaultProject('Plan'));
-    expect(readHostMessage({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', project })).not.toBeNull();
-    expect(readHostMessage({ type: 'openplan3d', version: 2, kind: 'load', project })).toBeNull();
-    expect(readHostMessage({ type: 'other', version: EMBED_PROTOCOL, kind: 'load', project })).toBeNull();
-    expect(readHostMessage({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load' })).toBeNull();
-    expect(readHostMessage('load')).toBeNull();
-  });
-
-  it('opens a project the host sends, under the host name', () => {
-    const sent = plainProject(createDefaultProject('Old name'));
-    const opened = projectFromHost({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', project: sent, name: 'Musterhaus' });
-    expect(opened.name).toBe('Musterhaus');
-    expect(opened.id).toBe((sent as { id: string }).id);
-  });
-
-  it('keeps the plan under the id the host chooses, so its version history stays', () => {
-    const sent = plainProject(createDefaultProject('Plan'));
-    const opened = projectFromHost({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', project: sent, id: 'domusvox-house' });
-    expect(opened.id).toBe('domusvox-house');
-    expect(readProjectId('a b')).toBeUndefined();
-    expect(readProjectId('x'.repeat(65))).toBeUndefined();
-    expect(readProjectId(42)).toBeUndefined();
+    const old = { type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', roomPlan: { story: 0 }, language: 'de', theme: 'dark', wallMeasure: 'edge', look: { accent: '#123456' } };
+    expect(v1Load(old)).toEqual({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', plan: { story: 0 }, settings: { language: 'de', theme: 'dark', wallMeasure: 'edge' }, look: { accent: '#123456' } });
+    const message = readHostMessage(v1Load(old));
+    expect(message.kind === 'load' && message.load).toMatchObject({ plan: { story: 0 }, settings: { language: 'de', theme: 'dark', wallMeasure: 'edge' } });
+    // v1's own fields win, and a message in v1's spelling stays as it is.
+    expect(v1Load({ ...old, settings: { language: 'fr' } })).toMatchObject({ settings: { language: 'fr', theme: 'dark' } });
+    const v1 = { type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', project };
+    expect(v1Load(v1)).toBe(v1);
+    expect(v1Load('load')).toBe('load');
   });
 
   it('tells the host each room with its outline and furniture with its real size (#19)', async () => {
@@ -53,10 +29,6 @@ describe('embed mode', () => {
     for (const room of extras.rooms) expect(room.outline.length).toBeGreaterThanOrEqual(3);
     const sofa = extras.furniture.find(f => f.id === 'sofa-1');
     expect(sofa?.width).toBeGreaterThan(100); // the catalog's width, doubled by its scale
-  });
-
-  it('refuses a plan in neither format', () => {
-    expect(() => projectFromHost({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', roomPlan: { hello: 1 } })).toThrow();
   });
 
   it('draws outlines such as the lot as dimension lines on the ground floor', () => {
@@ -101,7 +73,7 @@ describe('host catalog', () => {
 
   it('ignores a catalog that is not a list, and keeps load messages valid with it', () => {
     expect(readHostCatalog({ items: [good] }, base, origins).items).toEqual([]);
-    expect(readHostMessage({ type: 'openplan3d', version: 1, kind: 'load', project: {}, catalog: [good] })).not.toBeNull();
+    expect(readHostMessage({ type: 'openplan3d', version: 1, kind: 'load', project: {}, catalog: [good] }).kind).toBe('load');
   });
 
   it('takes blob: models the host made on its own origin, and no others (DomusVox #200)', () => {

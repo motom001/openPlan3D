@@ -6,6 +6,7 @@
   import { onMount, onDestroy, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { isEmbedded } from '$lib/embed/session';
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { openProject } from '$lib/services/projectOpening';
   import { createDefaultProject } from '$lib/stores/project';
@@ -84,7 +85,11 @@
     }
   }
 
+  // Embed mode (docs/embedding-v1.md) has no library: a frame opened on this page goes to the waiting editor,
+  // and nothing of the library is read or shown.
+  let embeddedFrame = $state(false);
   onMount(() => {
+    if (isEmbedded()) { embeddedFrame = true; void goto(resolve('/editor?embed=1'), { replaceState: true }); return; }
     const payload = transferPayloadFromHash(window.location.hash);
     if (payload) {
       // The plan is in the browser now; drop it from the address so a reload does not import it twice.
@@ -182,6 +187,8 @@
     return date.toLocaleDateString(languageTag(language));
   }
 </script>
+
+{#if embeddedFrame}<div role="status" class="fixed inset-0 z-[200] flex items-center justify-center bg-white text-gray-400 dark:bg-slate-900">{$t('embed.waiting')}</div>{/if}
 
 {#if showWelcome}
   <WelcomeScreen onRestoreLibrary={openRestore} onImportPackage={openPackage} onDismiss={() => { showWelcome = false; void withLibraryError(refreshProjects); }} />

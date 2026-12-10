@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { createDefaultProject, currentProject, fillFloorFromTemplate, loadProject, undo } from '$lib/stores/project';
 import { houseTemplates } from '$lib/utils/houseTemplates';
-import { readHostMessage } from '$lib/services/embedHost';
+import { v1Load } from '$lib/services/embedHost';
+import { readHostMessage } from '$lib/embed/messages';
 
 vi.mock('$app/env', () => ({ dev: true, browser: false, building: false, version: 'test' }));
 
@@ -29,7 +30,8 @@ it('fills the active floor from a template and keeps the floor itself (#213)', (
   expect(get(currentProject)!.floors[0].walls).toHaveLength(0);
 });
 
-it('reads start on load', () => {
-  const message = readHostMessage({ type: 'openplan3d', version: 1, kind: 'load', roomPlan: {}, start: 'templates' });
-  expect(message?.start).toBe('templates');
+it('keeps start beside a v1 load, also in the older spelling', () => {
+  const message = v1Load({ type: 'openplan3d', version: 1, kind: 'load', roomPlan: {}, start: 'templates' }) as Record<string, unknown>;
+  expect(message.start).toBe('templates');
+  expect(readHostMessage(message).kind).toBe('load');
 });

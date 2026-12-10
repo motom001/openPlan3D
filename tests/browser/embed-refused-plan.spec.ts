@@ -25,6 +25,7 @@ test('an embedded editor says why it cannot open a plan and tells the host', asy
   await expect(refused).toContainText('Dieser Grundriss lässt sich hier nicht öffnen.');
   await expect(refused).toContainText('floors[0].windows[0].wallId');
   await expect(editor.getByText('Wird geladen …', { exact: true })).toHaveCount(0);
-  const heard = await page.evaluate(() => (window as unknown as { heard: { kind: string; reason?: string }[] }).heard);
-  expect(heard.find(m => m.kind === 'refused')?.reason).toContain('must refer to a wall on the same floor');
+  // Embed v1 (docs/embedding-v1.md): the host hears the code, the reason stays in the frame's console.
+  const heard = await page.evaluate(() => (window as unknown as { heard: { kind: string; code?: string }[] }).heard);
+  expect(heard.find(m => m.kind === 'error')?.code).toBe('invalid-project');
 });
