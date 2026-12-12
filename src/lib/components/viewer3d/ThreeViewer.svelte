@@ -1047,8 +1047,8 @@
     markSceneDirty();
   }
 
-  function buildStairwell(view: ReturnType<typeof stairwellView>) {
-    cutGround(view?.openings ?? []);
+  function buildStairwell(view: ReturnType<typeof stairwellView>, pit: Point[][] = []) {
+    cutGround([...(view?.openings ?? []), ...pit]);
     if (!view) return;
     buildStairwellBelow(view, wallGroup, get(currentProject)?.floors);
   }
@@ -1093,9 +1093,10 @@
     } else if (currentFloor) {
       activeFloorElevation = 0; siteFloor.position.y = 0.5; const below = showsFloorsBelow(get(projectSettings)) ? floorsBelowActive(project, currentFloor.id) : [];
       floorPlane.constant = 0; // An upper floor stands at its height on the floors below it, not on the ground: the ground moves down.
-      sceneGround.position.y = -1; if (below.length) { const ground = groundBelow(project, currentFloor.id, below); siteFloor.position.y = ground.site; sceneGround.position.y = ground.ground; }
+      sceneGround.position.y = -1; if (below.length || pit) { const ground = groundBelow(project, currentFloor.id, below); // A basement shown alone stays below ground: the ground rises to where it is, with the pit dug around it.
+      siteFloor.position.y = ground.site; sceneGround.position.y = ground.ground; }
       buildWalls(currentFloor);
-      if (below.length) { cutGround(pitOpenings(pit)); for (const { floor, yOffset } of below) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid', project.floors); group.traverse(object => { object.userData.stackedFloor = true; }); for (const child of [...group.children]) wallGroup.add(child); } } else buildStairwell(stairwellView(project.floors, currentFloor.id));
+      if (below.length) { cutGround(pitOpenings(pit)); for (const { floor, yOffset } of below) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid', project.floors); group.traverse(object => { object.userData.stackedFloor = true; }); for (const child of [...group.children]) wallGroup.add(child); } } else buildStairwell(stairwellView(project.floors, currentFloor.id), pitOpenings(pit));
     } for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) { const group = new THREE.Group(); buildFloorIntoGroup(floor, group, yOffset, 'solid', project.floors); greyOutBuilding(group); for (const child of [...group.children]) wallGroup.add(child); } for (const ground of groundMeshes(project, currentFloor, showAllFloors, pit)) wallGroup.add(ground); siteFloor.visible = !plotBoundary(project); // A plot with a boundary shows its own ground, not the endless planks. const water = rainLines(project, get(rain), currentFloor, showAllFloors); if (water) wallGroup.add(water); // Other buildings, grey (#203), and the ground (#204)
     for (const roof of roofMeshes(project, currentFloor, showAllFloors)) wallGroup.add(roof);
     for (const { floor, yOffset } of otherBuildingPlacements(project, currentFloor, showAllFloors)) for (const m of plotItemsAround(project, currentFloor, floor, markSceneDirty)) { m.position.y += yOffset; m.userData.plotItem = true; wallGroup.add(m); } updateSunPosition(); // Trees and lamps of the plot stand around a building and throw shadows (#205). // Roofs (#230). Fit the orbit camera only for a new project, floor or stacking choice, so edits, Undo/Redo,
