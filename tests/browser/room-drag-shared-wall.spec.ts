@@ -55,8 +55,10 @@ test('a room dragged beside another shares its wall', async ({ page }) => {
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const floor = JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
-  // Four walls before, three new ones: the right side of the first room is shared.
-  expect(floor.walls).toHaveLength(7);
+  // Four walls before, three new ones: the right side of the first room is shared. The new room's
+  // lower wall meets it in a T, which splits it at the joint (#322), so no wall lies on another.
+  expect(floor.walls).toHaveLength(8);
   const upright = floor.walls.filter((wall: { start: Spot; end: Spot }) => Math.abs(wall.start.x - 600) < 1 && Math.abs(wall.end.x - 600) < 1);
-  expect(upright).toHaveLength(1);
+  expect(upright.map((wall: { start: Spot; end: Spot }) => [wall.start.y, wall.end.y].map(Math.round).sort((a, b) => a - b))
+    .sort((a: number[], b: number[]) => a[0] - b[0])).toEqual([[0, 300], [300, 400]]);
 });

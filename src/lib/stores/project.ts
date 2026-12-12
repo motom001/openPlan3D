@@ -1675,7 +1675,7 @@ export function wallSplitIntersectsOpening(id: string, t: number): boolean {
 }
 
 /** Split a wall into two segments at a given parameter t (0-1) */
-export function splitWall(id: string, t: number): string | null {
+export function splitWall(id: string, t: number, keepsOutline = false): string | null {
   if (refusedInLook()) return null;
   const p = get(currentProject);
   if (!p) return null;
@@ -1685,7 +1685,7 @@ export function splitWall(id: string, t: number): string | null {
   if (!w) return null;
   if (!Number.isFinite(t) || t <= 0.001 || t >= 0.999) return null; // prevent division by zero at extremes
   if (wallSplitIntersectsOpening(id, t)) return null;
-  if (refusedByLock(id)) return null; // A split shortens the wall.
+  if (!keepsOutline && refusedByLock(id)) return null; // A split shortens the wall; a T-joint keeps the outline.
   snapshot('Split wall');
   const geometry = splitWallGeometry(w, t);
   const midPt = geometry.first.end;
