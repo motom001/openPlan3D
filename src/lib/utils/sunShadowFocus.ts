@@ -16,9 +16,16 @@ import { shadowMapSize, type ShadowReach } from '$lib/utils/sunStudy';
 export const MIN_FOCUS = 400;
 /** Shadow map size while focused: enough for under a centimetre per pixel at a room's distance. */
 export const FOCUS_MAP = 2048;
-let focusMap = FOCUS_MAP;
-/** The graphics quality (#350) sets the close-up map size: 1024 on Low, 4096 on High. */
+let focusMap = FOCUS_MAP, overviewScale = 1, softness = 1;
+/** The graphics quality (#350) sets the close-up map size (1024 on Low, 4096 on High). */
 export function setShadowFocusMap(size: number): void { focusMap = size; }
+/**
+ * And how fine the shadow over the whole plot is (`overview` times the usual map, at most 4096) and how
+ * far its edges are blurred, in shadow pixels: a blurred edge hides the steps of the map's pixels.
+ */
+export function setShadowQuality(quality: { focusMap: number; overview: number; softness: number }): void {
+  focusMap = quality.focusMap; overviewScale = quality.overview; softness = quality.softness;
+}
 
 export interface ShadowFocus { center: { x: number; y: number; z: number }; radius: number }
 
@@ -46,7 +53,7 @@ export function placeSunShadow(sun: THREE.DirectionalLight, reach: ShadowReach, 
   cam.left = -radius; cam.right = radius; cam.top = radius; cam.bottom = -radius;
   cam.near = 10; cam.far = distance + reach.radius * 2;
   cam.updateProjectionMatrix();
-  const size = focus ? focusMap : shadowMapSize(radius);
+  const size = focus ? focusMap : Math.min(4096, shadowMapSize(radius) * overviewScale);
   if (sun.shadow.mapSize.width !== size) {
     sun.shadow.mapSize.set(size, size);
     sun.shadow.map?.dispose();
@@ -54,6 +61,7 @@ export function placeSunShadow(sun: THREE.DirectionalLight, reach: ShadowReach, 
   }
   // Lift the shadow a pixel's width off lit surfaces, so a finer map shows no acne on floors.
   sun.shadow.normalBias = (2 * radius) / size;
+  sun.shadow.radius = softness;
 }
 
 const placed = new WeakMap<THREE.DirectionalLight, string>();
@@ -64,7 +72,7 @@ const placed = new WeakMap<THREE.DirectionalLight, string>();
  */
 export function followSunShadow(sun: THREE.DirectionalLight | undefined, reach: ShadowReach | null, azimuth: number, elevation: number, eye: THREE.Vector3, target: THREE.Vector3): void {
   if (!sun || !reach) return;
-  const focus = shadowFocus(eye, target, reach), key = JSON.stringify([focus, azimuth, elevation, reach, focusMap]);
+  const focus = shadowFocus(eye, target, reach), key = JSON.stringify([focus, azimuth, elevation, reach, focusMap, overviewScale, softness]);
   if (placed.get(sun) === key) return;
   placed.set(sun, key);
   placeSunShadow(sun, reach, azimuth, elevation, focus);
