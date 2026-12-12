@@ -3,6 +3,7 @@
  * Split out of canvasRenderer.ts, which re-exports everything; all functions are pure.
  */
 import { roomHoles, traceRoomRings } from './roomNesting';
+import { drawFloorFinishInPlan, fillRoomWithPattern } from './floorFinishPlan';
 import type { Point, Wall, Floor } from '$lib/models/types';
 import type { Room } from '$lib/models/types';
 import { roomTypeOfName, type RoomTypeKey } from '$lib/i18n/roomTypeNames';
@@ -41,7 +42,7 @@ const ROOM_FILLS_DEFAULT = [
 export function getRoomFill(room: Room, index: number): string {
   // Solid-color floors (floorTexture 'none') show the room color much more
   // strongly since there is no texture painted on top.
-  const solid = room.floorTexture === 'none';
+  const solid = room.floorTexture === 'none' && !room.floor;
   if (room.color) {
     const hex = room.color.replace('#', '');
     const r = parseInt(hex.substring(0, 2), 16);
@@ -63,33 +64,10 @@ export function drawRoomFloorPattern(cs: CanvasState, room: Room, screenPoly: Po
   const { ctx, zoom } = cs;
   // Solid-color floor: no texture, no fallback pattern — the fill from
   // getRoomFill is the floor.
+  if (room.floor && drawFloorFinishInPlan(ctx, zoom, room.floor, screenPoly, holes)) return;
   if (room.floorTexture === 'none') return;
-  if (room.floorTexture) {
-    const texCanvas = getFloorTextureCanvas(room.floorTexture);
-    if (texCanvas) {
-      ctx.save();
-      traceRoomRings(ctx, screenPoly, holes); ctx.clip('evenodd');
-      ctx.globalAlpha = 0.5;
-      const scale = zoom * 0.15;
-      ctx.scale(scale, scale);
-      const pat = ctx.createPattern(texCanvas, 'repeat');
-      if (pat) {
-        ctx.fillStyle = pat;
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        for (const p of screenPoly) { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; }
-        ctx.fillRect(minX / scale - 10, minY / scale - 10, (maxX - minX) / scale + 20, (maxY - minY) / scale + 20);
-        // The picked room color tints the flooring, like in 3D.
-        if (room.color) {
-          ctx.globalCompositeOperation = 'multiply';
-          ctx.globalAlpha = 0.8;
-          ctx.fillStyle = room.color;
-          ctx.fillRect(minX / scale - 10, minY / scale - 10, (maxX - minX) / scale + 20, (maxY - minY) / scale + 20);
-        }
-      }
-      ctx.restore();
-      return;
-    }
-  }
+  const texCanvas = room.floorTexture ? getFloorTextureCanvas(room.floorTexture) : null;
+  if (texCanvas) { fillRoomWithPattern(ctx, texCanvas, zoom * 0.15, 0.5, screenPoly, holes, room.color); return; }
 
   const pattern = ROOM_FLOOR_PATTERN[roomTypeOfName(room.name) ?? 'pantry'] ?? 'wood';
   if (pattern === 'none' || zoom < 0.3) return;

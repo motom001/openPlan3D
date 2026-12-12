@@ -13,10 +13,18 @@ export interface HostMark {
   points: { x: number; y: number }[];
   /** True: the last point joins the first. */
   closed: boolean;
-  /** `frame`: a dashed reference line; `problem`: a red band to look at. */
-  tone: 'frame' | 'problem';
+  /**
+   * `frame`: a dashed reference line; `problem`: a red band to look at; `escape`: a green dashed
+   * escape route with an arrow at its last point, as on an escape plan; `hint`: a small dot at the
+   * middle of the points with one line why (#201), calm and never in the way.
+   */
+  tone: 'frame' | 'problem' | 'escape' | 'hint';
   label?: string;
+  /** For `hint`: `error` (probably wrong) in red, else `unusual` (worth a look) in amber. */
+  severity?: 'error' | 'unusual';
 }
+
+const TONES: readonly HostMark['tone'][] = ['frame', 'problem', 'escape', 'hint'];
 
 export interface HostMarks {
   marks: HostMark[];
@@ -44,14 +52,16 @@ export function readHostMarks(value: unknown): HostMark[] {
         Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
           ? [{ x: (p[0] as number) * 100, y: (p[1] as number) * 100 }] : [])
       : [];
-    if (points.length < 2) return [];
+    // A hint may be a single spot; every other mark is a line.
+    if (points.length < (m.tone === 'hint' ? 1 : 2)) return [];
     const mark: HostMark = {
       id: m.id,
       level: m.level,
       points,
       closed: m.closed === true,
-      tone: m.tone === 'problem' ? 'problem' : 'frame',
+      tone: TONES.includes(m.tone as HostMark['tone']) ? (m.tone as HostMark['tone']) : 'frame',
     };
+    if (mark.tone === 'hint') mark.severity = m.severity === 'error' ? 'error' : 'unusual';
     if (typeof m.label === 'string' && m.label.trim()) mark.label = m.label.trim().slice(0, 120);
     return [mark];
   });
