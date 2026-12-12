@@ -10,6 +10,10 @@
   import { sameBuildingFloors } from '$lib/utils/buildings';
   import { partRoofRooms, PART_ROOF_DEFAULT } from '$lib/utils/partRoofs';
   import { MAX_PITCH, newRoof, type Roof, type RoofShape } from '$lib/utils/roof';
+  import { roofTerraceOver } from '$lib/stores/outdoorAreas';
+
+  /** Called once a part was made a roof terrace (#337), so the dialog can close. */
+  let { onterrace }: { onterrace?: () => void } = $props();
 
   const SHAPES: RoofShape[] = ['flat', 'shed', 'gable', 'hip'];
   const SIDES = ['top', 'bottom', 'left', 'right'] as const;
@@ -17,9 +21,13 @@
   const rows = $derived($currentProject
     ? [...sameBuildingFloors($currentProject.floors, $currentProject.activeFloorId)]
       .sort((a, b) => b.level - a.level)
-      .flatMap(floor => partRoofRooms($currentProject!.floors, floor).map(r => ({ ...r, floorId: floor.id, floorName: floor.name })))
+      .flatMap(floor => partRoofRooms($currentProject!.floors, floor).map(r => ({ ...r, floorId: floor.id, floorName: floor.name, upperName: upperOf(floor)?.name ?? '' })))
     : []);
 
+  function upperOf(floor: { id: string; level: number }) {
+    return [...sameBuildingFloors($currentProject!.floors, floor.id)].filter(f => f.level > floor.level && f.walls.length > 0)
+      .sort((a, b) => a.level - b.level)[0];
+  }
   function chooseShape(floorId: string, roomId: string, roof: Roof | null, value: string) {
     if (!value) { setPartRoof(floorId, roomId, null); return; }
     const shape = value as RoofShape;
@@ -78,6 +86,11 @@
           <label><span class={label}>{$t('roof.overhang')}</span>
             <input class={field} type="number" min="0" max="300" step="5" value={roof.overhang ?? PART_ROOF_DEFAULT.overhang}
               onchange={(e) => { const overhang = number(e.currentTarget.value, 0, 300); if (overhang !== undefined) change(row.floorId, row.roomId, roof, { overhang }); }} /></label>
+        {/if}
+        {#if !roof || roof.shape === 'flat'}
+          <button type="button" data-roof-terrace class="col-span-2 text-left text-xs text-blue-600 hover:text-blue-800 underline"
+            title={$t('roof.useAsTerraceHint', { floor: row.upperName })}
+            onclick={() => { roofTerraceOver(row.floorId, row.roomId); onterrace?.(); }}>{$t('roof.useAsTerrace')}</button>
         {/if}
       </fieldset>
     {/each}

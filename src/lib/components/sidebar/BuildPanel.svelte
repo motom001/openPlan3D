@@ -14,6 +14,8 @@
   import RoomTemplates from './build/RoomTemplates.svelte';
   import SiteTools from './build/SiteTools.svelte';
   import ServiceLineChoices from './build/ServiceLineChoices.svelte';
+  import { outdoorDrawing } from '$lib/stores/outdoorAreas';
+  import { activeFloor } from '$lib/stores/project';
   import { onSite } from '$lib/utils/buildings';
   import { createProjectFromRoomPlan, extractRoomJsonFromZip, importRoomPlanFloors, interchangeStateFromRoomPlan, roomPlanImportOptions, roomPlanStoryIndices, validateRoomPlan, ORTHO_VERSION } from '$lib/utils/roomplanImport';
   import { addRoomPlanFloorToFloor, addRoomPlanFloorsToProject, currentProject, selectImportedElements, keyboardPlacement } from '$lib/stores/project';
@@ -54,6 +56,12 @@
     if (tool === 'measure' || tool === 'annotate') activateMeasurementTool(tool);
     else chooseTool(tool);
     placingFurnitureId.set(null);
+    outdoorDrawing.set(null);
+  }
+  // A balcony or terrace is dragged out like a room (#337): a terrace on the ground, a balcony above.
+  function drawOutdoor() {
+    setTool('room');
+    outdoorDrawing.set(($activeFloor?.level ?? 0) <= 0 ? 'terrace' : 'balcony');
   }
 
   let currentTool = $state<Tool>('select');
@@ -255,8 +263,11 @@
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>{/snippet}
         </ToolButton>
         <!-- A room in one go: drag from corner to corner, or tap for a usual room (#215). -->
-        <ToolButton label={$t('buildTools.room')} help={$t('buildTools.roomHelp')} active={currentTool === 'room'} pressed={currentTool === 'room'} onclick={() => setTool('room')}>
+        <ToolButton label={$t('buildTools.room')} help={$t('buildTools.roomHelp')} active={currentTool === 'room' && !$outdoorDrawing} pressed={currentTool === 'room' && !$outdoorDrawing} onclick={() => setTool('room')}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 5l4 4M20 19l-4-4"/></svg>{/snippet}
+        </ToolButton>
+        <ToolButton label={$t('buildTools.outdoor')} help={$t('buildTools.outdoorHelp')} active={currentTool === 'room' && !!$outdoorDrawing} pressed={currentTool === 'room' && !!$outdoorDrawing} onclick={drawOutdoor} data={{ 'data-outdoor-tool': '' }}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M5 12v7M9 12v7M13 12v7M17 12v7M21 12v7"/><path d="M3 19h18"/></svg>{/snippet}
         </ToolButton>
         <ToolButton label={$t('buildTools.stairs')} help={$t('buildTools.stairsHelp')} active={isPlacingStair} pressed={isPlacingStair} onclick={toggleStairPlacement}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 5h-5V2h-3v6h-4V5H7v6H2v3h5v3h3v-3h4v3h3v-6h5z"/></svg>{/snippet}

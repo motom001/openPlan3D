@@ -170,6 +170,14 @@ Web wall `locked` (boolean, absent = unlocked; the web editor refuses to move, r
 reshape or delete such a wall) has no native slot either. It stays in `web.json`; a
 wall moved on iPhone still returns with its new geometry and its lock.
 
+Web wall `edge` (#337: `bars`, `glass`, `metal`, `parapet`, `fence` or `open`; absent = a
+wall) makes the wall the free edge of a balcony or terrace: a railing, glass or metal panel,
+solid parapet, fence, or an open edge drawn dashed and not built in 3D. Such walls are usually
+100 cm high and 5 cm thick (a parapet 20 cm). The area they bound is a room with
+`roomType: "outdoor"`, which gets no part roof and does not cover the part roof below it, so a
+roof terrace stands on the flat roof of the part beneath. It stays in `web.json`; native
+readers see an ordinary low wall.
+
 Web wall `ownHeight` (`true` or absent) says the wall's height was set for it alone. A
 wall without it follows its room height: the `ceilingHeight` of the saved rooms it
 bounds (the highest of them), else its floor's `wallHeight` (default 280 cm); the web

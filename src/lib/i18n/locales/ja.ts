@@ -2334,5 +2334,21 @@ export const ja = {
   "roof.partNone": "屋根なし（開放）",
   "roof.fall": "水の流れる方向",
   "roof.fallNone": "未設定",
-  "roof.fallDefault": "上または左"
+  "roof.fallDefault": "上または左",
+  "buildTools.outdoor": "バルコニー / テラス",
+  "buildTools.outdoorHelp": "部屋のようにドラッグ。空いた縁には手すりが付きます",
+  "outdoor.kind.balcony": "バルコニー",
+  "outdoor.kind.roofTerrace": "ルーフテラス",
+  "outdoor.kind.terrace": "テラス",
+  "wallEdge.label": "縁",
+  "wallEdge.wall": "壁",
+  "wallEdge.bars": "縦格子の手すり",
+  "wallEdge.glass": "ガラスの手すり",
+  "wallEdge.metal": "金属の手すり",
+  "wallEdge.parapet": "腰壁（実壁）",
+  "wallEdge.fence": "フェンス",
+  "wallEdge.open": "開放",
+  "roof.useAsTerrace": "ルーフテラスにする",
+  "roof.useAsTerraceHint": "{floor}のこの部分の上に手すり付きのルーフテラスを作ります。",
+  "undoAction.roofTerrace": "屋上テラスを追加"
 } as const;

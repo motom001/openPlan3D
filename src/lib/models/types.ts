@@ -67,7 +67,15 @@ export interface Wall {
   material?: WallMaterial;
   /** The height was set for this wall alone; absent, it follows its room's and floor's room height. */
   ownHeight?: true;
+  /**
+   * The free edge of a balcony, roof terrace or terrace (#337) instead of a wall: a railing of
+   * bars, glass or metal, a solid parapet, a fence, or open. Absent: an ordinary wall.
+   */
+  edge?: WallEdge;
 }
+
+export const WALL_EDGES = ['bars', 'glass', 'metal', 'parapet', 'fence', 'open'] as const;
+export type WallEdge = (typeof WALL_EDGES)[number];
 
 export function validWallHeight(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;

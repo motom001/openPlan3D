@@ -16,6 +16,7 @@
   import { wallColors } from '$lib/utils/materials';
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
   import WallMaterialField from '../WallMaterialField.svelte';
+  import WallEdgeField from './WallEdgeField.svelte';
   import WallHeightFollow from '../WallHeightFollow.svelte';
   import { projectSettings } from '$lib/stores/settings';
   import { displayLength, lengthUnit, dimensionInput as typedLength, scalarInput } from './lengthInput';
@@ -116,7 +117,7 @@
   <p class="text-xs text-gray-500">{$t('wallProperties.joinedHelp')}</p>
   {#if invalidWallLength || wallLengthError}<p role="alert" class="text-xs text-red-700">{invalidWallLength ? $t('wallProperties.minimum') : wallEditingMessage(wallLengthError ?? '', $locale)}</p>{/if}
   <DimensionField label={$t('wallProperties.thickness')} value={selectedWall.thickness} onedit={onWallThickness} disabled={!!selectedWall.locked} />
-  <WallMaterialField wall={selectedWall} />
+  <WallMaterialField wall={selectedWall} /><WallEdgeField wall={selectedWall} />
   <div class="grid grid-cols-2 gap-2">
     <DimensionField label={$t('wallProperties.startHeight')} value={getWallStartHeight(selectedWall)} onedit={onWallStartHeight} min="0" />
     <DimensionField label={$t('wallProperties.endHeight')} value={getWallEndHeight(selectedWall)} onedit={onWallEndHeight} min="0" />

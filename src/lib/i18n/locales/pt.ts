@@ -2334,5 +2334,21 @@ export const pt = {
   "roof.partNone": "Sem telhado (aberto)",
   "roof.fall": "Água escorre para",
   "roof.fallNone": "Não definido",
-  "roof.fallDefault": "Cima ou esquerda"
+  "roof.fallDefault": "Cima ou esquerda",
+  "buildTools.outdoor": "Varanda / terraço",
+  "buildTools.outdoorHelp": "Arraste como um cômodo; as bordas livres recebem guarda-corpo",
+  "outdoor.kind.balcony": "Varanda",
+  "outdoor.kind.roofTerrace": "Terraço na cobertura",
+  "outdoor.kind.terrace": "Terraço",
+  "wallEdge.label": "Borda",
+  "wallEdge.wall": "Parede",
+  "wallEdge.bars": "Guarda-corpo com barras",
+  "wallEdge.glass": "Guarda-corpo de vidro",
+  "wallEdge.metal": "Guarda-corpo metálico",
+  "wallEdge.parapet": "Platibanda (maciça)",
+  "wallEdge.fence": "Cerca",
+  "wallEdge.open": "Aberta",
+  "roof.useAsTerrace": "Usar como terraço",
+  "roof.useAsTerraceHint": "Cria em {floor} um terraço com guarda-corpo sobre esta parte.",
+  "undoAction.roofTerrace": "Terraço de cobertura adicionado"
 } as const;

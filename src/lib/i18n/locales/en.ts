@@ -2334,5 +2334,21 @@ export const en = {
   "roof.partNone": "No roof (open)",
   "roof.fall": "Water runs to",
   "roof.fallNone": "Not set",
-  "roof.fallDefault": "Top or left"
+  "roof.fallDefault": "Top or left",
+  "buildTools.outdoor": "Balcony / terrace",
+  "buildTools.outdoorHelp": "Drag out like a room; free edges get a railing",
+  "outdoor.kind.balcony": "Balcony",
+  "outdoor.kind.roofTerrace": "Roof terrace",
+  "outdoor.kind.terrace": "Terrace",
+  "wallEdge.label": "Edge",
+  "wallEdge.wall": "Wall",
+  "wallEdge.bars": "Railing with bars",
+  "wallEdge.glass": "Glass railing",
+  "wallEdge.metal": "Metal railing",
+  "wallEdge.parapet": "Parapet (solid)",
+  "wallEdge.fence": "Fence",
+  "wallEdge.open": "Open",
+  "roof.useAsTerrace": "Use as roof terrace",
+  "roof.useAsTerraceHint": "Puts a roof terrace with a railing on {floor} over this part.",
+  "undoAction.roofTerrace": "Added roof terrace"
 } as const;

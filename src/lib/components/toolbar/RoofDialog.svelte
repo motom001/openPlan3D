@@ -109,7 +109,7 @@
             </fieldset>
           {/if}
         {/if}
-        <PartRoofList />
+        <PartRoofList onterrace={close} />
       </div>
       <DialogDoneFooter onDone={close} />
     </div>

@@ -2334,5 +2334,21 @@ export const es = {
   "roof.partNone": "Sin tejado (abierto)",
   "roof.fall": "El agua corre hacia",
   "roof.fallNone": "Sin definir",
-  "roof.fallDefault": "Arriba o izquierda"
+  "roof.fallDefault": "Arriba o izquierda",
+  "buildTools.outdoor": "Balcón / terraza",
+  "buildTools.outdoorHelp": "Arrastre como una habitación; los bordes libres llevan barandilla",
+  "outdoor.kind.balcony": "Balcón",
+  "outdoor.kind.roofTerrace": "Azotea",
+  "outdoor.kind.terrace": "Terraza",
+  "wallEdge.label": "Borde",
+  "wallEdge.wall": "Muro",
+  "wallEdge.bars": "Barandilla de barrotes",
+  "wallEdge.glass": "Barandilla de vidrio",
+  "wallEdge.metal": "Barandilla metálica",
+  "wallEdge.parapet": "Antepecho (macizo)",
+  "wallEdge.fence": "Valla",
+  "wallEdge.open": "Abierto",
+  "roof.useAsTerrace": "Usar como azotea",
+  "roof.useAsTerraceHint": "Crea en {floor} una azotea con barandilla sobre esta parte.",
+  "undoAction.roofTerrace": "Azotea añadida"
 } as const;

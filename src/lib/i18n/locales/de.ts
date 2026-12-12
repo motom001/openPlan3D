@@ -2334,5 +2334,21 @@ export const de = {
   "roof.partNone": "Kein Dach (offen)",
   "roof.fall": "Gefälle nach",
   "roof.fallNone": "Nicht festgelegt",
-  "roof.fallDefault": "Oben bzw. links"
+  "roof.fallDefault": "Oben bzw. links",
+  "buildTools.outdoor": "Balkon / Terrasse",
+  "buildTools.outdoorHelp": "Aufziehen wie einen Raum; freie Kanten bekommen ein Geländer",
+  "outdoor.kind.balcony": "Balkon",
+  "outdoor.kind.roofTerrace": "Dachterrasse",
+  "outdoor.kind.terrace": "Terrasse",
+  "wallEdge.label": "Kante",
+  "wallEdge.wall": "Wand",
+  "wallEdge.bars": "Geländer mit Stäben",
+  "wallEdge.glass": "Glasgeländer",
+  "wallEdge.metal": "Metallgeländer",
+  "wallEdge.parapet": "Brüstung (massiv)",
+  "wallEdge.fence": "Zaun",
+  "wallEdge.open": "Offen",
+  "roof.useAsTerrace": "Als Dachterrasse nutzen",
+  "roof.useAsTerraceHint": "Legt auf {floor} über diesem Teil eine Dachterrasse mit Geländer an.",
+  "undoAction.roofTerrace": "Dachterrasse angelegt"
 } as const;
