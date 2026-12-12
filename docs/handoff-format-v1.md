@@ -30,7 +30,9 @@ An unknown handoff version is rejected before replacing the current project.
   Openings reference a wall via `parentIdentifier` on the same `story`.
 - Integer `story` values select floors; absent values mean zero. `stories` carries
   `{ index, name }` records, including intentionally empty floors. Gaps and negative
-  levels are retained. This does not introduce configurable physical floor heights.
+  levels are retained. A record may also carry `elevation`, the height of the storey's floor
+  above the ground outside in metres (a raised ground floor, a basement half out of the ground);
+  without it the editor stacks the storeys as before.
 - A top-level integer `story` names the floor the editor opens on, when a floor of
   that level exists; otherwise it opens on the ground floor.
 

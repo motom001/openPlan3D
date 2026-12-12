@@ -53,6 +53,8 @@ interface RPStory {
   name: string;
   /** What the slab under this storey is built of, if the host knows (#258). */
   slabMaterial?: string;
+  /** Height of the storey's floor above the ground outside, in metres, if the host knows. */
+  elevation?: number;
 }
 
 const isWallMaterial = (v: unknown): v is WallMaterial =>
@@ -979,8 +981,10 @@ export function createProjectFromRoomPlan(
   project.floors = floors.map(floor => {
     const target = createDefaultFloor(floor.level);
     target.name = floor.name;
-    const slab = (jsonData.stories ?? []).find((s: RPStory) => s.index === floor.level)?.slabMaterial;
-    if (isSlabMaterial(slab)) target.slabMaterial = slab;
+    const story = (jsonData.stories ?? []).find((s: RPStory) => s.index === floor.level);
+    if (isSlabMaterial(story?.slabMaterial)) target.slabMaterial = story.slabMaterial;
+    // A raised ground floor or a basement half out of the ground, in cm like the floor's own.
+    if (typeof story?.elevation === 'number' && Number.isFinite(story.elevation) && Math.abs(story.elevation) <= 300) target.elevation = Math.round(story.elevation * 1000) / 10;
     target.walls = floor.walls; const roomHeight = commonWallHeight(floor.walls); if (roomHeight !== undefined) target.wallHeight = roomHeight;
     target.rooms = floor.rooms;
     target.doors = floor.doors;
