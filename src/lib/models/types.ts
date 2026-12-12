@@ -288,11 +288,20 @@ export interface CustomEntourageDef {
 export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'ventilation' | 'conduit' | 'network' | 'phone' | 'other';
 /** Where it runs: in a wall, under the floor, in the ceiling, in the ground outside, or on the surface. */
 export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface';
+/** What a water line carries (#340): drinking water cold or hot, or waste water. */
+export type ServiceLineMedium = 'cold' | 'hot' | 'waste';
 
 /** A pipe, cable or conduit drawn from point to point, on a layer of its kind. */
 export interface ServiceLine {
   id: string;
   kind: ServiceLineKind;
+  /** Only with kind `water` (#340); unset is water in general. */
+  medium?: ServiceLineMedium;
+  /**
+   * In a wall, the face it is chased into (#341), left or right of the direction it was drawn in,
+   * or both faces; unset is the middle of the wall.
+   */
+  side?: 'left' | 'right' | 'both';
   /** Plan points in cm, at least two. */
   points: Point[];
   /** Height above the floor surface in cm; below zero under the floor or in the ground. */
@@ -311,6 +320,25 @@ export interface ServiceLine {
   connection?: string;
   /** Suggested by the editor and not yet confirmed (#240): a first guess, drawn lighter. */
   suggested?: boolean;
+}
+
+/**
+ * A riser (#340): a line that runs straight up through floors of one building, at one plan point.
+ * Kept on its lowest floor and shown on every floor up to `toFloorId`.
+ */
+export interface ServiceRiser {
+  id: string;
+  kind: ServiceLineKind;
+  /** Only with kind `water`, as on a line. */
+  medium?: ServiceLineMedium;
+  position: Point;
+  /** The highest floor it reaches, in the same building; this floor is the lowest. */
+  toFloorId: string;
+  /** Outer diameter in cm; omitted means the usual size of the kind. */
+  diameter?: number;
+  /** Where it comes out of the wall or floor: height above that floor's surface in cm, by floor id. */
+  outlets?: Record<string, number>;
+  note?: string;
 }
 
 export interface Floor {
@@ -345,6 +373,8 @@ export interface Floor {
   entourage?: EntourageItem[];
   /** Pipes, cables and conduits (#83); omitted when the floor has none. */
   serviceLines?: ServiceLine[];
+  /** Risers starting on this floor (#340). */
+  risers?: ServiceRiser[];
   /** The building this floor belongs to (#203); only set when the project lists `buildings`. */
   buildingId?: string;
   /** The roof on top of this floor's walls (#230). */

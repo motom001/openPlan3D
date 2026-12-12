@@ -6,8 +6,8 @@ import { HOST_ID, validateCustomModelDefinitions } from './customModelDefinition
 import { MAX_FURNITURE_ELEVATION } from './furnitureElevation';
 import { isDoorFrameColor } from './doorStyle';
 import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT } from './stairLevels';
-import { readBuildings } from './buildings'; import { readRoofs } from './roof';
-import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS } from './serviceLines';
+import { readBuildings } from './buildings'; import { readRoofs } from './roof'; import { readRisers, repairRiserFloors } from './risers';
+import { SERVICE_LINE_KINDS, SERVICE_LINE_MEDIA, SERVICE_LINE_RUNS } from './serviceLines';
 import { readPlant } from './plants';
 import { readDrainsTo } from './gutters';
 
@@ -235,6 +235,8 @@ export function readProject(value: unknown): Project {
       points.forEach((p, i) => point(p, `${path}.points[${i}]`));
       number(item.height, `${path}.height`);
       if (item.run !== undefined) choice(item.run, [...SERVICE_LINE_RUNS], `${path}.run`);
+      if (item.medium !== undefined) choice(item.medium, [...SERVICE_LINE_MEDIA], `${path}.medium`);
+      if (item.side !== undefined) choice(item.side, ['left', 'right', 'both'], `${path}.side`);
       if (item.diameter !== undefined) positive(item.diameter, `${path}.diameter`);
       strings(item, ['content', 'note', 'connection'], path);
       booleans(item, ['suggested'], path);
@@ -245,6 +247,7 @@ export function readProject(value: unknown): Project {
         }
       }
     });
+    if (floor.risers !== undefined) readRisers(floor.risers, `${path}.risers`, fail);
     if (floor.backgroundImage !== undefined) {
       const bg = record(floor.backgroundImage, `${path}.backgroundImage`), bgPath = `${path}.backgroundImage`;
       text(bg.dataUrl, `${bgPath}.dataUrl`, true); positioned(bg, bgPath); positive(bg.scale, `${bgPath}.scale`);
@@ -253,7 +256,7 @@ export function readProject(value: unknown): Project {
   }
   if (project!.activeFloorId !== undefined) text(project!.activeFloorId, 'activeFloorId');
   if (!floorIds.has(project!.activeFloorId)) project!.activeFloorId = floors[0].id;
-  readBuildings(project!, fail); readRoofs(project!.floors, fail);
+  readBuildings(project!, fail); readRoofs(project!.floors, fail); repairRiserFloors(project!.floors);
   if (project!.customEntourage !== undefined) {
     const seen = new Set<string>();
     for (const [i, item] of list(project!, 'customEntourage', 'document').entries()) {

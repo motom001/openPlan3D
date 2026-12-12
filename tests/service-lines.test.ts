@@ -54,7 +54,7 @@ describe('service lines in project files', () => {
   it('reads valid lines and leaves floors without lines alone', () => {
     const project = roomProject();
     expect(readProject(structuredClone(project)).floors[0].serviceLines).toBeUndefined();
-    project.floors[0].serviceLines = [line({ junctions: [1], breaks: [2], content: '3x1.5 mm²', connection: 'circuit-1>light-1' })];
+    project.floors[0].serviceLines = [line({ junctions: [1], breaks: [2], content: '3x1.5 mm²', connection: 'circuit-1>light-1' }), line({ id: 'waste-1', kind: 'water', medium: 'waste' })];
     expect(readProject(structuredClone(project)).floors[0].serviceLines).toEqual(project.floors[0].serviceLines);
   });
 
@@ -63,6 +63,7 @@ describe('service lines in project files', () => {
     ['a single point', { points: [{ x: 0, y: 0 }] }, 'points'],
     ['a junction past the last point', { junctions: [3] }, 'junctions[0]'],
     ['an unknown run', { run: 'roof' }, 'run'],
+    ['an unknown medium', { kind: 'water', medium: 'steam' }, 'medium'],
     ['a connection that is no text', { connection: 7 }, 'connection'],
     ['suggested that is no yes or no', { suggested: 'yes' }, 'suggested'],
   ])('rejects %s', (_, over, path) => {

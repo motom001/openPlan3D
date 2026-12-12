@@ -3,10 +3,16 @@
  * each kind on a layer of its own that is hidden until someone switches it on.
  * Pure helpers for the plan; the 3D view builds its tubes in serviceLines3d.ts.
  */
-import type { Point, ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
+import type { Point, ServiceLine, ServiceLineKind, ServiceLineMedium, ServiceLineRun } from '$lib/models/types';
 
 export const SERVICE_LINE_KINDS: readonly ServiceLineKind[] = ['electrical', 'water', 'heating', 'gas', 'air', 'ventilation', 'conduit', 'network', 'phone', 'other'];
 export const SERVICE_LINE_RUNS: readonly ServiceLineRun[] = ['wall', 'floor', 'ceiling', 'ground', 'surface'];
+export const SERVICE_LINE_MEDIA: readonly ServiceLineMedium[] = ['cold', 'hot', 'waste'];
+
+/** Water lines by what they carry (#340): blue cold, rose hot, brown waste water. */
+export const SERVICE_LINE_MEDIUM_COLORS: Readonly<Record<ServiceLineMedium, string>> = { cold: '#2563eb', hot: '#e11d48', waste: '#92400e' };
+/** Waste water pipes are wider: DN 50 outside about 5 cm. */
+const MEDIUM_DIAMETERS: Readonly<Record<ServiceLineMedium, number>> = { cold: 2, hot: 2, waste: 5 };
 
 /** The usual colour of each kind on installation drawings. */
 export const SERVICE_LINE_COLORS: Readonly<Record<ServiceLineKind, string>> = {
@@ -46,9 +52,15 @@ export const hiddenServiceLineLayers = (): ServiceLineLayers =>
 export const isServiceLineKind = (value: unknown): value is ServiceLineKind => SERVICE_LINE_KINDS.includes(value as ServiceLineKind);
 export const isServiceLineRun = (value: unknown): value is ServiceLineRun => SERVICE_LINE_RUNS.includes(value as ServiceLineRun);
 
-export const serviceLineColor = (line: Pick<ServiceLine, 'kind'>) => SERVICE_LINE_COLORS[line.kind] ?? SERVICE_LINE_COLORS.other;
-export const serviceLineDiameter = (line: Pick<ServiceLine, 'kind' | 'diameter'>) =>
-  line.diameter && line.diameter > 0 ? line.diameter : SERVICE_LINE_DIAMETERS[line.kind] ?? 2;
+const waterMedium = (line: Pick<ServiceLine, 'kind' | 'medium'>) => line.kind === 'water' && line.medium ? line.medium : undefined;
+export const serviceLineColor = (line: Pick<ServiceLine, 'kind' | 'medium'>) => {
+  const medium = waterMedium(line);
+  return medium ? SERVICE_LINE_MEDIUM_COLORS[medium] : SERVICE_LINE_COLORS[line.kind] ?? SERVICE_LINE_COLORS.other;
+};
+export const serviceLineDiameter = (line: Pick<ServiceLine, 'kind' | 'diameter' | 'medium'>) => {
+  const medium = waterMedium(line);
+  return line.diameter && line.diameter > 0 ? line.diameter : medium ? MEDIUM_DIAMETERS[medium] : SERVICE_LINE_DIAMETERS[line.kind] ?? 2;
+};
 
 /** Hidden lines in the plan: in the floor, the ceiling or the ground are dashed, those in or on a wall solid. */
 export const serviceLineDashed = (line: Pick<ServiceLine, 'run'>) => line.run === 'floor' || line.run === 'ceiling' || line.run === 'ground';
@@ -100,8 +112,11 @@ interface PlanView {
   toScreen: (x: number, y: number) => { x: number; y: number };
 }
 
-/** Draw the visible lines of a floor: coloured polylines, junction boxes as squares, interruptions as crosses. */
-export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers, selectedId: string | null): void {
+/**
+ * Draw the visible lines of a floor: coloured polylines, junction boxes as squares, interruptions as
+ * crosses. `pathsOf` moves a line chased into one face of a wall to that face (#340, wallFaces.ts).
+ */
+export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers, selectedId: string | null, pathsOf: (line: ServiceLine) => Point[][] = line => [line.points]): void {
   if (!lines?.length) return;
   const { ctx, toScreen } = view;
   for (const line of lines) {
@@ -125,7 +140,7 @@ export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] |
     if (line.suggested) ctx.globalAlpha = 0.5;
     ctx.setLineDash(serviceLineDashed(line) ? [8, 5] : []);
     ctx.beginPath();
-    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    for (const path of pathsOf(line)) path.map(p => toScreen(p.x, p.y)).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
@@ -161,19 +176,20 @@ export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] |
 }
 
 /** The line being drawn: its points so far and a rubber band to the pointer. */
-export function drawServiceLinePreview(view: PlanView, kind: ServiceLineKind, points: readonly Point[], pointer: Point | null): void {
+export function drawServiceLinePreview(view: PlanView, line: Pick<ServiceLine, 'kind' | 'medium'>, points: readonly Point[], pointer: Point | null): void {
   if (!points.length) return;
   const { ctx, toScreen } = view;
   const pts = [...points, ...(pointer ? [pointer] : [])].map(p => toScreen(p.x, p.y));
   ctx.save();
-  ctx.strokeStyle = SERVICE_LINE_COLORS[kind];
+  const color = serviceLineColor(line);
+  ctx.strokeStyle = color;
   ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
   pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
   ctx.stroke();
-  ctx.fillStyle = SERVICE_LINE_COLORS[kind];
+  ctx.fillStyle = color;
   for (const p of pts.slice(0, points.length)) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
@@ -181,3 +197,25 @@ export function drawServiceLinePreview(view: PlanView, kind: ServiceLineKind, po
   }
   ctx.restore();
 }
+
+/**
+ * What the line tool offers (#340): the usual kinds by name, drinking water cold and hot and waste
+ * water as kinds of their own, then the rarer ones. A choice is a kind plus, for water, a medium.
+ */
+export interface ServiceLineChoice { id: string; kind: ServiceLineKind; medium?: ServiceLineMedium }
+const choice = (kind: ServiceLineKind, medium?: ServiceLineMedium): ServiceLineChoice => ({ id: medium ? `${kind}-${medium}` : kind, kind, medium });
+export const SERVICE_LINE_CHOICES: readonly ServiceLineChoice[] = [
+  choice('electrical'), choice('network'), choice('water', 'cold'), choice('water', 'hot'), choice('water', 'waste'),
+  choice('heating'), choice('gas'), choice('conduit'),
+];
+export const MORE_SERVICE_LINE_CHOICES: readonly ServiceLineChoice[] = [choice('water'), choice('ventilation'), choice('air'), choice('phone'), choice('other')];
+export const ALL_SERVICE_LINE_CHOICES = [...SERVICE_LINE_CHOICES, ...MORE_SERVICE_LINE_CHOICES];
+
+/** The choice a line or the tool stands on; a medium on a kind other than water is ignored. */
+export function serviceLineChoiceId(line: Pick<ServiceLine, 'kind' | 'medium'>): string {
+  return line.kind === 'water' && line.medium ? `water-${line.medium}` : line.kind;
+}
+export const serviceLineChoice = (id: string) => ALL_SERVICE_LINE_CHOICES.find(c => c.id === id);
+/** The translation key that names a choice. */
+export const serviceLineChoiceKey = (line: Pick<ServiceLine, 'kind' | 'medium'>) =>
+  line.kind === 'water' && line.medium ? `serviceLines.medium.${line.medium}` : `serviceLines.kind.${line.kind}`;
