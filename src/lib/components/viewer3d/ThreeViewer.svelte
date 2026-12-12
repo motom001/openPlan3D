@@ -52,7 +52,7 @@
   import { applyWallXray } from '$lib/utils/wallXray';
   import { disposeModel } from '$lib/utils/furnitureModelResources';
   import { createFloorTexture, createGroundTexture, createSceneLights, createSky, TIME_PRESETS, updateSkyGradient } from '$lib/utils/viewer3d/sceneEnvironment';
-  import { gpuName, rememberShadowsLost, shadowsSupported } from '$lib/utils/viewerShadows';
+  import { gpuName, rememberShadowsLost, shadowsSupported } from '$lib/utils/viewerShadows'; import { applyGraphicsProfile, graphicsProfile } from '$lib/utils/graphicsQuality';
   import { createFurnitureModelWithGLB, createPlacedFurnitureModel } from '$lib/utils/furnitureModelLoader';
   import { placedFurnitureY } from '$lib/utils/furnitureElevation';
   import { addFurniture, serviceLineLayers } from '$lib/stores/project';
@@ -645,13 +645,12 @@
       return false;
     }
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    applyGraphicsProfile(renderer, graphicsProfile(get(projectSettings).graphicsQuality, gpuName(renderer.getContext())), window.devicePixelRatio); // per device (#350)
     // three.js keeps the scene for a restored context (a mobile GPU reset, say); it only needs a frame.
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', markSceneDirty);
     renderer.shadowMap.enabled = shadowsAllowed(renderer);
     shadowsStartedAt = performance.now();
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     renderer.domElement.dataset.plan3dCanvas = 'true';
@@ -1342,7 +1341,7 @@
     const stopServiceLines = serviceLineLayers.subscribe(() => rebuildServiceLines());
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
-      controls.mouseButtons = orbitMouseButtons(settings.swap3dMouseButtons);
+      controls.mouseButtons = orbitMouseButtons(settings.swap3dMouseButtons); applyGraphicsProfile(renderer, graphicsProfile(settings.graphicsQuality, gpuName(renderer.getContext())), window.devicePixelRatio);
       if (currentFloor) rebuildScene();
     });
 

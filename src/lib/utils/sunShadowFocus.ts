@@ -16,6 +16,9 @@ import { shadowMapSize, type ShadowReach } from '$lib/utils/sunStudy';
 export const MIN_FOCUS = 400;
 /** Shadow map size while focused: enough for under a centimetre per pixel at a room's distance. */
 export const FOCUS_MAP = 2048;
+let focusMap = FOCUS_MAP;
+/** The graphics quality (#350) sets the close-up map size: 1024 on Low, 4096 on High. */
+export function setShadowFocusMap(size: number): void { focusMap = size; }
 
 export interface ShadowFocus { center: { x: number; y: number; z: number }; radius: number }
 
@@ -25,7 +28,7 @@ export function shadowFocus(eye: THREE.Vector3, target: THREE.Vector3, reach: Sh
   // Steps of a quarter of a doubling, so a zoom changes the size now and then, not every frame.
   const radius = Math.pow(2, Math.ceil(Math.log2(wanted) * 4) / 4);
   if (radius >= reach.radius * .8) return null;
-  const pixel = (2 * radius) / FOCUS_MAP;
+  const pixel = (2 * radius) / focusMap;
   const step = (v: number) => Math.round(v / pixel) * pixel;
   return { center: { x: step(target.x), y: reach.center.y, z: step(target.z) }, radius };
 }
@@ -43,14 +46,14 @@ export function placeSunShadow(sun: THREE.DirectionalLight, reach: ShadowReach, 
   cam.left = -radius; cam.right = radius; cam.top = radius; cam.bottom = -radius;
   cam.near = 10; cam.far = distance + reach.radius * 2;
   cam.updateProjectionMatrix();
-  // Lift the shadow a pixel's width off lit surfaces, so a finer map shows no acne on floors.
-  sun.shadow.normalBias = (2 * radius) / sun.shadow.mapSize.width;
-  const size = focus ? FOCUS_MAP : shadowMapSize(radius);
+  const size = focus ? focusMap : shadowMapSize(radius);
   if (sun.shadow.mapSize.width !== size) {
     sun.shadow.mapSize.set(size, size);
     sun.shadow.map?.dispose();
     sun.shadow.map = null;
   }
+  // Lift the shadow a pixel's width off lit surfaces, so a finer map shows no acne on floors.
+  sun.shadow.normalBias = (2 * radius) / size;
 }
 
 const placed = new WeakMap<THREE.DirectionalLight, string>();
@@ -61,7 +64,7 @@ const placed = new WeakMap<THREE.DirectionalLight, string>();
  */
 export function followSunShadow(sun: THREE.DirectionalLight | undefined, reach: ShadowReach | null, azimuth: number, elevation: number, eye: THREE.Vector3, target: THREE.Vector3): void {
   if (!sun || !reach) return;
-  const focus = shadowFocus(eye, target, reach), key = JSON.stringify([focus, azimuth, elevation, reach]);
+  const focus = shadowFocus(eye, target, reach), key = JSON.stringify([focus, azimuth, elevation, reach, focusMap]);
   if (placed.get(sun) === key) return;
   placed.set(sun, key);
   placeSunShadow(sun, reach, azimuth, elevation, focus);
