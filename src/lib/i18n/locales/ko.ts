@@ -977,6 +977,7 @@ export const ko = {
   "roomProperties.openingHelp": "이 벽 안쪽의 바닥 슬래브를 없애고 바닥 면적에서 제외합니다.",
   "roomProperties.color": "방 색상",
   "roomProperties.colorAsFloor": "방 색상 (바닥 색상으로 사용)",
+  "roomProperties.colorAsTint": "방 색상 (바닥재에 색을 입힘)",
   "roomProperties.floorMaterial": "바닥 재질",
   "roomTypeLabel.living": "거실",
   "roomTypeLabel.bedroom": "침실",

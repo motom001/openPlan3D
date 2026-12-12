@@ -977,6 +977,7 @@ export const pt = {
   "roomProperties.openingHelp": "Remove a laje dentro destas paredes e exclui essa superfície da área de piso.",
   "roomProperties.color": "Cor do ambiente",
   "roomProperties.colorAsFloor": "Cor do ambiente (usada como cor do piso)",
+  "roomProperties.colorAsTint": "Cor do ambiente (tinge o revestimento do piso)",
   "roomProperties.floorMaterial": "Material do piso",
   "roomTypeLabel.living": "Sala de estar",
   "roomTypeLabel.bedroom": "Quarto",

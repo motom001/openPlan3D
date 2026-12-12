@@ -977,6 +977,7 @@ export const en = {
   "roomProperties.openingHelp": "Removes the floor slab inside these walls and excludes it from floor area.",
   "roomProperties.color": "Room Color",
   "roomProperties.colorAsFloor": "Room Color (used as floor color)",
+  "roomProperties.colorAsTint": "Room Color (tints the flooring)",
   "roomProperties.floorMaterial": "Floor Material",
   "roomTypeLabel.living": "Living Room",
   "roomTypeLabel.bedroom": "Bedroom",

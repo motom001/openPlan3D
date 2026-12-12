@@ -977,6 +977,7 @@ export const de = {
   "roomProperties.openingHelp": "Entfernt die Geschossdecke innerhalb dieser Wände und rechnet sie nicht zur Bodenfläche.",
   "roomProperties.color": "Raumfarbe",
   "roomProperties.colorAsFloor": "Raumfarbe (als Bodenfarbe verwendet)",
+  "roomProperties.colorAsTint": "Raumfarbe (färbt den Bodenbelag ein)",
   "roomProperties.floorMaterial": "Bodenbelag",
   "roomTypeLabel.living": "Wohnzimmer",
   "roomTypeLabel.bedroom": "Schlafzimmer",

@@ -977,6 +977,7 @@ export const es = {
   "roomProperties.openingHelp": "Quita la losa del suelo dentro de estas paredes y la excluye de la superficie útil.",
   "roomProperties.color": "Color de la habitación",
   "roomProperties.colorAsFloor": "Color de la habitación (se usa como color del suelo)",
+  "roomProperties.colorAsTint": "Color de la habitación (tiñe el revestimiento del suelo)",
   "roomProperties.floorMaterial": "Material del suelo",
   "roomTypeLabel.living": "Sala de estar",
   "roomTypeLabel.bedroom": "Dormitorio",

@@ -977,6 +977,7 @@ export const fr = {
   "roomProperties.openingHelp": "Supprime la dalle à l’intérieur de ces murs et l’exclut de la surface de plancher.",
   "roomProperties.color": "Couleur de la pièce",
   "roomProperties.colorAsFloor": "Couleur de la pièce (utilisée comme couleur du sol)",
+  "roomProperties.colorAsTint": "Couleur de la pièce (teinte le revêtement de sol)",
   "roomProperties.floorMaterial": "Revêtement de sol",
   "roomTypeLabel.living": "Séjour",
   "roomTypeLabel.bedroom": "Chambre",
