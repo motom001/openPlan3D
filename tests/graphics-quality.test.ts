@@ -23,6 +23,22 @@ it('sets pixel ratio, shadow filtering and the close-up shadow map', () => {
   expect(sun.shadow.mapSize.width).toBe(1024);
   applyGraphicsProfile(renderer as unknown as THREE.WebGLRenderer, graphicsProfile('high', ''), 3);
   expect(renderer.pixelRatio).toBe(2);
-  expect(renderer.shadowMap.type).toBe(THREE.PCFSoftShadowMap);
+  // three.js r182 dropped PCFSoftShadowMap (it falls back to plain PCF with a warning): the blur radius softens.
+  expect(renderer.shadowMap.type).toBe(THREE.PCFShadowMap);
+  applyGraphicsProfile(renderer as unknown as THREE.WebGLRenderer, graphicsProfile('medium', ''), 1);
+});
+
+it('gives the whole plot a finer shadow and blurs its edges on Medium and High', () => {
+  const renderer = { pixelRatio: 0, setPixelRatio(r: number) { this.pixelRatio = r; }, shadowMap: { type: THREE.PCFShadowMap, needsUpdate: false } };
+  const plot = { center: { x: 0, y: 0, z: 0 }, radius: 1500 }, far = new THREE.Vector3(5000, 5000, 5000);
+  const overview = (level: 'low' | 'medium' | 'high') => {
+    applyGraphicsProfile(renderer as unknown as THREE.WebGLRenderer, graphicsProfile(level, ''), 1);
+    const sun = new THREE.DirectionalLight();
+    placeSunShadow(sun, plot, 0, 45, shadowFocus(far, new THREE.Vector3(), plot));
+    return [sun.shadow.mapSize.width, sun.shadow.radius];
+  };
+  expect(overview('low')).toEqual([1024, 1]);
+  expect(overview('medium')).toEqual([2048, 2.5]);
+  expect(overview('high')).toEqual([4096, 3.5]);
   applyGraphicsProfile(renderer as unknown as THREE.WebGLRenderer, graphicsProfile('medium', ''), 1);
 });

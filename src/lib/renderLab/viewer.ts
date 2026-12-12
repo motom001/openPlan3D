@@ -13,7 +13,7 @@ export async function createViewer(host: HTMLElement, report: (status: LabStatus
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   host.append(renderer.domElement);
   renderer.domElement.setAttribute('aria-label', 'Interactive floorplan render');
   const scene = new THREE.Scene();

@@ -234,7 +234,7 @@
     const offRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     offRenderer.setSize(width, height);
     offRenderer.shadowMap.enabled = shadowsAllowed(offRenderer);
-    offRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    offRenderer.shadowMap.type = THREE.PCFShadowMap;
     offRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     try {
       return withInteriorScene(() => {
@@ -364,7 +364,7 @@
     offRenderer.setSize(width, height);
     offRenderer.setPixelRatio(1);
     offRenderer.shadowMap.enabled = shadowsAllowed(offRenderer);
-    offRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    offRenderer.shadowMap.type = THREE.PCFShadowMap;
     offRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     offRenderer.toneMappingExposure = 1.0;
 
@@ -470,7 +470,7 @@
     if (!cameraPreviewRenderer) {
       cameraPreviewRenderer = new THREE.WebGLRenderer({ canvas: cameraPreviewCanvas, antialias: true, alpha: false });
       cameraPreviewRenderer.shadowMap.enabled = shadowsAllowed(cameraPreviewRenderer);
-      cameraPreviewRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      cameraPreviewRenderer.shadowMap.type = THREE.PCFShadowMap;
       cameraPreviewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
       cameraPreviewRenderer.toneMappingExposure = 1.0;
       cameraPreviewRenderer.setSize(384, 216);
