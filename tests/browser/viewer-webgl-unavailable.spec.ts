@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { resolve } from 'node:path';
 
 // Hardware acceleration off, a blocklisted GPU, or a policy or extension blocking WebGL: the
@@ -23,7 +24,7 @@ test('3D view explains missing WebGL, offers no dead controls and leaves 2D edit
   let downloads = 0;
   page.on('download', () => downloads++);
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/connected-dimensions.openplan.json'));
@@ -45,8 +46,8 @@ test('3D view explains missing WebGL, offers no dead controls and leaves 2D edit
     await expect(page.getByRole('application')).toContainText('4 walls');
   }
 
-  await page.getByRole('button', { name: 'Toggle Layers Panel', exact: true }).click();
-  await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Toggle Element List', exact: true }).click(); await unfoldElementList(page);
+  await elementRow(page, 'walls', 0).click();
   const thickness = page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true });
   await expect(thickness).toHaveValue('20');
   await thickness.fill('25'); await thickness.press('Tab');
@@ -55,7 +56,7 @@ test('3D view explains missing WebGL, offers no dead controls and leaves 2D edit
   await expect(thickness).toHaveValue('20');
 
   // Export 3D as PNG opens the view to capture it; with nothing to capture it reports the failure.
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await page.getByRole('button', { name: 'Export 3D as PNG', exact: true }).click();
   await expect(viewer.getByRole('alert')).toHaveText(message);
   await expect(page.getByRole('alert').filter({ hasText: "Couldn't export 3D PNG" })).toBeVisible({ timeout: 30_000 });

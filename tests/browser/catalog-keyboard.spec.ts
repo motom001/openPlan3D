@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 
 for (const locale of ['en', 'pt']) for (const recent of [false, true]) test(`${locale}: favorites support keyboard without starting placement (${recent ? 'recent' : 'catalog'})`, async ({ page, browserName }) => {
@@ -94,7 +95,7 @@ for (const locale of ['en', 'pt']) test(`${locale}: requested annotation editing
   await expect(menu).toHaveCount(0);
   await page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true }).click();
   async function exported() {
-    await page.getByRole('button', { name: locale === 'pt' ? 'Exportar' : 'Export', exact: true }).click();
+    await page.getByRole('button', { name: locale === 'pt' ? 'Arquivo' : 'File', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: locale === 'pt' ? 'Baixar JSON' : 'Download JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
@@ -105,7 +106,7 @@ for (const locale of ['en', 'pt']) test(`${locale}: requested annotation editing
   await page.goto(`/editor?id=${encodeURIComponent(before.id)}`);
   await expect(page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true })).toBeVisible();
   expect((await exported()).floors[0].textAnnotations).toEqual(before.floors[0].textAnnotations);
-  await page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true }).press('l');
+  await page.getByRole('button', { name: locale === 'pt' ? 'Salvar' : 'Save', exact: true }).press('l'); await unfoldElementList(page);
   await page.getByRole('button', { name: /Keyboard \{number\} annotation/ }).click();
   const panel = page.locator('[data-plan-properties]');
   const text = panel.getByRole('textbox', { name: locale === 'pt' ? 'Texto' : 'Text', exact: true });

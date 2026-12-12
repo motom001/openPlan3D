@@ -1,16 +1,17 @@
 import { test, expect } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 test('Portuguese item photo controls preserve downloads and retained bytes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('o3d_locale', 'pt'));
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+  await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/furniture-fidelity.openplan.json'));
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
-  await page.getByRole('button', { name: '💺 Poltrona', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l'); await unfoldElementList(page);
+  await elementRow(page, 'furniture', 'Poltrona').first().click();
   const panel = page.getByRole('region', { name: 'Detalhes do item', exact: true });
   const photoChooser = page.waitForEvent('filechooser');
   await panel.getByRole('button', { name: 'Adicionar foto', exact: true }).click();
@@ -22,7 +23,7 @@ test('Portuguese item photo controls preserve downloads and retained bytes', asy
   const bytes = await readFile((await (await photoDownload).path())!);
   expect(bytes).toEqual(await readFile('tests/fixtures/item-photo.png'));
   async function exported() {
-    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+    await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));

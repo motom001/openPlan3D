@@ -1,22 +1,23 @@
 import { expect, test } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 test('furniture context actions preserve size and undo stacking order', async ({ page }) => {
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/furniture-fidelity.openplan.json'));
   async function exported() {
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
   }
   const before = await exported();
-  await page.getByRole('button', { name: 'Toggle Layers Panel', exact: true }).click();
-  await page.getByRole('button', { name: '💺 Armchair', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Toggle Element List', exact: true }).click(); await unfoldElementList(page);
+  await elementRow(page, 'furniture', 'Armchair').first().click();
   async function action(name: RegExp) {
     const canvas = page.getByLabel('Floor plan editor canvas', { exact: true });
     await canvas.focus(); await canvas.press('Shift+F10');

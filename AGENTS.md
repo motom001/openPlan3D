@@ -19,7 +19,7 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
 ## Traps
 
 - Playwright serves the built `build/` folder, not your sources. Rebuild after every source change
-  or the browser tests run old code. It starts servers on ports 4188 and 4189; keep both free.
+  or the browser tests run old code. It starts servers on ports 4188, 4189 and 4191 (and the embed spec uses 4198 and 4199); keep them free.
 - SvelteKit's generated types live in `node_modules/$app`. `npm install <package>`, `npm uninstall`
   and `npm prune` delete them. Run `npx svelte-kit sync` afterwards.
 - An environment variable reaches the app only if `src/env.ts` declares it. An undeclared one reads
@@ -29,6 +29,9 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
 - An imported plan draws once at zoom 1 and is fitted to the canvas a frame later. A browser test
   that reads canvas positions must wait for the fitted view (see `openPlan` in
   `tests/browser/dimension-editing.spec.ts`).
+- Source files have a size budget of 600 lines (`npm run file-size`, rules in `tooling/file-size.mjs`).
+  New files stay under it; the larger files listed in `tooling/file-size-baseline.json` may shrink
+  but not grow, so put new logic in a new file under `src/lib/utils/` and call it. CI warns, it does not fail.
 - `npm run lint` runs Oxlint with correctness rules only (`.oxlintrc.json`): no style rules, no
   formatting. An error fails CI; fix the code. Warnings (unused names, needless escapes) are a
   list of old leftovers, and a new one is not a failure. Do not tidy them in bulk in files you are not
@@ -44,7 +47,7 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
 |---|---|
 | Plan data model | `src/lib/models/types.ts`; every change to it goes through `src/lib/stores/project.ts` |
 | 2D editor | `src/lib/components/editor/FloorPlanCanvas.svelte`, helpers in `src/lib/utils/` |
-| 3D viewer | `src/lib/components/viewer3d/ThreeViewer.svelte` |
+| 3D viewer | `src/lib/components/viewer3d/ThreeViewer.svelte`; scene builders in `src/lib/utils/viewer3d/` |
 | Sidebar and properties | `src/lib/components/sidebar/` |
 | Opening and validating files | `src/lib/utils/projectValidation.ts`, `roomplanImport.ts`, `projectPackageBridge.ts` |
 | Text shown to users | `src/lib/i18n/locales/en.ts` and `pt.ts` (add every string to both) |

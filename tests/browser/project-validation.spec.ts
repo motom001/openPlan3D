@@ -1,4 +1,5 @@
 import { storedRecords } from './storage';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -6,13 +7,13 @@ import { resolve } from 'node:path';
 const fixture = resolve('tests/fixtures/native-import.openplan.json');
 const damagedFixture = resolve('tests/fixtures/damaged-native.openplan.json');
 async function exportProject(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
 }
 async function importProject(page: Page, data: unknown) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await pending).setFiles({ name: 'project.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
@@ -35,8 +36,8 @@ for (const width of [1440, 390]) {
     const source = JSON.parse(await readFile(fixture, 'utf8'));
     await importProject(page, source);
     await expect(page.getByRole('application')).toContainText('1 room');
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-    await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).press('l'); await unfoldElementList(page);
+    await elementRow(page, 'walls', 0).click();
     const thickness = page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true });
     await thickness.fill('32.5'); await thickness.press('Tab');
     await page.getByRole('button', { name: 'Save', exact: true }).click();

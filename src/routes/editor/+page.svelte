@@ -12,25 +12,33 @@
   import { currentProject, viewMode, selectedElementId, selectedRoomId, createDefaultProject, loadProject, selectedTool, placingFurnitureId, placingEntourageId, elevationWallId, elevationPickMode } from '$lib/stores/project';
   import { USER_GUIDE_URL } from '$lib/stores/exportNotice';
   import { interchangeProjectName } from '$lib/utils/interchange';
+  import { captureProjectName } from '$lib/utils/defaultNames';
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
+  import { isEmbedded } from '$lib/embed/session';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
   import TopBar from '$lib/components/toolbar/TopBar.svelte';
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
   import PropertiesPanel from '$lib/components/sidebar/PropertiesPanel.svelte';
-  import LayersPanel from '$lib/components/sidebar/LayersPanel.svelte';
+  import ElementListPanel from '$lib/components/sidebar/ElementListPanel.svelte';
   import PropertiesTab from '$lib/components/sidebar/PropertiesTab.svelte';
   import PropertiesEmpty from '$lib/components/sidebar/PropertiesEmpty.svelte';
 
   let showLayers = $state(false);
   import FloorPlanCanvas from '$lib/components/editor/FloorPlanCanvas.svelte';
+  import { projectSettings } from '$lib/stores/settings';
+  import { nudgeStepLabel } from '$lib/utils/nudge';
   import AlignmentToolbar from '$lib/components/editor/AlignmentToolbar.svelte';
   import UndoHistoryPanel from '$lib/components/editor/UndoHistoryPanel.svelte';
+  import LiveAnnouncer from '$lib/components/editor/LiveAnnouncer.svelte';
   import CommandPalette from '$lib/components/editor/CommandPalette.svelte';
   import ElevationView from '$lib/components/editor/ElevationView.svelte';
   import PrintLayout from '$lib/components/editor/PrintLayout.svelte';
   import OnboardingTooltip from '$lib/components/OnboardingTooltip.svelte';
+  import LookHint from '$lib/components/editor/LookHint.svelte';
+  import { viewOnly, startEditorMode } from '$lib/stores/viewOnly';
+  import { closeTip } from '$lib/stores/onboarding.svelte';
 
   let commandPaletteOpen = $state(false);
   let printOpen = $state(false);
@@ -108,7 +116,7 @@
         throw new CaptureImportError('captureImport.format');
       }
       // A sibling planner's plan keeps its own title; iPhone captures keep the code-based name.
-      const project = createProjectFromRoomPlan(data, interchangeProjectName(data, `Room Capture ${code}`));
+      const project = createProjectFromRoomPlan(data, interchangeProjectName(data, captureProjectName(code)));
       loadProject(project);
       // A storage failure must not discard a successfully downloaded capture.
       await autoSave();
@@ -182,20 +190,45 @@
     }
   }
 
+  // Embed mode (docs/embedding-v1.md): nothing is opened from the library or the address; the plan comes from
+  // the host page in a message. The message code is fetched only here.
+  let embedWaiting = $state(false);
+  function startEmbedded(): () => void {
+    embedWaiting = true;
+    let stop = () => {}, left = false;
+    void Promise.all([import('$lib/embed/controller'), whenLocaleReady()]).then(([embed]) => {
+      if (!left) stop = embed.startEmbedController(() => { ready = true; embedWaiting = false; });
+    }).catch(() => reportLoadingFailure());
+    return () => { left = true; stop(); };
+  }
+
   onMount(() => {
-    void initializeEditor();
+    // Look or Edit: the user's last choice, or Look on a phone or tablet (stores/viewOnly.ts).
+    startEditorMode();
+    const embedded = isEmbedded();
+    const stopEmbedded = embedded ? startEmbedded() : (void initializeEditor(), () => {});
     // Local agent bridge (dev server only): agents read and edit this project; see docs/agent-bridge.md.
     const stopAgentBridge = startAgentBridge();
     // Imports can replace the active project from either sidebar or toolbar.
     // Keep reloads pointed at that project once initial route loading is complete.
     const stopSyncProjectUrl = currentProject.subscribe((project) => {
-      if (!ready || !project) return;
+      if (!ready || !project || embedded) return;
       const url = new URL(window.location.href);
       if (url.searchParams.get('id') === project.id) return;
       url.searchParams.delete('import');
       url.searchParams.set('id', project.id);
       replaceState(url, page.state);
     });
+    // A hint belongs to the view it opened in: changing between 2D and 3D, to another floor or project, or
+    // into or out of an elevation takes it away. It is not counted as read, so it can return when it fits.
+    let view = '';
+    const closeHintOnViewChange = () => {
+      const project = get(currentProject);
+      const next = `${get(viewMode)}|${project?.id}|${project?.activeFloorId}|${get(elevationWallId) ?? ''}`;
+      if (view && next !== view) closeTip();
+      view = next;
+    };
+    const stopHintWatch = [viewMode, currentProject, elevationWallId].map(store => store.subscribe(closeHintOnViewChange));
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (get(saveState) !== 'saved') {
         void autoSave();
@@ -209,8 +242,10 @@
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      stopEmbedded();
       stopAgentBridge();
       stopSyncProjectUrl();
+      stopHintWatch.forEach(stop => stop());
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
@@ -218,7 +253,8 @@
   function onEditorKeydown(e: KeyboardEvent) {
     if (hasOpenModal()) return;
     const target = e.target as HTMLElement | null;
-    const typing = !!target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+    // A checkbox takes no text: L closes the Element List also right after one of its boxes was ticked.
+    const typing = !!target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) && (target as HTMLInputElement).type !== 'checkbox';
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === 'p' && mod) { e.preventDefault(); printOpen = true; }
     if ((e.key === 'k' && mod) || (e.key === '/' && !mod && !e.altKey && !typing)) {
@@ -232,13 +268,14 @@
 
 <svelte:window on:keydown={onEditorKeydown} />
 
+<LiveAnnouncer />
 {#if ready}
   <div class="h-screen flex flex-col overflow-hidden">
-    <TopBar onToggleLayers={() => showLayers = !showLayers} layersOpen={showLayers} onToggleHistory={toggleHistory} historyOpen={showUndoHistory} />
+    <TopBar onToggleLayers={() => showLayers = !showLayers} layersOpen={showLayers} onToggleHistory={toggleHistory} historyOpen={showUndoHistory} onHelp={() => showHelp = !showHelp} />
     <!-- Keep canvas/viewer controls beneath toolbar menus and project dialogs. -->
     <div class="flex flex-1 overflow-hidden isolate">
-      {#if mode === '2d'}
-        <!-- Build panel: inline sidebar on md+, off-canvas drawer on phones -->
+      {#if mode === '2d' && !$viewOnly}
+        <!-- Build panel: inline sidebar on md+, off-canvas drawer on phones. Look has nothing to build with. -->
         {#if buildPanelOpen}
           <div
             class="md:hidden fixed inset-x-0 top-12 bottom-0 bg-black/40 z-40"
@@ -253,7 +290,7 @@
       <div class="flex-1 min-w-0 relative">
         {#if mode === '2d'}
           <FloorPlanCanvas />
-          <AlignmentToolbar />
+          {#if !$viewOnly}<AlignmentToolbar />{/if}
           {#if $elevationWallId}
             <!-- Integrated elevation view replaces the plan canvas area (sidebars stay) -->
             <ElevationView />
@@ -266,9 +303,10 @@
           {/if}
         {/if}
         <PropertiesTab />
+        <LookHint />
       </div>
       {#if showLayers && mode === '2d'}
-        <LayersPanel />
+        <ElementListPanel onClose={() => { showLayers = false; document.querySelector<HTMLElement>('[data-element-list-toggle]')?.focus(); }} />
       {/if}
       <PropertiesPanel is3D={mode === '3d'} />
       <PropertiesEmpty is3D={mode === '3d'} />
@@ -276,7 +314,7 @@
   </div>
 
   <!-- Tools drawer FAB (mobile only) -->
-  {#if mode === '2d'}
+  {#if mode === '2d' && !$viewOnly}
     <button
       class="md:hidden fixed bottom-4 left-4 w-12 h-12 rounded-full bg-blue-600 text-white shadow-lg active:bg-blue-700 transition-colors z-40 flex items-center justify-center"
       onclick={() => buildPanelOpen = !buildPanelOpen}
@@ -288,43 +326,8 @@
     </button>
   {/if}
 
-  <!-- Layers toggle button -->
-  {#if mode === '2d'}
-    <button
-      class="max-md:hidden fixed bottom-4 left-14 w-8 h-8 rounded-full shadow-lg hover:bg-slate-600 transition-colors z-50 text-sm"
-      class:bg-blue-600={showLayers}
-      class:text-white={showLayers}
-      class:bg-slate-700={!showLayers}
-      class:text-gray-300={!showLayers}
-      onclick={() => showLayers = !showLayers}
-      title={$t('editorPanels.layersTitle')}
-      aria-label={$t('editorPanels.layers')}
-      aria-expanded={showLayers}
-    >🗂</button>
-  {/if}
-
-  <!-- Undo History toggle button -->
-  <button
-    class="max-md:hidden fixed bottom-4 left-24 w-8 h-8 rounded-full shadow-lg hover:bg-slate-600 transition-colors z-50 text-sm"
-    class:bg-blue-600={showUndoHistory}
-    class:text-white={showUndoHistory}
-    class:bg-slate-700={!showUndoHistory}
-    class:text-gray-300={!showUndoHistory}
-    onclick={(event) => toggleHistory(event.currentTarget)}
-    title={$t('undoHistory.title')}
-    aria-label={$t('editorPanels.history')}
-      aria-expanded={showUndoHistory}
-  >⟲</button>
-
+  <!-- Layers, recent steps and Help are opened from the top bar (or its overflow menu below 1280 px). -->
   <UndoHistoryPanel bind:visible={showUndoHistory} returnFocusTo={historyTrigger} />
-
-  <!-- Help button (desktop only — keyboard shortcuts are meaningless on touch) -->
-  <button
-    class="max-md:hidden fixed bottom-4 left-4 w-8 h-8 rounded-full bg-slate-700 text-white text-sm font-bold shadow-lg hover:bg-slate-600 transition-colors z-50"
-    onclick={() => showHelp = !showHelp}
-    title={`${$t('shortcuts.title')} (?)`}
-    aria-label={$t('shortcuts.title')}
-  >?</button>
 
   <!-- Shortcuts overlay -->
   {#if showHelp}
@@ -377,6 +380,8 @@
                   "Ctrl+L     " + $t('shortcuts.lock'),
                   "Ctrl+G     " + $t('shortcuts.group'),
                   "Ctrl+\u21e7+G   " + $t('shortcuts.ungroup'),
+                  "\u2190\u2191\u2193\u2192       " + $t('shortcuts.nudge', { distance: nudgeStepLabel($projectSettings.units, false) }),
+                  "\u21e7+\u2190\u2191\u2193\u2192     " + $t('shortcuts.nudge', { distance: nudgeStepLabel($projectSettings.units, true) }),
                   '',
                   '── ' + $t('shortcuts.view') + ' ──',
                   "Tab        " + $t('shortcuts.mode'),
@@ -393,6 +398,14 @@
                   '── ' + $t('shortcuts.walls') + ' ──',
                   $t('shortcuts.doubleClick') + ' ' + $t('shortcuts.finishWall'),
                   "C          " + $t('shortcuts.closeWall'),
+                  "0-9 Enter  " + $t('shortcuts.typeLength'),
+                  '',
+                  '── ' + $t('shortcuts.keyboardDrawing') + ' ──',
+                  "\u2190\u2191\u2193\u2192       " + $t('shortcuts.cursorMove'),
+                  "\u21e7 / Alt +\u2190\u2191\u2193\u2192 " + $t('shortcuts.cursorSteps'),
+                  "Enter      " + $t('shortcuts.cursorPlace'),
+                  "Esc        " + $t('shortcuts.cursorStop'),
+                  "F6         " + $t('shortcuts.focusPlan'),
                 ].join('\n');
                 try {
                   await navigator.clipboard.writeText(text);
@@ -412,6 +425,7 @@
 
         <!-- Body -->
         <div class="overflow-y-auto px-6 py-4">
+          {#if $viewOnly}<p class="mb-3 rounded bg-gray-100 px-2 py-1 text-xs text-gray-600">{$t('lookEdit.shortcuts')}</p>{/if}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 sm:gap-y-0 text-sm [&_kbd]:shrink-0 [&_kbd]:self-start [&_kbd]:whitespace-nowrap [&_.justify-between]:gap-3">
             <!-- Left column -->
             <div>
@@ -462,6 +476,8 @@
                 <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.lock')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">Ctrl+L</kbd></div>
                 <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.group')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">Ctrl+G</kbd></div>
                 <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.ungroup')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">Ctrl+⇧+G</kbd></div>
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.nudge', { distance: nudgeStepLabel($projectSettings.units, false) })}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">←↑↓→</kbd></div>
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.nudge', { distance: nudgeStepLabel($projectSettings.units, true) })}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">⇧+←↑↓→</kbd></div>
               </div>
 
               <!-- View -->
@@ -496,6 +512,20 @@
               <div class="space-y-1.5">
                 <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.finishWall')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">{$t('shortcuts.doubleClick')}</kbd></div>
                 <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.closeWall')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">C</kbd></div>
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.typeLength')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">0–9 ⏎</kbd></div>
+              </div>
+
+              <!-- Drawing by keyboard -->
+              <div class="flex items-center gap-2 mb-2 mt-5">
+                <span class="text-xs font-bold uppercase tracking-wider text-rose-500">{$t('shortcuts.keyboardDrawing')}</span>
+                <div class="flex-1 h-px bg-rose-100"></div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.cursorMove')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">←↑↓→</kbd></div>
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.cursorSteps')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">⇧ / Alt +←↑↓→</kbd></div>
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.cursorPlace')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">Enter</kbd></div>
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.cursorStop')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">Esc</kbd></div>
+                <div class="flex justify-between"><span class="text-gray-600">{$t('shortcuts.focusPlan')}</span><kbd class="px-1.5 py-0.5 bg-gray-100 rounded text-xs font-mono text-slate-700 border border-gray-200">F6</kbd></div>
               </div>
             </div>
           </div>
@@ -526,6 +556,8 @@
     {:else if importingCapture}
       <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" aria-hidden="true"></div>
       <p class="text-gray-400">{$t('editorRecovery.importing')}</p>
+    {:else if embedWaiting}
+      <p role="status" class="text-gray-400">{$t('embed.waiting')}</p>
     {:else}
       <p class="text-gray-400">{$t('editorRecovery.loading')}</p>
     {/if}
