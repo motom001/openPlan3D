@@ -3,7 +3,6 @@
   "files": {
     "src/lib/components/editor/FloorPlanCanvas.svelte": 5282,
     "src/lib/utils/furnitureModels3d.ts": 2493,
-    "src/lib/utils/canvasRenderer.ts": 2073,
     "src/lib/stores/project.ts": 2055,
     "src/lib/components/viewer3d/ThreeViewer.svelte": 1931,
     "src/lib/components/sidebar/PropertiesPanel.svelte": 1483,
