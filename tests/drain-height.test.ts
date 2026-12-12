@@ -22,3 +22,19 @@ describe('drain height of a device', () => {
     expect(() => readProject(JSON.parse(JSON.stringify(project)))).toThrow(/drainHeight/);
   });
 });
+
+describe('drain height in the handoff format', () => {
+  it('goes out in metres and comes back in cm; a height out of range is left out', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { projectToPreparedRoomPlan } = await import('$lib/utils/interchange');
+    const { createProjectFromRoomPlan } = await import('$lib/utils/roomplanImport');
+    const data = JSON.parse(readFileSync(new URL('./fixtures/handoff-roomplan.json', import.meta.url), 'utf8'));
+    data.objects[0].drainHeight = 0.72;
+    const project = createProjectFromRoomPlan(data, 'Floor plan');
+    expect(project.floors[0].furniture[0].drainHeight).toBe(72);
+    const back = projectToPreparedRoomPlan(project) as { objects: { drainHeight?: number }[] };
+    expect(back.objects[0].drainHeight).toBe(0.72);
+    data.objects[0].drainHeight = 5;
+    expect(createProjectFromRoomPlan(data, 'Floor plan').floors[0].furniture[0].drainHeight).toBeUndefined();
+  });
+});

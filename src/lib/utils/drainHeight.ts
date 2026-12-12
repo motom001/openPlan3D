@@ -20,3 +20,9 @@ export function drainHeight(item: Pick<FurnitureItem, 'catalogId' | 'drainHeight
   if (!hasDrain(item)) return undefined;
   return item.drainHeight ?? USUAL_DRAIN_HEIGHTS[item.catalogId];
 }
+
+/** A drain height read from a prepared handoff object (metres), in cm; left out when missing or out of range. */
+export function importedDrainHeight(object: object, prepared: boolean): { drainHeight?: number } {
+  const m = (object as { drainHeight?: unknown }).drainHeight;
+  return prepared && typeof m === 'number' && m >= 0 && m * 100 <= MAX_DRAIN_HEIGHT ? { drainHeight: Math.round(m * 1000) / 10 } : {};
+}

@@ -153,6 +153,7 @@ export function projectToPreparedRoomPlan(project: Project, options: { floorIds?
         ...(plain(attributes) ? { attributes: structuredClone(attributes) } : {}),
         ...(furnitureTilt(item) ? { tilt: furnitureTilt(item) } : {}),
         ...(item.name?.trim() ? { name: item.name.trim() } : {}),
+        ...(item.drainHeight !== undefined ? { drainHeight: item.drainHeight / 100 } : {}),
         story,
       });
     }
