@@ -60,6 +60,7 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
   `projectValidation.ts` and the format docs ([docs/project-package-v1.md](docs/project-package-v1.md),
   [docs/handoff-format-v1.md](docs/handoff-format-v1.md)) with the code.
 - One user gesture is one undo step.
+- Buttons, menus, toggles and messages follow [docs/ui-guidelines.md](docs/ui-guidelines.md).
 - Exports (PNG, SVG, PDF, DXF, print) must not depend on the theme, zoom or selection on screen.
 - A fix comes with a test that fails without it: a unit test for logic, a focused Playwright spec
   for what the user sees.
