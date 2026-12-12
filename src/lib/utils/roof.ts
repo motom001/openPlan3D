@@ -18,6 +18,11 @@ export interface Roof {
   upperPitch?: number;
   /** How far the roof reaches past the walls, in cm. */
   overhang?: number;
+  /**
+   * Gable, lean-to and flat roofs (#348): the overhang on single sides of the plan rectangle, in
+   * cm, in place of `overhang` there (eaves and verges set apart). Other shapes use `overhang`.
+   */
+  overhangs?: Partial<Record<'top' | 'bottom' | 'left' | 'right', number>>;
   /** The direction of the ridge on the plan; by default along the longer side. */
   ridge?: 'x' | 'y';
   /** Colour of the roof covering, as #rrggbb. */
@@ -43,6 +48,30 @@ export function newRoof(shape: RoofShape): Roof {
     ? { shape, pitch: 70, upperPitch: ROOF_DEFAULTS.upperPitch, overhang: ROOF_DEFAULTS.overhang }
     : { shape, pitch: shape === 'flat' ? 0 : shape === 'shed' ? 15 : ROOF_DEFAULTS.pitch, overhang: ROOF_DEFAULTS.overhang };
 }
+
+export type RoofSide = 'top' | 'bottom' | 'left' | 'right';
+export const ROOF_SIDES: readonly RoofSide[] = ['top', 'bottom', 'left', 'right'];
+/** Shapes whose overhang can differ by side (#348); hipped shapes keep one overhang all round. */
+export const SIDED_OVERHANG_SHAPES: readonly RoofShape[] = ['gable', 'shed', 'flat'];
+
+/** The overhang on each side of the plan rectangle, in cm. */
+export function roofOverhangs(roof: Pick<Roof, 'shape' | 'overhang' | 'overhangs'>): Record<RoofSide, number> {
+  const all = Math.max(0, roof.overhang ?? ROOF_DEFAULTS.overhang);
+  const own = SIDED_OVERHANG_SHAPES.includes(roof.shape) ? roof.overhangs ?? {} : {};
+  return { top: Math.max(0, own.top ?? all), bottom: Math.max(0, own.bottom ?? all), left: Math.max(0, own.left ?? all), right: Math.max(0, own.right ?? all) };
+}
+
+/** The rectangle the roof covers on the plan: the walls' rectangle and the overhang round it. */
+export function roofOuterBox(roof: Pick<Roof, 'shape' | 'overhang' | 'overhangs'>, box: { minX: number; minY: number; maxX: number; maxY: number }) {
+  const o = roofOverhangs(roof);
+  return { minX: box.minX - o.left, minY: box.minY - o.top, maxX: box.maxX + o.right, maxY: box.maxY + o.bottom };
+}
+
+/** Pitch in degrees as a slope in percent (rise per run), and back. */
+export const pitchToPercent = (degrees: number) => Math.tan((degrees * Math.PI) / 180) * 100;
+export const percentToPitch = (percent: number) => (Math.atan(percent / 100) * 180) / Math.PI;
+/** The pitch from two heights measured on the slope `run` cm apart across it (#348). */
+export const pitchFromHeights = (low: number, high: number, run: number) => (run > 0 ? (Math.atan(Math.abs(high - low) / run) * 180) / Math.PI : 0);
 
 /** Walls lower than this (cm), such as parapets and railings, do not carry the roof. */
 export const ROOF_WALL_MIN_HEIGHT = 150;
@@ -97,6 +126,13 @@ function readRoof(roof: any, path: string, fail: (path: string, reason: string) 
   angle(roof.pitch, 'pitch');
   if (roof.upperPitch !== undefined) angle(roof.upperPitch, 'upperPitch');
   if (roof.overhang !== undefined && (typeof roof.overhang !== 'number' || !Number.isFinite(roof.overhang) || roof.overhang < 0 || roof.overhang > 300)) fail(`${path}.overhang`, 'must be a number from 0 to 300');
+  if (roof.overhangs !== undefined) {
+    if (!roof.overhangs || typeof roof.overhangs !== 'object' || Array.isArray(roof.overhangs)) fail(`${path}.overhangs`, 'must map sides to overhangs');
+    for (const [side, value] of Object.entries(roof.overhangs)) {
+      if (!ROOF_SIDES.includes(side as RoofSide)) fail(`${path}.overhangs.${side}`, 'is not top, bottom, left or right');
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 300) fail(`${path}.overhangs.${side}`, 'must be a number from 0 to 300');
+    }
+  }
   if (roof.ridge !== undefined && roof.ridge !== 'x' && roof.ridge !== 'y') fail(`${path}.ridge`, 'must be x or y');
   if (roof.color !== undefined && (typeof roof.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(roof.color))) fail(`${path}.color`, 'must be a colour like #9a3412');
   readGutters(roof.gutters, `${path}.gutters`, fail);

@@ -3,7 +3,8 @@ import { getCatalogItem, isPlanOnly } from './furnitureCatalog';
 import type { StackedFloorsStyle } from './floorStack';
 
 /** What a click in the 3D view can select. Text, dimensions and entourage are plan-only and have no 3D shape. */
-export type PickKind = 'wall' | 'door' | 'window' | 'furniture' | 'stair' | 'column' | 'room';
+/** A roof's id is its floor's id, a part roof's `floorId:roomId` (#348). */
+export type PickKind = 'wall' | 'door' | 'window' | 'furniture' | 'stair' | 'column' | 'room' | 'roof';
 export interface PickTag { kind: PickKind; id: string }
 
 interface PickNode { userData: Record<string, unknown>; parent?: PickNode | null; visible?: boolean }

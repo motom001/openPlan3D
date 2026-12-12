@@ -17,7 +17,7 @@ test('puts a gable roof on the floor and saves it with the plan', async ({ page 
   const pitch = dialog.getByRole('spinbutton', { name: 'Pitch (°)' });
   await pitch.fill('42');
   await pitch.press('Enter');
-  await dialog.getByRole('combobox', { name: 'Ridge' }).selectOption({ label: 'Top to bottom' });
+  await dialog.locator('[data-ridge="y"]').click(); // the ridge as a house sketch (#348)
   // Changes apply at once, and the dialog says so; "Done" closes it (#344).
   await expect(dialog.getByText('Changes apply at once. Undo takes them back.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Done', exact: true }).click();
@@ -37,7 +37,7 @@ test('hangs gutters along the eaves (#242)', async ({ page }) => {
   await page.getByRole('button', { name: 'Roof of the house…', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Roof' });
   await dialog.getByRole('combobox', { name: 'Shape' }).selectOption({ label: 'Gable' });
-  await dialog.getByRole('combobox', { name: 'Ridge' }).selectOption({ label: 'Top to bottom' });
+  await dialog.locator('[data-ridge="y"]').click(); // the ridge as a house sketch (#348)
   // Only the eaves offer a gutter: with the ridge from top to bottom, left and right.
   const gutters = dialog.getByRole('group', { name: 'Gutters' });
   await expect(gutters.getByRole('checkbox')).toHaveCount(2);

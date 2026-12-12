@@ -3,15 +3,16 @@ import type { Floor, Point, Project } from '$lib/models/types';
 import { currentProject } from '$lib/stores/project';
 import { worldToScreen, type CanvasState } from './canvasInteraction';
 import { activeKey } from './buildings';
-import { roofFootprint, ROOF_DEFAULTS, type Roof } from './roof';
+import { roofFootprint, roofOuterBox, type Roof } from './roof';
 import { roofTriangles } from './roofGeometry';
 import { drawPartRoofs } from './partRoofPlan';
+import { selectedRoof } from '$lib/stores/roofs';
 
 /**
  * Roofs on the plan (#230), seen from above as on a site plan: the eaves outline dashed (the roof
  * lies above the cut through the walls) and the ridge, hips and breaks as thin lines. Worked out
- * from the roof's own faces, so every shape draws what the 3D view shows. Only drawn, never
- * selectable or exported.
+ * from the roof's own faces, so every shape draws what the 3D view shows. Selected through
+ * roofSelection.ts (#348); not exported.
  */
 
 export type Segment = [Point, Point];
@@ -41,8 +42,8 @@ export function roofPlanLines(roof: Roof, box: { minX: number; minY: number; max
     }
   }
   const outline = new Map<string, Segment>(), lines = new Map<string, Segment>();
-  const o = Math.max(0, roof.overhang ?? ROOF_DEFAULTS.overhang);
-  const sides: [(p: Point) => number, number][] = [[p => p.x, box.minX - o], [p => p.x, box.maxX + o], [p => p.y, box.minY - o], [p => p.y, box.maxY + o]];
+  const outer = roofOuterBox(roof, box);
+  const sides: [(p: Point) => number, number][] = [[p => p.x, outer.minX], [p => p.x, outer.maxX], [p => p.y, outer.minY], [p => p.y, outer.maxY]];
   for (const { a, b, normals } of edges.values()) {
     if (Math.hypot(a.x - b.x, a.y - b.y) < 1) continue;
     const crease = normals.length === 1 || normals.some(n => n[0] * normals[0][0] + n[1] * normals[0][1] + n[2] * normals[0][2] < 0.9995);
@@ -67,6 +68,7 @@ export function roofsOnPlan(project: Project | null | undefined): (Floor & { roo
 }
 
 const OWN_STROKE = '#9a3412', OTHER_STROKE = '#64748b';
+export const SELECTED_STROKE = '#2563eb';
 
 /** Draws the roofs of `roofsOnPlan` over the plan. */
 export function drawRoofOutlines(cs: CanvasState): void {
@@ -78,11 +80,13 @@ export function drawRoofOutlines(cs: CanvasState): void {
     const { outline, lines } = roofPlanLines(floor.roof, box);
     const { ctx } = cs;
     ctx.save();
-    ctx.strokeStyle = floor.buildingId === activeKey(project) || floor.id === project?.activeFloorId ? OWN_STROKE : OTHER_STROKE;
+    // The selected roof (#348) shows in the selection colour, a little bolder.
+    const chosen = get(selectedRoof), selected = chosen?.floorId === floor.id && !chosen.roomId;
+    ctx.strokeStyle = selected ? SELECTED_STROKE : floor.buildingId === activeKey(project) || floor.id === project?.activeFloorId ? OWN_STROKE : OTHER_STROKE;
     ctx.globalAlpha = 0.85;
     for (const [segments, dash, width] of [[outline, [8, 5], 1.5], [lines, [], 1]] as [Segment[], number[], number][]) {
       ctx.setLineDash(dash);
-      ctx.lineWidth = width;
+      ctx.lineWidth = selected ? width + 1.5 : width;
       ctx.beginPath();
       for (const [a, b] of segments) {
         const p = worldToScreen(cs, a.x, a.y), q = worldToScreen(cs, b.x, b.y);

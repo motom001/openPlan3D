@@ -8,12 +8,13 @@ import { roofTriangles } from './roofGeometry';
 import { gutterMeshes } from './gutters';
 import { floorPartRoofs, type PartRoof } from './partRoofs';
 
-/** One roof as a mesh, on top of `floor`'s walls, `yOffset` cm up. Nothing in it can be picked. */
+/** One roof as a mesh, on top of `floor`'s walls, `yOffset` cm up. A click selects it (#348). */
 export function roofMesh(floor: Floor & { roof: Roof }, yOffset: number): THREE.Mesh | undefined {
   const box = roofFootprint(floor);
   if (!box) return undefined;
   const mesh = meshOf(floor.roof, box, yOffset + roofBaseHeight(floor));
   mesh.userData.roof = floor.id;
+  mesh.userData.pick = { kind: 'roof', id: floor.id }; // selected like any element (#348)
   return mesh;
 }
 
@@ -34,6 +35,7 @@ export function partRoofParts(part: PartRoof, floor: Floor, yOffset: number): TH
   const base = yOffset + roofBaseHeight(floor);
   const mesh = meshOf(part.roof, part.box, base);
   mesh.userData.partRoof = `${part.floorId}:${part.roomId}`;
+  mesh.userData.pick = { kind: 'roof', id: `${part.floorId}:${part.roomId}` };
   return [mesh, ...gutterMeshes(part.roof, part.box, base)];
 }
 

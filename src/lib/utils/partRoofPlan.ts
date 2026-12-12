@@ -1,19 +1,19 @@
 import { get } from 'svelte/store';
 import type { Point, Project } from '$lib/models/types';
 import { currentProject } from '$lib/stores/project';
-import { roofDialogFocus } from '$lib/stores/roofs';
 import { worldToScreen, type CanvasState } from './canvasInteraction';
 import { getFloorBelow } from './floors';
 import { eaveSides } from './gutters';
 import { floorPartRoofs, type PartRoof } from './partRoofs';
 import { roofPlanLines, type Segment } from './roofPlan';
-import { ROOF_DEFAULTS } from './roof';
+import { roofOuterBox } from './roof';
+import { selectedRoof } from '$lib/stores/roofs';
 
 /**
  * Part roofs on the plan (#342): those of the floor being edited and those of the floor below,
  * which is what you see from above. Dashed along the eaves like the building's roof, with an arrow
- * to the side the water runs to on flat and lean-to roofs. A press on one of the floor below opens
- * the roof dialog at that part.
+ * to the side the water runs to on flat and lean-to roofs. A press on one of the floor below
+ * selects it (#348).
  */
 
 /** The part roofs to show on the plan of the active floor: its own, then the floor below's. */
@@ -48,19 +48,14 @@ export function fallArrow(part: PartRoof): Segment[] {
   return [[tail, tip], [tip, { x: back.x + dir.y * barb, y: back.y + dir.x * barb }], [tip, { x: back.x - dir.y * barb, y: back.y - dir.x * barb }]];
 }
 
-const inside = (p: Point, part: PartRoof, o: number) =>
-  p.x >= part.box.minX - o && p.x <= part.box.maxX + o && p.y >= part.box.minY - o && p.y <= part.box.maxY + o;
+const inside = (p: Point, part: PartRoof) => {
+  const b = roofOuterBox(part.roof, part.box);
+  return p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
+};
 
 /** The part roof of the floor below under the pointer, if any. */
 export function partRoofAt(project: Project | null | undefined, p: Point): PartRoof | undefined {
-  return partRoofsOnPlan(project).find(({ part, below }) => below && inside(p, part, part.roof.overhang ?? ROOF_DEFAULTS.overhang))?.part;
-}
-
-/** Opens the roof dialog at the part roof under the pointer; true when there was one. */
-export function openPartRoofAt(p: Point): boolean {
-  const part = partRoofAt(get(currentProject), p);
-  if (part) roofDialogFocus.set({ floorId: part.floorId, roomId: part.roomId });
-  return !!part;
+  return partRoofsOnPlan(project).find(({ part, below }) => below && inside(p, part))?.part;
 }
 
 const STROKE = '#9a3412';
@@ -71,8 +66,9 @@ export function drawPartRoofs(cs: CanvasState, project: Project | null | undefin
   for (const { part, below } of partRoofsOnPlan(project)) {
     const { outline, lines } = roofPlanLines(part.roof, part.box);
     ctx.save();
-    ctx.strokeStyle = STROKE;
-    ctx.globalAlpha = below ? 0.6 : 0.85;
+    const chosen = get(selectedRoof), selected = chosen?.floorId === part.floorId && chosen.roomId === part.roomId;
+    ctx.strokeStyle = selected ? '#2563eb' : STROKE;
+    ctx.globalAlpha = below && !selected ? 0.6 : 0.85;
     for (const [segments, dash, width] of [[outline, [8, 5], 1.5], [lines, [], 1], [fallArrow(part), [], 1.5]] as [Segment[], number[], number][]) {
       ctx.setLineDash(dash);
       ctx.lineWidth = width;

@@ -1,4 +1,4 @@
-import { ROOF_DEFAULTS, MAX_PITCH, ridgeAxis, type Roof } from './roof';
+import { ROOF_DEFAULTS, MAX_PITCH, ridgeAxis, roofOverhangs, type Roof } from './roof';
 
 /**
  * The faces of a roof (#230) as triangles, from its values and the rectangle it covers. Worked out
@@ -27,27 +27,35 @@ function hipped(out: P[][], { a, b, z, t, apex }: { a: number; b: number; z: num
   out.push([[-a, b, z], [-a, -b, z], [-r, 0, zr]], [[a, -b, z], [a, b, z], [r, 0, zr]]);
 }
 
-/** The roof's triangles around the middle of its footprint, in (u, v, z). */
-export function roofFaces(roof: Roof, length: number, width: number): P[][] {
+/** Overhangs along the ridge (u) and across it (v), each at the low and the high end, in cm. */
+export type Overhangs = { u0: number; u1: number; v0: number; v1: number };
+
+/** The roof's triangles around the middle of its footprint, in (u, v, z). `sides` sets the
+ *  overhang per side for gable, lean-to and flat roofs (#348); by default `overhang` all round. */
+export function roofFaces(roof: Roof, length: number, width: number, sides?: Overhangs): P[][] {
   const out: P[][] = [];
   const o = Math.max(0, roof.overhang ?? ROOF_DEFAULTS.overhang);
+  const { u0, u1, v0, v1 } = sides ?? { u0: o, u1: o, v0: o, v1: o };
   const l = length / 2, w = width / 2, a = l + o, b = w + o, t = tan(roof.pitch);
   const z0 = -o * t;
+  // The far ends of the roof along and across the ridge.
+  const a0 = -(l + u0), a1 = l + u1, b0 = -(w + v0), b1 = w + v1;
   switch (roof.shape) {
     case 'flat': {
       const h = ROOF_DEFAULTS.flatThickness;
-      quad(out, [-a, -b, h], [a, -b, h], [a, b, h], [-a, b, h]);
-      quad(out, [-a, -b, 0], [-a, b, 0], [a, b, 0], [a, -b, 0]);
-      quad(out, [-a, -b, 0], [a, -b, 0], [a, -b, h], [-a, -b, h]);
-      quad(out, [a, b, 0], [-a, b, 0], [-a, b, h], [a, b, h]);
-      quad(out, [-a, b, 0], [-a, -b, 0], [-a, -b, h], [-a, b, h]);
-      quad(out, [a, -b, 0], [a, b, 0], [a, b, h], [a, -b, h]);
+      quad(out, [a0, b0, h], [a1, b0, h], [a1, b1, h], [a0, b1, h]);
+      quad(out, [a0, b0, 0], [a0, b1, 0], [a1, b1, 0], [a1, b0, 0]);
+      quad(out, [a0, b0, 0], [a1, b0, 0], [a1, b0, h], [a0, b0, h]);
+      quad(out, [a1, b1, 0], [a0, b1, 0], [a0, b1, h], [a1, b1, h]);
+      quad(out, [a0, b1, 0], [a0, b0, 0], [a0, b0, h], [a0, b1, h]);
+      quad(out, [a1, b0, 0], [a1, b1, 0], [a1, b1, h], [a1, b0, h]);
       break;
     }
     case 'gable': {
+      // Each side falls from the ridge over the middle of the walls; its eave ends lower the further it reaches.
       const zr = w * t;
-      quad(out, [-a, -b, z0], [a, -b, z0], [a, 0, zr], [-a, 0, zr]);
-      quad(out, [a, b, z0], [-a, b, z0], [-a, 0, zr], [a, 0, zr]);
+      quad(out, [a0, b0, -v0 * t], [a1, b0, -v0 * t], [a1, 0, zr], [a0, 0, zr]);
+      quad(out, [a1, b1, -v1 * t], [a0, b1, -v1 * t], [a0, 0, zr], [a1, 0, zr]);
       // The gable walls up to the ridge, flush with the walls below.
       for (const u of [-l, l]) out.push([[u, -w, 0], [u, w, 0], [u, 0, zr]]);
       break;
@@ -67,8 +75,9 @@ export function roofFaces(roof: Roof, length: number, width: number): P[][] {
       break;
     }
     case 'shed': {
+      // One plane rising from the wall at −v; it ends past the walls on both sides.
       const high = 2 * w * t;
-      quad(out, [-a, -b, z0], [a, -b, z0], [a, b, z0 + 2 * b * t], [-a, b, z0 + 2 * b * t]);
+      quad(out, [a0, b0, -v0 * t], [a1, b0, -v0 * t], [a1, b1, (2 * w + v1) * t], [a0, b1, (2 * w + v1) * t]);
       for (const u of [-l, l]) out.push([[u, -w, 0], [u, w, 0], [u, w, high]]);
       quad(out, [-l, w, 0], [l, w, 0], [l, w, high], [-l, w, high]);
       break;
@@ -96,9 +105,15 @@ export function roofTriangles(roof: Roof, box: Box): [number, number, number][][
   const axis = ridgeAxis(roof, box);
   const cx = (box.minX + box.maxX) / 2, cy = (box.minY + box.maxY) / 2;
   const sx = box.maxX - box.minX, sy = box.maxY - box.minY;
-  const faces = axis === 'x' ? roofFaces(roof, sx, sy) : roofFaces(roof, sy, sx);
   // A lean-to is low at −v; falling to the bottom or right turns it round (#342).
   const flip = roof.shape === 'shed' && (roof.fall === 'bottom' || roof.fall === 'right') ? -1 : 1;
+  // The plan's sides in the roof's own frame: u runs along x or y, v across, turned round by `flip`.
+  const o = roofOverhangs(roof);
+  const [lo, hi] = axis === 'x' ? [o.top, o.bottom] : [o.left, o.right];
+  const sides: Overhangs = axis === 'x'
+    ? { u0: o.left, u1: o.right, v0: flip > 0 ? lo : hi, v1: flip > 0 ? hi : lo }
+    : { u0: o.top, u1: o.bottom, v0: flip > 0 ? lo : hi, v1: flip > 0 ? hi : lo };
+  const faces = axis === 'x' ? roofFaces(roof, sx, sy, sides) : roofFaces(roof, sy, sx, sides);
   return faces.map(face => face.map(([u, v, z]) => (axis === 'x' ? [cx + u, z, cy + flip * v] : [cx + flip * v, z, cy + u]) as [number, number, number]));
 }
 

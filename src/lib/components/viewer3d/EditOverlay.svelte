@@ -50,6 +50,7 @@
   } from '$lib/utils/viewerGizmo';
   import { BOX_EDGES, orientedCorners, outlinePath, screenPoint } from '$lib/utils/viewerOverlay';
   import { pickKindOf, roomPickId, type PickKind, type PickTag } from '$lib/utils/viewerPicking';
+  import { selectRoof } from '$lib/stores/roofs';
 
   let { viewer, mode }: { viewer: EditViewer; mode: EditOverlayMode } = $props();
 
@@ -89,6 +90,9 @@
   /** Select what a click reached (null clears). One element at a time in 3D; a room goes through the room selection, as on the plan. */
   export function select(tag: PickTag | null) {
     finish(false);
+    // A roof has its own selection (#348): its floor, and the room of a part roof.
+    if (tag?.kind === 'roof') { const [floorId, roomId] = tag.id.split(':'); selectRoof({ floorId, roomId }); return; }
+    selectRoof(null);
     if (tag?.kind === 'room') {
       const floor = get(activeFloor);
       const rooms = floor ? resolveRoomGeometry(floor, get(detectedRoomsStore)).map(face => face.room) : [];
