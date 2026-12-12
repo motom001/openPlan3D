@@ -61,4 +61,29 @@ test('a room dragged beside another shares its wall', async ({ page }) => {
   const upright = floor.walls.filter((wall: { start: Spot; end: Spot }) => Math.abs(wall.start.x - 600) < 1 && Math.abs(wall.end.x - 600) < 1);
   expect(upright.map((wall: { start: Spot; end: Spot }) => [wall.start.y, wall.end.y].map(Math.round).sort((a, b) => a - b))
     .sort((a: number[], b: number[]) => a[0] - b[0])).toEqual([[0, 300], [300, 400]]);
+
+  // Moving the first room 100 cm to the left takes the shared wall along; the new room's walls
+  // stretch with it, so it grows instead of being torn open (#329).
+  await expect(page.getByText('2 rooms', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Select/ }).click();
+  // Select first: the properties panel opens and the canvas shifts, so read the positions again.
+  const first = at(200, 200);
+  await page.mouse.click(first.x, first.y);
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const m2 = await label('2 m'), s2 = await label('Span'), k = (s2.y - m2.y) / 140;
+  const at2 = (x: number, y: number): Spot => ({ x: m2.x + (x - 250) * k, y: m2.y + (y - 150) * k });
+  const grab = at2(200, 200), drop = at2(100, 200);
+  await page.mouse.move(grab.x, grab.y);
+  await page.mouse.down();
+  await page.mouse.move((grab.x + drop.x) / 2, grab.y, { steps: 4 });
+  await page.mouse.move(drop.x, drop.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByText('2 rooms', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  const movedDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
+  const moved = JSON.parse(await readFile((await (await movedDownload).path())!, 'utf8')).floors[0];
+  const top = moved.walls.find((wall: { start: Spot; end: Spot }) => Math.round(wall.end.x) === 900 && Math.round(wall.end.y) === 0);
+  expect(Math.abs(top.start.x - 500.5)).toBeLessThan(1); // was 600.5: the wall stretched by the move
 });

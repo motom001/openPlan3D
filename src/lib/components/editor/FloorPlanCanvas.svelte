@@ -55,7 +55,7 @@
   import { planClipboard, copyPlanSelection, pastePlanClipboard, pasteWallTarget, pasteClipboardProperties, dismissClipboardNotice, speak } from '$lib/stores/planClipboard';
   import MoveToFloorMenu from './MoveToFloorMenu.svelte';
   import { roomPresets, placePreset } from '$lib/utils/roomPresets';
-  import { roomFromDrag, roomWalls, ROOM_WALL_THICKNESS } from '$lib/utils/roomDrag';
+  import { roomFromDrag, roomWalls, roomDragFollowers, ROOM_WALL_THICKNESS, type RoomDragFollower } from '$lib/utils/roomDrag';
   import { markTipSeen } from '$lib/stores/onboarding.svelte';
   import { roomTemplates, placeRoomTemplate } from '$lib/utils/roomTemplates';
   import { openingDropTarget } from '$lib/utils/openingDrop';
@@ -428,7 +428,7 @@
   /** A press on something a wall lock holds in place; dragging it only says why nothing moves. */
   let lockedPress: 'wallLock.blocked' | 'wallLock.blockedRoom' | 'wallLock.blockedSelection' | null = null;
   let roomDragStartMouse: Point = { x: 0, y: 0 };
-  let roomDragStartPositions: Map<string, WallGeometry> = new Map();
+  let roomDragStartPositions: Map<string, WallGeometry> = new Map(), roomDragFollow: RoomDragFollower[] = [];
 
   // Wall endpoint drag state (includes all connected walls at the corner)
   let draggingWallEndpoint: { wallId: string; endpoint: 'start' | 'end' } | null = $state(null);
@@ -2991,6 +2991,7 @@
               const w = currentFloor!.walls.find(wall => wall.id === wid);
               if (w) roomDragStartPositions.set(wid, wallGeometryOf(w));
             }
+            roomDragFollow = roomDragFollowers(currentFloor!.walls, room.walls); // neighbours stretch along (#329)
           }
         } else {
           const bg = currentFloor?.backgroundImage;
@@ -3284,6 +3285,7 @@
       const dy = snap(mousePos.y - roomDragStartMouse.y);
       // Rigid move of every boundary wall; a curved wall's control point travels with it.
       for (const [wid, orig] of roomDragStartPositions) moveWallGeometryDuringDrag(wid, translatedWallGeometry(orig, dx, dy));
+      for (const f of roomDragFollow) moveWallEndpoint(f.wallId, f.endpoint, { x: f.origin.x + dx, y: f.origin.y + dy });
     }
     if (draggingCurveHandle && currentFloor) {
       const wall = currentFloor.walls.find(w => w.id === draggingCurveHandle);

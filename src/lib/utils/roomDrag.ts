@@ -1,4 +1,4 @@
-import type { Point } from '$lib/models/types';
+import type { Point, Wall } from '$lib/models/types';
 
 /** A room set with one tap, in cm: a usual room of 4 × 3 m (#215). */
 export const TAP_ROOM = { width: 400, depth: 300 } as const;
@@ -94,4 +94,27 @@ export function roomWalls(center: Point, width: number, depth: number, existing:
     ...side(false, maxY, minX, maxX),
     ...side(true, minX, minY, maxY),
   ];
+}
+
+/** A neighbour's wall end that follows a moved room: where it was, so the drag can offset it. */
+export interface RoomDragFollower { wallId: string; endpoint: 'start' | 'end'; origin: Point }
+
+/**
+ * The ends of other walls joined to a room's walls (#329): at a room corner, or on one of its walls
+ * (a T). Moving them along with the room stretches the neighbours' walls, so a neighbour grows or
+ * shrinks with the move instead of being torn open and lost.
+ */
+export function roomDragFollowers(walls: Wall[], roomWallIds: Iterable<string>, tolerance = 2): RoomDragFollower[] {
+  const ids = new Set(roomWallIds), moved = walls.filter(w => ids.has(w.id));
+  const onMoved = (p: Point) => moved.some(w => {
+    if (Math.hypot(w.start.x - p.x, w.start.y - p.y) < tolerance || Math.hypot(w.end.x - p.x, w.end.y - p.y) < tolerance) return true;
+    if (w.curvePoint) return false;
+    const dx = w.end.x - w.start.x, dy = w.end.y - w.start.y, length = Math.hypot(dx, dy);
+    if (!length) return false;
+    const along = ((p.x - w.start.x) * dx + (p.y - w.start.y) * dy) / length;
+    return along > 0 && along < length && Math.abs((p.x - w.start.x) * dy - (p.y - w.start.y) * dx) / length < tolerance;
+  });
+  return walls.filter(w => !ids.has(w.id)).flatMap(w => (['start', 'end'] as const)
+    .filter(endpoint => onMoved(w[endpoint]))
+    .map(endpoint => ({ wallId: w.id, endpoint, origin: { ...w[endpoint] } })));
 }
