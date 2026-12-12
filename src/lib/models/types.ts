@@ -91,6 +91,16 @@ export function getWallHeightAt(wall: Wall, t: number): number {
 
 export type RoomCategory = 'indoor' | 'outdoor' | 'garage' | 'utility';
 
+export type FloorFinishMaterial = 'wood' | 'laminate' | 'vinyl' | 'tile' | 'stone' | 'carpet' | 'concrete';
+export type FloorFinishPattern = 'plain' | 'planks' | 'herringbone' | 'grid' | 'checkerboard' | 'running-bond';
+/** A floor described by what it is made of, how it is laid and its colours. Takes the place of `floorTexture` when set. */
+export interface FloorFinish {
+  material: FloorFinishMaterial;
+  pattern: FloorFinishPattern;
+  /** First colour, then the second one for two-colour patterns (other checkerboard tiles, joints). Hex `#rrggbb`. */
+  colors: string[];
+}
+
 export interface Room {
   /** Enclosed opening through this floor's slab; excluded from usable floor area. */
   floorOpening?: boolean;
@@ -99,6 +109,8 @@ export interface Room {
   name: string;
   walls: string[];
   floorTexture: string;
+  /** Material, pattern and colours of the floor; when set it is drawn instead of `floorTexture`. */
+  floor?: FloorFinish;
   area: number;
   color?: string;
   roomType?: RoomCategory;

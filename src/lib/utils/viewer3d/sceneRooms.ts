@@ -1,6 +1,7 @@
 // Room floors, slabs, name labels and flat ceilings of the active floor in the 3D view. Moved out of
 // ThreeViewer.svelte unchanged; the scene group and the two settings it reads are parameters.
 import * as THREE from 'three';
+import { finishColours, floorFinishCanvas, floorFinishRepeatCm, floorFinishRoughness } from '$lib/utils/floorFinish';
 import type { Floor } from '$lib/models/types';
 import { formatArea, type ProjectSettings } from '$lib/stores/settings';
 import { createRoomSlabGeometry } from '$lib/utils/roomSlabGeometry';
@@ -91,7 +92,19 @@ export function buildRoomSurfaces(floor: Floor, wallGroup: THREE.Group, settings
 
     // Use room's floor material or fallback to color coding
     let material: THREE.MeshStandardMaterial;
-    if (room.floorTexture === 'none') {
+    const finishCanvas = room.floor ? floorFinishCanvas(room.floor) : null;
+    if (room.floor) {
+      // Material, pattern and colours drawn as one repeat of its real size.
+      const repeatCm = floorFinishRepeatCm(room.floor);
+      const tex = finishCanvas ? ownColorCanvasTexture(finishCanvas) : null;
+      if (tex) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(roomW / repeatCm, roomH / repeatCm); }
+      material = new THREE.MeshStandardMaterial({
+        ...(tex ? { map: tex } : { color: new THREE.Color(finishColours(room.floor)[0]) }),
+        roughness: floorFinishRoughness(room.floor),
+        transparent: false,
+        opacity: 1.0
+      });
+    } else if (room.floorTexture === 'none') {
       // Solid-color floor: no texture; use the room's picked color
       material = new THREE.MeshStandardMaterial({
         color: new THREE.Color(room.color ?? getMaterial('none').color),

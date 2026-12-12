@@ -887,7 +887,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
       const room = rooms[ri];
       totalArea += room.area;
       const values = [String(ri + 1), room.name, room.roomType || 'indoor',
-        formatArea(room.area, settings.units), room.floorTexture || '-'];
+        formatArea(room.area, settings.units), room.floor ? `${room.floor.material} ${room.floor.pattern}` : room.floorTexture || '-'];
       const cells: string[][] = values.map((value, i) => splitPdfText(pdf, value, colWidths[i] - 6, { lang }));
       const lineCount = Math.max(1, ...cells.map(cell => cell.length));
       let offset = 0;
