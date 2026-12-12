@@ -29,7 +29,7 @@
   import { statedRoomAreas } from '$lib/utils/statedRoomArea';
   import { roomHoles } from '$lib/utils/roomNesting';
   import { getFloorBelow } from '$lib/utils/floors'; import { drawUpperFloorBadge } from '$lib/utils/upperFloorCue'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
-  import ElementsButton from './ElementsButton.svelte'; import { roomPolygonsStore } from '$lib/stores/roomGeometry';
+  import { roomPolygonsStore } from '$lib/stores/roomGeometry';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry'; import { isWallMounted, wallMountSnap } from '$lib/utils/wallMounted'; import { CLICK_SLOP_PX, furnitureStackAt, nextInStack, pressedInStack } from '$lib/utils/stackedPick'; import { wallOfPiece } from '$lib/utils/wallPieces'; import { distanceFontSize, objectDistances } from '$lib/utils/objectDistances';
@@ -4950,8 +4950,6 @@
         {showMinimap ? '🗺' : '🗺'} {$t('canvasDisplay.map')}
       </button>
     </div>
-    <!-- Everything on the floor, counted once: opens the Elements list, at the right end in 2D and 3D (#193). -->
-    <ElementsButton />
   </div>
   <!-- Measurements and dimensions have no Properties panel, so their actions live on this toolbar. -->
   {#if currentTool === 'select' && !elevationOpen && !draggingDimension && !editingDimensionId && !$viewOnly}

@@ -10,7 +10,7 @@ test('puts a gable roof on the floor and saves it with the plan', async ({ page 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.locator('[data-building-crumb]').click();
   await page.getByRole('button', { name: 'Roof of the house…', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Roof' });
   await dialog.getByRole('combobox', { name: 'Shape' }).selectOption({ label: 'Gable' });
@@ -30,7 +30,7 @@ test('puts a gable roof on the floor and saves it with the plan', async ({ page 
 
 test('hangs gutters along the eaves (#242)', async ({ page }) => {
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.locator('[data-building-crumb]').click();
   await page.getByRole('button', { name: 'Roof of the house…', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Roof' });
   await dialog.getByRole('combobox', { name: 'Shape' }).selectOption({ label: 'Gable' });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openElements } from './elementsList';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -46,7 +47,7 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
   await page.getByTitle('Click to rename', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Project name' }).fill('Browser regression home');
   await page.getByRole('textbox', { name: 'Project name' }).press('Enter');
-  await page.locator('[data-elements-toggle]').click();
+  await openElements(page);
   await page.getByRole('button', { name: /Wall 1$/ }).click();
   const thickness = page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true });
   await expect(thickness).toHaveValue('27.5');
@@ -200,7 +201,7 @@ test('sloped walls preserve heights and openings through edits, reversal, elevat
   await expect(page.locator('[data-save-button]')).toBeVisible();
   await importJSON(page, resolve('tests/fixtures/sloped-walls.openplan.json'));
   await expect(page.getByRole('application')).toContainText('4 walls');
-  await page.locator('[data-elements-toggle]').click();
+  await openElements(page);
   await page.getByRole('button', { name: /Wall 1$/ }).click();
   const start = page.getByRole('spinbutton', { name: 'Start Height (cm)', exact: true });
   const end = page.getByRole('spinbutton', { name: 'End Height (cm)', exact: true });
@@ -263,7 +264,7 @@ for (const width of [1440, 390]) {
         await page.getByRole('button', { name: 'More actions', exact: true }).click();
         await page.getByRole('button', { name: 'Floors', exact: true }).click();
       } else {
-        await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+        await page.locator('[data-building-crumb]').click();
         await page.getByRole('button', { name: 'Floors…', exact: true }).click();
       }
       await expect(page.getByRole('dialog', { name: 'Floors', exact: true })).toBeVisible();

@@ -2273,4 +2273,13 @@ export const de = {
   "serviceLines.run.ground": "im Erdreich",
   "serviceLines.run.surface": "auf Putz",
   "hostLinks.title": "Verknüpft",
+  "crumbs.label": "Wo Sie sind",
+  "site.goHint": "Grundstück bearbeiten: Grenze, Garten, Wege und weitere Gebäude",
+  "site.buildingsTitle": "Gebäude auf dem Grundstück",
+  "layersMenu.button": "Ebenen: {on} von {all}",
+  "layersMenu.hint": "Wände, Möbel, Maße, Leitungen … im Plan und in 3D ein- oder ausblenden",
+  "layersMenu.title": "Im Plan und in 3D zu sehen",
+  "layersMenu.all": "Alle",
+  "layersMenu.none": "Keine",
+  "layersMenu.elements": "Einzelne Elemente …",
 } as const;

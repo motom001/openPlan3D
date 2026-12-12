@@ -205,7 +205,7 @@ test('north is set in Settings, shown on the plan, moved and turned by dragging,
   let svg = await download('Export as SVG');
   expect(svg).toContain('<g id="north-arrow" data-north-angle="105"');
   expect(svg).toMatch(/<text [^>]*>N<\/text>/);
-  const layers = page.locator('[data-elements-toggle]'); // the fork shows and hides in its Elements list (#193)
+  const layers = page.locator('[data-layers-toggle]'); // the fork shows and hides in its Layers menu (#347)
   await layers.press('Enter');
   await page.getByRole('checkbox', { name: 'Text notes', exact: true }).uncheck();
   await layers.press('Enter');

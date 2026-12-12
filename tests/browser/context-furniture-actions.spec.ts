@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openElements } from './elementsList';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -15,7 +16,7 @@ test('furniture context actions preserve size and undo stacking order', async ({
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
   }
   const before = await exported();
-  await page.locator('[data-elements-toggle]').click();
+  await openElements(page);
   await page.getByRole('button', { name: '💺 Armchair', exact: true }).first().click();
   async function action(name: RegExp) {
     const canvas = page.getByLabel('Floor plan editor canvas', { exact: true });

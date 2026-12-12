@@ -2273,4 +2273,13 @@ export const ko = {
   "serviceLines.run.ground": "땅속",
   "serviceLines.run.surface": "노출",
   "hostLinks.title": "연결됨",
+  "crumbs.label": "현재 위치",
+  "site.goHint": "대지 편집: 경계, 정원, 길, 다른 건물",
+  "site.buildingsTitle": "대지의 건물",
+  "layersMenu.button": "레이어: {all}개 중 {on}개",
+  "layersMenu.hint": "평면도와 3D에서 벽, 가구, 치수, 배관 등을 표시하거나 숨기기",
+  "layersMenu.title": "평면도와 3D에 표시",
+  "layersMenu.all": "모두",
+  "layersMenu.none": "없음",
+  "layersMenu.elements": "개별 요소…",
 } as const;

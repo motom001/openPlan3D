@@ -25,7 +25,6 @@
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
   import PropertiesPanel from '$lib/components/sidebar/PropertiesPanel.svelte';
   import LayersPanel from '$lib/components/sidebar/LayersPanel.svelte';
-  import ElementsButton from '$lib/components/editor/ElementsButton.svelte';
   import { elementsOpen, helpOpen } from '$lib/stores/panelState';
   import PropertiesTab from '$lib/components/sidebar/PropertiesTab.svelte';
   import PropertiesEmpty from '$lib/components/sidebar/PropertiesEmpty.svelte';
@@ -348,10 +347,6 @@
           {:else}
             <div class="flex items-center justify-center h-full text-slate-400">{$t('shortcuts.loading3d')}</div>
           {/if}
-          <!-- The same place as at the right end of the 2D status bar, so it does not move (#193). -->
-          <div class="absolute bottom-2 right-2 z-10 bg-white/80 rounded px-2 py-1 text-xs flex items-center">
-            <ElementsButton />
-          </div>
         {/if}
         <PropertiesTab />
         <LookHint />

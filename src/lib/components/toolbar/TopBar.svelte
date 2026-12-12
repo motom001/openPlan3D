@@ -41,7 +41,7 @@
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
   import LookEditSwitch from '../shared/LookEditSwitch.svelte';
   import FloorsDialog from './FloorsDialog.svelte';
-  import FloorMenu from './FloorMenu.svelte'; import TopicMenu from './TopicMenu.svelte'; import RadioChoice from './RadioChoice.svelte';
+  import PlanBreadcrumb from './PlanBreadcrumb.svelte'; import TopicMenu from './TopicMenu.svelte'; import RadioChoice from './RadioChoice.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import { areaSummaryOpen, elementsOpen, helpOpen } from '$lib/stores/panelState';
 
@@ -443,7 +443,7 @@
     title={$t('projectToolbar.back')}
   >
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-    <span class="hidden sm:inline">{$t('projectToolbar.projects')}</span>
+    <span class="hidden sm:inline sm:max-[1799px]:sr-only">{$t('projectToolbar.projects')}</span>
   </a>
   {/if}
 
@@ -452,7 +452,7 @@
   {#if $embedUi.nameLocked}
     <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). A host
          that hands over its look shows the name in its own bar, so it is left out there (#208). -->
-    <span data-host-name class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem] max-[399px]:hidden" title={projectName}>{projectName}</span>
+    <span data-host-name class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-[1439px]:max-w-[6rem] max-xl:max-w-[4rem] xl:pointer-fine:min-w-[5rem] max-2xl:pointer-coarse:max-w-[3rem] max-[399px]:hidden" title={projectName}>{projectName}</span>
   {:else if editingName}
     <input
       use:focusInlineEditor={{ select: true }}
@@ -465,17 +465,17 @@
     />
   {:else}
     <button
-      class="font-semibold text-white text-sm hover:bg-white/10 px-2 py-0.5 rounded transition-colors max-w-[12rem] truncate max-xl:max-w-[4rem]{$embedUi.active ? ' max-[399px]:max-w-[2.5rem]!' : ''}"
+      class="font-semibold text-white text-sm hover:bg-white/10 px-2 py-0.5 rounded transition-colors max-w-[12rem] truncate max-[1439px]:max-w-[6rem] max-xl:max-w-[4rem] xl:pointer-fine:min-w-[5rem] max-2xl:pointer-coarse:max-w-[3rem]{$embedUi.active ? ' max-[399px]:max-w-[2.5rem]!' : ''}"
       onclick={() => { if (!$viewOnly) editingName = true; }}
       title={$t('projectToolbar.rename')}
     >{projectName}</button>
   {/if}
 
-  <!-- The floor, in one place: switched and managed here only, in 2D and 3D (#189). Phones use the
-       overflow menu. -->
+  <!-- Plot › Building › Floor, then the layers shown, in 2D and 3D (#335, #347); below 1800 px the
+       Projects label and below 1024 px the save words give it room. Phones use the overflow menu. -->
   <span data-host-name class="text-white/40 text-sm max-md:hidden" aria-hidden="true">›</span>
-  <div class="max-md:hidden">
-    <FloorMenu />
+  <div class="max-md:hidden flex items-center min-w-0">
+    <PlanBreadcrumb />
   </div>
 
   <div class="flex-1"></div>
@@ -580,7 +580,7 @@
       aria-label={$t('fileMenu.title')}
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span class="max-xl:hidden">{$t('fileMenu.title')}</span>
+      <span class="max-2xl:hidden">{$t('fileMenu.title')}</span>
     </button>
     {#if exportOpen}
       <div data-popup="menu" class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-64 z-50 max-h-[70vh] overflow-y-auto">
@@ -802,12 +802,12 @@
   <div class="h-5 w-px bg-white/20 max-xl:hidden"></div>
   <div class="relative shrink-0">
     <button data-save-button data-testid="save-state" data-save-status={$saveState} onclick={save}
-      class="w-36 max-sm:w-auto px-2 py-1.5 max-sm:px-1.5 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors flex items-center justify-end gap-1.5 whitespace-nowrap overflow-hidden {$saveError ? 'text-rose-300' : $saveState === 'unsaved' ? 'text-white/80' : 'text-white/60'}"
+      class="w-36 max-lg:w-auto px-2 py-1.5 max-sm:px-1.5 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors flex items-center justify-end gap-1.5 whitespace-nowrap overflow-hidden {$saveError ? 'text-rose-300' : $saveState === 'unsaved' ? 'text-white/80' : 'text-white/60'}"
       title={`${lastSavedText} · ${$t('saveControls.keepVersion')} (Ctrl+S)`}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         {#if $saveState === 'saved'}<polyline points="20 6 9 17 4 12"/>{:else}<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/>{/if}
       </svg>
-      <span class="max-sm:sr-only truncate">
+      <span class="max-lg:sr-only truncate">
         {#if $saveState === 'saving'}
           {$t('saveControls.saving')}
         {:else if $saveState === 'saved'}

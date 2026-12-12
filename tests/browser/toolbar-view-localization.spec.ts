@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openElements } from './elementsList';
 
 for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px preserve toggle state`, async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('o3d_locale', 'pt'));
@@ -16,7 +17,6 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
     await expect(page.getByRole('button', { name: /Redefinir zoom/ })).toContainText('125%');
     await page.getByRole('button', { name: /Redefinir zoom/ }).click();
     await expect(page.getByRole('button', { name: /Redefinir zoom/ })).toContainText('100%');
-    await expect(page.locator('[data-elements-toggle]')).toBeVisible();
   } else {
     // Snapping is set in the status bar (#126), in Portuguese too.
     const snap = page.locator('[data-snap-button]');
@@ -26,7 +26,7 @@ for (const width of [390, 1440]) test(`Portuguese view controls at ${width}px pr
     await expect(snap).toHaveText('🧲 Ajuste desativado');
     await page.keyboard.press('Escape');
     // Objects are one of the groups in the Elements list (#193).
-    await page.locator('[data-elements-toggle]').click();
+    await openElements(page);
     const furniture = page.getByRole('checkbox', { name: 'Objetos', exact: true });
     const furnitureBefore = await furniture.isChecked();
     await furniture.click();

@@ -24,7 +24,7 @@ test('a floor’s room height moves every wall that follows it, and a hand-set w
   await expect(page.getByTestId('wall-height-own')).toContainText('Height of its own');
 
   // The floor's room height: every other wall follows.
-  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.locator('[data-building-crumb]').click();
   await page.getByRole('button', { name: /^Floors/ }).click();
   const room = page.getByLabel('Ground Floor: room height (cm)', { exact: true });
   await room.fill('255'); await room.press('Tab');

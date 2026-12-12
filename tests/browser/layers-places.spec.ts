@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { openElements } from './elementsList';
 
 // The layers list says what and where each item is, for screen readers and as a tooltip (#110):
 // "Wall 1" alone cannot be told apart from "Wall 3" without seeing the plan.
@@ -12,8 +13,7 @@ test('layer items describe their side, size and room', async ({ page }) => {
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'layers.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByText('4 walls', { exact: true })).toBeVisible();
-  const toggle = page.locator('[data-elements-toggle]');
-  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+  if (!await page.locator('[data-elements-panel]').count()) await openElements(page);
 
   const wall = page.getByRole('button', { name: '─ Wall 1', exact: true });
   await expect(wall).toHaveAccessibleDescription(/^top side, 6(\.0\d)? m, Kitchen & Dining$/);

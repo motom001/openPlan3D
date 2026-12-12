@@ -2273,4 +2273,13 @@ export const en = {
   "serviceLines.run.ground": "in the ground",
   "serviceLines.run.surface": "on the surface",
   "hostLinks.title": "Linked",
+  "crumbs.label": "Where you are",
+  "site.goHint": "Edit the plot: boundary, garden, paths and other buildings",
+  "site.buildingsTitle": "Buildings on the plot",
+  "layersMenu.button": "Layers: {on} of {all}",
+  "layersMenu.hint": "Show or hide walls, furniture, dimensions, lines … in the plan and in 3D",
+  "layersMenu.title": "Shown in the plan and in 3D",
+  "layersMenu.all": "All",
+  "layersMenu.none": "None",
+  "layersMenu.elements": "Single elements …",
 } as const;

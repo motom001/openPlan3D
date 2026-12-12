@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openElements } from './elementsList';
 import { readFile } from 'node:fs/promises';
 
 test('Portuguese presentation symbols retain their IDs and sizes through placement and undo', async ({ page }) => {
@@ -13,7 +14,7 @@ test('Portuguese presentation symbols retain their IDs and sizes through placeme
   await person.click();
   const canvas = page.getByLabel(/^(?:Floor plan editor canvas|Área de edição da planta baixa)$/, { exact: true });
   await canvas.click({ position: { x: 300, y: 250 } });
-  await page.locator('[data-elements-toggle]').click();
+  await openElements(page);
   await expect(page.getByRole('button', { name: '🌳 Pessoa', exact: true })).toBeVisible();
   async function exported() {
     await page.getByRole('button', { name: 'Arquivo', exact: true }).click();

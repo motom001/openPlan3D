@@ -2273,4 +2273,13 @@ export const pt = {
   "serviceLines.run.ground": "no solo",
   "serviceLines.run.surface": "aparente",
   "hostLinks.title": "Ligado a",
+  "crumbs.label": "Onde você está",
+  "site.goHint": "Editar o terreno: limite, jardim, caminhos e outras edificações",
+  "site.buildingsTitle": "Edificações no terreno",
+  "layersMenu.button": "Camadas: {on} de {all}",
+  "layersMenu.hint": "Mostrar ou ocultar paredes, móveis, cotas, linhas … na planta e em 3D",
+  "layersMenu.title": "Visível na planta e em 3D",
+  "layersMenu.all": "Todas",
+  "layersMenu.none": "Nenhuma",
+  "layersMenu.elements": "Elementos individuais …",
 } as const;
