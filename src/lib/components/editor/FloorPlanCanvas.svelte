@@ -75,8 +75,8 @@
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { hostShow, findPlanElement, selectPlanElement } from '$lib/stores/hostLinks'; import { hostOverlay, EMPTY_OVERLAY, type HostOverlay } from '$lib/stores/hostOverlay'; import { drawHostOverlayUnder, drawHostOverlayOver } from '$lib/utils/overlay2d';
   import { rain } from '$lib/stores/rain';
   import ServiceLineDrawingBar from './ServiceLineDrawingBar.svelte';
-  import ServiceLineProperties from './ServiceLineProperties.svelte';
-  import { nextServiceLine, serviceLineMedium, serviceLineRun } from '$lib/stores/serviceLineDrawing';
+  import ServiceLineProperties from './ServiceLineProperties.svelte'; import { nextServiceLine, serviceLineMedium, serviceLineRun } from '$lib/stores/serviceLineDrawing';
+  import { placingRiser, placeRiser, removeRiser, selectedRiserId } from '$lib/stores/risers'; import { drawRisers, hitTestRiser, risersOnFloor, snapToRiser } from '$lib/utils/risers'; import RiserProperties from './RiserProperties.svelte';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -253,7 +253,7 @@
     selectedServiceLineId = id;
   }
 
-  $effect(() => { void $serviceLineLayers; void $activeTopic; void selectedServiceLineId; void linePoints; markDirty(); });
+  $effect(() => { void $serviceLineLayers; void $activeTopic; void selectedServiceLineId; void linePoints; void seenRisers; void $selectedRiserId; markDirty(); });
 
   let editingDimensionId: string | null = $state(null);
   let dimensionLabel = $state('');
@@ -380,6 +380,9 @@
   const MAGNETIC_SNAP = 15;
   // Store subscriptions
   let currentFloor: Floor | null = $state(null);
+  /** Where a card beside a point on the plan goes, kept inside the canvas. */
+  const cardPlace = (p: Point, cardHeight: number) => { const at = worldToScreen(p.x, p.y); return { left: Math.min(Math.max(8, at.x + 12), width - 270), top: Math.min(Math.max(8, at.y + 12), height - cardHeight) }; };
+  const seenRisers = $derived(risersOnFloor($currentProject, (currentFloor as Floor | null)?.id ?? '')); // its own and those passing through (#340)
   const selectedServiceLine: ServiceLine | null = $derived.by(() => {
     const floor = currentFloor as Floor | null;
     if (!selectedServiceLineId || !floor) return null;
@@ -1865,6 +1868,7 @@
     if (annotating && annotationStart) drawAnnotationPreview();
     // Service lines (#83), each kind only while its layer is on
     if (floor) drawServiceLines({ ctx, zoom, toScreen: worldToScreen }, floor.serviceLines, $serviceLineLayers, selectedServiceLineId);
+    drawRisers({ ctx, zoom, toScreen: worldToScreen }, seenRisers, $serviceLineLayers, $selectedRiserId);
     if (drawingLine && linePoints.length) drawServiceLinePreview({ ctx, zoom, toScreen: worldToScreen }, { kind: $serviceLineKind, medium: $serviceLineMedium }, linePoints, mousePos ? magneticSnap(mousePos) : null);
     // Text annotations
     if (layerVis.textAnnotations && floor) drawTextAnnotations(floor);
@@ -2644,9 +2648,11 @@
       return;
     }
 
+    // A riser goes where the click is (#340); lines snap onto risers so they can start or end there.
+    if ($placingRiser && currentFloor) { const id = placeRiser(magneticSnap(wp)); placingRiser.set(false); selectedTool.set('select'); selectedRiserId.set(id ?? null); return; }
     // Service line tool: each click adds a point; a double-click or a click on the last point finishes
     if (drawingLine && currentFloor) {
-      const snapped = magneticSnap(wp);
+      const snapped = snapToRiser(magneticSnap(wp), seenRisers, $serviceLineLayers, zoom);
       const last = linePoints[linePoints.length - 1];
       if (e.detail >= 2 || (last && Math.hypot(last.x - snapped.x, last.y - snapped.y) < 6 / zoom)) {
         finishServiceLine();
@@ -2700,8 +2706,10 @@
     // Guide line click detection (select / start drag)
     // Service lines lie above the building, so a click on one selects it first
     if (tool === 'select' && currentFloor && !e.shiftKey) {
-      const lineId = hitTestServiceLine(wp, currentFloor.serviceLines, $serviceLineLayers, zoom);
-      if (lineId) {
+      const riserId = hitTestRiser(wp, seenRisers, $serviceLineLayers, zoom);
+      selectedRiserId.set(riserId);
+      const lineId = riserId ? null : hitTestServiceLine(wp, currentFloor.serviceLines, $serviceLineLayers, zoom);
+      if (lineId || riserId) {
         clearAuxiliarySelection();
         selectedElementIds.set(new Set());
         selectedElementId.set(null);
@@ -4218,13 +4226,9 @@
       if (e.key === 'Enter') { finishServiceLine(); e.preventDefault(); return; }
       if (e.key === 'Backspace') { linePoints = linePoints.slice(0, -1); e.preventDefault(); return; }
     }
-    // Delete selected service line
-    if ((e.key === 'Delete' || e.key === 'Backspace') && currentSelectedIds.size < 2 && selectedServiceLine) {
-      removeServiceLine(selectedServiceLine.id);
-      selectedServiceLineId = null;
-      e.preventDefault();
-      return;
-    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && $selectedRiserId) { removeRiser($selectedRiserId); e.preventDefault(); return; }
+    // Delete the selected service line
+    if ((e.key === 'Delete' || e.key === 'Backspace') && currentSelectedIds.size < 2 && selectedServiceLine) { removeServiceLine(selectedServiceLine.id); selectedServiceLineId = null; e.preventDefault(); return; }
 
     // Delete selected annotation
     if ((e.key === 'Delete' || e.key === 'Backspace') && currentSelectedIds.size < 2 && selectedAnnotationId) {
@@ -4251,7 +4255,7 @@
       placingFurnitureId.set(null);
       placingEntourageId.set(null);
       placingStair.set(false);
-      placingColumn.set(false);
+      placingColumn.set(false); placingRiser.set(false);
       placingRotation.set(0);
       editingTextAnnotationId = null;
       textAnnotationMode = false;
@@ -5146,12 +5150,8 @@
     </div>
   {/if}
   {#if drawingLine}<ServiceLineDrawingBar started={linePoints.length > 0} />{/if}
-  {#if currentTool === 'select' && selectedServiceLine}
-    {@const anchor = worldToScreen(selectedServiceLine.points[0].x, selectedServiceLine.points[0].y)}
-    <ServiceLineProperties line={selectedServiceLine} floor={currentFloor} units={dimSettings.units}
-      left={Math.min(Math.max(8, anchor.x + 12), width - 270)} top={Math.min(Math.max(8, anchor.y + 12), height - 300)}
-      onremove={() => selectedServiceLineId = null} />
-  {/if}
+  {#if currentTool === 'select' && selectedServiceLine}<ServiceLineProperties line={selectedServiceLine} floor={currentFloor} units={dimSettings.units} at={cardPlace(selectedServiceLine.points[0], 300)} onremove={() => selectedServiceLineId = null} />{/if}
+  {#if currentTool === 'select' && $currentProject}<RiserProperties seen={seenRisers.find(entry => entry.riser.id === $selectedRiserId)} project={$currentProject} place={p => cardPlace(p, 320)} />{/if}
   {#if annotating}
     <div class="absolute top-2 left-1/2 -translate-x-1/2 bg-indigo-600 text-white px-3 py-1 rounded-full text-xs shadow">
       {$t(annotationStart ? 'canvasHints.annotateEnd' : 'canvasHints.annotateStart')}

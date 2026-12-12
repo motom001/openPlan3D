@@ -2303,4 +2303,13 @@ export const pt = {
   "serviceLines.medium.cold": "Água fria",
   "serviceLines.medium.hot": "Água quente",
   "serviceLines.medium.waste": "Esgoto",
+  "risers.properties": "Prumada",
+  "risers.place": "Colocar prumada",
+  "risers.placeHelp": "Clique onde ela atravessa os pavimentos",
+  "risers.diameter": "Diâmetro",
+  "risers.from": "Do pavimento",
+  "risers.to": "Até o pavimento",
+  "risers.outlets": "Saída (acima do piso)",
+  "risers.noOutlet": "nenhuma",
+  "risers.outletOn": "Saída em {floor} a",
 } as const;

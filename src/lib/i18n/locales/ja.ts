@@ -2303,4 +2303,13 @@ export const ja = {
   "serviceLines.medium.cold": "給水（冷水）",
   "serviceLines.medium.hot": "給湯",
   "serviceLines.medium.waste": "排水",
+  "risers.properties": "立て管",
+  "risers.place": "立て管を配置",
+  "risers.placeHelp": "階を貫く位置をクリック",
+  "risers.diameter": "直径",
+  "risers.from": "開始階",
+  "risers.to": "終了階",
+  "risers.outlets": "取り出し高さ（床から）",
+  "risers.noOutlet": "なし",
+  "risers.outletOn": "{floor}の取り出し高さ",
 } as const;

@@ -2303,4 +2303,13 @@ export const de = {
   "serviceLines.medium.cold": "Kaltwasser",
   "serviceLines.medium.hot": "Warmwasser",
   "serviceLines.medium.waste": "Abwasser",
+  "risers.properties": "Steigleitung",
+  "risers.place": "Steigleitung setzen",
+  "risers.placeHelp": "Klicken, wo sie durch die Geschosse führt",
+  "risers.diameter": "Durchmesser",
+  "risers.from": "Von Geschoss",
+  "risers.to": "Bis Geschoss",
+  "risers.outlets": "Austritt (über dem Fußboden)",
+  "risers.noOutlet": "keiner",
+  "risers.outletOn": "Austritt in {floor} bei",
 } as const;

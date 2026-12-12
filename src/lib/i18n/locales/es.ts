@@ -2303,4 +2303,13 @@ export const es = {
   "serviceLines.medium.cold": "Agua fría",
   "serviceLines.medium.hot": "Agua caliente",
   "serviceLines.medium.waste": "Aguas residuales",
+  "risers.properties": "Montante",
+  "risers.place": "Colocar montante",
+  "risers.placeHelp": "Haz clic donde atraviesa las plantas",
+  "risers.diameter": "Diámetro",
+  "risers.from": "Desde la planta",
+  "risers.to": "Hasta la planta",
+  "risers.outlets": "Salida (sobre el suelo)",
+  "risers.noOutlet": "ninguna",
+  "risers.outletOn": "Salida en {floor} a",
 } as const;

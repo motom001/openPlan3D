@@ -11,9 +11,9 @@
   import ServiceLineConnection from './ServiceLineConnection.svelte';
   import ServiceLineRoute from './ServiceLineRoute.svelte';
 
-  let { line, floor, units, left, top, onremove }: {
+  let { line, floor, units, at, onremove }: {
     line: ServiceLine; floor: Floor | null | undefined; units: Parameters<typeof formatLength>[1];
-    left: number; top: number; onremove: () => void;
+    at: { left: number; top: number }; onremove: () => void;
   } = $props();
 
   function setChoice(id: string) {
@@ -27,7 +27,7 @@
 
 <div
   class="absolute z-40 w-64 bg-white rounded-lg shadow-lg border border-gray-200 p-2 text-xs text-gray-700 space-y-1.5"
-  style="left: {left}px; top: {top}px;"
+  style="left: {at.left}px; top: {at.top}px;"
   role="dialog"
   aria-label={$t('serviceLines.properties')}
 >

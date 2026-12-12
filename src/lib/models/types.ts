@@ -317,6 +317,25 @@ export interface ServiceLine {
   suggested?: boolean;
 }
 
+/**
+ * A riser (#340): a line that runs straight up through floors of one building, at one plan point.
+ * Kept on its lowest floor and shown on every floor up to `toFloorId`.
+ */
+export interface ServiceRiser {
+  id: string;
+  kind: ServiceLineKind;
+  /** Only with kind `water`, as on a line. */
+  medium?: ServiceLineMedium;
+  position: Point;
+  /** The highest floor it reaches, in the same building; this floor is the lowest. */
+  toFloorId: string;
+  /** Outer diameter in cm; omitted means the usual size of the kind. */
+  diameter?: number;
+  /** Where it comes out of the wall or floor: height above that floor's surface in cm, by floor id. */
+  outlets?: Record<string, number>;
+  note?: string;
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -349,6 +368,8 @@ export interface Floor {
   entourage?: EntourageItem[];
   /** Pipes, cables and conduits (#83); omitted when the floor has none. */
   serviceLines?: ServiceLine[];
+  /** Risers starting on this floor (#340). */
+  risers?: ServiceRiser[];
   /** The building this floor belongs to (#203); only set when the project lists `buildings`. */
   buildingId?: string;
   /** The roof on top of this floor's walls (#230). */

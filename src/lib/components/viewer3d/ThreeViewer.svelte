@@ -56,7 +56,7 @@
   import { createFurnitureModelWithGLB, createPlacedFurnitureModel } from '$lib/utils/furnitureModelLoader';
   import { placedFurnitureY } from '$lib/utils/furnitureElevation';
   import { addFurniture, serviceLineLayers } from '$lib/stores/project';
-  import { buildServiceLineGroup, disposeServiceLineGroup } from '$lib/utils/serviceLines3d';
+  import { buildServiceLineGroup, disposeServiceLineGroup } from '$lib/utils/serviceLines3d'; import { risersOnFloor } from '$lib/utils/risers';
   import { resolveRoomGeometry } from '$lib/utils/roomDetection';
   import { walkthroughStart } from '$lib/utils/viewer3d/walkthroughStart';
   import { DEPTH_ORDER, depthOffset, furnitureDepthOffsets } from '$lib/utils/depthOrder';
@@ -1042,7 +1042,7 @@
       scene.remove(serviceLineGroup);
       disposeServiceLineGroup(serviceLineGroup);
     }
-    serviceLineGroup = buildServiceLineGroup(currentFloor?.serviceLines, get(serviceLineLayers));
+    serviceLineGroup = buildServiceLineGroup(currentFloor?.serviceLines, get(serviceLineLayers), currentFloor ? risersOnFloor(get(currentProject), currentFloor.id) : [], currentFloor?.wallHeight);
     serviceLineGroup.position.y = activeFloorElevation;
     scene.add(serviceLineGroup);
     markSceneDirty();

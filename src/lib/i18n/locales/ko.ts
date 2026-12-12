@@ -2303,4 +2303,13 @@ export const ko = {
   "serviceLines.medium.cold": "급수(냉수)",
   "serviceLines.medium.hot": "급탕",
   "serviceLines.medium.waste": "오수",
+  "risers.properties": "입상관",
+  "risers.place": "입상관 배치",
+  "risers.placeHelp": "층을 관통하는 위치를 클릭",
+  "risers.diameter": "지름",
+  "risers.from": "시작 층",
+  "risers.to": "끝 층",
+  "risers.outlets": "인출 높이(바닥 위)",
+  "risers.noOutlet": "없음",
+  "risers.outletOn": "{floor} 인출 높이",
 } as const;

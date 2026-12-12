@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { ServiceLine } from '$lib/models/types';
 import { serviceLineColor, serviceLineDiameter, type ServiceLineLayers } from './serviceLines';
+import type { RiserOnFloor } from './risers';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const JUNCTION_SIZE = 8;
@@ -26,10 +27,26 @@ function addPiece(group: THREE.Group, solid: [THREE.BufferGeometry, THREE.Materi
   }
 }
 
-/** A group with the floor's visible lines, in floor coordinates (y = 0 is the floor surface). */
-export function buildServiceLineGroup(lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers): THREE.Group {
+/**
+ * A riser on this floor (#340), straight up: from where it comes out on the floor it starts on, through
+ * the ceiling on the floors it passes, up to where it comes out on the floor it ends on.
+ */
+function addRiser(group: THREE.Group, { riser, role, outlet }: RiserOnFloor, storey: number) {
+  const color = new THREE.Color(serviceLineColor(riser));
+  const solid = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
+  const ghost = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false });
+  const radius = serviceLineDiameter(riser) / 2, ceiling = storey + 20;
+  const bottom = role === 'start' || role === 'only' ? Math.min(outlet ?? 0, storey) : 0;
+  const top = role === 'end' || role === 'only' ? Math.max(bottom + 1, outlet ?? storey) : ceiling;
+  const tube = (r: number) => new THREE.CylinderGeometry(r, r, top - bottom, 12);
+  addPiece(group, [tube(radius), solid], [tube(radius * GHOST_SCALE), ghost], mesh => mesh.position.set(riser.position.x, (top + bottom) / 2, riser.position.y));
+}
+
+/** A group with the floor's visible lines and risers, in floor coordinates (y = 0 is the floor surface). */
+export function buildServiceLineGroup(lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers, risers: readonly RiserOnFloor[] = [], storey = 280): THREE.Group {
   const group = new THREE.Group();
   group.name = 'serviceLines';
+  for (const seen of risers) if (layers[seen.riser.kind]) addRiser(group, seen, storey);
   for (const line of lines ?? []) {
     if (!layers[line.kind] || line.points.length < 2) continue;
     const color = new THREE.Color(serviceLineColor(line));
