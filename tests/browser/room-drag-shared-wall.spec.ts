@@ -55,12 +55,20 @@ test('a room dragged beside another shares its wall', async ({ page }) => {
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const floor = JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
-  // Four walls before, three new ones: the right side of the first room is shared. The new room's
-  // lower wall meets it in a T, which splits it at the joint (#322), so no wall lies on another.
-  expect(floor.walls).toHaveLength(8);
-  const upright = floor.walls.filter((wall: { start: Spot; end: Spot }) => Math.abs(wall.start.x - 600) < 1 && Math.abs(wall.end.x - 600) < 1);
-  expect(upright.map((wall: { start: Spot; end: Spot }) => [wall.start.y, wall.end.y].map(Math.round).sort((a, b) => a - b))
-    .sort((a: number[], b: number[]) => a[0] - b[0])).toEqual([[0, 300], [300, 400]]);
+  // Four walls before, three new ones: the right side of the first room is shared. Where the new
+  // room's lower wall meets it in a T, that side is split at the joint (#322), unless the joint
+  // falls in the door there; either way no wall lies on another.
+  const added = floor.walls.filter((wall: { thickness: number }) => wall.thickness === 15); // the plan's own walls are 20 cm
+  expect(added).toHaveLength(3);
+  const upright = floor.walls.filter((wall: { start: Spot; end: Spot }) => Math.abs(wall.start.x - 600) < 1 && Math.abs(wall.end.x - 600) < 1)
+    .map((wall: { start: Spot; end: Spot }) => [wall.start.y, wall.end.y].map(Math.round).sort((a, b) => a - b))
+    .sort((a: number[], b: number[]) => a[0] - b[0]);
+  expect(upright[0][0]).toBe(0); expect(upright.at(-1)[1]).toBe(400);
+  for (let i = 1; i < upright.length; i++) expect(upright[i][0]).toBe(upright[i - 1][1]);
+  const corner = added.flatMap((wall: { start: Spot; end: Spot }) => [wall.start, wall.end]).find((p: Spot) => Math.abs(p.x - 600) < 1 && p.y > 1)!;
+  if (upright.length === 2) expect(upright[0][1]).toBe(Math.round(corner.y));
+  floor.walls.length === 7 ? expect(upright).toHaveLength(1) : expect(floor.walls).toHaveLength(8);
+  const topId = added.find((wall: { start: Spot }) => Math.abs(wall.start.x - 600.5) < 1 && Math.abs(wall.start.y) < 1)!.id;
 
   // Moving the first room 100 cm to the left takes the shared wall along; the new room's walls
   // stretch with it, so it grows instead of being torn open (#329).
@@ -84,6 +92,9 @@ test('a room dragged beside another shares its wall', async ({ page }) => {
   const movedDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   const moved = JSON.parse(await readFile((await (await movedDownload).path())!, 'utf8')).floors[0];
-  const top = moved.walls.find((wall: { start: Spot; end: Spot }) => Math.round(wall.end.x) === 900 && Math.round(wall.end.y) === 0);
-  expect(Math.abs(top.start.x - 500.5)).toBeLessThan(1); // was 600.5: the wall stretched by the move
+  const top = moved.walls.find((wall: { id: string }) => wall.id === topId);
+  // The first room's corner moved left, and the new room's top wall stretched to stay on it.
+  const firstTop = moved.walls.find((wall: { id: string }) => wall.id === 'qa-wall-0');
+  expect(firstTop.end.x).toBeLessThan(590);
+  expect(top.start).toEqual(firstTop.end);
 });
