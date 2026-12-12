@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROOF_DEFAULTS, MAX_PITCH, ridgeAxis, type Roof } from './roof';
+import { MAX_PITCH, ridgeAxis, roofOuterBox, roofOverhangs, type Roof } from './roof';
 import type { FurnitureItem } from '$lib/models/types';
 
 /**
@@ -40,16 +40,17 @@ export function roofGutters(roof: Roof, box: Box): GutterSide[] {
  * outer edge of the overhang, where the roof surface ends.
  */
 export function gutterLines(roof: Roof, box: Box): { side: GutterSide; from: { x: number; y: number }; to: { x: number; y: number }; z: number }[] {
-  const o = Math.max(0, roof.overhang ?? ROOF_DEFAULTS.overhang);
+  const o = roofOverhangs(roof);
   const pitch = roof.shape === 'flat' ? 0 : Math.min(Math.max(roof.pitch, 0), MAX_PITCH);
-  const z = roof.shape === 'flat' ? 0 : -o * Math.tan((pitch * Math.PI) / 180);
-  const x0 = box.minX - o, x1 = box.maxX + o, y0 = box.minY - o, y1 = box.maxY + o;
+  // The eave of each side ends lower the further it reaches past the wall (#348).
+  const zOf = (side: GutterSide) => (roof.shape === 'flat' ? 0 : -o[side] * Math.tan((pitch * Math.PI) / 180));
+  const { minX: x0, maxX: x1, minY: y0, maxY: y1 } = roofOuterBox(roof, box);
   const ends: Record<GutterSide, [number, number, number, number]> = {
     top: [x0, y0, x1, y0], bottom: [x0, y1, x1, y1], left: [x0, y0, x0, y1], right: [x1, y0, x1, y1],
   };
   return roofGutters(roof, box).map(side => {
     const [ax, ay, bx, by] = ends[side];
-    return { side, from: { x: ax, y: ay }, to: { x: bx, y: by }, z };
+    return { side, from: { x: ax, y: ay }, to: { x: bx, y: by }, z: zOf(side) };
   });
 }
 

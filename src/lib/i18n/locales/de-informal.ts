@@ -254,4 +254,5 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "crumbs.label": "Wo du bist",
   "siteTools.boundaryEdit": "Zieh die Ecken der Grenze, um sie anzupassen.",
   "canvasHints.siteStart": "Leg dein Grundstück an",
+  "roof.pitchHelperHint": "Miss unter der Schräge zwei Höhen in bekanntem Abstand quer dazu, zum Beispiel 1 m. Daraus ergibt sich die Neigung.",
 };

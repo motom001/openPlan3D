@@ -25,6 +25,7 @@
   import ColumnProperties from './properties/ColumnProperties.svelte';
   import TextProperties from './properties/TextProperties.svelte';
   import BackgroundImageProperties from './properties/BackgroundImageProperties.svelte';
+  import RoofProperties from './properties/RoofProperties.svelte'; import { selectedRoof } from '$lib/stores/roofs';
 
   let floor = $state<Floor | null>(null);
   let selId: string | null = $state(null);
@@ -64,7 +65,7 @@
 
   // The north arrow belongs to the project, not to a floor; it is selected on the 2D plan only.
   let northSelected = $derived(!is3D && $northArrowSelected && !!$currentProject?.north);
-  let hasSelection = $derived(!!selectedWall || !!selectedDoor || !!selectedWindow || !!selectedFurniture || !!selectedRoom || !!selectedStair || !!selectedColumn || !!selectedTextAnnotation || !!selectedEntourage || northSelected || (!is3D && hasBgImage));
+  let hasSelection = $derived(!!selectedWall || !!selectedDoor || !!selectedWindow || !!selectedFurniture || !!selectedRoom || !!selectedStair || !!selectedColumn || !!selectedTextAnnotation || !!selectedEntourage || northSelected || !!$selectedRoof || (!is3D && hasBgImage));
   // The tab that brings this panel back (PropertiesTab) shows while this is false.
   $effect(() => { propertiesInUse.set(hasSelection); });
 </script>
@@ -96,6 +97,8 @@
     <ColumnProperties {selectedColumn} />
   {:else if selectedTextAnnotation}
     <TextProperties {selectedTextAnnotation} />
+  {:else if $selectedRoof}
+    <RoofProperties />
   {:else if northSelected}
     <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
       <span class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center text-xs font-bold" aria-hidden="true">N</span>

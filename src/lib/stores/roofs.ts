@@ -1,5 +1,5 @@
 import { get, writable } from 'svelte/store';
-import { currentProject, beginUndoGroup, endUndoGroup } from './project';
+import { currentProject, activeFloor, beginUndoGroup, endUndoGroup, selectedElementId, selectedElementIds, selectedRoomId } from './project';
 import { activeBuildingLocked, sameBuildingFloors } from '$lib/utils/buildings';
 import type { Floor } from '$lib/models/types';
 import type { Roof } from '$lib/utils/roof';
@@ -61,3 +61,24 @@ export function setPartRoof(floorId: string, roomId: string, roof: Roof | null |
 
 /** Asks the roof dialog to open at a part roof (#342), e.g. after a press on its outline in the plan. */
 export const roofDialogFocus = writable<{ floorId: string; roomId: string } | null>(null);
+
+/**
+ * The roof selected like any other element (#348): the building's roof on floor `floorId`, or the
+ * part roof of room `roomId` there. Selecting anything else clears it, and selecting it clears the rest.
+ */
+export const selectedRoof = writable<{ floorId: string; roomId?: string } | null>(null);
+selectedElementId.subscribe(id => { if (id) selectedRoof.set(null); });
+selectedRoomId.subscribe(id => { if (id) selectedRoof.set(null); });
+// Another floor brings other elements: the roof selection ends as the rest does.
+let shownFloor: string | undefined;
+activeFloor.subscribe(floor => { if (floor?.id !== shownFloor) { shownFloor = floor?.id; selectedRoof.set(null); } });
+
+/** Selects a roof, or nothing with `null`. */
+export function selectRoof(roof: { floorId: string; roomId?: string } | null): void {
+  if (roof) {
+    selectedElementId.set(null);
+    selectedElementIds.set(new Set());
+    selectedRoomId.set(null);
+  }
+  selectedRoof.set(roof);
+}
