@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { GRAPHICS_QUALITIES, type GraphicsQuality } from '$lib/utils/graphicsQuality';
   import { onDestroy } from 'svelte';
   import { languages, locale, t, type Locale, type TranslationKey } from '$lib/i18n';
   import { modalDialog } from '$lib/utils/modalDialog';
@@ -382,6 +383,21 @@
                   </label>
                   <p id="settings-floors-below-help" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{$t('settings.floorsBelowIn3DHelp')}</p>
                 </div>
+                <!-- Embedded, settings last only for the visit, so the host app chooses the device's quality (Automatic until then). -->
+                {#if !embedded}<div class="px-4 py-3.5">
+                  <label class="flex items-center justify-between gap-3">
+                    <span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.graphicsQuality')}</span>
+                    <select
+                      aria-describedby="settings-graphics-quality-help"
+                      value={settings.graphicsQuality ?? 'auto'}
+                      onchange={(e) => updateSetting('graphicsQuality', (e.target as HTMLSelectElement).value as GraphicsQuality)}
+                      class="rounded-lg border border-gray-300 p-1.5 text-sm bg-white dark:bg-gray-700 dark:border-gray-600"
+                    >
+                      {#each GRAPHICS_QUALITIES as level (level)}<option value={level}>{$t(`settings.graphicsQuality.${level}`)}</option>{/each}
+                    </select>
+                  </label>
+                  <p id="settings-graphics-quality-help" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{$t('settings.graphicsQualityHelp')}</p>
+                </div>{/if}
               </div>
             </div>
           </div>
