@@ -288,11 +288,15 @@ export interface CustomEntourageDef {
 export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'ventilation' | 'conduit' | 'network' | 'phone' | 'other';
 /** Where it runs: in a wall, under the floor, in the ceiling, in the ground outside, or on the surface. */
 export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface';
+/** What a water line carries (#340): drinking water cold or hot, or waste water. */
+export type ServiceLineMedium = 'cold' | 'hot' | 'waste';
 
 /** A pipe, cable or conduit drawn from point to point, on a layer of its kind. */
 export interface ServiceLine {
   id: string;
   kind: ServiceLineKind;
+  /** Only with kind `water` (#340); unset is water in general. */
+  medium?: ServiceLineMedium;
   /** Plan points in cm, at least two. */
   points: Point[];
   /** Height above the floor surface in cm; below zero under the floor or in the ground. */

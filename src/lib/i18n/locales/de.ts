@@ -2299,4 +2299,8 @@ export const de = {
   "canvasHints.siteSteps": "Grenze ziehen, dann Garten, Terrasse, Wege und weitere Gebäude.",
   "gardenArea.kind.terrace": "Terrasse",
   "gardenArea.kind.driveway": "Zufahrt",
+  "serviceLines.more": "Weitere Arten",
+  "serviceLines.medium.cold": "Kaltwasser",
+  "serviceLines.medium.hot": "Warmwasser",
+  "serviceLines.medium.waste": "Abwasser",
 } as const;

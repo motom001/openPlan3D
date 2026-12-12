@@ -1860,7 +1860,7 @@ export function updateServiceLine(id: string, updates: Partial<Omit<ServiceLine,
     const line = f.serviceLines?.find(item => item.id === id);
     if (!line) return;
     Object.assign(line, updates);
-    for (const key of ['junctions', 'breaks', 'content', 'note', 'diameter', 'connection', 'suggested'] as const) {
+    for (const key of ['junctions', 'breaks', 'content', 'note', 'diameter', 'connection', 'suggested', 'medium'] as const) {
       const value = line[key];
       if (value === undefined || value === '' || value === false || (Array.isArray(value) && !value.length)) delete line[key];
     }

@@ -2299,4 +2299,8 @@ export const ko = {
   "canvasHints.siteSteps": "경계를 그린 다음 정원, 테라스, 길, 추가 건물을 놓습니다.",
   "gardenArea.kind.terrace": "테라스",
   "gardenArea.kind.driveway": "진입로",
+  "serviceLines.more": "기타 종류",
+  "serviceLines.medium.cold": "급수(냉수)",
+  "serviceLines.medium.hot": "급탕",
+  "serviceLines.medium.waste": "오수",
 } as const;
