@@ -18,7 +18,7 @@ import { importedFurnitureCategory } from './furnitureCategories';
 import { MAX_FURNITURE_TILT } from './furnitureTilt';
 import { isValidFurnitureElevation } from './furnitureElevation';
 import { openingDropTarget } from './openingDrop'; import { commonWallHeight } from './roomHeights';
-import { ROOM_TYPES } from './itemDetails';
+import { ROOM_TYPES } from './itemDetails'; import { handoffStairs } from './handoffStairs';
 export { validateRoomPlan, isRoomPlanJson } from './roomplanValidation';
 
 function uid(): string {
@@ -932,6 +932,7 @@ export function importRoomPlanFloors(
       const floor = importRoomPlan(subset, options);
       floor.level = index;
       floor.name = storyName(index, stories);
+      floor.stairs = handoffStairs(jsonData, index);
       return floor;
     });
 }

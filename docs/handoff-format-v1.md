@@ -48,6 +48,7 @@ An unknown handoff version is rejected before replacing the current project.
 | Apple `openings` | Doorway passages, with no door leaf |
 | Object dimensions and transform | Size, position and rotation; existing category-to-catalog mapping remains in use. In `openplanPrepared` files the vertical translation also gives the height above the floor (`elevation = y − height / 2`, kept from 0.5 cm up); raw Apple captures stay on the floor |
 | Section `center`, `label`, `displayName`, `color` | Detected room association, custom room name and color |
+| Top-level `stairs`: `identifier`, `story`, `center` `[x, y, z]`, `rotation` (degrees on the plan), `width`, `depth`, optional `riserCount`, `stairType`, `direction` (`up` from this storey, the default, or `down`), `height`, `flipped` | Editable building stairs on that storey, in metres like the other fields. Broken entries are left out; files without the list import as before |
 
 The iPhone exporter sends resolved opening styles and orientation, including the
 defaults. Older prepared exports omitted the default hinge: the importer treats
