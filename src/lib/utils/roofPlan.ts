@@ -5,6 +5,7 @@ import { worldToScreen, type CanvasState } from './canvasInteraction';
 import { activeKey } from './buildings';
 import { roofFootprint, ROOF_DEFAULTS, type Roof } from './roof';
 import { roofTriangles } from './roofGeometry';
+import { drawPartRoofs } from './partRoofPlan';
 
 /**
  * Roofs on the plan (#230), seen from above as on a site plan: the eaves outline dashed (the roof
@@ -70,6 +71,7 @@ const OWN_STROKE = '#9a3412', OTHER_STROKE = '#64748b';
 /** Draws the roofs of `roofsOnPlan` over the plan. */
 export function drawRoofOutlines(cs: CanvasState): void {
   const project = get(currentProject);
+  drawPartRoofs(cs, project);
   for (const floor of roofsOnPlan(project)) {
     const box = roofFootprint(floor);
     if (!box) continue;

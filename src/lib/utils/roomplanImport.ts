@@ -15,10 +15,10 @@ import { createDefaultProject, createDefaultFloor } from '$lib/stores/project';
 import { detectRooms, getRoomPolygon } from '$lib/utils/roomDetection';
 import { COLLAPSED_WALL_LENGTH, validateRoomPlan } from './roomplanValidation';
 import { importedFurnitureCategory } from './furnitureCategories';
-import { MAX_FURNITURE_TILT } from './furnitureTilt';
+import { MAX_FURNITURE_TILT } from './furnitureTilt'; import { importedDrainHeight } from './drainHeight';
 import { isValidFurnitureElevation } from './furnitureElevation';
 import { openingDropTarget } from './openingDrop'; import { commonWallHeight } from './roomHeights';
-import { ROOM_TYPES } from './itemDetails';
+import { ROOM_TYPES } from './itemDetails'; import { handoffStairs } from './handoffStairs';
 export { validateRoomPlan, isRoomPlanJson } from './roomplanValidation';
 
 function uid(): string {
@@ -751,7 +751,7 @@ export function importRoomPlan(jsonData: any, options: RoomPlanImportOptions = r
       height: centimetres(ro.dimensions[1]),
       ...(elevation >= MIN_IMPORTED_ELEVATION && isValidFurnitureElevation(elevation) ? { elevation } : {}),
       ...(jsonData.openplanPrepared === true && typeof ro.tilt === 'number' && ro.tilt > 0 && ro.tilt <= MAX_FURNITURE_TILT ? { tilt: ro.tilt } : {}),
-      ...(typeof ro.name === 'string' && ro.name.trim() ? { name: ro.name.trim().slice(0, 80) } : {}),
+      ...(typeof ro.name === 'string' && ro.name.trim() ? { name: ro.name.trim().slice(0, 80) } : {}), ...importedDrainHeight(ro, jsonData.openplanPrepared === true),
     });
   }
 
@@ -932,6 +932,7 @@ export function importRoomPlanFloors(
       const floor = importRoomPlan(subset, options);
       floor.level = index;
       floor.name = storyName(index, stories);
+      floor.stairs = handoffStairs(jsonData, index);
       return floor;
     });
 }

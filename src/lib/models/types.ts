@@ -184,6 +184,8 @@ export interface FurnitureItem {
   plant?: Plant;
   /** A downpipe: the item on the same floor it empties into, e.g. a rain barrel (#242); unset: the ground. */
   drainsTo?: string;
+  /** A sink, toilet, washing machine …: height of its drain outlet above the floor in cm; unset: the usual one. */
+  drainHeight?: number;
 }
 
 export interface ElementGroup {
@@ -379,6 +381,11 @@ export interface Floor {
   buildingId?: string;
   /** The roof on top of this floor's walls (#230). */
   roof?: Roof;
+  /**
+   * Part roofs (#342) over parts of this floor with nothing of the floor above on them, by room id:
+   * a roof changed from the flat default, or null where the part has none. Omitted: all flat.
+   */
+  partRoofs?: Record<string, Roof | null>;
 }
 
 export interface CustomModelDef {

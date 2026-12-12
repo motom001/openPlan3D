@@ -2,6 +2,7 @@ import type { FurnitureItem, Point, Project } from '$lib/models/types';
 import { terrainPoints, triangulate, type TerrainPoint } from './terrain';
 import { roofFootprint, ROOF_DEFAULTS } from './roof';
 import { roofGutters } from './gutters';
+import { partRoofs } from './partRoofs';
 import { siteFloor } from './buildings';
 import { getFurnitureSize } from './furnitureCatalog';
 
@@ -124,7 +125,12 @@ export function letItRain(project: Project, strength: RainStrength): RainResult 
     const o = Math.max(0, floor.roof.overhang ?? ROOF_DEFAULTS.overhang);
     const outer = { minX: box.minX - o, minY: box.minY - o, maxX: box.maxX + o, maxY: box.maxY + o };
     return [{ box: outer, gutters: roofGutters(floor.roof, box).length > 0 }];
-  });
+  }).concat(partRoofs(project).filter(part => part.floorId !== site?.id).map(part => {
+    // Part roofs over extensions catch rain too (#342).
+    const o = Math.max(0, part.roof.overhang ?? ROOF_DEFAULTS.overhang);
+    const outer = { minX: part.box.minX - o, minY: part.box.minY - o, maxX: part.box.maxX + o, maxY: part.box.maxY + o };
+    return { box: outer, gutters: roofGutters(part.roof, part.box).length > 0 };
+  }));
 
   const xs = ground.map(p => p.x), ys = ground.map(p => p.y);
   const hull: Box = { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };

@@ -1,6 +1,7 @@
 import { get, writable } from 'svelte/store';
 import { decimalPoint } from '$lib/utils/decimalComma';
 import { isEmbedded } from '$lib/embed/session';
+import type { GraphicsQuality } from '$lib/utils/graphicsQuality';
 
 export interface ProjectSettings {
   units: 'metric' | 'imperial';         // m,cm vs ft,inch
@@ -18,6 +19,7 @@ export interface ProjectSettings {
   swap3dMouseButtons?: boolean;          // 3D view: left-drag pans, right-drag orbits
   keepFloorView?: boolean;               // another floor keeps the 2D pan/zoom and the 3D viewpoint; unset = on when embedded
   floorsBelowIn3D?: boolean;             // 3D view of one floor: the floors beneath it too; unset = on when embedded
+  graphicsQuality?: GraphicsQuality;     // 3D view on this device (#350); unset = automatic from the GPU
 }
 
 const defaultSettings: ProjectSettings = {

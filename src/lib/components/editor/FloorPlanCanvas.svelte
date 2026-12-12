@@ -28,7 +28,7 @@
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { statedRoomAreas } from '$lib/utils/statedRoomArea';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors'; import { drawUpperFloorBadge } from '$lib/utils/upperFloorCue'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
+  import { getFloorBelow } from '$lib/utils/floors'; import { drawUpperFloorBadge } from '$lib/utils/upperFloorCue'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { openPartRoofAt } from '$lib/utils/partRoofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
   import { roomPolygonsStore } from '$lib/stores/roomGeometry'; import EmptyPlanHint from './EmptyPlanHint.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
@@ -83,7 +83,7 @@
   import { marqueeSelectionIds } from '$lib/utils/marqueeSelection';
   import { isTracingImageType } from '$lib/utils/tracingImage';
   import { addFitPoint, backgroundContains, drawFitMarkers, fitBackgroundToPoints, FIT_POINT_COUNT } from '$lib/utils/backgroundImageFit';
-  import BackgroundFitBar from './BackgroundFitBar.svelte'; import { addJoinedWall } from '$lib/stores/wallJunctions'; import { drawCornerSnap, type CornerSnap } from '$lib/utils/cornerGuides'; import { cornerDragSnap } from '$lib/utils/cornerDrag'; import { drawSplitPick, splitBlockKind, splitPickAt, type SplitBlock, type SplitPick } from '$lib/utils/wallSplitPick';
+  import BackgroundFitBar from './BackgroundFitBar.svelte'; import { addJoinedWall } from '$lib/stores/wallJunctions'; import { drawCornerSnap, type CornerSnap } from '$lib/utils/cornerGuides'; import { cornerDragSnap } from '$lib/utils/cornerDrag'; import { drawSplitPick, splitBlockKind, splitPickAt, type SplitBlock, type SplitPick } from '$lib/utils/wallSplitPick'; import { roomSidesOf } from '$lib/utils/roomSideDimensions'; import { drawRoomSideDimensions } from '$lib/utils/canvasLayerDimensions';
   import { RightDragPan } from '$lib/utils/rightDragPan';
   import { glideView } from '$lib/utils/viewGlide';
   import { wheelGesture, wheelTurnDegrees } from '$lib/utils/wheelTurn';
@@ -785,9 +785,9 @@
     _drawWindowDistanceDimensions(getCS(), wall, window, dimSettings, openingSpans(wall, window), openingSide(wall, window));
   }
 
-  function drawWall(w: Wall, selected: boolean) {
-    _drawWall(getCS(), w, selected, showDimensions, dimSettings, currentFloor?.walls);
-  }
+  const roomSides = () => roomSidesOf(currentFloor?.walls ?? [], roomPolygons, dimSettings.wallMeasureMode === 'edge' ? 'edge' : 'centerline');
+  function drawWall(w: Wall, selected: boolean) { // a wall that bounds a room is measured inside the room (roomSideDimensions.ts)
+    _drawWall(getCS(), w, selected, showDimensions && !roomSides().walls.has(w.id), dimSettings, currentFloor?.walls); }
 
   function drawDoorOnWall(wall: Wall, door: Door) {
     _drawDoorOnWall(getCS(), wall, door);
@@ -1479,7 +1479,7 @@
       }
     }
 
-    // Entourage (2D presentation symbols) — under furniture
+    if (layerVis.walls && showDimensions && dimSettings.showExternalDimensions) drawRoomSideDimensions(getCS(), roomSides().sides, dimSettings); // over the openings; entourage below furniture
     if (layerVis.entourage) {
       _drawEntourageItems(getCS(), floor, currentSelectedId, customEntourageDefs, markDirty);
     }
@@ -3004,7 +3004,7 @@
           // anywhere else (or when it is locked) the press starts a marquee selection.
           if (bg && !bg.locked && bgImage && backgroundContains(bg, bgImage, wp)) {
             draggingBackground = { from: { ...wp }, origin: { ...bg.position } };
-          } else {
+          } else if (!openPartRoofAt(wp)) { // a part roof of the floor below opens its roof (#342)
             marqueeStart = { ...wp };
             marqueeEnd = { ...wp };
           }
