@@ -68,7 +68,7 @@ test('in German, for a screenshot', async ({ page }) => {
   await page.getByRole('button', { name: /JSON importieren/ }).click();
   await (await chooser).setFiles({ name: 'floors.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await page.waitForTimeout(800);
-  await page.getByRole('button', { name: 'Geschoss bearbeiten', exact: true }).click();
+  await page.locator('[data-building-crumb]').click();
   await page.getByRole('button', { name: /^Geschosse/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Geschosse', exact: true });
   await dialog.getByRole('spinbutton', { name: 'Keller: Raumhöhe (cm)', exact: true }).fill('210');

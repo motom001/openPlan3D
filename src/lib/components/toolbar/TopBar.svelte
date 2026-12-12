@@ -452,7 +452,7 @@
   {#if $embedUi.nameLocked}
     <!-- The host named the plan (the house in DomusVox): shown, renamed only there (#137). A host
          that hands over its look shows the name in its own bar, so it is left out there (#208). -->
-    <span data-host-name class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-xl:max-w-[4rem] xl:pointer-fine:min-w-[5rem] max-2xl:pointer-coarse:max-w-[3rem] max-[399px]:hidden" title={projectName}>{projectName}</span>
+    <span data-host-name class="font-semibold text-white text-sm px-2 py-0.5 max-w-[12rem] truncate max-[1439px]:max-w-[6rem] max-xl:max-w-[4rem] xl:pointer-fine:min-w-[5rem] max-2xl:pointer-coarse:max-w-[3rem] max-[399px]:hidden" title={projectName}>{projectName}</span>
   {:else if editingName}
     <input
       use:focusInlineEditor={{ select: true }}
@@ -465,7 +465,7 @@
     />
   {:else}
     <button
-      class="font-semibold text-white text-sm hover:bg-white/10 px-2 py-0.5 rounded transition-colors max-w-[12rem] truncate max-xl:max-w-[4rem] xl:pointer-fine:min-w-[5rem] max-2xl:pointer-coarse:max-w-[3rem]{$embedUi.active ? ' max-[399px]:max-w-[2.5rem]!' : ''}"
+      class="font-semibold text-white text-sm hover:bg-white/10 px-2 py-0.5 rounded transition-colors max-w-[12rem] truncate max-[1439px]:max-w-[6rem] max-xl:max-w-[4rem] xl:pointer-fine:min-w-[5rem] max-2xl:pointer-coarse:max-w-[3rem]{$embedUi.active ? ' max-[399px]:max-w-[2.5rem]!' : ''}"
       onclick={() => { if (!$viewOnly) editingName = true; }}
       title={$t('projectToolbar.rename')}
     >{projectName}</button>
