@@ -34,6 +34,12 @@ export interface Roof {
   fall?: 'top' | 'bottom' | 'left' | 'right';
   /** The sides of the plan rectangle with a gutter along the eave (#242): top, bottom, left, right. */
   gutters?: ('top' | 'bottom' | 'left' | 'right')[];
+  /**
+   * Where the roof rests on the outer walls, in cm above the floor that carries it: the top of the
+   * knee wall of an attic. By default the top of the highest wall, which in an attic is an inner wall
+   * and would leave the eaves floating above the knee walls.
+   */
+  eaveHeight?: number;
   /** Fields of hosts are kept as they are. */
   [key: string]: unknown;
 }
@@ -80,11 +86,13 @@ export const ROOF_WALL_MIN_HEIGHT = 150;
  * The rectangle the roof covers: the outside of the floor's walls and posts, in plan cm. A carport
  * has posts and no walls, so its roof rests on the posts.
  */
-export function roofFootprint(floor: Pick<Floor, 'walls'> & { columns?: Floor['columns'] }): { minX: number; minY: number; maxX: number; maxY: number } | null {
+export function roofFootprint(floor: Pick<Floor, 'walls'> & { columns?: Floor['columns']; roof?: Pick<Roof, 'eaveHeight'> }): { minX: number; minY: number; maxX: number; maxY: number } | null {
   const posts = (floor.columns ?? []).map(c => ({ minX: c.position.x - c.diameter / 2, minY: c.position.y - c.diameter / 2, maxX: c.position.x + c.diameter / 2, maxY: c.position.y + c.diameter / 2 }));
   // Parapets, railings and the low walls of a terrace stay under the open sky (#345): only walls
   // that reach up to the roof shape it, unless the floor has no such wall at all.
-  const tall = floor.walls.filter(w => Math.max(w.height, w.endHeight ?? 0) >= ROOF_WALL_MIN_HEIGHT);
+  // Knee walls under the eaves carry the roof too.
+  const least = Math.min(ROOF_WALL_MIN_HEIGHT, floor.roof?.eaveHeight ?? ROOF_WALL_MIN_HEIGHT);
+  const tall = floor.walls.filter(w => Math.max(w.height, w.endHeight ?? 0) >= least);
   const boxes = [...(tall.length ? tall : floor.walls).map(wallPlanBounds), ...posts];
   if (!boxes.length) return null;
   return {
@@ -93,8 +101,13 @@ export function roofFootprint(floor: Pick<Floor, 'walls'> & { columns?: Floor['c
   };
 }
 
-/** Where the roof starts: the top of the floor's highest wall or post above the floor surface, in cm. */
-export function roofBaseHeight(floor: Pick<Floor, 'walls' | 'wallHeight'> & { columns?: Floor['columns'] }): number {
+/**
+ * Where the roof starts, in cm above the floor surface: its eave height when set (an attic's knee
+ * walls), else the top of the floor's highest wall or post.
+ */
+export function roofBaseHeight(floor: Pick<Floor, 'walls' | 'wallHeight'> & { columns?: Floor['columns']; roof?: Pick<Roof, 'eaveHeight'> }): number {
+  const eave = floor.roof?.eaveHeight;
+  if (typeof eave === 'number' && Number.isFinite(eave) && eave >= 0) return eave;
   return Math.max(0, ...floor.walls.map(w => Math.max(w.height, w.endHeight ?? 0)), ...(floor.columns ?? []).map(c => c.height)) || (floor.wallHeight ?? 280);
 }
 
@@ -135,6 +148,7 @@ function readRoof(roof: any, path: string, fail: (path: string, reason: string) 
   }
   if (roof.ridge !== undefined && roof.ridge !== 'x' && roof.ridge !== 'y') fail(`${path}.ridge`, 'must be x or y');
   if (roof.color !== undefined && (typeof roof.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(roof.color))) fail(`${path}.color`, 'must be a colour like #9a3412');
+  if (roof.eaveHeight !== undefined && (typeof roof.eaveHeight !== 'number' || !Number.isFinite(roof.eaveHeight) || roof.eaveHeight < 0 || roof.eaveHeight > 1000)) fail(`${path}.eaveHeight`, 'must be a number from 0 to 1000');
   readGutters(roof.gutters, `${path}.gutters`, fail);
   if (roof.fall !== undefined && !['top', 'bottom', 'left', 'right'].includes(roof.fall)) fail(`${path}.fall`, 'must be top, bottom, left or right');
 }

@@ -33,6 +33,23 @@ describe('roofs (#230)', () => {
     expect(roofFootprint(low)).toEqual({ minX: -10, minY: -10, maxX: 410, maxY: 310 });
   });
 
+  it('rests on the knee walls of an attic at its eave height, not on the highest inner wall', () => {
+    // Knee walls of 100 cm along the eaves, gables and an inner wall of 250 cm.
+    const floor = box(createDefaultFloor(1), 1000, 600, 100);
+    floor.walls[1].height = 250;
+    floor.walls[3].height = 250;
+    floor.walls.push({ id: 'inner', start: { x: 500, y: 0 }, end: { x: 500, y: 600 }, thickness: 12, height: 250, color: '#fff' });
+    floor.roof = { ...newRoof('gable'), eaveHeight: 100 };
+    expect(roofBaseHeight(floor)).toBe(100);
+    expect(roofFootprint(floor)).toEqual(area);
+    // Without it the roof starts on the highest wall, as before.
+    floor.roof = newRoof('gable');
+    expect(roofBaseHeight(floor)).toBe(250);
+    const fail = (path: string, reason: string): never => { throw new Error(`${path} ${reason}`); };
+    expect(() => readRoofs([{ roof: { ...newRoof('gable'), eaveHeight: -5 } }], fail)).toThrow(/eaveHeight/);
+    expect(() => readRoofs([{ roof: { ...newRoof('gable'), eaveHeight: 100 } }], fail)).not.toThrow();
+  });
+
   it('rests on the posts of a carport, which has no walls', () => {
     const project: Project = createDefaultProject('Mine');
     const floor = project.floors[0];
