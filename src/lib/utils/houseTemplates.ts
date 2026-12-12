@@ -4,6 +4,7 @@ import { locale, translate, type Locale, type TranslationKey } from '$lib/i18n';
 import { templateLabels } from '$lib/i18n/templateLabels';
 import { detectRooms, getRoomPolygon } from './roomDetection';
 import { floorNameIn } from './floors';
+import { furniturePlanBounds } from './furniturePlanBounds';
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -407,9 +408,9 @@ function buildFloor(spec: FloorSpec, level: number, language: Locale): Floor {
   if (spec.roof) walls = underRoof(walls, spec.roof);
   const doors = spec.doors.map(d => placeDoor(walls, d));
   const windows = spec.windows.map(w => placeWindow(walls, w));
-  const furniture = spec.furniture.map(([catalogId, x, y, rotation = 0, size]): FurnitureItem => ({
-    id: uid(), catalogId, position: { x, y }, rotation, scale: { x: 1, y: 1, z: 1 }, ...(size ?? {}),
-  }));
+  const furniture = spec.furniture.map(([catalogId, x, y, rotation = 0, size]): FurnitureItem => offWalls({
+    id: uid(), catalogId, position: { x, y }, rotation, scale: { x: 1, y: 1, z: 1 }, ...size,
+  }, walls));
 
   const rooms: Room[] = [];
   const services: FurnitureItem[] = [];
@@ -464,6 +465,38 @@ function buildFloor(spec: FloorSpec, level: number, language: Locale): Floor {
   };
 }
 
+/**
+ * A piece written against a wall stands just clear of its face: the layout puts it at the wall,
+ * the plan symbol's outline must not touch the wall's body. Moves it by at most 3 cm.
+ */
+function offWalls(item: FurnitureItem, walls: Wall[]): FurnitureItem {
+  let { x, y } = item.position;
+  for (let round = 0; round < 6; round++) {
+    const box = furniturePlanBounds({ ...item, position: { x, y } });
+    let moved = false;
+    for (const w of walls) {
+      if (w.start.x !== w.end.x && w.start.y !== w.end.y) continue;
+      const h = w.thickness / 2;
+      const body = { minX: Math.min(w.start.x, w.end.x) - h, maxX: Math.max(w.start.x, w.end.x) + h,
+        minY: Math.min(w.start.y, w.end.y) - h, maxY: Math.max(w.start.y, w.end.y) + h };
+      if (!(box.minX < body.maxX - 0.01 && body.minX < box.maxX - 0.01 && box.minY < body.maxY - 0.01 && body.minY < box.maxY - 0.01)) continue;
+      const push = [
+        { dx: body.maxX - box.minX, dy: 0 }, { dx: body.minX - box.maxX, dy: 0 },
+        { dx: 0, dy: body.maxY - box.minY }, { dx: 0, dy: body.minY - box.maxY },
+      ];
+      const into = Math.min(...push.map(p => Math.abs(p.dx + p.dy)));
+      if (into <= 0.01 || into > 3) continue;
+      const out = push.find(p => Math.abs(p.dx + p.dy) === into)!;
+      x += out.dx + Math.sign(out.dx) * 0.1;
+      y += out.dy + Math.sign(out.dy) * 0.1;
+      moved = true;
+      break;
+    }
+    if (!moved) break;
+  }
+  return { ...item, position: { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } };
+}
+
 /** Build a template's project in the interface language of the moment. */
 function build(spec: TemplateSpec, language: Locale = get(locale)): Project {
   const floor = buildFloor(spec, 0, language);
@@ -496,13 +529,13 @@ export const studioSpec: TemplateSpec = {
   partitions: [
     [[230, 0], [230, 250]],   // bathroom / storage | living
     [[0, 250], [230, 250]],   // bathroom | wardrobe wall
-    [[330, 0], [330, 150]],   // storage | kitchen
-    [[230, 150], [330, 150]], // storage | living
+    [[350, 0], [350, 150]],   // storage | kitchen
+    [[230, 150], [350, 150]], // storage | living
   ],
   doors: [
     { at: [600, 160], opens: 'w', width: 90, hinge: 's' },  // front door
     { at: [230, 200], opens: 'w', width: 75 },              // bathroom
-    { at: [280, 150], opens: 's', width: 70 },              // storage room
+    { at: [290, 150], opens: 's', width: 70 },              // storage room
   ],
   windows: [
     { at: [110, 0], width: 70, height: 70, sill: 150 },     // bathroom
@@ -513,13 +546,13 @@ export const studioSpec: TemplateSpec = {
   rooms: [
     { at: [450, 400], name: 'livingSpace', floor: OAK },
     { at: [115, 125], name: 'bathroom', floor: TILE },
-    { at: [280, 75], name: 'storage', floor: OAK, type: 'utility' },
+    { at: [290, 75], name: 'storage', floor: OAK, type: 'utility' },
   ],
   furniture: [
     // Kitchen along the north wall and an island with two stools
-    ['fridge', 371, 50],
-    ['counter', 466, 45],
-    ['stove', 555, 45],
+    ['fridge', 391.5, 50.5],
+    ['counter', 472, 45.5, 0, { width: 90, depth: 60 }],
+    ['stove', 548, 45.5],
     ['counter', 430, 200],
     ['dining_chair', 400, 255, 180],
     ['dining_chair', 460, 255, 180],
@@ -549,23 +582,20 @@ export const twoRoomSpec: TemplateSpec = {
   partitions: [
     [[420, 0], [420, 440]],   // living | bedroom, hall
     [[420, 370], [700, 370]], // bedroom | hall, bathroom
-    [[0, 440], [420, 440]],   // living | kitchen, storage, hall
-    [[240, 440], [240, 720]], // kitchen | storage
-    [[320, 440], [320, 720]], // storage | hall
+    [[0, 440], [420, 440]],   // living | kitchen, hall
+    [[320, 440], [320, 720]], // kitchen | hall
     [[520, 370], [520, 720]], // hall | bathroom
   ],
   railings: [{ points: [[60, 0], [60, -150], [360, -150], [360, 0]], height: PARAPET }],
   doors: [
-    { at: [420, 720], opens: 'n', width: 90, hinge: 'e' }, // front door
-    { at: [370, 440], opens: 'n' },                        // living room
-    { at: [470, 370], opens: 'n', hinge: 'e' },            // bedroom
+    { at: [410, 720], opens: 'n', width: 90, hinge: 'e' }, // front door
+    { at: [370, 440], opens: 'n', width: 75 },             // living room
+    { at: [470, 370], opens: 'n', width: 75, hinge: 'e' }, // bedroom
     { at: [520, 560], opens: 'e' },                        // bathroom
     { at: [150, 440], opens: 's', hinge: 'e' },            // kitchen, from the living room
-    { at: [320, 520], opens: 'e', width: 70 },             // storage room
     { at: [300, 0], opens: 's', width: 90, hinge: 'e' },   // balcony
   ],
   windows: [
-    { at: [150, 0], width: 140 },                          // living room, beside the balcony door
     { at: [0, 220], width: 140 },                          // living room
     { at: [560, 0], width: 120 },                          // bedroom
     { at: [0, 545], width: 100, height: 110, sill: 105 },  // kitchen
@@ -575,7 +605,6 @@ export const twoRoomSpec: TemplateSpec = {
     { at: [200, 200], name: 'living', floor: OAK },
     { at: [560, 180], name: 'bedroom', floor: OAK },
     { at: [120, 580], name: 'kitchen', floor: TILE_GRAY },
-    { at: [280, 580], name: 'storage', floor: OAK, type: 'utility' },
     { at: [420, 600], name: 'hallway', floor: STONE },
     { at: [610, 540], name: 'bathroom', floor: TILE },
     { at: [210, -75], name: 'balcony', floor: DECK, type: 'outdoor' },
@@ -585,31 +614,30 @@ export const twoRoomSpec: TemplateSpec = {
     ['sofa', 60, 220, 270],
     ['coffee_table', 165, 220, 90],
     ['tv_stand', 392, 220, 90],
-    ['table', 230, 404],
-    ['dining_chair', 205, 350],
-    ['dining_chair', 255, 350],
+    ['table', 260, 404],
+    ['dining_chair', 235, 350],
+    ['dining_chair', 285, 350],
     // Bedroom
     ['bed_queen', 555, 120, 0, QUEEN_BED],
-    ['nightstand', 451, 35],
-    ['nightstand', 660, 35],
+    ['nightstand', 451, 35.5, 0, { width: 45, depth: 40 }],
+    ['nightstand', 660, 35.5, 0, { width: 45, depth: 40 }],
     ['wardrobe', 655, 290, 90],
     // Kitchen along the west wall and the south wall
-    ['dishwasher', 45, 485, 270],
-    ['sink_k', 38, 545, 270],
-    ['stove', 45, 605, 270],
-    ['fridge', 50, 670, 270],
-    ['counter', 145, 675, 180],
-    // Storage room and hall
-    ['storage', 271, 600, 270],
-    ['storage', 489, 655, 90],
+    ['dishwasher', 45.5, 482, 270],
+    ['sink_k', 38, 542, 270],
+    ['stove', 45.5, 602, 270],
+    ['fridge', 50.5, 668, 270],
+    ['counter', 146, 674.5, 180],
+    // Hall cupboard
+    ['storage', 488.5, 655, 90],
     // Bathroom
     ['bathtub', 647, 462, 90],
     ['toilet', 560, 672, 180],
     ['sink_b', 662, 640, 90],
     // Balcony
-    ['patio_chair', 150, -75],
-    ['patio_chair', 230, -75],
-    ['potted_plant', 320, -110],
+    ['patio_chair', 110, -60],
+    ['patio_chair', 180, -60],
+    ['potted_plant', 90, -115],
   ],
 };
 
@@ -670,19 +698,19 @@ export const twoBedroomSpec: TemplateSpec = {
     ['toilet', 419, 150, 270],
     ['sink_b', 552, 170, 90],
     // Hall
-    ['wardrobe', 544, 400, 90],
+    ['wardrobe', 544, 420, 90],
     // Kitchen along the north wall
-    ['fridge', 621, 50],
-    ['counter', 716, 45],
-    ['sink_k', 806, 38],
-    ['stove', 866, 45],
-    ['dishwasher', 926, 45],
+    ['fridge', 621.5, 50.5],
+    ['counter', 717, 45.5],
+    ['sink_k', 807, 38],
+    ['stove', 867, 45.5],
+    ['dishwasher', 927, 45.5],
     // Dining area
-    ['dining_table', 900, 420, 90],
+    ['dining_table', 899.5, 420, 90],
     ['dining_chair', 837, 390, 270],
     ['dining_chair', 837, 450, 270],
-    ['dining_chair', 963, 390, 90],
-    ['dining_chair', 963, 450, 90],
+    ['dining_chair', 962, 390, 90],
+    ['dining_chair', 962, 450, 90],
     // Living area
     ['sofa', 631, 500, 270],
     ['coffee_table', 740, 500, 90],
@@ -707,7 +735,7 @@ export const threeRoomSpec: TemplateSpec = {
   ],
   railings: [{ points: [[0, 150], [-200, 150], [-200, 550], [0, 550]], height: PARAPET }],
   doors: [
-    { at: [1150, 440], opens: 'w', width: 100, hinge: 's' }, // front door
+    { at: [1150, 440], opens: 'w', width: 95, hinge: 's' },  // front door
     { at: [420, 440], opens: 'w', width: 90, hinge: 'n' },   // living area
     { at: [570, 380], opens: 'n', hinge: 'w' },              // children's room
     { at: [780, 380], opens: 'n', hinge: 'w' },              // bedroom
@@ -743,16 +771,16 @@ export const threeRoomSpec: TemplateSpec = {
     ['coffee_table', 215, 185],
     ['loveseat', 215, 290, 180],
     // Dining
-    ['dining_table', 100, 500, 90],
-    ['dining_chair', 37, 470, 270],
-    ['dining_chair', 37, 530, 270],
+    ['dining_table', 100.5, 500, 90],
+    ['dining_chair', 38, 470, 270],
+    ['dining_chair', 38, 530, 270],
     ['dining_chair', 163, 470, 90],
     ['dining_chair', 163, 530, 90],
     // Kitchen along the south and east walls
-    ['sink_k', 255, 682, 180],
-    ['stove', 315, 675, 180],
-    ['fridge', 380, 670, 180],
-    ['counter', 384, 575, 90],
+    ['sink_k', 253, 682, 180],
+    ['stove', 313, 674.5, 180],
+    ['fridge', 378.5, 669.5, 180],
+    ['counter', 383.5, 574, 90],
     // Children's room / office
     ['desk', 520, 50],
     ['office_chair', 520, 115, 180],
@@ -762,19 +790,19 @@ export const threeRoomSpec: TemplateSpec = {
     ['bed_queen', 1029, 160, 90, DOUBLE_BED],
     ['nightstand', 1115, 40, 90],
     ['nightstand', 1115, 280, 90],
-    ['wardrobe', 756, 120, 270],
-    ['wardrobe', 756, 240, 270],
+    ['wardrobe', 756, 75.5, 270],
+    ['wardrobe', 756, 195.75, 270],
     // Pantry, bathroom, WC, cloakroom
     ['storage', 490, 680, 180],
     ['shower', 611, 660],
     ['toilet', 762, 660, 90],
     ['sink_b', 772, 560, 90],
     ['toilet', 860, 672, 180],
-    ['sink_b', 829, 610, 270],
+    ['sink_b', 829, 608, 270],
     ['wardrobe', 987, 675, 180],
     // Balcony
-    ['patio_chair', -100, 205],
-    ['patio_chair', -100, 300],
+    ['patio_chair', -100, 185],
+    ['patio_chair', -100, 250],
     ['potted_plant', -170, 520],
   ],
 };
@@ -790,7 +818,7 @@ export const lShapedSpec: TemplateSpec = {
     [[700, 0], [700, 380]],    // children's room | guest room
     [[980, 0], [980, 500]],    // guest room, corridor | living room
     [[300, 380], [300, 1100]], // bathroom, garage | corridor, WC, kitchen
-    [[0, 600], [300, 600]],    // bathroom | garage
+    [[0, 560], [300, 560]],    // bathroom | garage
     [[300, 500], [700, 500]],  // corridor | WC, entrance hall
     [[460, 500], [460, 720]],  // WC | entrance hall
     [[300, 720], [700, 720]],  // WC, entrance hall | kitchen
@@ -806,8 +834,8 @@ export const lShapedSpec: TemplateSpec = {
     { at: [360, 380], opens: 'n', hinge: 'e' },                  // bedroom
     { at: [560, 380], opens: 'n', hinge: 'e' },                  // children's room
     { at: [840, 380], opens: 'n', hinge: 'e' },                  // guest room
-    { at: [980, 440], opens: 'e', width: 90, hinge: 's' },       // living room
-    { at: [1190, 500], opens: 's', width: 200, type: 'sliding' }, // terrace
+    { at: [980, 435.5], opens: 'e', width: 85, hinge: 's' },     // living room
+    { at: [1120, 500], opens: 's', width: 200, type: 'sliding' }, // terrace
   ],
   windows: [
     { at: [0, 190], width: 120 },                            // bedroom
@@ -826,7 +854,7 @@ export const lShapedSpec: TemplateSpec = {
     { at: [560, 190], name: 'kidsRoom', floor: OAK },
     { at: [840, 190], name: 'guestRoom', floor: OAK },
     { at: [1190, 250], name: 'livingDining', floor: OAK },
-    { at: [150, 490], name: 'bathroom', floor: TILE },
+    { at: [150, 470], name: 'bathroom', floor: TILE },
     { at: [640, 440], name: 'hallway', floor: OAK },
     { at: [380, 610], name: 'guestWc', floor: TILE },
     { at: [580, 610], name: 'entrance', floor: STONE },
@@ -860,23 +888,23 @@ export const lShapedSpec: TemplateSpec = {
     ['dining_chair', 1255, 443, 180],
     ['dining_chair', 1325, 443, 180],
     // Bathroom and WC
-    ['bathtub', 100, 556, 180],
+    ['bathtub', 100, 516, 180],
     ['toilet', 48, 440, 270],
     ['sink_b', 150, 409],
     ['toilet', 380, 539],
     ['sink_b', 329, 640, 270],
     // Kitchen
-    ['counter', 435, 1055, 180],
-    ['sink_k', 525, 1062, 180],
-    ['stove', 585, 1055, 180],
-    ['fridge', 649, 1050, 180],
+    ['counter', 437.5, 1054.5, 180, { width: 100, depth: 60 }],
+    ['sink_k', 517.5, 1062, 180],
+    ['stove', 577.5, 1054.5, 180],
+    ['fridge', 642.5, 1049.5, 180],
     ['table', 450, 850],
-    ['dining_chair', 425, 798],
-    ['dining_chair', 475, 798],
-    ['dining_chair', 425, 902, 180],
-    ['dining_chair', 475, 902, 180],
-    // Garage
-    ['car_sedan', 130, 845],
+    ['dining_chair', 425, 797],
+    ['dining_chair', 475, 797],
+    ['dining_chair', 425, 903, 180],
+    ['dining_chair', 475, 903, 180],
+    // Garage, the car clear of the door
+    ['car_sedan', 122, 791.5],
   ],
 };
 
@@ -896,8 +924,8 @@ export const fourRoomSpec: TemplateSpec = {
     [[620, 560], [620, 820]],  // hall | children's room
   ],
   doors: [
-    { at: [560, 820], opens: 'n', width: 100, hinge: 'e' }, // front door
-    { at: [350, 440], opens: 'n', hinge: 'e' },             // bedroom
+    { at: [560, 820], opens: 'n', width: 95, hinge: 'e' },  // front door
+    { at: [350, 440], opens: 'n', width: 75, hinge: 'e' },  // bedroom
     { at: [600, 440], opens: 'n', width: 90, hinge: 'e' },  // living room
     { at: [800, 500], opens: 'e', hinge: 's' },             // children's room
     { at: [700, 560], opens: 's', hinge: 'w' },             // second children's room
@@ -959,7 +987,7 @@ export const fourRoomSpec: TemplateSpec = {
     ['toilet', 339, 680, 270],
     ['sink_b', 472, 680, 90],
     // Hall
-    ['storage', 480, 471],
+    ['storage', 490, 471],
   ],
 };
 
@@ -982,7 +1010,7 @@ export const fourRoomOpenSpec: TemplateSpec = {
   railings: [{ points: [[60, 1000], [60, 1330], [460, 1330], [460, 1000]], height: EDGING }],
   doors: [
     { at: [900, 490], opens: 'w', width: 90, hinge: 'n' },       // front door
-    { at: [300, 490], opens: 'w', width: 120, type: 'opening' }, // living area, open to the entrance hall
+    { at: [300, 490], opens: 'w', width: 115, type: 'opening' }, // living area, open to the entrance hall
     { at: [360, 420], opens: 'n', hinge: 'e' },                  // bedroom
     { at: [550, 420], opens: 'n', hinge: 'w' },                  // room 1
     { at: [790, 420], opens: 'n', hinge: 'e' },                  // bathroom
@@ -998,7 +1026,7 @@ export const fourRoomOpenSpec: TemplateSpec = {
     { at: [790, 0], width: 100, height: 100, sill: 120 },    // bathroom
     { at: [0, 600], width: 120 },                            // living area
     { at: [0, 850], width: 120 },                            // living area
-    { at: [480, 1000], width: 100 },                         // dining area
+    { at: [510, 1000], width: 70 },                          // dining area
     { at: [730, 1000], width: 120, height: 110, sill: 105 }, // kitchen
     { at: [1200, 780], width: 140 },                         // room 2
     { at: [1050, 1000], width: 120 },                        // room 2
@@ -1033,7 +1061,7 @@ export const fourRoomOpenSpec: TemplateSpec = {
     ['sink_b', 709, 260, 270],
     ['washer_dryer', 852, 260, 90],
     // Entrance hall
-    ['storage', 420, 529, 180],
+    ['storage', 455, 529, 180],
     // Living and dining
     ['sofa', 60, 760, 270],
     ['coffee_table', 165, 760, 90],
@@ -1049,20 +1077,20 @@ export const fourRoomOpenSpec: TemplateSpec = {
     ['sink_b', 589, 620, 270],
     // Kitchen
     ['counter', 596, 846, 270],
-    ['fridge', 601, 950, 180],
-    ['counter', 696, 955, 180],
-    ['sink_k', 786, 962, 180],
-    ['stove', 846, 955, 180],
+    ['fridge', 601.5, 950, 180],
+    ['counter', 697, 955, 180],
+    ['sink_k', 787, 962, 180],
+    ['stove', 847, 955, 180],
     // Room 2
-    ['bed_queen', 1080, 655, 90, QUEEN_BED],
+    ['bed_queen', 1100, 680.5, 0, QUEEN_BED],
     ['desk', 1050, 950, 180],
     ['office_chair', 1050, 890],
     ['wardrobe', 936, 880, 270],
     // Terrace
-    ['patio_table', 260, 1180],
-    ['patio_chair', 260, 1090],
-    ['patio_chair', 260, 1272, 180],
-    ['lounger', 400, 1170],
+    ['patio_table', 260, 1200],
+    ['patio_chair', 172, 1200, 90],
+    ['patio_chair', 348, 1200, 270],
+    ['lounger', 419.5, 1170],
   ],
 };
 
@@ -1085,12 +1113,12 @@ export const familyHouseSpec: TemplateSpec = {
     [[150, 660], [150, 870]], // pantry | WC
   ],
   doors: [
-    { at: [375, 870], opens: 'n', width: 95, hinge: 'w' },        // front door
+    { at: [380, 870], opens: 'n', width: 95, hinge: 'w' },        // front door
     { at: [500, 400], opens: 'n', width: 90, hinge: 'e' },        // living room
     { at: [160, 400], opens: 'n', width: 100, type: 'opening' },  // kitchen, open to the dining area
     { at: [320, 520], opens: 'w', hinge: 'n' },                   // kitchen
     { at: [320, 765], opens: 'w', width: 70, hinge: 's' },        // guest WC
-    { at: [75, 660], opens: 'n', width: 70 },                     // pantry
+    { at: [108, 660], opens: 'n', width: 60 },                    // pantry
     { at: [680, 465], opens: 'e', hinge: 'n' },                   // utility room
     { at: [700, 0], opens: 'n', width: 200, type: 'sliding' },    // terrace
   ],
@@ -1123,11 +1151,11 @@ export const familyHouseSpec: TemplateSpec = {
     ['dining_chair', 265, 283, 180],
     ['dining_chair', 335, 283, 180],
     // Kitchen
-    ['fridge', 50, 441, 270],
-    ['sink_k', 38, 506, 270],
-    ['stove', 45, 566, 270],
-    ['dishwasher', 115, 624, 180],
-    ['counter', 205, 624, 180],
+    ['dishwasher', 45.5, 437, 270],
+    ['sink_k', 38, 497, 270],
+    ['stove', 45.5, 557, 270],
+    ['counter', 193.5, 623.5, 180, { width: 100, depth: 60 }],
+    ['fridge', 278.5, 618.5, 180],
     // Pantry, guest WC, hall
     ['storage', 40, 790, 270],
     ['toilet', 190, 822, 180],

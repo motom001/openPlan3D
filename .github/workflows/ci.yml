@@ -79,6 +79,12 @@ jobs:
       # Fails on high and critical advisories, except those excepted in tooling/audit-exceptions.json.
       - run: npm run audit:gate
         if: steps.scope.outputs.app == 'true'
+      # Warns, does not fail: tooling/file-size.mjs explains the budget and its baseline.
+      - run: npm run file-size
+        if: steps.scope.outputs.app == 'true'
+      # Oxlint, correctness rules only (.oxlintrc.json): an error fails, warnings are only listed.
+      - run: npm run lint
+        if: steps.scope.outputs.app == 'true'
       - run: npm run check
         if: steps.scope.outputs.app == 'true'
       - run: npm test
@@ -105,7 +111,7 @@ jobs:
         browser: ${{ fromJSON(needs.build.outputs.browsers) }}
         # Each engine has hundreds of cases; keep the complete suite within
         # the existing per-job limit without dropping tests or assertions.
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -133,10 +139,10 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Chromium and WebKit regressions
         if: matrix.browser != 'firefox'
-        run: npm run test:browser -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/8
+        run: npm run test:browser -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/10
       - name: Firefox regressions with a virtual display for WebGL
         if: matrix.browser == 'firefox'
-        run: xvfb-run -a npm run test:browser -- --project=firefox --headed --shard=${{ matrix.shard }}/8
+        run: xvfb-run -a npm run test:browser -- --project=firefox --headed --shard=${{ matrix.shard }}/10
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
       - name: Browser report and failure traces

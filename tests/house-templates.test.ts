@@ -59,8 +59,6 @@ function unreachable(floor: Floor): string[] {
   return floor.rooms.filter(r => !reached.has(r) && !r.floorOpening).map(r => r.name);
 }
 
-const templates = houseTemplates.map(t => [t.name, t] as const);
-
 const storeys = houseTemplates.flatMap(t => {
   const floors = t.create().floors;
   return floors.map(floor => [floors.length > 1 ? `${t.name}, ${floor.name}` : t.name, floor] as const);

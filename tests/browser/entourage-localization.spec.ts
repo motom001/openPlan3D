@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 
 test('Portuguese presentation symbols retain their IDs and sizes through placement and undo', async ({ page }) => {
@@ -13,10 +14,10 @@ test('Portuguese presentation symbols retain their IDs and sizes through placeme
   await person.click();
   const canvas = page.getByLabel(/^(?:Floor plan editor canvas|Área de edição da planta baixa)$/, { exact: true });
   await canvas.click({ position: { x: 300, y: 250 } });
-  await page.getByRole('button', { name: 'Alternar painel de camadas', exact: true }).click();
-  await expect(page.getByRole('button', { name: '🌳 Pessoa', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Alternar lista de elementos', exact: true }).click(); await unfoldElementList(page);
+  await expect(elementRow(page, 'entourage', 'Pessoa')).toBeVisible();
   async function exported() {
-    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+    await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
@@ -27,7 +28,7 @@ test('Portuguese presentation symbols retain their IDs and sizes through placeme
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
   expect((await exported()).entourage ?? []).toHaveLength(0);
   await page.getByRole('button', { name: 'Refazer', exact: true }).click();
-  await page.getByRole('button', { name: '🌳 Pessoa', exact: true }).click();
+  await elementRow(page, 'entourage', 'Pessoa').click();
   const panel = page.locator('[data-plan-properties]');
   await expect(panel.getByText('Pessoa', { exact: true })).toBeVisible();
   const width = panel.getByRole('spinbutton', { name: 'Largura (cm)', exact: true });

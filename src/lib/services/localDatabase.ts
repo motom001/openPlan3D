@@ -1,5 +1,6 @@
 import { readProject } from '$lib/utils/projectValidation';
 import { randomUUID } from '$lib/utils/contentHash';
+import { copyName } from '$lib/utils/defaultNames';
 
 export const DATABASE_NAME = 'openplan3d-local';
 export const PROJECTS_STORAGE_KEY = 'floorplan_projects';
@@ -140,7 +141,7 @@ export async function migrateLegacy(tx: IDBTransaction, preserveUnreadable = fal
           copy.id = globalThis.crypto?.randomUUID?.() ?? `project-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
         } while (await request(projects.get(copy.id)) !== undefined);
       }
-      copy.name = `${copy.name || 'Untitled Project'} (Recovered from older tab)`;
+      copy.name = copyName(copy.name, 'olderTab');
       const recoveredRaw = JSON.stringify(copy);
       if (reuse) projects.put(recoveredRaw, copy.id); else projects.add(recoveredRaw, copy.id);
       meta.put({ id: copy.id, raw: recoveredRaw }, `recovered:${id}`);
@@ -182,6 +183,30 @@ export async function records(tx: IDBTransaction, name: StoreName): Promise<Reco
   return Object.fromEntries(keys.map((key, index) => [String(key), values[index]]));
 }
 
+// Plans an embedded editor keeps for a host page (docs/embedding-v1.md) live in the same stores as the library,
+// under project ids of their own. `meta` says which ids those are: `embed-slot:<host origin>#<host id>` holds
+// the project id of that plan, and `embed-retired:<project id>` marks one a slot gave up. The library never
+// lists, opens or backs up these ids.
+export const EMBED_SLOT_PREFIX = 'embed-slot:';
+export const EMBED_RETIRED_PREFIX = 'embed-retired:';
+/** Project ids that belong to embedded plans. Reads the keys of `meta` and the few values it needs, not the whole store. */
+export async function embeddedProjectIds(tx: IDBTransaction): Promise<Set<string>> {
+  const meta = tx.objectStore('meta');
+  const ids = new Set<string>();
+  for (const key of await request(meta.getAllKeys())) {
+    if (typeof key !== 'string') continue;
+    if (key.startsWith(EMBED_RETIRED_PREFIX)) ids.add(key.slice(EMBED_RETIRED_PREFIX.length));
+    else if (key.startsWith(EMBED_SLOT_PREFIX)) {
+      const id = await request(meta.get(key));
+      if (typeof id === 'string') ids.add(id);
+    }
+  }
+  return ids;
+}
+
+const withoutIds = (map: Record<string, string>, ids: Set<string>) =>
+  ids.size ? Object.fromEntries(Object.entries(map).filter(([id]) => !ids.has(id))) : map;
+
 /** Recovery deliberately bypasses migration and validation, including damaged bytes. */
 export async function libraryBackup(): Promise<string> {
   const db = await openDatabase();
@@ -194,7 +219,10 @@ export async function libraryBackup(): Promise<string> {
       ]);
       const current = legacyStorage();
       if (!original && !Object.keys(projects).length && current[PROJECTS_STORAGE_KEY] !== undefined) return current[PROJECTS_STORAGE_KEY];
-      return JSON.stringify({ format: 'openplan3d-library', version: 1, projects, thumbnails, history,
+      // A library backup holds the library. Embedded plans belong to the host page, which has its own copy.
+      const embedded = await embeddedProjectIds(tx);
+      return JSON.stringify({ format: 'openplan3d-library', version: 1, projects: withoutIds(projects, embedded),
+        thumbnails: withoutIds(thumbnails, embedded), history: withoutIds(history, embedded),
         legacy: { original, previous, current },
         recovery: Object.fromEntries(Object.entries(meta).filter(([key]) => key.startsWith('library-recovery:'))
           .map(([key, raw]) => [key.slice('library-recovery:'.length), raw])) });

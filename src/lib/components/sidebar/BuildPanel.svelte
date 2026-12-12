@@ -2,11 +2,11 @@
   import { t } from '$lib/i18n';
   import { roomPresetLabels, roomTemplateLabels } from '$lib/i18n/roomLabels';
   import { modalDialog } from '$lib/utils/modalDialog';
-  import { openProject } from '$lib/services/projectOpening';
+  import { openProject } from '$lib/services/projectOpening'; import { isEmbedded } from '$lib/embed/session';
   import ImportError from '$lib/components/ImportError.svelte';
   import { onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
-  import { activateMeasurementTool, selectedTool, placingFurnitureId, placingDoorType, placingWindowType, placingStair, addStair, placingColumn, placingColumnShape, activeFloor, setBackgroundImage, canvasCamX, canvasCamY } from '$lib/stores/project';
+  import { activateMeasurementTool, chooseTool, selectedTool, placingFurnitureId, placingDoorType, placingWindowType, placingStair, addStair, placingColumn, placingColumnShape, activeFloor, setBackgroundImage, canvasCamX, canvasCamY } from '$lib/stores/project';
   import type { Tool } from '$lib/stores/project';
   import { toggleColumnPlacement, toggleStairPlacement } from '$lib/utils/placementArming';
   import type { Door, Window as Win } from '$lib/models/types';
@@ -18,6 +18,7 @@
   import { orderedFloors } from '$lib/utils/floors';
   import { selectableContentIds, type AddedContent } from '$lib/utils/roomplanMerge';
   import { interchangeProjectName } from '$lib/utils/interchange';
+  import { roomPlanImportName } from '$lib/utils/defaultNames';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -38,7 +39,7 @@
   let optOrthogonal = $state(true);
   let optMergeDistance = $state(15);
   /** 'add' stitches the scan into the open plan (issue #103); 'new' opens it as its own project. */
-  let importTarget = $state<'new' | 'add'>('new');
+  let importTarget = $state<'new' | 'add'>(isEmbedded() ? 'add' : 'new'); // embedded: the host's plan is the only one
   /** Floors in the capture: a single-storey scan goes onto the floor picked here, several go onto their matching levels. */
   let importStoreyCount = $state(1);
   let importFloorId = $state('');
@@ -47,7 +48,7 @@
 
   function setTool(tool: Tool) {
     if (tool === 'measure' || tool === 'annotate') activateMeasurementTool(tool);
-    else selectedTool.set(tool);
+    else chooseTool(tool);
     placingFurnitureId.set(null);
   }
 
@@ -202,7 +203,7 @@
         selectAddedContent(added);
       } else {
         // Create a new project for the imported data instead of merging into current
-        const projectName = interchangeProjectName(input, importFileName ? importFileName.replace(/\.(json|zip)$/i, '') : 'RoomPlan Import');
+        const projectName = interchangeProjectName(input, importFileName ? importFileName.replace(/\.(json|zip)$/i, '') : roomPlanImportName());
         await openProject(() => createProjectFromRoomPlan(input, projectName, options), 'import', openingLifetime.signal);
       }
     } catch (e: any) {
@@ -514,7 +515,7 @@
       <div class="space-y-3">
         <fieldset class="space-y-2 pb-3 border-b border-gray-100">
           <legend class="text-xs text-gray-500 mb-1">{$t('roomPlanDialog.target')}</legend>
-          <label class="flex items-start gap-2.5 cursor-pointer">
+          <label class="flex items-start gap-2.5 cursor-pointer" hidden={isEmbedded()}>
             <input type="radio" name="roomplan-target" value="new" bind:group={importTarget} class="accent-blue-500 mt-0.5" />
             <div>
               <div class="text-sm font-medium text-gray-700">{$t('roomPlanDialog.newProject')}</div>

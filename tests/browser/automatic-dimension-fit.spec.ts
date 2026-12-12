@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { setShown } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 
 for (const width of [1440, 390]) {
@@ -34,7 +35,7 @@ for (const width of [1440, 390]) {
     }
     floor.walls.push({ ...floor.walls[0], id: 'distant-wall', start: { x: -1_000_000, y: 0 }, end: { x: -1_000_000, y: 100 }, curvePoint: { x: -1_000_050, y: 50 } });
     await page.goto('/editor');
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'captions.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
@@ -45,12 +46,10 @@ for (const width of [1440, 390]) {
     await testInfo.attach(`automatic-dimension-fit-${width}`, { body: await page.screenshot(), contentType: 'image/png' });
     const zoomButton = page.getByRole('button', { name: 'Zoom to 100%', exact: true });
     const bothZoom = await zoomButton.textContent();
-    await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
-    await page.getByRole('checkbox', { name: 'Automatic dimensions', exact: true }).uncheck();
-    await page.getByTitle('Layer Visibility', { exact: true }).press('Enter');
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await setShown(page, 'Automatic dimensions', false);
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await expect(zoomButton).not.toHaveText(bothZoom!);
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
     const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];

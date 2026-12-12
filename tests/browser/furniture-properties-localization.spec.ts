@@ -1,24 +1,25 @@
 import { test, expect } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 test('Portuguese furniture properties preserve finish IDs and reset original appearance', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('o3d_locale', 'pt'));
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+  await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/furniture-fidelity.openplan.json'));
   await expect(page.getByRole('button', { name: 'QA Furniture Fidelity', exact: true })).toBeVisible();
   async function exported() {
-    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+    await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
   }
   const original = await exported();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l');
-  await page.getByRole('button', { name: '💺 Poltrona', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).press('l'); await unfoldElementList(page);
+  await elementRow(page, 'furniture', 'Poltrona').first().click();
   await expect(page.getByRole('heading', { name: /Propriedades de Poltrona/ })).toBeVisible();
   const material = page.getByRole('combobox', { name: 'Material', exact: true });
   await expect(material.locator('option')).toHaveText(['Materiais originais','Madeira','Metal','Tecido','Couro','Vidro','Plástico','Pedra','Cerâmica']);

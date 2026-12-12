@@ -4,11 +4,355 @@ The user-facing goal status is maintained in [STATUS.md](STATUS.md). Update it
 when implementation, validation, blockers or next priorities change; keep this
 file as the detailed backlog and evidence history.
 
+## Smaller files and a linter (#177) — December 9
+
+An outside project that follows `main` asked for smaller files and a linter, because every
+sync conflicts in the two largest files. This is the first step; no behaviour changed.
+
+- **Linter.** `npm run lint` runs Oxlint 1.97.0 with correctness rules only (`.oxlintrc.json`,
+  written here; no style rules, no formatting). CI fails on an error and only lists warnings.
+  Today: 0 errors, 90 warnings (unused names, needless escapes; listed, not cleaned up, so open
+  branches still merge). In `.svelte` files Oxlint reads the script blocks only: not the markup,
+  and no unused-variable reports there. Type-aware linting works (about 1 s) but is off: it needs
+  a second package and its roughly 210 extra findings are almost all in tests.
+- **`ThreeViewer.svelte`: 2,941 → 1,782 lines.** The parts that build the scene moved to plain
+  modules in `src/lib/utils/viewer3d/`, with the function bodies unchanged and component state
+  passed in as parameters:
+
+  | Moved | Now in |
+  |---|---|
+  | Wall bodies, baseboards, wall textures | `sceneWalls.ts` |
+  | Doors (all types and leaf styles), windows, frame boxes | `sceneOpenings.ts` |
+  | Room slabs, floor finishes, name labels, ceilings | `sceneRooms.ts` |
+  | Stairs (straight, L, U, spiral) | `sceneStairs.ts` |
+  | Columns, the stairwell under an open room, other floors of a stacked view, floor labels | `sceneFloors.ts` |
+  | Sky, ground and site floor textures, lights, time-of-day presets | `sceneEnvironment.ts` |
+  | Interior camera marker | `interiorCameraMarker.ts` |
+  | Walkthrough start position | `walkthroughStart.ts` |
+  | AI render choices, prompt and the Gemini request | `aiRender.ts` |
+
+  Each has unit tests (`tests/viewer3d-*.test.ts`). The 3D picture and the exported Blender
+  scene of eleven plans were compared before and after in six views each: identical, byte for byte.
+- **What stays in `ThreeViewer.svelte` for now, and the proposed order for it.** One part per
+  pull request, announced here first:
+  1. The panels in the markup (interior camera preview with AI render, furniture picker,
+     lighting, toolbar; about 500 lines) become child components.
+  2. Interior camera: its state, preview renderer and captures.
+  3. Pointer handling set up in `init` (placing the camera and furniture, double-click orbit,
+     hover cursor).
+  4. Walkthrough keys, entering and leaving.
+  5. The core stays: `rebuildScene`, the frame loop, mounting and disposal.
+- **`FloorPlanCanvas.svelte` (4,916 lines) is not touched yet**: features are being built in it.
+  Proposed order once they have landed, smallest risk first:
+  1. Drawing: `draw` (785 lines), rulers, grid and the placement previews (about 1,300 lines
+     together) move to drawing modules that only read state.
+  2. `handleContextMenuAction` (661 lines) becomes a table of actions in its own module.
+  3. Keyboard: `onKeyDown` and the keyboard cursor.
+  4. Zoom, wheel and touch.
+  5. Pointer handling (`onMouseDown`, `onMouseMove`, `onMouseUp`, double-click; about 1,000
+     lines), split by tool. Last, because these share the most state.
+- **For projects that follow `main`:** moved code keeps its text, so `git diff --color-moved`
+  and `git log -S` find it. If your change touches a block that moved, apply it to the new module.
+- Noticed, not changed: the moved code has three variables that are never read (`t` in the
+  window builder, `startH` and `endH` for stacked walls), and the 3D television model ignores
+  the item's colour (`createTelevision` makes a material from it and never uses it).
+## Elements and layers in one list (#174, point 4) — December 9
+
+On branch `feat/onelist`, not merged.
+
+- **One list.** The Element List (**L**) lists every element by kind, and each kind has the
+  checkbox that shows or hides it (the state the Layers popover changed; exports and print
+  follow it as before). Room Labels, Automatic dimensions and Floor Below are under **Also
+  show** at the bottom of the list. The **Layers** popover at the bottom right is gone; the
+  view switches there are Grid, Rulers, Map.
+- **Names by what and where:** "Door, Kitchen – Hall", "Door, Kitchen – outside", "Window,
+  Bedroom", "Sofa, Living room", "Wall, Kitchen – Hall", "Wall, Kitchen, 3.2 m"; look-alikes
+  are numbered; without a room the old name stays. The announcer says the same name for a
+  selected element in 2D. Rooms come from the canvas's room detection
+  (`stores/roomGeometry.ts`); the naming is `utils/elementPlaces.ts`.
+- **Panel:** groups start folded and stay as the user left them while the editor is open;
+  unfold/fold all; a close button; hidden groups are struck through and marked.
+- **Status bar:** the number of elements first, then the kinds where there is room (a phone
+  shows the total only; on a narrow desktop the kinds drop out instead of pushing the room
+  facts off the edge).
+- **Cost:** 40 browser specs that pick an element from the list now unfold it first
+  (`tests/browser/helpers/element-list.ts`), and the specs that used the popover use the
+  list's checkboxes.
+- **Not done:** elements have no name field, so "a name the user gave wins" applies to
+  rooms, custom models and symbols only. Show/hide is still not saved with the project or
+  across reloads. The Properties panel can already be kept open with its tab on the canvas
+  edge (#164), so no separate "pin" was added. English still calls the Dimension tool's
+  lines "Annotations" in the list.
+
+## Embed mode, version 1: built, not released (#175) — December 9
+
+- **What a host can do.** A self-hosted editor started with `PUBLIC_EMBED_ALLOWED_ORIGINS`
+  can be shown in a frame by the listed pages (`/editor?embed=1`). It waits for a plan
+  ("Waiting for the plan…"), takes it in a `load` message, and answers `loaded`, `changed`
+  after each save (at most one per second, always the latest plan), `done` when the user
+  chooses **Done**, and `error` with a code. `docs/embedding-v1.md` is the format and now
+  has a self-hosting section.
+- **Kept apart.** Embedded plans are saved in the browser by host origin and `id`, under
+  project ids the library never lists, opens or backs up. The host's plan wins; a differing
+  browser copy becomes the version "Before load from host".
+- **Off while embedded:** the library and the **Projects** link, New/Import, Share with
+  Assistant, AI images, analytics, Open in another planner. Each is hidden and also refuses
+  when called. Settings from the host or the user last for the visit.
+- **Sub path.** `OPENPLAN3D_BASE_PATH=/plan` at build time; checked by hand with a browser
+  (library, editor, 3D with a catalogue model, a language, the embedded editor: no request
+  outside `/plan`, none failed). There is no CI job for it.
+- **The public site is unchanged.** With the variable unset `embed=1` does nothing, messages
+  are ignored and no framing header is sent.
+- Open, for the owner: (1) `frame-ancestors 'self'` on the public site, as the spec says:
+  one line, `FRAME_ANCESTORS_WHEN_UNSET` in `src/lib/embed/origins.ts`; (2) while embedded a
+  save conflict offers the JSON backup but not **Save as copy** (the copy would be a library
+  project); (3) `changed` is still sent when the browser cannot save at all, so a host is
+  not cut off by blocked storage; (4) plans of ids a host no longer uses are never cleaned
+  up; (5) the five questions to DomusVox at the end of the document. CI needs a third
+  server in `playwright.config.ts` for `tests/browser/embed-mode.spec.ts`.
+## Look / Edit: a view-only mode (#174, point 6) — December 9
+
+Reported from a hallway tablet and a phone: looking around a plan moved a wall by accident.
+
+- **One switch** right after **2D/3D** in the top bar, at every width (also on a phone, in the
+  bar itself). An eye on yellow is **Look**, a pencil is **Edit**. It is one round button the
+  size of Undo: on a German phone the bar had 26 px to spare, so two labelled halves do not fit.
+- **Look:** a drag (finger or mouse) moves the view, pinch and wheel zoom, a tap selects and
+  **Properties** shows the details with every field off. The Build sidebar and the tools button
+  are hidden, Undo/Redo are off, the editing keys do nothing, the 3D **Edit Mode** is not
+  offered. File menu, print, versions, settings, floors, layers, 2D/3D and elevation work.
+- **Default:** a phone or tablet (coarse pointer, no hover) opens in Look with a one-time
+  message (**Enable editing** / **Keep looking**); a computer opens in Edit. The last choice is
+  remembered per browser (`o3d_editor_mode`).
+- **Where the guard is:** `stores/viewOnly.ts` is the one flag. The project store enforces it:
+  every write of `currentProject` passes one function that, in Look, takes only "open a
+  project" and "show another floor" and puts anything else back; `mutate`, Undo/Redo and
+  arming a tool refuse first and raise the notice "Look is on, so nothing was changed." with
+  **Enable editing**. The canvas adds a few lines (drag = pan, tap = select).
+- **After review (December 9):** Version History is read-only in Look (Restore and Clear all
+  are off and refused in the store; an embed host's `load` still replaces the history). A
+  refused edit writes nothing to the store, so nothing is marked unsaved or saved again.
+  Settings → Project is off in Look. Selection handles are not drawn in Look. An embedded
+  editor neither reads nor stores the Look/Edit choice.
+- **Left as it is, for the owner:** Properties → **Elevation** is off with the other fields
+  (the top bar's Elevation works); **Measure** is off in Look because a measurement is saved
+  in the plan; opening or importing another project is allowed in Look; the project name and
+  the floor menu in the top bar still open their fields, which change nothing and raise the
+  notice.
+- **Existing specs changed:** `top-bar-tasks` lists the new control (English and German).
+
+## Top bar by task, calmer feedback (#174, points 1 and 2) — December 7
+
+The owner said to merge it on December 8.
+
+- **Top bar sorted by task.** Left: project, floor, **2D/3D** (now always in the same place)
+  and **Plan/Elevation**. Middle: **Undo**, an arrow that opens **Undo History** under it,
+  **Redo**, select/pan, **Snap to Grid** with the snap step beside it, furniture, **Element
+  List**. Right: **File** (the former Export menu, in four parts: open, back up, print and
+  export, other apps), **Save**, versions, areas, **Settings**, **Keyboard Shortcuts** (Help),
+  and the save state as grey text at the end ("Saved ✓ 14:32"; warning colour and "Not
+  saved" only when a save failed). The three round buttons at the bottom left are gone.
+- **One place each.** Zoom only in the zoom control, with words (**Show whole plan**;
+  **Show selection** only while something is selected). Snapping only in the top bar. The
+  bottom right is two boxes: plan facts, and the view switches (Grid, Layers, Rulers, Map).
+  The overflow menu below 1280 px no longer repeats zoom and gains the snap step and Help.
+- **Hints** close when the view changes (2D/3D, floor, elevation, another project) without
+  being counted as read.
+- **Kept against the request:** the **Save** button stays (plain while autosave works): it
+  keeps a version, touch screens have no Ctrl+S, and about fifty browser specs use it.
+  **Version History** and **Area Summary** stay as buttons. **Toggle Furniture** stays in the
+  top bar. The 3D view's **Edit Mode** switch stays on the 3D view.
+- **Cost:** renamed for the feature: Export → **File**, Zoom to fit → **Show whole plan**,
+  Fit selection → **Show selection** (169 existing spec files, almost all a one-word change). Below
+  1600 px **Plan/Elevation** are icons; below 1440 px so are **Projects** and **File**.
+- Open: the Command Palette still says **Zoom to Fit**; **Snap to walls** is still in Settings.
+
+## Stalled share uploads are tried once more — December 7
+
+- **Share uploads from the iPhone.** Production logs for November 30 to December 7: 2,370
+  uploads to `/api/handoffs` accepted (median 0.23 s), 8 answered 503 after 5.1 s with
+  `handoff_unavailable` / `network`, three of them in a row from one phone. A storage call
+  stalled until its 5 s limit, most likely the first one (the ledger read), since the
+  answer came after 5.1 s. The two small reads (ledger, object metadata) now get 3.5 s
+  and one more try of 5 s, logging `handoff_storage_retry`. Writes and downloads keep a
+  single try: a write whose answer was lost would be counted or stored twice. To check
+  after release: count
+  `handoff_storage_retry` against `handoff_unavailable`. Not looked into: which storage
+  call stalls, and whether a failed upload keeps its quota reservation.
+
+## File-size budget and kept unknown fields (#177, #176) — December 7
+
+- **File-size budget (#177).** `npm run file-size` (`tooling/file-size.mjs`) checks that
+  source files stay within 600 lines. The ten files that are larger today are listed in
+  `tooling/file-size-baseline.json` and may shrink but not grow; locale dictionaries are
+  left out. CI prints warnings and does not fail. Not done: splitting `FloorPlanCanvas`
+  and `ThreeViewer`, a linter, and making the check an error.
+- **Unknown fields (#176).** `docs/project-package-v1.md` now states that fields the editor
+  does not know are kept in the web project, with what to expect on copy and delete;
+  `tests/project-unknown-fields.test.ts` holds it. No data model change.
+
+## Pan mode no longer swallows a placement (#173) — December 7
+
+- **Pan mode gives way to a choice (#173).** With Pan mode (the hand) on, an object
+  picked in the Objects panel, stairs, a column, a symbol, a tool from the Build panel
+  or command palette, Fit to Plan, the elevation wall pick and the scan door join all
+  looked armed, but the click only moved the view. Only W, D, V, T, M and N switched the
+  hand off. Now the stores that hold "what the next click does" are made with
+  `armingStore` (`src/lib/utils/armingStore.ts`), which switches the hand off on every
+  armed write, so a new panel cannot forget it. Kept as it was: switching the hand on
+  while something is picked pauses the placement and Select mode resumes it.
+
+## Two panels called Layers (#174) — December 7
+
+- **Element List (#173).** The side panel opened with **L** (every element on the floor,
+  click to select) and the status bar's show/hide popover were both headed "Layers".
+  The list is now the **Element List** in its heading, its round button, the More menu
+  and the shortcut help, in all eight languages (new key `layers.listTitle`; the values
+  of `shortcuts.layers`, `editorPanels.layers` and `editorPanels.layersTitle` changed).
+  The popover keeps the name Layers, so the print and export notices that point to
+  "Layers" still hold. The panels themselves are unchanged. The command palette has no
+  entry for either panel.
+## North arrow — December 7
+
+- **North arrow.** A project can have a north direction: `north: { angle, showArrow?,
+  position? }` on the project, `angle` in degrees clockwise from the plan's up
+  direction (0–360, 0 = up), absent = not set and nothing drawn. Set in Settings →
+  Project → North arrow or in Properties with the arrow selected; on the plan the
+  arrow is dragged to place it and turned by a handle (free in whole degrees, 15°
+  steps with Shift, as the furniture rotate handle). One north for all floors; the
+  arrow is on every floor, beside the top right corner of that floor's plan until it
+  is placed. It is drawn with the Text notes layer in Print Layout, PNG, SVG, PDF and
+  DXF (`NORTH` layer), and the sheet grows to hold it (`src/lib/utils/northArrow.ts`,
+  `NorthControls.svelte`). Web-only: project JSON and the package's `web.json`; the
+  interchange format and native `plan.json` are unchanged. Open: the symbol has a
+  fixed size (60 cm across on the plan); the 3D sun does not follow north (the
+  viewer's azimuth is a view setting measured from the plan's down direction towards
+  its right, so a compass bearing maps to `180 − north.angle − bearing`; the Noon
+  preset now lights from the top of the plan, so following north would change how
+  existing plans look at noon); no compass in 3D; the letter is "N" in every language.
+## House templates that work as homes (#172) — December 7
+
+- **The five house templates (#172).** A user reported doors and windows over wall
+  joints, a dead-end hallway, a space with no door and a wall drawn twice. A new unit
+  test (`tests/house-template-layout.test.ts`) reads every template as the app does and
+  uses the app's own room detection and Edge to edge opening distances; on the old
+  templates it found 43 problems, more than the report: besides the reported ones,
+  several windows and doors were at the wrong end of walls drawn right to left (the
+  2-Bedroom House's "bathroom" window was in the living room), the Open Concept Home's
+  second bathroom was not a room, the L-Shaped House's garage door opened into a
+  bathroom and its second bathroom cut the dining end off behind one door, one wall
+  stood loose in the 1-Bedroom Apartment, and furniture stood in doorways and through
+  walls. The templates now pass: openings at least 5 cm clear of wall faces and ends, no
+  doubled or loose walls, every room reached by doors from the front door, no room
+  under 1.2 m, windows only in outside walls, furniture inside its room and out of the
+  doorways. Sizes, room programmes, names and descriptions are unchanged; the 2-Bedroom
+  House has 5 rooms instead of 7 (a real hallway replaces a corridor and two 1 m
+  strips). Openings are now placed by plan coordinate, not by a fraction of the wall.
+  Plans already made from a template are not changed. Open: rooms in templates have no
+  names or types; kitchens have no fixtures; the L-Shaped House's living room is still
+  only 2.5 m deep between the bedrooms and the outside wall.
+## Drawing by keyboard and announcements (#174, point 5) — December 7
+
+- **Keyboard cursor and live region (#174).** The plan could not be drawn on without a
+  mouse and screen readers heard nothing when it changed. Now, with a drawing or placing
+  tool, the arrow keys move a crosshair (`src/lib/utils/keyboardCursor.ts`) and Enter
+  runs the canvas's own click code at that point, so each tool places as a click
+  does; typed wall lengths continue from there. One live region
+  (`stores/announce.ts`, `LiveAnnouncer.svelte`, `utils/planAnnouncements.ts`) reads out
+  elements added and deleted, keyboard moves, Undo/Redo, tool, floor and selection; it
+  watches the project store, so no editing code calls it. No file format change.
+  Changed for existing users: with a tool active the arrow keys move the cursor instead
+  of nudging the selection; Escape pressed while the keyboard cursor shows ends the wall
+  chain first and leaves the tool on the second press; **F6** moves focus to the plan.
+  Open: **Tab** is the 2D/3D shortcut on the page
+  and on the plan, so focus cannot leave the plan with Tab and a new page cannot be
+  entered with it (owner's decision); no keyboard way to select one existing element;
+  Alt+arrows may be taken by a browser or screen reader; not tried with VoiceOver, NVDA
+  or JAWS; room and elevation tools are not covered.
+## Top bar cut off at 1280 px (#174) — December 7
+
+- **Nothing in the top bar is cut off.** At exactly 1280 px (where the full row starts) the
+  bar was wider than the window in German (63 px, Save cut in half) and French (6 px), and in
+  Japanese the squeezed labels broke into two lines taller than the bar. From 1280 to 1439 px
+  the **Projects** and **Export** labels now give way to their icons (names kept for tooltips
+  and screen readers), and top bar labels never wrap. `tests/browser/top-bar-fit.spec.ts`
+  checks every control at 1440, 1280, 1180, 1024, 820, 768 and 390 px in English, German
+  and Japanese, and at 1280 px in the other five languages. A long project name is still
+  shortened with an ellipsis, as before.
+
+## Move and fit the background image (#170) — December 7
+
+- **Background image placement (#170).** An imported image sat centred on 0,0 and
+  could not be moved; the lock did nothing. Now an unlocked image is dragged with the
+  Select tool when the press hits nothing else (one Undo step), Properties has X/Y for
+  its lower left corner or centre, and **Fit to Plan** replaces **Set Scale**: two
+  points on the image, then two on the plan, or a typed distance for scale only
+  (`src/lib/utils/backgroundImageFit.ts`, `BackgroundFitBar.svelte`). No file format
+  change. Changed for existing users: images are unlocked unless they were locked, so a
+  drag that starts on empty canvas over an unlocked image now moves the image instead of
+  drawing a selection rectangle; locking restores the rectangle. Open: the Scale slider
+  stops at 5 while a fit can set any scale; a typed distance scales about the image
+  centre, as Set Scale did.
+
 ## Issues #121, #161, #163, #164 and the rebuild of #117 — November 29
 
 Seven pieces, each built on its own branch and merged into one. None changes a
 default for existing users except where noted.
 
+- **Door and window distances in Edge to edge mode (December 7).** With Measure walls
+  set to Edge to edge, Distance from A/B in Properties and the blue labels of a selected
+  door or window run from the opening's edge to the face of the nearest wall that meets
+  or crosses its wall on that side (a corner, a T on either face, a crossing wall), or
+  to the wall's end; a typed distance sets that clear distance
+  (`src/lib/utils/openingClearDistance.ts`). Centerline and curved walls are unchanged.
+  Wall lengths are unchanged too, so on a wall with a T-junction the opening distances
+  see the partition and the wall's own length does not: `wallJunctions` in that file
+  could close the open point of #121 below. Nothing saved changes.
+- **Room width and depth fields (December 7).** A rectangular room's Properties show
+  Width and Depth; typing a size moves the side away from the chosen fixed corner
+  (`src/lib/utils/roomRectangle.ts`, applied by `resizeRoomWalls` in the project store
+  as one Undo step). The numbers follow Measure walls: centre lines, or the clear size
+  between wall faces. Every straight wall along the moved side moves whole, so a
+  neighbour sharing it changes too; a wall ending on it keeps its end on it; at the
+  ends, walls running in the direction of the move stretch or shrink, unless that
+  would open another room's corner, in which case the moved wall ends against them.
+  A plan that would not leave the wanted closed rectangle is refused. Open: the plan's
+  own dimension label of a room drawn at an angle still shows its bounding box, not
+  these numbers; a moved wall that runs on past the room moves whole (it is not
+  split); `wallIsLocked` in the same file is the one place to connect a wall lock.
+- **Default names in the interface language.** Names the editor makes up are written in the
+  language shown when they are made (`src/lib/utils/defaultNames.ts`, with `defaultFloorName`
+  in `floors.ts`): a new plan, a template's plan and floor, a room named from its Room Type,
+  copies, and the floors and typed rooms of a scan or package that carries no names. Stored
+  names are never translated. A detected room nobody changed is still not stored; its
+  "Room N" label follows the language, and is written as shown to an interchange file. A room
+  is known by its type name in any of the eight languages (`src/lib/i18n/roomTypeNames.ts`)
+  for its tint, the Type menu and the section label of an interchange file. The statistics
+  block names an unlisted level in the interface language, as the iPhone app does. Left
+  English: what `readProject` gives a file without names, and level names for assistants
+  (`skills/shared.ts`). The floor count beside the switcher is a stack icon and number with
+  the count spelled out in its tooltip, instead of "1F".
+- **Arrow-key nudge.** In the 2D plan the arrow keys move the selection by an exact
+  1 cm, or 10 cm with Shift (1/2 inch and 6 inches in feet and inches), with no
+  snapping (`src/lib/utils/nudge.ts`, `nudgeSelection` in the project store). A wall
+  takes its joined corners along; a door or window slides along its wall for the two
+  keys nearer the wall's direction and stops 10% from each end, like a drag; locked
+  furniture and symbols stay. One Undo step per press, and the repeats of a held key
+  join it. Screen readers hear "Moved 1 cm right" from a hidden status line in
+  `ClipboardNotice.svelte`. Open: openings do not stop at each other (dragging does
+  not either); room labels and the tracing image are not nudged.
+- **Locked walls and safer room drags.** `walls[].locked` (absent = unlocked) keeps a
+  wall's plan geometry (position, length, curve, thickness): it cannot be dragged,
+  resized, curved, split, rotated, aligned or deleted, and a joined wall that moves lets
+  go of the locked corner. Colours, materials, heights, notes and openings stay
+  editable. Ctrl+L, the wall menu and wall Properties lock and unlock; "Lock all outer
+  walls of this floor" is in the command palette and the wall, room and canvas menus.
+  The store refuses the edits (`src/lib/stores/project.ts`, helpers in
+  `src/lib/utils/wallLock.ts`, which also has `isWallLocked`/`movableWalls` for new
+  tools). A press inside a room moves it only after 8 px of travel (16 px by touch),
+  not 3, and not at all when one of its walls is locked; after a room or several walls
+  move, a notice states the distance and offers Undo. The field travels only in a
+  package's `web.json`; the interchange file does not carry it.
 - **Dark theme (#164).** The plan canvas, grid, rulers, mini-map, status strip and
   elevation view follow the theme (`src/lib/utils/canvasPalette.ts`); before, only the
   panels did. Exports, the print sheet and library thumbnails keep the light palette.
@@ -31,6 +375,11 @@ default for existing users except where noted.
   pointer when it is on the wall. A paste on another floor lands at the same
   coordinates; loose openings go to the wall above or below, or a notice says to
   select a wall.
+- **Room area in Edge to edge mode (#166).** With Measure walls set to Edge to edge,
+  every room area shown or exported is the floor between the wall faces
+  (`src/lib/utils/statedRoomArea.ts`); Centerline is unchanged. Saved projects and the
+  interchange file keep the centre-line `area`, and `statistics` in `plan.json` was
+  already interior.
 - **Wall length in Edge to edge mode (#121).** The wall's Length field, the readout
   while drawing and the elevation state the clear span the dimension line shows, and a
   typed length sets it (`src/lib/utils/wallClearSpan.ts`). Centreline mode is unchanged.

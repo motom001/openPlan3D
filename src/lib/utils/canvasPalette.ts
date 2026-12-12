@@ -23,6 +23,9 @@ export interface CanvasPalette {
   wallStroke: string;
   wallSelectedFill: string;
   wallSelectedStroke: string;
+  /** The padlock on a locked wall: its disc and its outline and glyph. */
+  lockBadge: string;
+  lockInk: string;
   /** Door leaves, jambs and hinges. */
   door: string;
   doorArc: string;
@@ -52,6 +55,9 @@ export interface CanvasPalette {
   elevationDoorStroke: string;
   elevationWindowFill: string;
   elevationWindowStroke: string;
+  /** The keyboard cursor's crosshair, and the halo that keeps it readable over walls and furniture. */
+  keyCursor: string;
+  keyCursorHalo: string;
   /**
    * A colour that belongs to the project or the settings (text notes, dimension lines, furniture),
    * as drawn on this canvas. Saved values are never changed.
@@ -74,6 +80,8 @@ export const LIGHT_CANVAS: CanvasPalette = {
   wallStroke: '#333333',
   wallSelectedFill: '#93c5fd',
   wallSelectedStroke: '#3b82f6',
+  lockBadge: '#fef3c7',
+  lockInk: '#92400e',
   door: '#444',
   doorArc: '#666',
   doorHint: '#999',
@@ -96,6 +104,8 @@ export const LIGHT_CANVAS: CanvasPalette = {
   elevationDoorStroke: '#b45309',
   elevationWindowFill: '#dbeafe',
   elevationWindowStroke: '#2563eb',
+  keyCursor: '#be123c',
+  keyCursorHalo: '#ffffff',
   legible: color => color,
 };
 
@@ -114,6 +124,8 @@ export const DARK_CANVAS: CanvasPalette = {
   wallStroke: '#d5dae1',
   wallSelectedFill: '#3b82f6',
   wallSelectedStroke: '#93c5fd',
+  lockBadge: '#422006',
+  lockInk: '#fcd34d',
   door: '#d1d5db',
   doorArc: '#9ca3af',
   doorHint: '#6b7280',
@@ -137,6 +149,8 @@ export const DARK_CANVAS: CanvasPalette = {
   elevationDoorStroke: '#f59e0b',
   elevationWindowFill: '#1e3a5f',
   elevationWindowStroke: '#60a5fa',
+  keyCursor: '#fda4af',
+  keyCursorHalo: '#111827',
   legible: color => asVisibleOnDark(color),
 };
 

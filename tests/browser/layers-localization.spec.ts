@@ -7,13 +7,14 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
   const plan = JSON.parse(await readFile('tests/fixtures/connected-dimensions.openplan.json', 'utf8'));
   plan.floors[0].textAnnotations = [{ id: 'literal-note', x: 0, y: 0, text: 'Original {number} note', fontSize: 20, rotation: 0, color: '#123456' }];
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+  await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'layers.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-  for (const text of ['4 paredes', '1 porta', '1 janela', '1 ambiente']) await expect(page.getByText(text, { exact: true })).toBeVisible();
+  // A phone's status bar shows the total only; the kinds follow where there is room.
+  for (const text of width < 768 ? ['7 elementos', '1 ambiente'] : ['7 elementos', '4 paredes', '1 porta', '1 janela', '1 ambiente']) await expect(page.getByText(text, { exact: true })).toBeVisible();
   async function exported() {
-    await page.getByRole('button', { name: 'Exportar', exact: true }).click();
+    await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
     return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
@@ -34,7 +35,7 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
       })).toBe(true);
       await control.click();
     }
-    for (const title of ['Alternar grade (G)', 'Alternar passo do ajuste: grade de 25 cm ou 10 cm (S)', 'Alternar móveis', 'Alternar réguas', 'Alternar minimapa']) {
+    for (const title of ['Alternar grade (G)', 'Alternar réguas', 'Alternar minimapa']) {
       const toggle = page.getByTitle(title, { exact: true });
       const before = await toggle.getAttribute('aria-pressed');
       await clickStatusControl(toggle);
@@ -47,38 +48,40 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
         await testInfo.attach('phone-status-controls', { path, contentType: 'image/png' });
       }
     }
-    const visibility = page.getByRole('button', { name: '🗂 Camadas', exact: true });
-    await clickStatusControl(visibility);
-    const walls = page.getByRole('checkbox', { name: 'Paredes', exact: true });
-    await expect(walls).toBeChecked();
-    await walls.click();
-    await expect(walls).not.toBeChecked();
-    await walls.click();
-    await expect(page.getByRole('checkbox', { name: 'Pavimento abaixo', exact: true })).toBeDisabled();
-    const labels = page.getByRole('checkbox', { name: 'Nomes dos ambientes', exact: true });
-    const wasChecked = await labels.isChecked();
-    await labels.click();
-    await expect(labels).toBeChecked({ checked: !wasChecked });
-    await labels.click();
-    await clickStatusControl(visibility);
-    await expect(walls).toHaveCount(0);
-
+    // The status bar has no Layers popover any more: show and hide is in the list.
+    await expect(page.getByRole('button', { name: '🗂 Camadas', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
-    await page.getByRole('button', { name: 'Camadas', exact: true }).click();
+    await page.getByRole('button', { name: 'Lista de elementos', exact: true }).click();
   } else {
-    const layers = page.getByRole('button', { name: 'Alternar painel de camadas', exact: true });
+    const layers = page.getByRole('button', { name: 'Alternar lista de elementos', exact: true });
     await expect(layers).toHaveAttribute('aria-expanded', 'false');
     await layers.click();
     await expect(layers).toHaveAttribute('aria-expanded', 'true');
   }
-  await expect(page.locator('div').filter({ hasText: /^🗂 Camadas$/ })).toBeVisible();
-  const hide = page.getByTitle('Ocultar Paredes', { exact: true });
-  await hide.focus();
+  await expect(page.locator('div').filter({ hasText: /^🗂 Lista de elementos$/ })).toBeVisible();
+  const list = page.locator('[data-element-list]');
+  // What the popover offered is here: a checkbox per group, named after it, and the other switches.
+  const walls = list.getByRole('checkbox', { name: 'Paredes', exact: true });
+  await expect(walls).toBeChecked();
+  await expect(walls).toHaveAttribute('title', 'Ocultar Paredes');
+  await expect(list.getByRole('checkbox', { name: 'Pavimento abaixo', exact: true })).toBeDisabled();
+  const labels = list.getByRole('checkbox', { name: 'Nomes dos ambientes', exact: true });
+  await labels.click();
+  await expect(labels).not.toBeChecked();
+  await labels.click();
+  await walls.focus();
   await page.keyboard.press('Space');
-  await expect(page.getByTitle('Mostrar Paredes', { exact: true })).toBeVisible();
-  const wall = page.getByRole('button', { name: /Parede 1$/, exact: false });
+  await expect(walls).not.toBeChecked();
+  await expect(walls).toHaveAttribute('title', 'Mostrar Paredes');
+  await expect(list.locator('[data-element-group="walls"]')).toContainText('oculto');
+  // Groups start folded. Selecting an element of a hidden group shows the group again.
+  await expect(list.locator('[data-element-row]')).toHaveCount(0);
+  await list.getByRole('button', { name: /Paredes/ }).click();
+  const wall = list.locator('[data-element-group="walls"] [data-element-row]').first();
+  await expect(wall).toHaveText(/Parede 1, Kitchen & Dining, 6 m$/);
   await wall.click();
-  await expect(hide).toBeVisible();
+  await expect(walls).toBeChecked();
+  await list.getByRole('button', { name: /Notas de texto/ }).click();
   await expect(wall).toHaveClass(/bg-blue-100/);
   const note = page.getByRole('button', { name: 'T Nota 1 (Original {number} note)', exact: true });
   await note.click();
