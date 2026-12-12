@@ -1509,6 +1509,13 @@ export function drawRoomFloorPattern(cs: CanvasState, room: Room, screenPoly: Po
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         for (const p of screenPoly) { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; }
         ctx.fillRect(minX / scale - 10, minY / scale - 10, (maxX - minX) / scale + 20, (maxY - minY) / scale + 20);
+        // The picked room color tints the flooring, like in 3D.
+        if (room.color) {
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.globalAlpha = 0.8;
+          ctx.fillStyle = room.color;
+          ctx.fillRect(minX / scale - 10, minY / scale - 10, (maxX - minX) / scale + 20, (maxY - minY) / scale + 20);
+        }
       }
       ctx.restore();
       return;
