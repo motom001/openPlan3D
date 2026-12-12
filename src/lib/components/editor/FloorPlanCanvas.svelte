@@ -82,7 +82,7 @@
   import { marqueeSelectionIds } from '$lib/utils/marqueeSelection';
   import { isTracingImageType } from '$lib/utils/tracingImage';
   import { addFitPoint, backgroundContains, drawFitMarkers, fitBackgroundToPoints, FIT_POINT_COUNT } from '$lib/utils/backgroundImageFit';
-  import BackgroundFitBar from './BackgroundFitBar.svelte'; import { addJoinedWall } from '$lib/stores/wallJunctions'; import { drawSplitPick, splitBlockKind, splitPickAt, type SplitBlock, type SplitPick } from '$lib/utils/wallSplitPick';
+  import BackgroundFitBar from './BackgroundFitBar.svelte'; import { addJoinedWall } from '$lib/stores/wallJunctions'; import { drawCornerSnap, type CornerSnap } from '$lib/utils/cornerGuides'; import { cornerDragSnap } from '$lib/utils/cornerDrag'; import { drawSplitPick, splitBlockKind, splitPickAt, type SplitBlock, type SplitPick } from '$lib/utils/wallSplitPick';
   import { RightDragPan } from '$lib/utils/rightDragPan';
   import { glideView } from '$lib/utils/viewGlide';
   import { wheelGesture, wheelTurnDegrees } from '$lib/utils/wheelTurn';
@@ -432,7 +432,7 @@
 
   // Wall endpoint drag state (includes all connected walls at the corner)
   let draggingWallEndpoint: { wallId: string; endpoint: 'start' | 'end' } | null = $state(null);
-  let draggingConnectedEndpoints: { wallId: string; endpoint: 'start' | 'end' }[] = $state([]);
+  let draggingConnectedEndpoints: { wallId: string; endpoint: 'start' | 'end' }[] = $state([]), cornerGuide: CornerSnap | null = null;
   let dragPreview: { x: number; y: number; type: string; width: number; depth: number } | null = $state(null);
 
   // Resize/rotate handle drag state
@@ -1453,6 +1453,7 @@
       for (const w of floor.walls) drawWall(w, isSelected(w.id));
       drawWallJoints(floor, selId);
       drawWallLockMarks(getCS(), floor.walls);
+      if (cornerGuide && draggingWallEndpoint) drawCornerSnap(getCS(), cornerGuide);
       const splitHost = splitPicking?.pick && floor.walls.find(w => w.id === splitPicking!.wallId); if (splitHost) drawSplitPick(getCS(), splitHost, splitPicking!.pick!);
     } drawRoofOutlines(getCS()); // Roofs seen from above, over the walls (#230)
 
@@ -3211,6 +3212,8 @@
           else if (currentSnapEnabled && !pt.snappedToEndpoint && !pt.snappedToWall) pt = angleSnapWithin(other, pt, MAGNETIC_SNAP / zoom);
         }
       }
+      cornerGuide = currentFloor ? cornerDragSnap(pt, draggingWallEndpoint, draggingConnectedEndpoints, currentFloor.walls, e.altKey || !currentSnapEnabled || !!pt.snappedToEndpoint || !!pt.snappedToWall, MAGNETIC_SNAP / zoom) : null; // #325
+      if (cornerGuide) pt = { ...pt, ...cornerGuide.point };
       moveWallEndpoint(draggingWallEndpoint.wallId, draggingWallEndpoint.endpoint, pt);
       // Move all connected endpoints together
       for (const conn of draggingConnectedEndpoints) {
@@ -3587,7 +3590,7 @@
     draggingDoorId = null;
     draggingWindowId = null;
     draggingHandle = null;
-    draggingWallEndpoint = null;
+    draggingWallEndpoint = null; cornerGuide = null;
     draggingConnectedEndpoints = [];
     wallSnapInfo = null;
     faceSnapLines = [];

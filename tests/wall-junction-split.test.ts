@@ -47,7 +47,11 @@ it('leaves the wall whole where the joint falls inside a window, and splits a lo
   addWindow('a-1', .5);
   addJoinedWall({ x: 600, y: 150 }, { x: 400, y: 150 });
   expect(rightSide()).toEqual([[0, 300]]);
-  addJoinedWall({ x: 600, y: 20 }, { x: 400, y: 20 });
-  expect(rightSide()).toEqual([[0, 20], [20, 300]]);
+  addJoinedWall({ x: 600, y: 40 }, { x: 400, y: 40 });
+  expect(rightSide()).toEqual([[0, 40], [40, 300]]);
   expect(floor().walls.filter(w => w.start.x === 400 && w.end.x === 400).every(w => w.locked)).toBe(true);
+});
+
+it('treats an end within a wall thickness of the host corner as a corner, not a T', () => {
+  expect(junctionHost({ x: 12, y: 3 }, { x: 12, y: 200 }, rectangleWalls(), [])).toBeNull();
 });

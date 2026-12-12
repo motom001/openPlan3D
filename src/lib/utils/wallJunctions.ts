@@ -13,7 +13,7 @@ export interface JunctionHost {
 
 /**
  * The straight wall whose interior `end` lies on (T-junction), if any: the end sits within the
- * host's thickness (plus a small reach) of its centre line and clear of the host's own ends, so
+ * host's thickness (plus a small reach) of its centre line and a wall thickness clear of the host's own ends, so
  * a corner joint is never mistaken for a T. Walls in `skip` (the new wall itself) are ignored,
  * and so are walls running nearly along `from` → `end`: continuing a line is not a T.
  */
@@ -24,10 +24,11 @@ export function junctionHost(end: Point, from: Point, walls: Wall[], skip: strin
     if (skip.includes(wall.id) || wall.curvePoint) continue;
     const dx = wall.end.x - wall.start.x, dy = wall.end.y - wall.start.y;
     const length = Math.hypot(dx, dy);
-    if (length < 2 * REACH) continue;
     if (run > 0 && Math.abs((end.x - from.x) * dy - (end.y - from.y) * dx) < 0.2 * run * length) continue;
     const along = ((end.x - wall.start.x) * dx + (end.y - wall.start.y) * dy) / length;
-    if (along <= REACH || along >= length - REACH) continue;
+    // Near the host's own ends it is a corner, not a T: keep a wall thickness clear of them.
+    const clear = REACH + (wall.thickness ?? 0);
+    if (along <= clear || along >= length - clear) continue;
     const point = { x: wall.start.x + dx * along / length, y: wall.start.y + dy * along / length };
     const distance = Math.hypot(end.x - point.x, end.y - point.y);
     if (distance > (wall.thickness ?? 0) / 2 + REACH) continue;
