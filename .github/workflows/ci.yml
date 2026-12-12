@@ -79,6 +79,9 @@ jobs:
       # Fails on high and critical advisories, except those excepted in tooling/audit-exceptions.json.
       - run: npm run audit:gate
         if: steps.scope.outputs.app == 'true'
+      # Oxlint, correctness rules only (.oxlintrc.json): an error fails, warnings are only listed.
+      - run: npm run lint
+        if: steps.scope.outputs.app == 'true'
       - run: npm run check
         if: steps.scope.outputs.app == 'true'
       - run: npm test

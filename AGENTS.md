@@ -10,6 +10,7 @@ people. This page lists what agents most often get wrong.
 npm ci                             # Node 24 (.nvmrc)
 npm run dev                        # local editor; no account or Firebase credentials needed
 npm run check                      # svelte-check
+npm run lint                       # Oxlint; errors fail, warnings do not
 npm test                           # Vitest
 NODE_ENV=production npm run build  # production build; a build without NODE_ENV=production fails
 npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
@@ -28,6 +29,12 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
 - An imported plan draws once at zoom 1 and is fitted to the canvas a frame later. A browser test
   that reads canvas positions must wait for the fitted view (see `openPlan` in
   `tests/browser/dimension-editing.spec.ts`).
+- `npm run lint` runs Oxlint with correctness rules only (`.oxlintrc.json`): no style rules, no
+  formatting. An error fails CI; fix the code. Warnings (unused names, needless escapes) are a
+  list of old leftovers, and a new one is not a failure. Do not tidy them in bulk in files you are not
+  otherwise changing. Turning a rule off or down needs a one-line reason in the config. In `.svelte`
+  files Oxlint reads the `<script>` blocks only, not the markup, and reports no unused variables
+  there; `npm run check` remains the check for components.
 - CI fails on a high or critical `npm audit` advisory (`npm run audit:gate`). Do not add an
   exception to `tooling/audit-exceptions.json`; that is the maintainers' decision.
 
