@@ -1072,6 +1072,8 @@ export const es = {
   "furnitureProperties.depth": "Profundidad",
   "furnitureProperties.elevation": "Altura sobre el suelo",
   "furnitureProperties.elevationHelp": "Eleva el elemento en 3D, por ejemplo un televisor colgado en la pared o una planta sobre una mesa.",
+  "furnitureProperties.drainHeight": "Altura del desagüe",
+  "furnitureProperties.drainHeightHelp": "Dónde sale el agua residual, sobre el suelo. Vacío: la altura habitual de este aparato. Sirve para comprobar la pendiente hasta la bajante.",
   "furnitureProperties.tilt": "Inclinación",
   "furnitureProperties.tiltHelp": "Eleva el borde trasero girando sobre el borde delantero inferior, por ejemplo un módulo solar sobre un soporte. 0 es como está modelado.",
   "solarModule.title": "Módulo solar",

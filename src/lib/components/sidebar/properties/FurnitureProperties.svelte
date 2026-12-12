@@ -14,6 +14,8 @@
   import SolarModuleFields from '../SolarModuleFields.svelte';
   import FrameGangsField from '../FrameGangsField.svelte';
   import DownpipeProperties from '../DownpipeProperties.svelte';
+  import DrainHeightField from './DrainHeightField.svelte';
+  import { hasDrain } from '$lib/utils/drainHeight';
   import { hasGangs } from '$lib/utils/frameGangs';
   import { isSolarModule } from '$lib/utils/solarModule';
   import { isPlant } from '$lib/utils/plants';
@@ -209,6 +211,7 @@
   <p class="text-xs text-gray-500">{$t('furnitureProperties.appearanceHelp')}</p>
 
   {#if isPlant(selectedFurniture)}<PlantProperties item={selectedFurniture} />{/if}{#if isSolarModule(selectedFurniture)}<SolarModuleFields item={selectedFurniture} />{/if}
+  {#if hasDrain(selectedFurniture)}<DrainHeightField item={selectedFurniture} />{/if}
   {#if selectedFurniture.catalogId === 'downpipe'}<DownpipeProperties item={selectedFurniture} furniture={floor?.furniture ?? []} />{/if}
   
   <!-- Rotation -->

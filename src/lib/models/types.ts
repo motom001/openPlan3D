@@ -184,6 +184,8 @@ export interface FurnitureItem {
   plant?: Plant;
   /** A downpipe: the item on the same floor it empties into, e.g. a rain barrel (#242); unset: the ground. */
   drainsTo?: string;
+  /** A sink, toilet, washing machine …: height of its drain outlet above the floor in cm; unset: the usual one. */
+  drainHeight?: number;
 }
 
 export interface ElementGroup {
