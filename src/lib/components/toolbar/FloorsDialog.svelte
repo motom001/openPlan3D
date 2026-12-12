@@ -3,6 +3,7 @@
   import { t } from '$lib/i18n';
   import { modalDialog } from '$lib/utils/modalDialog';
   import FloorElevations from './FloorElevations.svelte';
+  import DialogDoneFooter from './DialogDoneFooter.svelte';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   const close = () => { open = false; };
@@ -18,6 +19,7 @@
       <div class="overflow-y-auto px-5 pb-5">
         <FloorElevations />
       </div>
+      <DialogDoneFooter onDone={close} />
     </div>
   </dialog>
 {/if}
