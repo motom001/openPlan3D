@@ -3,7 +3,8 @@ import type { FurnitureItem, Project, Floor } from '$lib/models/types';
 import { getCatalogItem } from '$lib/utils/furnitureCatalog';
 import { siteFloor } from '$lib/utils/buildings';
 import { createPlacedFurnitureModel } from '$lib/utils/furnitureModelLoader';
-import { LAMP_SHADOWS, outdoorLampLights, shadowMapSize, shadowReach } from '$lib/utils/sunStudy';
+import { LAMP_SHADOWS, outdoorLampLights, shadowReach, type ShadowReach } from '$lib/utils/sunStudy';
+import { placeSunShadow, type ShadowFocus } from '$lib/utils/sunShadowFocus';
 
 /**
  * The 3D side of light and shadow on the plot (#205): the sun's shadow reaches over the whole
@@ -18,30 +19,15 @@ export const NO_SHADOW_FIT = 'noShadowFit';
  * Puts the sun's light and its shadow box around everything in `root`, seen from the viewer's sun
  * angles (azimuth 0 towards +z, as the lighting panel uses them).
  */
-export function fitSunShadow(sun: THREE.DirectionalLight, root: THREE.Object3D | undefined, azimuth: number, elevation: number): void {
+export function fitSunShadow(sun: THREE.DirectionalLight, root: THREE.Object3D | undefined, azimuth: number, elevation: number, focus?: (reach: ShadowReach) => ShadowFocus | null): ShadowReach {
   const box = new THREE.Box3();
   root?.traverse(object => {
     if (object.userData[NO_SHADOW_FIT] || !(object as THREE.Mesh).isMesh || !object.visible) return;
     box.expandByObject(object, false);
   });
-  const reach = box.isEmpty() ? null : shadowReach(box.min, box.max);
-  const center = reach?.center ?? { x: 0, y: 0, z: 0 };
-  const radius = reach?.radius ?? 1500;
-  const az = (azimuth * Math.PI) / 180, el = (elevation * Math.PI) / 180;
-  const distance = radius * 2 + 500;
-  sun.target.position.set(center.x, center.y, center.z);
-  sun.target.updateMatrixWorld();
-  sun.position.set(center.x + distance * Math.cos(el) * Math.sin(az), center.y + distance * Math.sin(el), center.z + distance * Math.cos(el) * Math.cos(az));
-  const cam = sun.shadow.camera;
-  cam.left = -radius; cam.right = radius; cam.top = radius; cam.bottom = -radius;
-  cam.near = 10; cam.far = distance + radius * 2;
-  cam.updateProjectionMatrix();
-  const size = shadowMapSize(radius);
-  if (sun.shadow.mapSize.width !== size) {
-    sun.shadow.mapSize.set(size, size);
-    sun.shadow.map?.dispose();
-    sun.shadow.map = null;
-  }
+  const reach = (box.isEmpty() ? null : shadowReach(box.min, box.max)) ?? { center: { x: 0, y: 0, z: 0 }, radius: 1500 };
+  placeSunShadow(sun, reach, azimuth, elevation, focus?.(reach) ?? null);
+  return reach;
 }
 
 /** Adds the night light of an outdoor lamp to its placed model. Lights start off. */

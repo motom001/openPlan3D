@@ -6,7 +6,7 @@
   import { aiRenderLabels } from '$lib/i18n/aiRenderLabels';
   import { aiRenderMessage } from '$lib/i18n/aiRenderMessages';
   import { hasOpenModal } from '$lib/utils/modalDialog'; import { keysElsewhere } from '$lib/stores/splitView';
-  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { groundMeshes, plotBoundary } from '$lib/utils/terrain3d'; import { activePit, pitOpenings } from '$lib/utils/basementPit'; import { hostView } from '$lib/stores/hostView'; import { houseBounds } from '$lib/utils/houseBounds3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain'; import { hostOverlay } from '$lib/stores/hostOverlay'; import { placeOverlay } from '$lib/utils/overlay3d';
+  import { otherBuildingPlacements, greyOutBuilding } from '$lib/utils/plot3d'; import { roofMeshes } from '$lib/utils/roof3d'; import { activeBuildingFloors } from '$lib/utils/buildings'; import { groundMeshes, plotBoundary } from '$lib/utils/terrain3d'; import { activePit, pitOpenings } from '$lib/utils/basementPit'; import { hostView } from '$lib/stores/hostView'; import { houseBounds } from '$lib/utils/houseBounds3d'; import { fitSunShadow, addLampLights, setLampsOn, plotItemsAround } from '$lib/utils/sunLights3d'; import { followSunShadow, shadowFocus } from '$lib/utils/sunShadowFocus'; import type { ShadowReach } from '$lib/utils/sunStudy'; import { sunStudy, studySun, lampsOn } from '$lib/utils/sunStudy'; import SunStudyPanel from './SunStudyPanel.svelte'; import { liveAlerts } from '$lib/stores/liveAlerts'; import { alertSpots, placeAlertMarkers, pulseAlertMarkers } from '$lib/utils/alertMarker3d'; import { floorElevations } from '$lib/utils/floors'; import { rainLines } from '$lib/utils/rain3d'; import { rain } from '$lib/stores/rain'; import { hostOverlay } from '$lib/stores/hostOverlay'; import { placeOverlay } from '$lib/utils/overlay3d';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { liveOpenings, leafAngle } from '$lib/stores/liveOpenings';
@@ -168,7 +168,7 @@
   // Light references
   let ambientLight: THREE.AmbientLight;
   let hemiLight: THREE.HemisphereLight;
-  let sunLight: THREE.DirectionalLight;
+  let sunLight: THREE.DirectionalLight, sunReach: ShadowReach | null = null; // the plot's shadow reach; close up the shadow follows the view (#349)
   let fillLight: THREE.DirectionalLight;
   let rimLight: THREE.DirectionalLight;
   let skyCanvas: HTMLCanvasElement;
@@ -507,7 +507,7 @@
   function updateSunPosition() {
     if (!sunLight) return;
     // The sun's shadow covers the whole scene, plot included; outdoor lamps light up at night (#205).
-    fitSunShadow(sunLight, wallGroup, sunAzimuth, sunElevation);
+    sunReach = fitSunShadow(sunLight, wallGroup, sunAzimuth, sunElevation, reach => shadowFocus(camera.position, controls?.target ?? camera.position, reach));
     setLampsOn(wallGroup, lampsOn(compassElevation, timeOfDay === 'night'));
     markSceneDirty();
   }
@@ -1229,7 +1229,7 @@
       const moving = walkthroughMotion.active;
       walkthroughMotion.advance(timestamp, camera, { moveSpeed, sprintSpeed, eyeHeight, floorElevation: activeFloorElevation });
       if (sceneDirty || moving) {
-        sceneDirty = false;
+        sceneDirty = false; followSunShadow(sunLight, sunReach, sunAzimuth, sunElevation, camera.position, camera.position);
         renderer.render(scene, camera);
         renderer.domElement.dataset.rendered = 'true';
       }
@@ -1248,7 +1248,7 @@
       updateOrbitDamping(controls, lastOrbitFrame === undefined ? 1 / 60 : (timestamp - lastOrbitFrame) / 1000);
       lastOrbitFrame = animId === undefined ? undefined : timestamp;
       if (sceneDirty) {
-        sceneDirty = false;
+        sceneDirty = false; followSunShadow(sunLight, sunReach, sunAzimuth, sunElevation, camera.position, controls.target);
         renderer.render(scene, camera);
         renderer.domElement.dataset.rendered = 'true';
         // Where the frame was drawn from, for tests and bug reports: camera position and orbit target in cm.
