@@ -67,7 +67,7 @@ function recordedDescriptions(): string[] {
     const positions = file === 'src/lib/stores/project.ts' ? store : exported;
     let source = readFileSync(file, 'utf8');
     if (!new RegExp(`\\b(${Object.keys(positions).join('|')})\\(`).test(source)) continue;
-    if (file.endsWith('.svelte')) source = [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]).join('\n');
+    if (file.endsWith('.svelte')) source = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(match => match[1]).join('\n');
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && Object.hasOwn(positions, node.expression.text)) {
