@@ -48,10 +48,15 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10);
 const at = (p: Point) => `(${fmt(p.x)}, ${fmt(p.y)})`;
 const wallName = (w: Wall) => `wall ${at(w.start)}→${at(w.end)}`;
 
-function load(create: () => Project): { source: Project; project: Project; floor: Floor } {
+/** `floor` is the ground floor, the one with the entrance; `floors` are all storeys. */
+function load(create: () => Project): { source: Project; project: Project; floor: Floor; floors: Floor[] } {
   const source = create(), project = readProject(source);
-  return { source, project, floor: project.floors[0] };
+  const floor = project.floors.find(f => f.level === 0) ?? project.floors[0];
+  return { source, project, floor, floors: project.floors };
 }
+
+/** Plan symbols (sockets, switches, lights, water points) mark a point on a wall or the ceiling, not floor space. */
+const isSymbol = (item: Floor['furniture'][number]) => item.catalogId.startsWith('sym_');
 
 function openingsOf(floor: Floor): Opening[] {
   return [...floor.doors.map(d => ({ ...d, kind: 'door' as const })), ...floor.windows.map(w => ({ ...w, kind: 'window' as const }))];
@@ -93,6 +98,9 @@ function sides(o: Opening, wall: Wall, rooms: Face[]): [string, string] {
   return [roomAt({ x: c.x - uy * reach, y: c.y + ux * reach }, rooms), roomAt({ x: c.x + uy * reach, y: c.y - ux * reach }, rooms)];
 }
 
+/** The 0.5 cm outline every plan symbol is drawn with, half of it outside the piece. */
+const OUTLINE = 0.25;
+const shrink = (b: Box, by: number): Box => ({ minX: b.minX + by, maxX: b.maxX - by, minY: b.minY + by, maxY: b.maxY - by });
 const overlaps = (a: Box, b: Box) => a.minX < b.maxX - EPS && b.minX < a.maxX - EPS && a.minY < b.maxY - EPS && b.minY < a.maxY - EPS;
 
 /** The wall's body: its centre line widened by half its thickness (axis-parallel walls only). */
@@ -215,18 +223,22 @@ export function roomWidthFindings(floor: Floor): string[] {
 export function furnitureFindings(floor: Floor): string[] {
   const rooms = faces(floor), found: string[] = [];
   const items = floor.furniture.map(item => ({ item, box: furniturePlanBounds(item), name: `${item.catalogId} at ${at(item.position)}` }));
-  for (const { box, name } of items) {
+  for (const { item, box, name } of items) {
     const corners = [{ x: box.minX, y: box.minY }, { x: box.maxX, y: box.minY }, { x: box.maxX, y: box.maxY }, { x: box.minX, y: box.maxY },
       { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 }].map(p => roomAt(p, rooms));
     if (corners[0] === OUTSIDE || corners.some(id => id !== corners[0])) found.push(`${name} is not inside one room`);
     for (const wall of floor.walls) if (overlaps(box, wallBody(wall))) found.push(`${name} runs into ${wallName(wall)}`);
+    // A switch belongs beside the door, a socket behind the bed: symbols take no floor space.
+    if (isSymbol(item)) continue;
     for (const door of floor.doors) {
       const wall = floor.walls.find(w => w.id === door.wallId);
       if (wall && overlaps(box, doorZone(door, wall))) found.push(`${name} blocks the ${openingName({ ...door, kind: 'door' }, wall)}`);
     }
   }
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
-    if (overlaps(items[i].box, items[j].box)) found.push(`${items[i].name} overlaps ${items[j].name}`);
+    if (isSymbol(items[i].item) || isSymbol(items[j].item)) continue;
+    // Pieces in a row (a kitchen run, wardrobes side by side) may touch: only their 0.5 cm outlines meet.
+    if (overlaps(shrink(items[i].box, OUTLINE), shrink(items[j].box, OUTLINE))) found.push(`${items[i].name} overlaps ${items[j].name}`);
   }
   return found;
 }
@@ -302,20 +314,25 @@ describe.each(houseTemplates.map(template => [template.name, template] as const)
     const { source, project } = load(template.create);
     expect(project).toEqual(source);
     expect(readProject(JSON.parse(JSON.stringify(project)))).toEqual(project);
-    expect(project.floors).toHaveLength(1);
-    expect(project.activeFloorId).toBe(project.floors[0].id);
+    expect(project.floors.length).toBeGreaterThan(0);
+    expect(project.activeFloorId).toBe(project.floors.find(f => f.level === 0)?.id);
   });
-  it('has only straight walls along the axes', () => expect(wallShapeFindings(load(template.create).floor)).toEqual([]));
-  it('has no wall standing loose', () => expect(looseWallFindings(load(template.create).floor)).toEqual([]));
-  it('keeps every door and window 5 cm clear of wall ends and wall joints', () => expect(clearanceFindings(load(template.create).floor)).toEqual([]));
-  it('has no overlapping openings', () => expect(overlapFindings(load(template.create).floor)).toEqual([]));
-  it('draws no wall twice', () => expect(duplicateWallFindings(load(template.create).floor)).toEqual([]));
+  // Every storey; the entrance check runs on the ground floor (tests/house-templates.test.ts climbs the stairs).
+  const every = (check: (floor: Floor) => string[]) => load(template.create).floors.flatMap(floor => check(floor).map(f => `${floor.name}: ${f}`));
+  it('has only straight walls along the axes', () => expect(every(wallShapeFindings)).toEqual([]));
+  it('has no wall standing loose', () => expect(every(looseWallFindings)).toEqual([]));
+  it('keeps every door and window 5 cm clear of wall ends and wall joints', () => expect(every(clearanceFindings)).toEqual([]));
+  it('has no overlapping openings', () => expect(every(overlapFindings)).toEqual([]));
+  it('draws no wall twice', () => expect(every(duplicateWallFindings)).toEqual([]));
   it('lets every room be reached through doors from the entrance', () => expect(reachabilityFindings(load(template.create).floor)).toEqual([]));
-  it('has windows in outside walls only', () => expect(windowFindings(load(template.create).floor)).toEqual([]));
-  it('has no room narrower than 1.2 m', () => expect(roomWidthFindings(load(template.create).floor)).toEqual([]));
-  it('keeps furniture inside its room, off the walls and out of doorways', () => expect(furnitureFindings(load(template.create).floor)).toEqual([]));
+  it('has windows in outside walls only', () => expect(every(windowFindings)).toEqual([]));
+  it('has no room narrower than 1.2 m', () => expect(every(roomWidthFindings)).toEqual([]));
+  it('keeps furniture inside its room, off the walls and out of doorways', () => expect(every(furnitureFindings)).toEqual([]));
   it('states an area within a tenth of the floor area the app shows', () => {
-    const total = faces(load(template.create).floor).reduce((sum, room) => sum + room.area, 0);
+    // The living area: storeys from the ground floor up, without balconies and terraces (cellars are not living area).
+    const total = load(template.create).floors.filter(floor => floor.level >= 0)
+      .flatMap(floor => resolveRoomGeometry(floor).filter(({ room }) => room.roomType !== 'outdoor'))
+      .reduce((sum, { room }) => sum + room.area, 0);
     const stated = Number(/[\d.]+/.exec(template.area)?.[0]);
     expect(Math.abs(total - stated) / stated).toBeLessThan(0.1);
   });
@@ -323,7 +340,8 @@ describe.each(houseTemplates.map(template => [template.name, template] as const)
 
 /** The rooms each template promises in its description, as detected-room counts. */
 it.each([
-  ['Studio Apartment', 3], ['1-Bedroom Apartment', 3], ['2-Bedroom House', 5], ['Open Concept Home', 5], ['L-Shaped House', 7],
+  ['Studio Apartment', 3], ['1-Bedroom Apartment', 6], ['2-Bedroom House', 6], ['Open Concept Home', 9], ['L-Shaped House', 10],
+  ['4-Room Apartment', 7], ['4-Room Apartment, Open', 10], ['Family House', 6],
 ])('%s has %i detected rooms', (name, count) => {
   const template = houseTemplates.find(t => t.name === name)!;
   expect(faces(load(template.create).floor)).toHaveLength(count);

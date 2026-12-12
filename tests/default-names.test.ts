@@ -76,9 +76,11 @@ describe.each(cases)('default names in %s', (language, names) => {
     expect(templateProjectName('2-Bedroom House')).toBe(names.template);
     const project = houseTemplates.find(template => template.name === '2-Bedroom House')!.create();
     expect([project.name, project.floors.map(floor => floor.name)]).toEqual([names.template, [names.ground]]);
+    // Its rooms are named by what they are, in the language the template was taken in, never "Room 1".
     const rooms = resolveRooms(project.floors[0]).map(room => room.name);
     expect(rooms.length).toBeGreaterThan(2);
-    expect(rooms).toEqual(rooms.map((_, index) => names.room.replace('1', String(index + 1))));
+    expect(rooms).toContain(names.kitchen);
+    expect(rooms.filter(name => /\d$/.test(name))).toEqual([]);
     // The template itself is still found by its own name, which the picker translates when it lists it.
     expect(houseTemplates.map(template => template.name)).toContain('2-Bedroom House');
   });
@@ -115,6 +117,8 @@ describe('names that exist are never translated', () => {
   it('keeps stored names through a language change and a reload, and stores a room\'s name when the room is first changed', async () => {
     await locale.set('de');
     const project = houseTemplates[0].create();
+    // The plan as drawn, before any room is named: a template names its rooms, so they are left out here.
+    project.floors[0].rooms = [];
     loadProject(project);
     const detected = resolveRooms(get(currentProject)!.floors[0]);
     detectedRoomsStore.set(detected);

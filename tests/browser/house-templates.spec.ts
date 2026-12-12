@@ -1,17 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-// The five house templates open as homes with the rooms their descriptions promise (issue #172).
+// The house templates open as homes with the rooms their descriptions promise (issue #172).
 // The layout rules themselves (clear openings, reachable rooms, no doubled walls) are checked on
 // the template data in tests/house-template-layout.test.ts; this spec checks what the editor shows.
 
-/** Room areas as the plan canvas labels them, smallest first, and the element counts of the saved plan. */
+/** Room areas as the plan canvas labels them, smallest first, and the element counts of the saved ground floor. */
 const templates = [
-  { name: 'Studio Apartment', slug: 'studio-apartment', areas: ['1.8', '4.0', '24.2'], walls: 8, doors: 3, windows: 2 },
-  { name: '1-Bedroom Apartment', slug: '1-bedroom-apartment', areas: ['5.0', '12.3', '34.8'], walls: 9, doors: 3, windows: 4 },
-  { name: '2-Bedroom House', slug: '2-bedroom-house', areas: ['7.5', '8.1', '20.0', '21.9', '22.5'], walls: 9, doors: 5, windows: 6 },
-  { name: 'Open Concept Home', slug: 'open-concept-home', areas: ['4.0', '6.0', '12.0', '12.0', '68.0'], walls: 11, doors: 5, windows: 7 },
-  { name: 'L-Shaped House', slug: 'l-shaped-house', areas: ['5.0', '5.0', '14.0', '14.0', '17.5', '21.0', '37.5'], walls: 15, doors: 8, windows: 9 },
+  { name: 'Studio Apartment', slug: 'studio-apartment', areas: ['1.8', '5.8', '28.4'], walls: 8, doors: 3, windows: 4 },
+  { name: '1-Bedroom Apartment', slug: '1-bedroom-apartment', areas: ['4.5', '6.3', '6.3', '9.0', '10.4', '18.5'], walls: 12, doors: 6, windows: 4 },
+  { name: '2-Bedroom House', slug: '2-bedroom-house', areas: ['5.2', '10.8', '12.6', '15.2', '15.2', '21.0'], walls: 9, doors: 7, windows: 9 },
+  { name: 'Open Concept Home', slug: 'open-concept-home', areas: ['2.6', '3.1', '5.1', '5.3', '8.0', '8.8', '11.4', '16.3', '30.2'], walls: 14, doors: 9, windows: 7 },
+  { name: 'L-Shaped House', slug: 'l-shaped-house', areas: ['3.5', '5.3', '5.4', '8.2', '10.6', '10.6', '15.2', '16.0', '16.2', '21.0'], walls: 15, doors: 12, windows: 10 },
+  { name: '4-Room Apartment', slug: '4-room-apartment', areas: ['5.2', '9.1', '11.4', '12.5', '16.8', '17.6', '17.6'], walls: 12, doors: 7, windows: 7 },
+  { name: '4-Room Apartment, Open', slug: '4-room-apartment-open', areas: ['3.1', '4.4', '7.5', '8.4', '9.2', '10.9', '13.2', '13.2', '17.6', '28.8'], walls: 18, doors: 10, windows: 9 },
+  { name: 'Family House', slug: 'family-house', areas: ['3.1', '3.6', '8.3', '11.8', '16.9', '37.2'], walls: 9, doors: 8, windows: 6 },
 ];
 
 test.beforeEach(async ({ page }) => {
@@ -19,7 +22,7 @@ test.beforeEach(async ({ page }) => {
     // Past the first-visit welcome: templates are chosen from the library's Templates button.
     localStorage.setItem('hasSeenWelcome', 'true');
     localStorage.setItem('o3d_tips_seen', JSON.stringify(['first-wall', 'first-furniture', 'first-3d', 'first-export', 'first-door']));
-    // Room labels as the plan canvas draws them: "Room 1 (12.0 m²)".
+    // Room labels as the plan canvas draws them: "Kitchen (12.0 m²)".
     const fill = CanvasRenderingContext2D.prototype.fillText, clear = CanvasRenderingContext2D.prototype.clearRect;
     const plan = (canvas: HTMLCanvasElement) => canvas.getAttribute('aria-label') === 'Floor plan editor canvas';
     (window as any).__roomAreas = [];
@@ -28,7 +31,7 @@ test.beforeEach(async ({ page }) => {
       return clear.apply(this, args);
     };
     CanvasRenderingContext2D.prototype.fillText = function(text, x, y, maxWidth) {
-      const area = plan(this.canvas) ? /^Room \d+ \(([\d.]+) m²\)$/.exec(text) : null;
+      const area = plan(this.canvas) ? / \(([\d.]+) m²\)$/.exec(text) : null;
       if (area) (window as any).__roomAreas.push(area[1]);
       return maxWidth === undefined ? fill.call(this, text, x, y) : fill.call(this, text, x, y, maxWidth);
     };
@@ -41,7 +44,8 @@ const settled = (page: Page) => page.evaluate(() => new Promise<void>(resolve =>
 async function openTemplate(page: Page, name: string) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Templates', exact: true }).click();
-  await page.getByRole('button', { name: new RegExp(name) }).click();
+  // "4-Room Apartment" without "4-Room Apartment, Open".
+  await page.getByRole('button', { name: new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!,)`) }).click();
   await expect(page.getByTitle('Click to rename', { exact: true })).toHaveText(name);
   await expect(page.locator('canvas[aria-label="Floor plan editor canvas"]')).toBeVisible();
 }
@@ -62,7 +66,7 @@ for (const template of templates) {
     await openTemplate(page, template.name);
     await expect.poll(() => roomAreas(page)).toEqual(template.areas);
 
-    const floor = (await downloadedProject(page)).floors[0];
+    const floor = (await downloadedProject(page)).floors.find((f: any) => f.level === 0);
     expect([floor.walls.length, floor.doors.length, floor.windows.length]).toEqual([template.walls, template.doors, template.windows]);
     // Every door and window sits on a wall of the plan, inside its length.
     const wallIds = new Set(floor.walls.map((wall: any) => wall.id));

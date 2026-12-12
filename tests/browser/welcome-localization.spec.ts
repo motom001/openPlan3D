@@ -26,9 +26,10 @@ test('Portuguese welcome recovers from invalid JSON and creates the selected tem
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar JSON', exact: true }).click();
   const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
-  // A template's plan and floor are named in the interface language when they are created.
+  // A template is made in the language it was chosen in: its name, its floor and its rooms.
   expect(saved.name).toBe('Apartamento estúdio');
   expect(saved.floors[0].name).toBe('Térreo');
+  expect(saved.floors[0].rooms.map((room: { name: string }) => room.name)).toContain('Banheiro');
   expect(saved.floors[0].walls.length).toBeGreaterThan(0);
 });
 
