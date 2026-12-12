@@ -85,12 +85,18 @@
 
 <div class="relative flex items-center gap-1" bind:this={root} data-floor-menu>
   <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
-  <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
-    class="field-sizing-content min-w-16 max-w-32 max-2xl:max-w-28 max-xl:max-w-24 max-lg:max-w-20 rounded bg-transparent hover:bg-white/10 px-1 py-1 text-xs font-semibold text-white [&>optgroup]:text-gray-800 [&_option]:text-gray-800" title={$t('floorControls.switch')}>
-    <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
-      {#each floors as fl (fl.id)}<option value={fl.id}>{fl.name}</option>{/each}
-    </optgroup>
-  </select>
+  <!-- Looks like the building step before it: plain text and one chevron, no field frame. The dark
+       mode rule for form fields in app.css is unlayered and beats utilities, hence the `!`. The list
+       always opens dark with light text, like the bar it hangs from, so its entries stay readable. -->
+  <span class="relative flex items-center">
+    <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)} data-floor-switch
+      class="field-sizing-content min-w-16 max-w-32 max-2xl:max-w-28 max-xl:max-w-24 max-lg:max-w-20 appearance-none scheme-dark cursor-pointer truncate rounded border-0! bg-transparent! hover:bg-white/10! py-1 pl-2 pr-6 text-xs font-semibold text-white! [&_optgroup]:bg-gray-800 [&_optgroup]:text-gray-400 [&_option]:bg-gray-800 [&_option]:font-normal [&_option]:text-gray-100" title={$t('floorControls.switch')}>
+      <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
+        {#each floors as fl (fl.id)}<option value={fl.id}>{fl.name}</option>{/each}
+      </optgroup>
+    </select>
+    <svg class="pointer-events-none absolute right-1.5 text-white/80" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </span>
   <button
     onclick={() => { open = !open; renaming = false; }}
     class="p-1 rounded transition-colors {open ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}"
@@ -98,7 +104,7 @@
     aria-label={$t('floorControls.options')}
     aria-expanded={open}
   >
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
   </button>
   {#if open}
     <div data-popup="menu" class="absolute left-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 w-64 z-50 max-h-[70vh] overflow-y-auto">
