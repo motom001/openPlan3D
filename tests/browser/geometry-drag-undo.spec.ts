@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 for (const interrupt of [false, true]) {
 for (const kind of ['stair','column','text','endpoint','parallel','curve','room']) {
@@ -25,7 +26,7 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
       {id:'t',text:'Drag note',x:120,y:100,fontSize:16,rotation:0,color:'#cc22cc'}];
     if (kind==='curve') floor.walls[0].curvePoint={x:300.25,y:-100};
     await page.goto('/editor');
-    await page.getByRole('button',{name:'Export',exact:true}).click();
+    await page.getByRole('button',{name:'File',exact:true}).click();
     const chooser=page.waitForEvent('filechooser');
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
     await (await chooser).setFiles({name:'drag.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plan))});
@@ -33,7 +34,7 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
     const tip=page.getByRole('button',{name:'Got it',exact:true}); await expect(tip).toBeHidden({ timeout: 15_000 });
     async function fit() {
       const frame = await page.evaluate(() => (window as any).__mapFrame ?? 0);
-      await page.getByTitle('Zoom to Fit (F)', { exact:true }).first().press('Enter');
+      await page.getByTitle('Show whole plan (F)', { exact:true }).first().press('Enter');
       await expect.poll(() => page.evaluate(() => (window as any).__mapFrame ?? 0)).toBeGreaterThan(frame);
       // Panel changes can queue a resize after the first fit frame. Use the
       // settled canvas transform before converting world coordinates to pixels.
@@ -52,9 +53,9 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
     }
     const xy = kind==='stair' ? [100,300] : kind==='column' ? [450,100] : kind==='text' ? [120,100] : kind==='room' ? [400,300] : kind==='endpoint' ? [0,0] : kind==='curve' ? [300.25,-100] : [300.25,0];
     if (['endpoint','parallel','curve'].includes(kind)) {
-      await page.getByRole('button',{name:'Save',exact:true}).press('l');
-      await page.getByRole('button',{name:'─ Wall 1',exact:true}).click();
-      await page.getByRole('button',{name:'Save',exact:true}).press('l');
+      await page.getByRole('button',{name:'Save',exact:true}).press('l'); await unfoldElementList(page);
+      await elementRow(page, 'walls', 0).click();
+      await page.getByRole('button',{name:'Save',exact:true}).press('l'); await unfoldElementList(page);
     } else {
       const p=await point(xy[0],xy[1]); await page.mouse.click(p.x,p.y);
     }
@@ -65,7 +66,7 @@ for (const kind of ['stair','column','text','endpoint','parallel','curve','room'
     if (interrupt) await page.keyboard.press('ControlOrMeta+z');
     await page.mouse.up();
     async function exported() {
-      await page.getByRole('button',{name:'Export',exact:true}).click(); const pending=page.waitForEvent('download');
+      await page.getByRole('button',{name:'File',exact:true}).click(); const pending=page.waitForEvent('download');
       await page.getByRole('button',{name:'Download JSON',exact:true}).click();
       return JSON.parse(await readFile((await (await pending).path())!,'utf8')).floors[0];
     }

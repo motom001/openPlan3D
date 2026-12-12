@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 
 async function exportFloor(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
@@ -31,16 +32,16 @@ for (const width of [1440, 390]) {
     floor.textAnnotations = [{ id: 'note', x: 100.125, y: 300.125, text: 'QA note', fontSize: 20.5, rotation: 5.125, color: '#123456' }];
     floor.backgroundImage = { dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8ioAAAAASUVORK5CYII=', position: { x: 0, y: 0 }, scale: 1, opacity: .5, rotation: 10.125, locked: true };
     await page.goto('/editor');
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles({ name: 'drafts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
+    await page.getByRole('button', { name: 'Save', exact: true }).press('l'); await unfoldElementList(page);
     async function edit(name: string, value: string) {
       const field = page.getByRole('spinbutton', { name, exact: true });
       await field.fill(value); await field.press('Tab'); return field;
     }
-    await page.getByRole('button', { name: '🌳 Person', exact: true }).click();
+    await elementRow(page, 'entourage', 'Person').click();
     for (const draft of ['', '0', '-1', '.5']) await expect(await edit('Width (cm)', draft)).toHaveValue('55.125');
     await expect(await edit('Rotation (°)', '')).toHaveValue('15.125');
     await expect(await edit('Rotation', '')).toHaveValue('10.125');
@@ -57,13 +58,13 @@ for (const width of [1440, 390]) {
     expect((await exportFloor(page)).entourage[0].width).toBe(1.27);
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     expect((await exportFloor(page)).entourage).toEqual(floor.entourage);
-    await page.getByRole('button', { name: '📦 qa-furniture', exact: true }).click();
+    await elementRow(page, 'furniture', 'qa-furniture').click();
     await expect(await edit('Rotation (degrees)', '')).toHaveValue('22.125');
-    await page.getByRole('button', { name: '🏛️ square column 1', exact: true }).click();
+    await elementRow(page, 'columns', 'square column 1').click();
     await expect(await edit('Rotation (degrees)', '')).toHaveValue('30.125');
     // Observe the actual painted text anchor so selection follows responsive canvas layout.
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-    await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+    await page.getByRole('button', { name: 'Save', exact: true }).press('l'); await unfoldElementList(page);
+    await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const point = await page.evaluate(() => (window as any).__notePoint);
     if (width < 768) {

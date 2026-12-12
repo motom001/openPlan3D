@@ -41,7 +41,13 @@ version history are saved in this browser." (See
 - **Templates** opens **Floor Plan Templates**, "Complete house layouts with
   walls, doors & windows": Studio Apartment (~30m²), 1-Bedroom Apartment
   (~50m²), 2-Bedroom House (~80m²), Open Concept Home (~100m²) and L-Shaped
-  House (~120m²). Choosing one creates a new project from it.
+  House (~120m²). Choosing one creates a new project from it. Each is a
+  home you can walk through: every room is reached through a door from the
+  front door, doors and windows sit in clear stretches of wall away from
+  corners and wall joints, and the furniture stands clear of the doorways.
+  The 2-Bedroom House has a hallway 1.2 m wide between the living room, both
+  bedrooms and the bathroom; the L-Shaped House has its garage door on the
+  outside wall and a door from the garage into the house.
 - Each card has a menu ("Project actions for …") with **Open**, **Rename**,
   **Duplicate** and **Delete**. On a desktop the menu button appears when you
   point at a card. Deleting asks: "Delete “name” and its version history from
@@ -74,22 +80,34 @@ them as copies. **Restore a library backup** also takes a project from
 
 ### The editor at a glance
 
-- **Top bar** (left to right): **Projects** (back to the library), the project
-  name (click it to rename), the floor selector with **Add Floor** (+),
-  **Undo** / **Redo**, **Snap to Grid**, **Select mode (V)** / **Pan mode (H)**,
-  **Toggle Furniture**, **Plan** / **Elevation**, **2D** / **3D**,
-  **Version History**, **Area Summary**, **Settings**, the **Export** menu, the
-  save status ("Saved ✓", "Saving…" or "Unsaved •") and **Save**.
+- **Top bar**, sorted by task from left to right. *Where you are:* **Projects**
+  (back to the library), the project name (click it to rename), the floor
+  selector with **Add Floor** (+), **2D** / **3D**, the **Look / Edit** switch
+  (see [Look and Edit](#look-and-edit)) and **Plan** / **Elevation**.
+  *Tools:* **Undo**, the small arrow beside it that opens **Undo History**,
+  **Redo**, **Select mode (V)** / **Pan mode (H)**, **Snap to Grid** with the
+  snap step beside it, **Toggle Furniture** and **Element List (L)**. *File:*
+  the **File** menu (open, back up, print and export), **Save**, **Version
+  History** and **Area Summary**, then **Settings** and **Keyboard Shortcuts**
+  (**?**). The save state is the grey text at the right end: "Saving…",
+  "Unsaved •" or "Saved ✓" with the time of the last save. It is not a
+  button, and it turns to a warning colour ("Not saved") only when a save
+  failed. Between 1280 and 1600 px wide some labels are shown as icons only;
+  their names are in the tooltips.
 - **Left sidebar** with three tabs: **Build** (tools, stairs, columns, text,
   dimensions, measure, import, doors and windows), **Rooms** (room presets and
   templates) and **Objects** (furniture catalog, your own 3D models, 2D
   entourage symbols).
 - **Canvas** in the middle. An empty project shows "Start building your floor
-  plan — Draw walls with W or drag items from the sidebar". The status bar
-  under the canvas counts rooms, walls, doors, windows and objects, shows
-  "Zoom: …%", and has the **Fit**, **Grid**, **Snap**, **Furniture**,
-  **Layers**, **Rulers** and **Map** toggles plus zoom buttons (**Zoom out**,
-  **Zoom to 100%**, **Zoom in**, **Zoom to fit**, **Fit selection**).
+  plan — Draw walls with W or drag items from the sidebar". At the bottom
+  right, one box states what the plan contains (rooms and their area, the
+  number of elements on the floor, how many are selected, then walls, doors,
+  windows and objects where there is room; a phone shows the total only) and
+  a second box has the switches for what the canvas shows: **Grid**,
+  **Rulers** and **Map**. Showing and hiding by kind is in the **Element
+  List** (**L**). Zoom is at the bottom left only:
+  **Zoom out**, **Zoom to 100%** (it shows the current zoom), **Zoom in**,
+  **Show whole plan** and, while something is selected, **Show selection**.
 - **Properties** panel on the right. It appears when something is selected and
   shows the settings for that wall, door, window, room, furniture item, stair,
   column, text note, symbol or background image. It closes again when nothing
@@ -98,20 +116,73 @@ them as copies. **Restore a library backup** also takes a project from
   Click the tab to keep the panel open: with nothing selected it then says
   "Nothing is selected" and what to click, and the arrow at its top right
   hides it again. The choice is remembered in this browser.
-- **Round buttons at the bottom left**: **?** (Keyboard Shortcuts), **Layers
-  Panel (L)** and **Undo History**.
 - **Command Palette**: press Ctrl+K or `/` and type to "Search furniture,
   tools, actions…".
 - **Phones and small windows**: the sidebar becomes a drawer opened with the
   blue tools button at the bottom left, and the top bar folds secondary items
-  into a **More** menu (floors, Zoom In / Zoom Out / Reset Zoom, Pan Mode, Snap
-  to Grid, Show Furniture, Layers, Elevation View, Undo History, Version
-  History, Area Summary, Settings, User guide). On a touch screen, drag with one finger to
+  into a **More** menu (floors, Pan Mode, Snap to Grid and the snap step, Show
+  Furniture, Element List, Elevation View, Undo History on a phone, Version History,
+  Area Summary, Settings, Keyboard Shortcuts, User guide). Zoom is not in the
+  menu: the zoom control is on the canvas at every size. On a touch screen, drag with one finger to
   use the current tool, use two fingers to pinch-zoom and pan, and double-tap
   where the guide says double-click.
 
 Short one-time tips appear the first time you draw a wall, place a door or
 furniture, open 3D or export ("Got it" dismisses them).
+
+### Look and Edit
+
+The round switch right after **2D** / **3D** in the top bar has two states. It
+is in the bar at every window size, phones included.
+
+- **Edit** (a pencil): everything in this guide works. This is how the editor
+  opens on a computer.
+- **Look** (an eye on yellow): you can move around the plan and read it, and
+  nothing on it can be changed. Use it to show a plan on a tablet on the wall
+  or on a phone, where a finger that wants to move the view would otherwise
+  move a wall.
+
+In **Look**:
+
+- **2D:** drag with one finger or the mouse to move the view; pinch or use the
+  wheel to zoom. A tap or click selects a wall, door, window, object or room,
+  and **Properties** shows its details with every field switched off. The
+  selected element is highlighted without its drag handles. Nothing can be
+  dragged, drawn, placed, pasted or deleted, double-click opens no editor and
+  right-click opens no menu.
+- The **Build**, **Rooms** and **Objects** sidebar and the blue tools button
+  are hidden. **Undo** and **Redo** are switched off, and **Select mode** /
+  **Pan mode** shows Pan.
+- **3D:** orbit, zoom, top-down view, walkthrough, the interior camera and
+  screenshots work. **Edit Mode** is not offered.
+- The keys that change the plan do nothing: **W**, **D**, **T**, **M**, **N**,
+  **R**, **Delete**, the arrow keys, **Ctrl+V**, **Ctrl+Shift+V**, **Ctrl+L**,
+  **Ctrl+G**, **Ctrl+Z** and **Ctrl+Y**. The keys for the view still work
+  (**Tab**, **F**, **G**, **L**, **+** / **−**, **Esc**, **Ctrl+S**).
+- Still available: **2D** / **3D**, switching floors, zoom, show and hide by
+  kind, **Plan** / **Elevation**, the whole **File** menu (open, back up, print
+  and export), **Area Summary** and **Settings**.
+- **Version History** lists the versions, but **Restore** and **Clear all
+  versions** are switched off: restoring would replace this plan.
+- In **Settings → Project** the project name, description, floor heights and
+  north direction are switched off; they belong to the plan. The other
+  settings (units, dimensions, appearance, language) work.
+- Opening another project, **New Project** and importing a file as a new
+  project are allowed: they open a different plan and leave this one as it
+  is. Adding a scan to the open plan is not.
+- Nothing is saved while you look: an edit that is refused does not mark the
+  plan as unsaved.
+- If something tries to change the plan anyway (a command from the Command
+  Palette, a button in the Element List), nothing changes and a short message
+  says "Look is on, so nothing was changed." with an **Enable editing** button.
+
+**Which one you start in.** A phone or tablet (a touch screen without a mouse)
+opens in **Look** and shows a short message once, with **Enable editing** and
+**Keep looking**. A computer opens in **Edit**. After you have chosen, the
+editor remembers your choice in this browser and opens that way every time, so
+a tablet you always edit on does not ask again. The choice is kept per browser,
+not per project. An editor embedded in another site does not remember it: each
+visit there starts from what suits the device.
 
 ## 2. Drawing walls
 
@@ -139,9 +210,53 @@ Useful while drawing:
   [Automatic dimensions](#automatic-dimensions)).
 - **Snapping.** Endpoints snap to nearby wall ends and walls. The top-bar
   **Snap to Grid** button turns all snapping (grid, angle and magnetic) on or
-  off. The **Snap** button in the status bar (**S**) switches between the
-  25 cm grid and a finer step; while Snap to Grid is off it reads **Snap off**.
+  off. The step beside it (**S**) switches between the 25 cm grid and a finer
+  step; while Snap to Grid is off it reads **Off**.
   **G** shows or hides the grid.
+
+### Drawing and placing with the keyboard
+
+Everything above can be done without a mouse. Try it: press **W**, move with
+the arrow keys, press **Enter**, type `320`, press **Enter**.
+
+- **The cursor.** While a drawing or placing tool is active (walls, doors,
+  windows, an object, stairs, a column or a symbol chosen for placing, text,
+  measure, dimension), the first arrow key shows a crosshair at the centre of
+  the view. Further arrow keys move it by the snap step (25 cm, or 10 cm with
+  the finer step or with Snap to Grid off). **Shift** moves it 1 m. **Alt**
+  moves it 1 cm (half an inch in feet and inches) and places exactly there,
+  without snapping. The view scrolls to keep the cursor on screen.
+- **Enter** does what a click at the cursor would do: it starts
+  a wall, sets the next corner, places the door, window or object, or sets a
+  measuring point. The cursor snaps to wall ends and walls as the mouse does.
+- **Typed length.** After Enter has started a wall, type a length and press
+  Enter, as with the mouse. The wall runs toward the cursor; if the cursor has
+  not left the starting point, it runs in the direction of the last arrow key
+  you pressed.
+- **Escape** ends the wall chain and keeps the tool; a second Escape leaves the
+  tool. (With the mouse, one Escape still does both.)
+- **Doors and windows.** With the door or window tool the cursor sits on a
+  wall. Arrow keys along the wall slide it; an arrow across the wall, or past
+  the last place a door can go, moves it to the next wall in that direction.
+- **Objects.** Choose the object in the Objects panel with Enter, press **F6**
+  to move focus to the plan, then place it with the arrow keys and Enter.
+- **Mouse and keyboard together.** Moving the mouse hides the cursor. The next
+  arrow key shows it again where it last stood (at the centre of the view if
+  that place is no longer on screen); that first press does not move it.
+- **Arrow keys with no tool** move the selection, as before (see
+  [Keyboard shortcuts](#15-keyboard-shortcuts)).
+- **Reaching the plan.** **F6** moves focus to the plan from anywhere. An arrow
+  key pressed with a tool active does too, except in a text field or in a list
+  that uses the arrows itself (the object list, menus). The plan is also in
+  the Tab order, but on the page itself or on the plan **Tab** is the 2D / 3D
+  shortcut, so Tab only moves on from buttons and fields.
+
+**Screen readers.** The editor announces what changes: an element added
+("Wall added, 3.2 m", "Door added to wall", "Sofa added") or deleted, a move
+with the arrow keys, Undo and Redo with the name of the step, the tool, the
+floor and the selection, and the cursor's position as it moves ("x 50 cm,
+y 25 cm", with "on wall" or "at corner" when it snapped; for doors and
+windows, how far along the wall it is). Dragging and saving are not announced.
 
 ### Editing walls
 
@@ -182,6 +297,20 @@ On the canvas, with a wall selected:
   through a door or window: "Choose a split point outside doors and windows.
   Splitting through an opening would change its geometry."
 - **Delete:** Delete/Backspace, or right-click → **Delete Wall**.
+- **Lock a wall:** select it and press **Ctrl+L**, use right-click → **Lock**,
+  or the padlock button beside "Wall Properties". With several walls selected,
+  Ctrl+L locks them all. A locked wall shows a small padlock on the plan and
+  cannot be moved, stretched, resized with the Length field, curved, split,
+  rotated, aligned or deleted; its thickness is fixed too. If you try, a short
+  notice says "This wall is locked. Unlock it (Ctrl+L) to move, resize or
+  delete it." Colours, materials, heights and notes can still be changed, and
+  doors and windows can be added to it, moved along it and removed. When you
+  move a wall that shares a corner with a locked wall, the locked wall stays
+  and the moved wall lets go of that corner. The same three places unlock it.
+- **Lock all outer walls of this floor** (and **Unlock all outer walls of this
+  floor**) is in the command palette (Ctrl+K), in the right-click menu of a
+  wall, a room or the empty canvas, and in Wall Properties. Use it once the outline of the building is right, so that work
+  on the inside cannot shift it. The padlocks are not printed or exported.
 
 ### Elevation view
 
@@ -213,8 +342,37 @@ bar count updates as you draw. A room gets a label with its name and area.
   excludes it from floor area" (for stairwells and double-height spaces).
 - **Area** is shown in the panel. Drag the label to move it; right-click →
   **Reset Label Position** puts it back.
+- **Width** and **Depth** appear when the room is a rectangle (four square
+  corners, at any angle; walls of neighbouring rooms may end on its sides).
+  Type a new size and press Enter or leave the field: the side away from the
+  **Fixed corner** moves with its wall, the opposite side stays where it is,
+  and the walls in between stretch or shrink so the corners stay joined. With
+  **Top left** fixed (the default) a new width moves the right side and a new
+  depth moves the bottom side; choose **Top right**, **Bottom left** or
+  **Bottom right** to move the other sides. For a room drawn at an angle,
+  width is the direction of the sides nearer to left–right on the plan, and
+  left, right, top and bottom are along the room's own sides. Enter cm (or
+  inches), or include a unit such as `4.2 m`; a decimal comma works (`4,2 m`).
+  With **Measure walls** set to **Centerline** the fields are labelled
+  **Width, centerline** and **Depth, centerline** and measure between the wall
+  centre lines; set to **Edge to edge** they are **Width, edge to edge** and
+  **Depth, edge to edge**: the clear size between the wall faces, the numbers
+  the room's dimension label shows. A room next door that shares the moved
+  wall changes with it, walls that end on the moved wall stay attached, and
+  doors and windows keep their relative positions on a stretched wall. Each
+  change is one Undo step and is confirmed in the panel ("Room is now 4.2 m ×
+  3.1 m."). A size below 1 cm, or one that would collapse a neighbouring wall
+  or leave the room open, is refused with a message and nothing moves. Rooms
+  of other shapes do not show the fields.
 - Right-click → **Delete Room** removes the room and the walls that belong only
   to that room; walls shared with a neighbouring room stay.
+- **Move a room:** press inside it and drag. A click that slips a few pixels
+  only selects the room; it starts to move after the pointer has travelled 8
+  pixels (16 with a finger). Afterwards a notice such as "Room moved 3.00 m"
+  appears with an **Undo** button. The same notice follows a drag of several
+  selected walls. A room with a locked wall does not move and cannot be
+  deleted: "A wall of this room is locked, so the room stays as it is. Unlock
+  the wall first."
 
 **Area Summary** (top bar) lists **Interior area** ("Interior area excludes
 wall footprints. The totals and room breakdown below use wall centerlines."),
@@ -245,6 +403,20 @@ Bay 200×150cm).
 - **Door Properties**: Width, Height, Distance from A, Distance from B, Type,
   Hinge Side (Left / Right), Opens (Inward / Outward) and "Doorway (no door)".
   **Window Properties**: Width, Height, Sill Height, Distance from A / B, Type.
+  **Distance from A** and **Distance from B** run from the middle of the door
+  or window to the two ends of its wall (A is where the wall starts). With
+  **Measure walls** set to **Edge to edge** they are labelled **Distance from
+  A, edge to edge** and **Distance from B, edge to edge** and read as a tape
+  measure does: from the edge of the door or window to the face of the nearest
+  wall that meets its wall on that side — at a corner, or a partition joining
+  or crossing the wall part-way along, on either face — or to the end of the
+  wall where nothing meets it. A 92 cm door in a room 2.88 m wide inside reads
+  1 m and 96 cm. Type a distance to put the door or window exactly that far
+  from the wall face; it stays between the two walls it is between, so a
+  distance that does not fit there is not taken. The blue labels shown on the
+  plan while a door or window is selected give the same two numbers. Other
+  doors and windows are not counted as obstacles, and on a curved wall the
+  distances stay as in Centerline.
 - With a door selected, a small toolbar offers **Flip swing direction
   (left/right)** and **Flip opening side (inward/outward)**, plus Duplicate and
   Delete.
@@ -288,8 +460,8 @@ Bay 200×150cm).
   for basements. Wall heights and other floors stay unchanged. Defaults are 300
   cm apart.") and "slab thickness (cm)" ("Extends below the floor surface in
   enclosed rooms.").
-- The status bar's **Layers** popover can show **Floor Below** as a ghost
-  while you draw the floor above.
+- **Floor Below** under **Also show** in the **Element List** (**L**) shows the
+  floor below as a ghost while you draw the floor above.
 - In 3D, **Show All Floors Stacked** / **Active Floor Only** switches between
   the whole building and one floor.
 - Every 2D export (PNG, SVG, DXF, PDF, print) covers the **active floor only**.
@@ -343,8 +515,8 @@ picks one (in the box, the first result) and **Esc** clears the search.
   Fabric, Leather, Glass, Plastic, Stone, Ceramic, or "Original materials").
   "Color tints the 3D model; materials adjust its finish. Reset to defaults
   restores the original appearance."
-- **Toggle Furniture** in the top bar (or **Furniture** in the status bar)
-  hides all furniture so you can work on walls.
+- **Toggle Furniture** in the top bar (the same switch as the **Furniture**
+  checkbox in the **Element List**) hides all furniture so you can work on walls.
 
 ### Selecting several things
 
@@ -357,6 +529,19 @@ picks one (in the box, the first result) and **Esc** clears the search.
 - With two or more items selected, an alignment bar appears: **Align Left**,
   **Center Horizontal**, **Align Right**, **Align Top**, **Center Vertical**,
   **Align Bottom**, **Distribute Horizontally**, **Distribute Vertically**.
+- The **arrow keys** move the selection 1 cm, or 10 cm with **Shift** (1/2 inch
+  and 6 inches when the project is in feet and inches). The step is exact: grid,
+  wall and object snapping do not apply. Everything you can drag moves this
+  way — furniture, symbols, stairs, columns, notes, measurements, dimensions,
+  guides, walls, a selected room, and several things at once. A wall takes the
+  corners joined to it along, as when you drag it, and a step that would shrink
+  a joined wall to nothing is refused. A door or window slides along its wall:
+  on a wall that runs across the screen use **←** / **→**, on one that runs up
+  the screen use **↑** / **↓**; the other two keys leave it where it is, and it
+  stops a tenth of the wall's length from each end, as when dragged. Locked
+  items stay put. Each press is one Undo step; holding a key repeats and is one
+  step in all. The arrows keep their usual job in text fields, menus, dialogs
+  and the Objects tab, and with **Ctrl**, **Cmd** or **Alt** held.
 - **Ctrl+C** / **Ctrl+V** copy and paste the selection; **Delete** removes it.
   On the floor it was copied from, each paste lands 30 cm further down and to
   the right, and a door or window copied by itself goes a tenth of the way
@@ -454,13 +639,18 @@ between adjoining wall faces"); the PNG, SVG, DXF and PDF exports print wall
 lengths the same way, and a curved wall always shows its centreline length.
 The clear span leaves out half the thickness of each wall that meets the wall
 at a corner, at either end: a 4 m wall between two 15 cm walls reads 3.85 m.
+Room areas follow the same setting: with **Edge to edge** a room's area is the
+floor between its wall faces, so four 2 m walls enclose 4 m²; with
+**Centerline** it is measured to the middle of the walls. The area appears on
+the room label, in the room's properties, the area summary, the 3D label and
+the exports.
 A wall's **Length** in Wall Properties, the label while drawing it, a typed
 length and the wall's elevation all state the same number as its dimension
 line. A wall that ends against the middle of another wall (a T-junction) is
 still measured to that wall's centre line, and the **Wall Length** total in
 the area summary stays a centreline total. Walls are always drawn centred on
 the line you click.
-In the status bar's **Layers** popover, **Automatic dimensions** is the same
+Under **Also show** in the **Element List** (**L**), **Automatic dimensions** is the same
 switch as **Settings → Dimensions → Dimensions**, and **Room Labels** hides room
 names and areas until you turn it back on. The exports follow these switches:
 with automatic dimensions or **External Dimensions** off, the PNG, SVG, DXF
@@ -484,28 +674,89 @@ measurement line with its distance. Select and press Delete to remove it.
 type, and press Enter (Escape cancels). Double-click a note to edit it; the
 **Text Annotation** panel sets **Text** and **Font Size**.
 
+### North arrow
+
+A project has one north direction, for all of its floors. Until you set it,
+nothing is drawn and nothing changes.
+
+- **Settings → Project → North arrow**: tick **Show north arrow on the plan**
+  and type the **North direction (°)**: degrees clockwise from the top of the
+  plan, so 0 means north is up, 90 means north is to the right and 180 means
+  north is down. The two round-arrow buttons turn it 15° at a time.
+- The arrow (a circle with a pointer and an "N") appears beside the top right
+  corner of the plan on every floor. Click it with the Select tool to select
+  it: **Properties** then shows the same controls. Drag it to place it
+  somewhere else (the place is then the same on every floor), and drag its
+  round handle to turn it: north follows the pointer in whole degrees, and in
+  15° steps while **Shift** is held. **Return to automatic position** puts it
+  back beside the plan.
+- **Delete** on the selected arrow, or clearing the tick box, hides the arrow
+  and keeps the direction. **Remove north direction** forgets it.
+- The arrow belongs to the **Text notes** layer: hiding that layer hides it on
+  screen, in Print Layout and in the PNG, SVG, PDF and DXF exports (in DXF it
+  is on its own `NORTH` layer). It is 60 cm across on the plan, so it prints
+  6 mm wide at 1:100 and 12 mm at 1:50.
+- Every change is one Undo step. North is saved with the project, in its JSON
+  file and in the project package; the iPhone app and the other planners do
+  not read it. The 3D view's sun does not follow it yet.
+
 ### Guides, rulers, grid and map
 
-- **Rulers** (status bar) shows rulers; double-click a ruler to add a
+- **Rulers** (bottom right) shows rulers; double-click a ruler to add a
   horizontal or vertical guide. Guides can be dragged and deleted.
-- **Grid** (**G**) shows the grid. **Snap** (**S**) switches the snap step
-  between the 25 cm grid and 10 cm and shows the step in use (9.8" or 3.9"
-  in feet and inches); **Snap to Grid** in the top bar turns snapping off.
-  While it is off, Snap reads **Snap off**, and **S** still picks the step
-  used once snapping is back on.
+- **Grid** (**G**) shows the grid. Snapping is set in the top bar only:
+  **Snap to Grid** turns it on or off, and the step beside it (**S**) switches
+  between the 25 cm grid and 10 cm and shows the step in use (9.8" or 3.9" in
+  feet and inches). While snapping is off the step reads **Off**, and **S**
+  still picks the step used once snapping is back on.
 - **Map** shows a mini-map of the whole floor for large plans.
-- Zoom with the mouse wheel or pinch; **F** fits the whole plan, **Shift+F**
-  fits the selection. Pan with **Space+drag**, the middle mouse button, **Pan
+- Zoom with the mouse wheel or pinch; **F** (**Show whole plan**) fits the
+  whole plan, **Shift+F** (**Show selection**) fits the selection. Pan with **Space+drag**, the middle mouse button, **Pan
   mode (H)**, or Shift+drag on empty canvas.
+- While **Pan mode** is on, a click on the plan only moves the view. Choosing
+  anything to draw or place (a tool, a door or window type, stairs, a column,
+  an object or symbol, **Fit to Plan**, a wall for the elevation view) switches
+  it off, so the next click does what you chose. Switching Pan mode on while
+  something is picked only pauses it: the **Select mode** button in the top bar
+  takes it up again.
 
-### Layers panel
+### Element List
 
-**L** (or the 🗂 button) opens **Layers**: every element on the floor grouped
-as Walls, Doors, Windows, Furniture, Entourage, Stairs, Columns, Guides,
-Measurements, Annotations, Text notes and Rooms. Each group can be hidden or
-shown, and clicking an entry selects it on the canvas — useful for small or
-overlapping items. A hidden group is also left out of Print Layout and the 2D
-exports (see [section 11](#what-the-2d-exports-show)).
+**L** (or **Element List** in the top bar, or in the **More** menu on a narrow
+window) opens the **Element List**, the one list of what is on the floor. It
+replaces the separate **Layers** popover that used to be at the bottom right.
+
+- **Groups.** Walls, Doors, Windows, Furniture, Stairs, Columns, Guides,
+  Measurements, Annotations (the Dimension tool's lines) and Text notes, each
+  with its number of elements; Entourage when the floor has symbols; and
+  Rooms. The list opens with every group folded. Click a group's name to
+  unfold it; the button with two arrows at the top unfolds or folds them all.
+  What you unfolded stays unfolded while the editor is open, also after you
+  close the list with **✕** or **L**.
+- **Show and hide.** The checkbox in front of a group shows or hides that
+  kind of element on the plan. A hidden group is struck through and marked
+  "hidden", and it is also left out of Print Layout and the 2D exports (see
+  [section 11](#what-the-2d-exports-show)). **Toggle Furniture** in the top
+  bar and **Show Furniture** in the More menu are the same switch as the
+  Furniture checkbox.
+- **Also show**, at the bottom of the list, has what is not a group of
+  elements: **Room Labels** (room names and areas), **Automatic dimensions**
+  (the same switch as **Settings → Dimensions → Dimensions**) and **Floor
+  Below**.
+- **Names say what and where.** With rooms on the plan, a door reads "Door,
+  Kitchen – Hall" (the rooms on its two sides) or "Door, Kitchen – outside", a
+  window "Window, Bedroom", furniture "Sofa, Living room", a wall between two
+  rooms "Wall, Kitchen – Hall" and a wall of one room "Wall, Kitchen, 3.2 m".
+  Elements that would read the same are numbered ("Armchair 1, Kitchen").
+  An element that is in no room keeps its plain name ("Wall 3", "Sofa").
+  Rename a room and the names follow. Screen readers hear the same name when
+  an element is selected in 2D.
+- **Selecting.** Clicking an entry selects it on the canvas — useful for
+  small or overlapping items. Selecting an entry of a hidden group shows the
+  group again. The group that holds the selected element is underlined.
+
+Show and hide is a setting of the view, not of the plan: it is not saved with
+the project, and reopening the editor shows everything again.
 
 ## 8. 3D view and walkthrough
 
@@ -565,8 +816,8 @@ The **Settings** dialog (gear icon in the top bar, or Settings in the More
 menu) has four tabs:
 
 - **Project**: **Project Name**, **Description** (printed in the PDF title
-  block) and **Floor elevations** (see section 5). These are saved with the
-  project.
+  block), **Floor elevations** (see section 5) and **North arrow** (see
+  [section 7](#north-arrow)). These are saved with the project.
 - **Dimensions**: **Wall snapping**; **Metrics unit** — **m, cm** or
   **ft, inch**; **Measure walls** — **Centerline** or **Edge to edge**; the
   **Dimensions**, **External Dimensions**, **Internal Dimensions**, **Extension
@@ -578,9 +829,19 @@ menu) has four tabs:
   leave the wall lengths out (see [section 11](#what-the-2d-exports-show)).
 - **Appearance**: **Language** (English, Português, Deutsch, Français,
   Español, 日本語, 한국어, 简体中文) and **Theme** (Light, Dark, System). The
-  language is remembered in this browser. A new floor is named in the language
-  shown when it is created ("Ground Floor", "Erdgeschoss", "1階"); changing
-  the language later does not rename floors, rooms or projects. **System** follows your device and is the default. The dark
+  language is remembered in this browser. Names the editor makes up are written
+  in the language shown at that moment: a new plan ("Untitled Project",
+  "Unbenanntes Projekt"), a plan started from a template and its floor, a new
+  floor ("Ground Floor", "Erdgeschoss", "1階"), a room named by choosing its
+  **Room Type** ("Kitchen", "Küche"), a copy ("Plan (Copy)", "Plan (Kopie)")
+  and the floors and typed rooms of a scan that carries no names. Changing the
+  language later renames nothing that is stored: floors, plans and rooms you
+  named or changed keep their names, also after a reload and in files you
+  export. A room nobody has named or changed is not stored; its label
+  ("Room 1", "Raum 1") follows the language until you rename the room or change
+  one of its properties. A file that has no floor names opens with the English
+  ones in every language. The small stack and number beside the floor switcher
+  is the number of floors (its tooltip spells it out). **System** follows your device and is the default. The dark
   theme covers the whole editor, including the plan canvas, rulers, mini-map
   and elevation view: walls, symbols and labels are drawn light on a dark
   background. Colours you chose are not changed in the project; one that would
@@ -604,8 +865,12 @@ wall **Length** field accepts values such as `5'6"`, `12"` or `2.5 m`.
 ### Autosave
 
 Every change is saved to the browser about one second after you stop editing.
-The top bar shows **Unsaved •**, **Saving…**, then **Saved ✓**; hovering the
-status shows "Last saved: …". **Save** (or **Ctrl+S**) saves immediately. The
+The grey text at the right end of the top bar shows **Unsaved •**,
+**Saving…**, then **Saved ✓** with the time of the save; hovering it shows
+"Last saved: …". You do not need to press anything. **Save** (or **Ctrl+S**)
+saves at once and also keeps a version in **Version History**; the button is
+plain while autosave works and takes a warning colour, with **Not saved** at
+the right end and a message under the bar, when a save failed. The
 editor also saves when you switch tabs, go back to **Projects** or close the
 window.
 
@@ -665,12 +930,13 @@ has changed since the last snapshot ("Versions are saved automatically every 5
 minutes."), a "Manual save" when you press Ctrl+S, and a "Before restore" copy
 of the version you are replacing whenever you restore one. **Restore** loads a
 snapshot ("Restore this version? The current version is kept in Version
-History."), and **Clear all versions** deletes them. If the history cannot be read, the dialog
+History."), and **Clear all versions** deletes them. Both are switched off in
+**Look** (see [Look and Edit](#look-and-edit)). If the history cannot be read, the dialog
 offers **Download version backup** (`openplan3d-version-history-backup.json`).
 
 Version history is separate from **Undo** / **Redo** (Ctrl+Z / Ctrl+Y), which
-keeps up to 50 steps for the current session; the **Undo History** panel lists
-them by name ("Added wall", "Moved furniture", …).
+keeps up to 50 steps for the current session; the **Undo History** panel (the
+small arrow beside **Undo**) lists them by name ("Added wall", "Moved furniture", …).
 
 ### Library backups
 
@@ -703,11 +969,37 @@ When a new release is deployed you may see "An app update is ready. Reload to
 use the latest version. Your project will be saved first." — choose **Save and
 reload**.
 
+### The editor inside another site
+
+Someone who runs their own copy of OpenPlan3D can show the editor inside
+another site of theirs (app.openplan3d.com cannot be used this way). The plan
+then comes from that site and goes back to it:
+
+- The editor opens with "Waiting for the plan…" until the site hands one in.
+- Your changes are saved in the browser and sent to the site after each save.
+  **Done** hands the plan back; the site decides what happens next.
+- There is no project library, no **Projects** link, and nothing that opens
+  another project or sends the plan elsewhere (New Project, Import JSON, Import
+  project package, Share with Assistant, AI images, Open in another planner).
+  Drawing, 3D, Version History, Settings, Print and the downloads work as
+  usual.
+- If the site named the plan, the name cannot be changed in the editor.
+- When the site sends a plan that differs from what this browser last saved,
+  the site's plan is shown and yours is kept in **Version History** as "Before
+  load from host".
+- Language, theme and other settings you change there last until the page is
+  closed.
+
+For people who run such a copy: [embed mode](embedding-v1.md).
+
 ## 11. Exporting and downloads
 
-### The Export menu
+### The File menu
 
-The **Export** button in the top bar opens:
+The **File** button in the top bar opens one menu in four parts: **Open**
+(**New Project**, **Import JSON**, **Import project package**), **Back up**
+(**Download JSON**, **Download project package**), **Print and export**, and
+the other planners and **Share with Assistant…**. Its downloads are:
 
 | Menu item | File you get | What it contains |
 | --- | --- | --- |
@@ -747,7 +1039,7 @@ Export as SVG, PNG or PDF instead." (or "A DWG …").
 
 ### Printing to scale (Print Layout)
 
-**Export → Print Layout** (or Ctrl+P) opens **Print Preview**:
+**File → Print Layout** (or Ctrl+P) opens **Print Preview**:
 
 - **Page:** Letter or A4. **Orientation:** Landscape or Portrait.
 - **Scale:** **Fit to page**, 1:25, 1:50, 1:100 or 1:200. If the plan does not
@@ -777,7 +1069,7 @@ Greek, Cyrillic and others, in labels or in your own names) is drawn with your
 device's fonts and placed as an image: it prints correctly but cannot be
 selected or searched in the PDF. The 3D
 page is only possible while the 3D view is open: switch to **3D**, wait for
-it to render, then choose **Export → Export as PDF**. Exporting from 2D gives
+it to render, then choose **File → Export as PDF**. Exporting from 2D gives
 "PDF exported without the 3D view — The floor plan was exported. Reopen the 3D
 view and try again to include it." It is not printed to a fixed scale; use
 **Print Layout** for that.
@@ -792,12 +1084,12 @@ lengths. Everything that shows by default is exported by default.
 
 | On screen | Left out of the exports while it is off |
 | --- | --- |
-| **Settings → Dimensions → Dimensions**, or **Automatic dimensions** in the status bar's **Layers** popover (the same switch) | Automatic wall lengths, and the room width × depth that Print Layout prints with **Internal Dimensions** on |
+| **Settings → Dimensions → Dimensions**, or **Automatic dimensions** under **Also show** in the **Element List** (**L**) (the same switch) | Automatic wall lengths, and the room width × depth that Print Layout prints with **Internal Dimensions** on |
 | **Settings → Dimensions → External Dimensions** | Automatic wall lengths |
 | **Settings → Dimensions → Internal Dimensions** (off by default) | Room width × depth, which only Print Layout prints |
-| A group in **Layers** (**L**), or its checkbox in the status bar's **Layers** popover: Walls, Doors, Windows, Furniture, Entourage, Stairs, Columns, Measurements, Annotations (**Dimensions** in the popover: the Dimension tool's lines), Text notes | That group. Hidden walls take their lengths with them, but rooms stay filled because they are traced from the walls |
-| **Room Labels** in the status bar's **Layers** popover | Room names and areas |
-| **Furniture** in the status bar, **Toggle Furniture** in the top bar or **Show Furniture** in the **More** menu | Furniture (the same switch as the Furniture group) |
+| The checkbox of a group in the **Element List** (**L**): Walls, Doors, Windows, Furniture, Entourage, Stairs, Columns, Measurements, Annotations (the Dimension tool's lines), Text notes | That group; the north arrow goes with Text notes. Hidden walls take their lengths with them, but rooms stay filled because they are traced from the walls |
+| **Room Labels** under **Also show** in the **Element List** (**L**) | Room names and areas |
+| **Toggle Furniture** in the top bar or **Show Furniture** in the **More** menu | Furniture (the same switch as the Furniture group) |
 
 The grid, guides, rulers, mini-map, selection handles, the distances shown
 while a door, window or furniture item is selected, and the Floor Below ghost
@@ -805,16 +1097,16 @@ are never exported; **Extension Lines**, **Object Distance** and **Line Color**
 only change the screen. The PDF's Room Schedule and summary always cover the
 whole floor. If every item on the active floor is hidden, the export says
 "Everything on the active floor is on a hidden layer. Exports show only what
-the 2D plan shows: turn the layers back on under Layers and export again."
+the 2D plan shows: turn the layers back on in the Element List and export again."
 instead of saving an empty file, and Print Preview says "Everything on this
-floor is on a hidden layer. Turn its layers back on under Layers to print it."
+floor is on a hidden layer. Turn its layers back on in the Element List to print it."
 **Export 3D as PNG** shows the 3D view, which has no labels, notes or
 dimensions. JSON files, project packages and interchange files always contain
 everything.
 
 ### 3D images
 
-- **Export → Export 3D as PNG** gives `<project>-3d.png` from the main view.
+- **File → Export 3D as PNG** gives `<project>-3d.png` from the main view.
 - In 3D, **Save 3D Screenshot** gives `floorplan-3d.png`; the **Interior
   Camera**'s **Capture 1920×1080** gives `<project>-interior-photo.png`.
 - If the capture fails ("The 3D view could not be captured. Reopen the 3D
@@ -831,7 +1123,7 @@ everything.
   OpenPlan3D iPhone app or another browser. It carries the plan, photos,
   custom models and any original iPhone data that was retained from an import,
   even when the web editor does not display it. Import it with **Import
-  project package** on the library page or in the editor's Export menu. The
+  project package** on the library page or in the editor's File menu. The
   format is described in
   [project-package-v1.md](project-package-v1.md).
 - **Download library backup** — every project in this browser plus version
@@ -847,7 +1139,7 @@ from OpenPlan3D.").
 OpenLandscape3D (<https://openlandscape3d.com>), OpenKitchen3D
 (<https://openkitchen3d.com>) and OpenCatio3D (<https://opencatio3d.com>) are
 free web planners from the same makers that read and write the same plan
-file. Under the **Other planners** caption of the Export menu:
+file. Under the **Other planners** caption of the File menu:
 
 - **Open in OpenLandscape3D**, **Open in OpenKitchen3D** and **Open in
   OpenCatio3D** open that planner in a new tab with your plan already loaded:
@@ -935,9 +1227,9 @@ project, the copy is named "… (Imported copy)". The one exception is **Add to
 this plan** in the Import RoomPlan dialog, which stitches a scan into the open
 project (below).
 
-### Import JSON (Export menu)
+### Import JSON (File menu)
 
-**Export → Import JSON** accepts:
+**File → Import JSON** accepts:
 
 - a web project `.json` from **Download JSON** (or from a JSON backup);
 - an "Export Editable Plan (JSON)" file from the OpenPlan3D iPhone app;
@@ -1012,7 +1304,7 @@ Those planners export "OpenPlan3D JSON" — the interchange file described in
 section 11 — and OpenLandscape3D and OpenCatio3D also have an **Open in
 OpenPlan3D** button that opens this editor directly with the design (you see
 "Importing capture from iOS app…", then a new project), falling back to a file
-download when the link cannot be made. Open a downloaded file with **Export →
+download when the link cannot be made. Open a downloaded file with **File →
 Import JSON** or **Build → Import RoomPlan**; the new project takes the title
 the plan had in that planner (other RoomPlan files take the file name). The
 kitchen, garden or catio
@@ -1021,7 +1313,7 @@ other planner knows and this editor cannot show (cabinet runs, plants,
 structures) stays attached to the project and is written back by **Download
 interchange JSON** and the **Open in …** items.
 
-### Import project package (library page or Export menu)
+### Import project package (library page or File menu)
 
 On the library page (or the Welcome screen) choose **Import project package**
 ("Bring an edited plan and its attachments from iPhone or another browser.
@@ -1032,7 +1324,7 @@ Item details." **Import as copy** adds it to the library; "Import creates an
 independent copy. Existing projects and work in other tabs stay available."
 Packages must be under 64 MiB.
 
-In the editor, **Export → Import project package** opens the same dialog. After
+In the editor, **File → Import project package** opens the same dialog. After
 **Import as copy** the plan you were editing is saved and the editor switches
 to the imported copy; if it cannot be opened here, the copy is still in the
 library and the reason is shown after you close the dialog.
@@ -1046,13 +1338,31 @@ To draw over an existing plan or sketch:
    places an image when nothing from the plan is on the internal clipboard).
    Images over 5 MB still import and show the note "Large image imported. The
    image is larger than 5 MB and may slow down the editor." under the button.
-2. The image appears on the current floor at reduced opacity. Click it to open
-   **Background Image** in Properties: **Opacity**, **Scale**, **Rotation**,
-   **Set Scale** and **Remove Image**.
-3. **Set Scale**: click two points on the image whose real distance you know,
-   then answer "Enter the real-world distance between these two points (in
-   cm):". The image is rescaled so the plan matches.
-4. Draw walls (W) over the image. Each floor can have its own image. Images are
+2. The image appears on the current floor at reduced opacity, centred on the
+   rulers' 0,0, and **Background Image** opens in Properties: **Opacity**,
+   **Scale**, **Rotation**, **Position on the rulers**, the lock, **Fit to
+   Plan** and **Remove Image**.
+3. **Move it.** While the image is **Unlocked**, drag it with the Select tool
+   (mouse or one finger). A press on a wall, room, object or note moves that
+   instead, and the drawing tools never move the image. A drag is one Undo
+   step. For exact placement type **X** and **Y**: they state where the
+   image's **Lower left corner** (or its **Centre**, chosen above the fields)
+   is on the rulers, in your units. X 0 and Y 0 put the lower left corner on
+   the rulers' origin. Y grows downwards, as on the left ruler. A rotated image
+   turns about its centre, and the corner meant is the image's own lower left
+   corner.
+4. **Fit to Plan** scales, turns and moves the image in one step. A bar over
+   the canvas says what to click:
+   1. the first point on the image, 2. the second point on the image,
+   3. where point 1 belongs on the plan, 4. where point 2 belongs on the plan.
+   Plan points snap to wall ends, walls and the grid like other placing. To set
+   only the size, type the real distance between the two image points at
+   step 3 (for example `400`, `4 m` or `13'`) and press **Set scale**; the
+   image then keeps its position and rotation. **Esc** or **Cancel** ends the
+   fit at any step without a change.
+5. **Lock** the image once it fits. A locked image cannot be dragged, so a
+   drag on empty canvas selects with a rectangle again.
+6. Draw walls (W) over the image. Each floor can have its own image. Images are
    saved inside the project (and in JSON exports), so very large images make
    the project large.
 
@@ -1075,7 +1385,7 @@ found. It may have expired — share it again from the iOS app.", generate a new
 link in the app. The link route is limited to 1 MiB per capture.
 
 **Files (no upload).** In the app, **Export Editable Plan (JSON)** saves a file
-you can AirDrop or send to yourself and open with **Export → Import JSON** or
+you can AirDrop or send to yourself and open with **File → Import JSON** or
 **Build → Import RoomPlan**. To also bring photos, notes, costs and the original
 scan data, use the app's **Export Project Package (ZIP)** and the web library's
 **Import project package**; packages exported from the web editor can be
@@ -1085,7 +1395,7 @@ trip are in [project-package-v1.md](project-package-v1.md) and
 
 ## 14. Sharing with an assistant
 
-**Export → Share with Assistant…** uploads a copy "for seven days so an
+**File → Share with Assistant…** uploads a copy "for seven days so an
 assistant such as Claude can summarize it, review its photos or build a
 contractor handoff."
 
@@ -1110,7 +1420,9 @@ send the project package file instead.
 ## 15. Keyboard shortcuts
 
 Press **?** in the editor to see this list on screen (**Copy All** copies it;
-**User guide** opens this page).
+**User guide** opens this page). In **Look** (see [Look and Edit](#look-and-edit))
+the keys that change the plan do nothing; there is no key for the Look / Edit
+switch itself.
 
 | Keys | Action |
 | --- | --- |
@@ -1121,11 +1433,11 @@ Press **?** in the editor to see this list on screen (**Copy All** copies it;
 | **M** | Measure tool |
 | **N** | Dimension (annotate) tool |
 | **T** | Text tool |
-| **S** | Switch snap step: 25 cm grid or 10 cm (status bar Snap) |
+| **S** | Switch snap step: 25 cm grid or 10 cm (beside Snap to Grid in the top bar) |
 | **G** | Toggle grid |
-| **F** / **Shift+F** | Zoom to fit / Fit selection |
+| **F** / **Shift+F** | Show whole plan / Show selection |
 | **+** / **−** (also **=** / **_** and the numpad keys) | Zoom in / out, 25% steps between the minimum zoom and 1000% |
-| **L** | Toggle Layers panel |
+| **L** | Toggle Element List |
 | **Tab** | Toggle 2D / 3D |
 | **?** | Show shortcuts |
 | **Ctrl+K** or **/** | Command Palette |
@@ -1137,8 +1449,9 @@ Press **?** in the editor to see this list on screen (**Copy All** copies it;
 | **Ctrl+A** / **Ctrl+D** | Select all / Deselect all |
 | **Esc** | Cancel the current tool, drawing or door join, deselect |
 | **R** | Rotate selection (15° steps; walls included when several things are selected; also rotates the placement preview) |
+| **←** **↑** **↓** **→** / with **Shift** | Move the selection 1 cm / 10 cm (1/2 inch / 6 inches in feet and inches), ignoring snapping; a door or window slides along its wall |
 | **Delete** / **Backspace** | Delete selected |
-| **Ctrl+L** | Lock / Unlock |
+| **Ctrl+L** | Lock / Unlock (furniture, symbols and walls) |
 | **Ctrl+G** / **Ctrl+Shift+G** | Group / Ungroup |
 | **Mouse wheel** or pinch | Zoom |
 | **Space+drag**, middle button, or Shift+drag on empty canvas | Pan |
@@ -1148,6 +1461,10 @@ Press **?** in the editor to see this list on screen (**Copy All** copies it;
 | **C** (wall tool) | Close the wall loop |
 | **Shift** (wall tool) | Lock the angle to 45° steps |
 | **digits + Enter** (wall tool) | Place the wall at the typed length |
+| **←** **↑** **↓** **→** (drawing or placing tool) | Move the keyboard cursor by the snap step; with **Shift** 1 m, with **Alt** 1 cm exactly |
+| **Enter** (keyboard cursor showing) | Do what a click at the cursor would do |
+| **Esc** (keyboard cursor showing, wall chain or measurement started) | End the chain and keep the tool; again to leave the tool |
+| **F6** | Move focus to the plan |
 | **Alt+drag** middle handle | Curve a wall |
 | **Alt+drag** end handle | Move a wall corner freely (no snapping) |
 | **Shift+drag** end handle | Keep the wall on the nearest 45° step |
@@ -1181,7 +1498,7 @@ Messages are quoted as the editor shows them.
   data was cleared (a "delete on close" setting, a cleanup tool, or the
   browser freeing space; see "Persistent storage" in section 10) and only
   your own files can bring it back: **Restore library backup** reads a
-  library backup, and **Import JSON** (Export menu) or **Import a Plan**
+  library backup, and **Import JSON** (File menu) or **Import a Plan**
   (Welcome screen) opens a project's JSON file.
 - "Could not save to browser storage. Download your project as JSON to keep a
   copy." — A general write failure; retry, and download JSON if it persists.
@@ -1237,7 +1554,7 @@ Messages are quoted as the editor shows them.
 **Exporting**
 
 - "Everything on the active floor is on a hidden layer." — The exports draw
-  what the 2D plan shows; show the hidden groups again under **Layers**.
+  what the 2D plan shows; show the hidden groups again in the **Element List** (**L**).
   Dimensions, notes or furniture missing from an export are hidden the same
   way (see "What the 2D exports show" in section 11).
 - "Couldn't export PDF" / "Couldn't export 2D PNG" with "Add walls, furniture,

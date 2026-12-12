@@ -6,12 +6,13 @@
   import { tick } from 'svelte';
   import { modalDialog } from '$lib/utils/modalDialog';
   import { furnitureCatalog } from '$lib/utils/furnitureCatalog';
-  import { selectedTool, snapEnabled, placingFurnitureId, undo, redo, currentProject, viewMode } from '$lib/stores/project';
+  import { selectedTool, chooseTool, snapEnabled, placingFurnitureId, undo, redo, currentProject, viewMode, setOuterWallsLocked } from '$lib/stores/project';
   import { exportAsJSON } from '$lib/utils/export';
   import { canPastePropertiesToSelection, pastePropertiesToSelection } from '$lib/stores/planClipboard';
   import { themePreference } from '$lib/stores/theme';
   import { get } from 'svelte/store';
   import { goto } from '$app/navigation';
+  import { isEmbedded } from '$lib/embed/session';
   import { resolve } from '$app/paths';
 
   interface Props {
@@ -35,7 +36,7 @@
   };
 
   const tools: ResultItem[] = $derived([
-    { id: 't-select', name: $t('commandPalette.selectTool'), icon: '🔧', category: 'tool', categoryLabel: `🔧 ${$t('commandPalette.tool')}`, action: () => selectedTool.set('select') },
+    { id: 't-select', name: $t('commandPalette.selectTool'), icon: '🔧', category: 'tool', categoryLabel: `🔧 ${$t('commandPalette.tool')}`, action: () => chooseTool('select') },
     { id: 't-wall', name: $t('commandPalette.wallTool'), icon: '🔧', category: 'tool', categoryLabel: `🔧 ${$t('commandPalette.tool')}`, action: () => selectedTool.set('wall') },
     { id: 't-door', name: $t('commandPalette.doorTool'), icon: '🔧', category: 'tool', categoryLabel: `🔧 ${$t('commandPalette.tool')}`, action: () => selectedTool.set('door') },
     { id: 't-window', name: $t('commandPalette.windowTool'), icon: '🔧', category: 'tool', categoryLabel: `🔧 ${$t('commandPalette.tool')}`, action: () => selectedTool.set('window') },
@@ -60,8 +61,15 @@
     { id: 'a-theme-dark', name: `${$t('settings.theme')}: ${$t('settings.themeDark')}`, icon: '⚡', category: 'action', categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => themePreference.set('dark') },
     { id: 'a-theme-system', name: `${$t('settings.theme')}: ${$t('settings.themeSystem')}`, icon: '⚡', category: 'action', categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => themePreference.set('system') },
     { id: 'a-settings', name: $t('settings.title'), icon: '⚡', category: 'action', categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => { window.dispatchEvent(new CustomEvent('open-settings')); } },
-    { id: 'a-new-project', name: $t('library.new'), icon: '⚡', category: 'action', categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => goto(resolve('/')) },
+    // An embedded editor has no library to go to (docs/embedding-v1.md).
+    ...(isEmbedded() ? [] : [{ id: 'a-new-project', name: $t('library.new'), icon: '⚡', category: 'action' as const, categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => goto(resolve('/')) }]),
     { id: 'a-toggle-3d', name: $t('commandPalette.toggle2d3d'), icon: '⚡', category: 'action', categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => { viewMode.update(m => m === '2d' ? '3d' : '2d'); } },
+  ]);
+
+  // After the tools, so a search for "wall" still offers the wall tool first.
+  const planCommands: ResultItem[] = $derived([
+    { id: 'a-lock-outer-walls', name: $t('wallLock.lockOuter'), icon: '⚡', category: 'action', categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => { setOuterWallsLocked(true); } },
+    { id: 'a-unlock-outer-walls', name: $t('wallLock.unlockOuter'), icon: '⚡', category: 'action', categoryLabel: `⚡ ${$t('commandPalette.action')}`, action: () => { setOuterWallsLocked(false); } },
   ]);
 
   const furnitureItems: ResultItem[] = $derived(furnitureCatalog.map(f => ({
@@ -77,7 +85,7 @@
     },
   })));
 
-  const allItems = $derived([...actions, ...tools, ...furnitureItems]);
+  const allItems = $derived([...actions, ...tools, ...planCommands, ...furnitureItems]);
 
   function searchText(value: string) {
     return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

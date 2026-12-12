@@ -1,3 +1,5 @@
+import { isEmbedded } from '$lib/embed/session';
+
 // Onboarding tooltips — track which tips have been shown
 const STORAGE_KEY = 'o3d_tips_seen';
 
@@ -24,6 +26,7 @@ function getSeenTips(): Set<string> {
 }
 
 function persist(seen: Set<string>) {
+  if (isEmbedded()) return; // an embedded editor writes no preferences (docs/embedding-v1.md)
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...seen])); } catch { /* Dismissal still lasts for this session. */ }
 }
 
@@ -49,6 +52,11 @@ export function getActiveTip() { return _activeTip; }
 export function triggerTip(tipId: TipId, x: number, y: number) {
   if (!showTip(tipId)) return;
   _activeTip = { id: tipId, x, y };
+}
+
+/** Take the current tip off the screen without recording it as seen: it may come back when it fits again. */
+export function closeTip() {
+  _activeTip = null;
 }
 
 /** Dismiss the current tip */

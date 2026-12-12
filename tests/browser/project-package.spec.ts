@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { readPackageZip, packageJSON } from '../../src/lib/utils/projectPackageZip';
@@ -17,7 +18,7 @@ function observe(page: Page) {
   return () => { expect(errors).toEqual([]); expect(external).toEqual([]); };
 }
 async function packageDownload(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download project package', exact: true }).click();
   const path = (await (await pending).path())!;
@@ -36,13 +37,13 @@ for (const width of [1440, 390]) test(`furniture category previews and original 
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('Project imported.');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('link', { name: 'QA Furniture Categories (Imported copy)', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-  for (const name of ['🛏️ Queen Bed', '🧊 Fridge', '🪥 Sink', '🪜 Imported stairs', '📦 Unrecognized item']) {
-    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Save', exact: true }).press('l'); await unfoldElementList(page);
+  for (const name of ['Queen Bed', 'Fridge', 'Sink', 'Imported stairs', 'Unrecognized item']) {
+    await expect(elementRow(page, 'furniture', name).first()).toBeVisible();
   }
-  await page.getByRole('button', { name: '📦 Unrecognized item', exact: true }).click();
+  await elementRow(page, 'furniture', 'Unrecognized item').click();
   await expect(page.getByText('Original category: future-appliance. Shown as a neutral box.', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '🛏️ Queen Bed', exact: true }).click();
+  await elementRow(page, 'furniture', 'Queen Bed').click();
   const field = page.getByRole('spinbutton', { name: 'Width (cm)', exact: true });
   await expect(field).toHaveValue('160.125');
   await field.fill('137.875'); await field.press('Tab');
@@ -93,8 +94,8 @@ for (const width of [1440, 390]) test(`native package preview/import/edit/reload
   await expect(dialog.getByRole('status')).toContainText('Project imported.');
   await dialog.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('link', { name: 'QA Project Package (Imported copy)', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-  await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).press('l'); await unfoldElementList(page);
+  await elementRow(page, 'walls', 0).click();
   await expect(page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true })).toHaveValue('27.5');
   await page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true }).fill('33.75');
   await page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true }).press('Tab');
@@ -166,7 +167,7 @@ test('the editor imports a project package from the Export menu and opens the co
   const check = observe(page);
   await page.goto('/editor');
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await page.getByRole('button', { name: 'Import project package', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Import project package', exact: true });
   await choose(page);

@@ -74,6 +74,14 @@ export function readProject(value: unknown): Project {
     if (state.defaults !== undefined) record(state.defaults, 'interchange.defaults');
     if (state.planNotes !== undefined) text(state.planNotes, 'interchange.planNotes');
   }
+  if (project!.north !== undefined) {
+    // Web-only. Degrees clockwise from the plan's up direction; 360 is read as 0.
+    const north = record(project!.north, 'north');
+    number(north.angle, 'north.angle', 0, 360);
+    if (north.angle === 360) north.angle = 0;
+    booleans(north, ['showArrow'], 'north');
+    if (north.position !== undefined) point(north.position, 'north.position');
+  }
   const floors = list(project!, 'floors', 'document', false);
   if (floors.length === 0) fail('floors', 'must contain at least one floor');
   const floorIds = new Set<string>();
@@ -108,6 +116,7 @@ export function readProject(value: unknown): Project {
       number(wall.height, `${path}.height`, 0);
       if (wall.curvePoint !== undefined) point(wall.curvePoint, `${path}.curvePoint`);
       strings(wall, ['color', 'texture', 'interiorColor', 'interiorTexture', 'exteriorColor', 'exteriorTexture'], path);
+      booleans(wall, ['locked'], path);
     }, false);
     const walls = new Set<string>(floor.walls.map((wall: any) => wall.id));
     for (const kind of ['doors', 'windows']) elements(kind, (opening, path) => {
