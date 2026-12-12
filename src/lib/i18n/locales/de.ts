@@ -1066,6 +1066,8 @@ export const de = {
   "furnitureProperties.depth": "Tiefe",
   "furnitureProperties.elevation": "Höhe über Boden",
   "furnitureProperties.elevationHelp": "Hebt das Element in der 3D-Ansicht an, zum Beispiel einen Wandfernseher oder eine Pflanze auf einem Tisch.",
+  "furnitureProperties.drainHeight": "Ablaufhöhe",
+  "furnitureProperties.drainHeightHelp": "Wo das Abwasser austritt, über dem Boden. Leer: die übliche Höhe für dieses Gerät. Damit wird das Gefälle zur Fallleitung geprüft.",
   "furnitureProperties.tilt": "Neigung",
   "furnitureProperties.tiltHelp": "Hebt die hintere Kante an und dreht um die untere vordere Kante, z. B. ein Solarmodul auf einem Ständer. 0 ist wie modelliert.",
   "solarModule.title": "Solarmodul",

@@ -1066,6 +1066,8 @@ export const fr = {
   "furnitureProperties.depth": "Profondeur",
   "furnitureProperties.elevation": "Hauteur par rapport au sol",
   "furnitureProperties.elevationHelp": "Surélève l’élément en 3D, par exemple une télévision murale ou une plante posée sur une table.",
+  "furnitureProperties.drainHeight": "Hauteur d’évacuation",
+  "furnitureProperties.drainHeightHelp": "Où sortent les eaux usées, au-dessus du sol. Vide : la hauteur habituelle de cet appareil. Sert à vérifier la pente jusqu’à la colonne.",
   "furnitureProperties.tilt": "Inclinaison",
   "furnitureProperties.tiltHelp": "Relève le bord arrière en pivotant sur le bord avant inférieur, par exemple un module solaire sur un support. 0 correspond au modèle.",
   "solarModule.title": "Module solaire",

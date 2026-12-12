@@ -1066,6 +1066,8 @@ export const en = {
   "furnitureProperties.depth": "Depth",
   "furnitureProperties.elevation": "Height above floor",
   "furnitureProperties.elevationHelp": "Lifts the item in 3D, for example a wall-mounted TV or a plant on a table.",
+  "furnitureProperties.drainHeight": "Drain height",
+  "furnitureProperties.drainHeightHelp": "Where its waste water leaves, above the floor. Empty: the usual height for this device. Used to check the fall to the riser.",
   "furnitureProperties.tilt": "Tilt",
   "furnitureProperties.tiltHelp": "Raises the back edge, turning about the lower front edge: e.g. a solar module on a stand. 0 is as modelled.",
   "solarModule.title": "Solar module",

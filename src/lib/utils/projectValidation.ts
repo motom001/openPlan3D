@@ -10,6 +10,7 @@ import { readBuildings } from './buildings'; import { readRoofs } from './roof';
 import { SERVICE_LINE_KINDS, SERVICE_LINE_MEDIA, SERVICE_LINE_RUNS } from './serviceLines';
 import { readPlant } from './plants';
 import { readDrainsTo } from './gutters';
+import { MAX_DRAIN_HEIGHT } from './drainHeight';
 
 /** Read untrusted native files without mutating their input or the active editor. */
 export function readProject(value: unknown): Project {
@@ -167,6 +168,7 @@ export function readProject(value: unknown): Project {
       if (item.tilt !== undefined) number(item.tilt, `${path}.tilt`, 0, 90);
       readPlant(item.plant, `${path}.plant`, fail);
       readDrainsTo(item, new Set((Array.isArray(floor.furniture) ? floor.furniture : []).map((f: { id?: unknown }) => f?.id as string)), `${path}.drainsTo`, fail);
+      if (item.drainHeight !== undefined) number(item.drainHeight, `${path}.drainHeight`, 0, MAX_DRAIN_HEIGHT);
       strings(item, ['color', 'material', 'sourceCategory', 'name'], path); booleans(item, ['locked'], path);
       if (item.hostId !== undefined && (typeof item.hostId !== 'string' || !HOST_ID.test(item.hostId))) fail(`${path}.hostId`, 'must be letters, digits and :._- (at most 120)');
       if (item.slotColors !== undefined) {

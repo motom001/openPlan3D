@@ -1066,6 +1066,8 @@ export const zh = {
   "furnitureProperties.depth": "深度",
   "furnitureProperties.elevation": "离地高度",
   "furnitureProperties.elevationHelp": "在3D中抬高物品，例如壁挂电视或放在桌上的植物。",
+  "furnitureProperties.drainHeight": "排水口高度",
+  "furnitureProperties.drainHeightHelp": "废水排出处离地面的高度。留空：此设备的常用高度。用于检查到立管的坡度。",
   "furnitureProperties.tilt": "倾角",
   "furnitureProperties.tiltHelp": "以下前边为轴抬起后边，例如支架上的太阳能组件。0 表示保持模型原样。",
   "solarModule.title": "太阳能组件",
