@@ -209,6 +209,7 @@ describe('messages to the host', () => {
     expect(loadedMessage()).toEqual({ type: 'openplan3d', version: 1, kind: 'loaded' });
     expect(planMessage('changed', 'house', 7, { id: 'p' })).toEqual({ type: 'openplan3d', version: 1, kind: 'changed', id: 'house', revision: 7, project: { id: 'p' } });
     expect(planMessage('done', undefined, 1, {})).toEqual({ type: 'openplan3d', version: 1, kind: 'done', revision: 1, project: {} });
+    expect(planMessage('done', 'house', 2, {}, { rooms: [], furniture: [] })).toEqual({ type: 'openplan3d', version: 1, kind: 'done', id: 'house', revision: 2, project: {}, rooms: [], furniture: [] });
   });
   it('an error carries the code only', () => {
     expect(errorMessage('invalid-project', 'a1')).toEqual({ type: 'openplan3d', version: 1, kind: 'error', code: 'invalid-project', requestId: 'a1' });
