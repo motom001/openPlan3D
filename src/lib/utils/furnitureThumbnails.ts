@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { disposeModel, loadCatalogModel } from './furnitureModelResources';
+import { getCatalogItem } from './furnitureCatalog';
 
 const SIZE = 128;
 const cache = new Map<string, string>();
@@ -46,6 +47,20 @@ export function generateThumbnail(file: string, mirror = false): Promise<string 
     const model = await loadCatalogModel(file);
     if (!model) return null;
     if (mirror) model.scale.x = -model.scale.x;
+    return { model, release: () => disposeModel(model) };
+  });
+}
+
+/**
+ * A preview of a catalog piece that has no model file (cars, motorbike, services …), drawn from the shape the
+ * 3D view builds for it, so its card shows the piece rather than a coloured square.
+ */
+export function generateBuiltThumbnail(catalogId: string): Promise<string | null> {
+  return renderThumbnail(`built:${catalogId}`, async () => {
+    const def = getCatalogItem(catalogId);
+    if (!def) return null;
+    const { createFurnitureModel } = await import('./furnitureModels3d');
+    const model = createFurnitureModel(catalogId, def);
     return { model, release: () => disposeModel(model) };
   });
 }

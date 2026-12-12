@@ -26,12 +26,13 @@
     const load = async () => {
       if (started) return;
       started = true;
-      if (!file && !make) return;
+      if (!file && !make && !catalogId) return;
       try {
         // Three.js and model bytes are needed only for visible catalog previews.
-        const { generateThumbnail } = await import('$lib/utils/furnitureThumbnails');
+        const { generateThumbnail, generateBuiltThumbnail } = await import('$lib/utils/furnitureThumbnails');
         if (disposed) return;
-        const result = file ? await generateThumbnail(file, isModelMirrored(catalogId!)) : await make!();
+        // A catalog piece without a model file is previewed from the shape the 3D view builds for it.
+        const result = file ? await generateThumbnail(file, isModelMirrored(catalogId!)) : make ? await make() : await generateBuiltThumbnail(catalogId!);
         if (!disposed) src = result;
       } catch { /* Keep the usable color placeholder if a preview cannot load. */ }
     };
