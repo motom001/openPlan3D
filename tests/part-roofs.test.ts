@@ -30,7 +30,8 @@ describe('part roofs (#342)', () => {
     const parts = floorPartRoofs([ground, upper], ground);
     expect(parts).toHaveLength(1);
     expect(parts[0]).toMatchObject({ floorId: 'eg', roomId: 'eg-room', roof: PART_ROOF_DEFAULT });
-    expect(parts[0].box.minX).toBeCloseTo(510);
+    // Against the house the roof ends at the wall: the box starts one overhang (10 cm) further out.
+    expect(parts[0].box.minX).toBeCloseTo(520);
     expect(parts[0].box.maxX).toBeCloseTo(810);
     // The top floor carries the building's roof, not a part roof; nothing is left over under a floor as large.
     expect(floorPartRoofs([ground, upper], upper)).toEqual([]);

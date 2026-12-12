@@ -60,6 +60,27 @@ function coveredBy(upper: Floor): Box[] {
   return box ? [box] : [];
 }
 
+/**
+ * A part's box pulled back by the overhang where it meets the floor above, so the roof ends at the
+ * house wall there instead of reaching into the house (#342: joined to the house wall).
+ */
+export function againstHouse(part: Box, covered: Box[], overhang: number): Box {
+  const overlaps = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0) > 1;
+  const touches = (at: number, edge: number) => Math.abs(at - edge) < 1;
+  const out = { ...part };
+  for (const c of covered) {
+    if (overlaps(part.minY, part.maxY, c.minY, c.maxY)) {
+      if (touches(part.minX, c.maxX)) out.minX = part.minX + overhang;
+      if (touches(part.maxX, c.minX)) out.maxX = part.maxX - overhang;
+    }
+    if (overlaps(part.minX, part.maxX, c.minX, c.maxX)) {
+      if (touches(part.minY, c.maxY)) out.minY = part.minY + overhang;
+      if (touches(part.maxY, c.minY)) out.maxY = part.maxY - overhang;
+    }
+  }
+  return out.maxX - out.minX > 1 && out.maxY - out.minY > 1 ? out : part;
+}
+
 /** The part roofs of one floor: the parts of its rooms with nothing of the next floor up on them. */
 export function floorPartRoofs(floors: Floor[], floor: Floor): PartRoof[] {
   if (floor.roof) return [];
@@ -72,7 +93,8 @@ export function floorPartRoofs(floors: Floor[], floor: Floor): PartRoof[] {
     if (set === null) return [];
     const parts = covered.reduce<Box[]>((rest, cut) => rest.flatMap(b => subtractBox(b, cut)), [box])
       .filter(b => b.maxX - b.minX >= MIN_SIDE && b.maxY - b.minY >= MIN_SIDE);
-    return parts.map(part => ({ floorId: floor.id, roomId, roomName, box: part, roof: set ?? PART_ROOF_DEFAULT }));
+    const roof = set ?? PART_ROOF_DEFAULT;
+    return parts.map(part => ({ floorId: floor.id, roomId, roomName, box: againstHouse(part, covered, roof.overhang ?? 0), roof }));
   });
 }
 
