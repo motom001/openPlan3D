@@ -11,7 +11,7 @@
     x: number;
     y: number;
     visible: boolean;
-    targetType: 'furniture' | 'wall' | 'door' | 'window' | 'room' | 'measurement' | 'dimension' | 'note' | 'canvas' | null;
+    targetType: 'furniture' | 'wall' | 'door' | 'window' | 'room' | 'measurement' | 'dimension' | 'note' | 'north' | 'canvas' | null;
     targetId: string | null;
     targetWall?: Wall | null;
     targetFurniture?: FurnitureItem | null;
@@ -240,6 +240,28 @@
       {/if}
       <button class="ctx-item ctx-danger" role="menuitem" onclick={() => clickItem('delete')}>
         <span class="ctx-icon">🗑️</span> {$t('contextMenu.delete')}
+      </button>
+
+    {:else if targetType === 'north'}
+      <!-- The north arrow's own menu (#334). -->
+      <button class="ctx-item" role="menuitem" onclick={() => clickItem('north-turn-cw')}>
+        <span class="ctx-icon">↻</span> {$t('north.turn90Right')}
+      </button>
+      <button class="ctx-item" role="menuitem" onclick={() => clickItem('north-turn-ccw')}>
+        <span class="ctx-icon">↺</span> {$t('north.turn90Left')}
+      </button>
+      <button class="ctx-item" role="menuitem" onclick={() => clickItem('north-up')}>
+        <span class="ctx-icon">⬆️</span> {$t('north.pointUp')}
+      </button>
+      <button class="ctx-item" role="menuitem" onclick={() => clickItem('north-auto-position')}>
+        <span class="ctx-icon">📍</span> {$t('north.autoPosition')}
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" role="menuitem" onclick={() => clickItem('north-hide')}>
+        <span class="ctx-icon">🙈</span> {$t('north.hide')}
+      </button>
+      <button class="ctx-item ctx-danger" role="menuitem" onclick={() => clickItem('north-remove')}>
+        <span class="ctx-icon">🗑️</span> {$t('north.remove')}
       </button>
 
     {:else if targetType === 'canvas'}

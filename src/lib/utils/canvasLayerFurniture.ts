@@ -12,6 +12,7 @@ import type { CanvasState } from '$lib/utils/canvasInteraction';
 import { paletteOf } from '$lib/utils/canvasPalette';
 import { getCatalogItem, getFurnitureSize } from '$lib/utils/furnitureCatalog';
 import { drawFurnitureIcon } from '$lib/utils/furnitureIcons';
+import { underlayContext } from './furnitureUnderlay';
 import { drawFurnitureDoors } from '$lib/utils/furnitureDoors';
 import { getEntourageDef } from '$lib/utils/entourageCatalog';
 import type { EntourageItem, CustomEntourageDef } from '$lib/models/types';
@@ -43,6 +44,8 @@ export function drawFurnitureItem(cs: CanvasState, item: FurnitureItem, selected
   const itemColor = paletteOf(cs).legible(item.color ?? cat?.color ?? '#888888');
   const strokeColor = selected ? '#3b82f6' : itemColor;
   ctx.lineWidth = selected ? 2 : 1;
+  // An opaque, outlined footing first, so the symbol stands out from the floor under it (#330).
+  ctx.save(); drawFurnitureIcon(underlayContext(ctx, paletteOf(cs).paper, paletteOf(cs).outline), item.catalogId, w, d, itemColor, strokeColor, paletteOf(cs).paper, gangsOf(item)); ctx.restore();
   drawFurnitureIcon(ctx, item.catalogId, w, d, itemColor, strokeColor, paletteOf(cs).paper, gangsOf(item)); if (doors) drawFurnitureDoors(ctx, w, d, doors);
 
   const fontSize = Math.max(8, Math.min(12, Math.min(w, d) * 0.2));

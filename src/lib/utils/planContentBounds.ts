@@ -4,7 +4,7 @@ import { entouragePlanBounds } from './entouragePlanBounds';
 import { stairPlanBounds } from './stairPlanGeometry';
 import { formatArea, formatLength } from '$lib/stores/settings';
 import { wallLength, wallPointAt, wallTangentAt, wallEdgeInsets } from './canvasRenderer';
-import { roomCentroid, roomLabelPosition } from './roomDetection';
+import { roomLabelPosition } from './roomDetection'; import { isUprightRectangle } from './roomShape';
 import type { Room, Point } from '$lib/models/types';
 import type { Floor, Wall } from '$lib/models/types';
 import { wallPlanBounds } from './wallPlanGeometry';
@@ -118,14 +118,14 @@ export function planContentBounds(floor: Floor, options: {
         }
       }
     }
-    if (options.automaticDimensions?.internal) for (const { polygon } of options.dimensionRooms ?? []) {
-      if (polygon.length < 3) continue;
+    if (options.automaticDimensions?.internal) for (const { room, polygon } of options.dimensionRooms ?? []) {
+      if (!isUprightRectangle(polygon)) continue;
       // The caption drawRooms prints: the clear size when walls are measured edge to edge.
       const clear = options.automaticDimensions.edge ? interiorRoomExtent(polygon, options.openingWalls ?? floor.walls) : null;
       const width = clear ? clear.maxX - clear.minX : Math.max(...polygon.map(p => p.x)) - Math.min(...polygon.map(p => p.x));
       const depth = clear ? clear.maxY - clear.minY : Math.max(...polygon.map(p => p.y)) - Math.min(...polygon.map(p => p.y));
       if (width <= 10 || depth <= 10) continue;
-      const center = roomCentroid(polygon), size = Math.max(9, 10 * scale);
+      const center = roomLabelPosition(room, polygon), size = Math.max(9, 10 * scale);
       caption(`${formatLength(width, options.units ?? 'metric')} × ${formatLength(depth, options.units ?? 'metric')}`,
         center.x, center.y + (Math.max(11, 13 * scale) + 2) / scale, `${size}px sans-serif`, size);
     }

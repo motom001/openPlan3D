@@ -33,7 +33,8 @@ for (const split of [false, true]) test(`curved openings and trim follow the cur
   if (split) {
     await openElements(page);
     await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
-    await page.getByRole('button', { name: 'Split wall at midpoint', exact: true }).click();
+    await page.getByRole('button', { name: 'Split wall…', exact: true }).click();
+    await page.keyboard.press('Enter');
     await expect(page.getByText('2 walls', { exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: '3D', exact: true }).click();

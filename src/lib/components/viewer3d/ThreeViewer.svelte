@@ -1406,7 +1406,8 @@
   </div>
   {/if}
   {#if showAllFloors && currentFloor && !embedView}
-    <div class="absolute bottom-4 right-4 z-10 flex flex-col items-end gap-1.5 pointer-events-none">
+    <!-- Above the elements count, which sits bottom right in 2D and 3D alike (#193), so neither covers the other (#346). -->
+    <div class="absolute bottom-11 right-2 z-10 flex flex-col items-end gap-1.5 pointer-events-none">
       <!-- The visible caption gives way on phones so the control clears Export Blender Scene. -->
       <div role="group" aria-label={$t('viewerNav.otherFloors')} class="pointer-events-auto flex items-center gap-1 rounded bg-black/70 p-1 text-xs text-white">
         <span class="hidden px-1.5 sm:inline" aria-hidden="true">{$t('viewerNav.otherFloors')}</span>

@@ -6,6 +6,7 @@ import { interiorRoomExtent } from '$lib/utils/interiorArea';
 import { planContentBounds } from '$lib/utils/planContentBounds';
 import { printPageLayout } from '$lib/utils/printLayout';
 import { getRoomPolygon, resolveRooms } from '$lib/utils/roomDetection';
+import { isUprightRectangle } from '$lib/utils/roomShape';
 import { projectSettings, type ProjectSettings } from '$lib/stores/settings';
 import type { Floor, Point, Wall } from '$lib/models/types';
 import { rectangleWalls, roomProject } from './fixtures/project';
@@ -140,4 +141,21 @@ it('lays out a printed page with the caption the page draws', () => {
       { context: ctx, pixelsPerMm: 6, roomLabels: false, roomDimensions: true, units: 'metric', wallMeasureMode: mode });
     expect(new Set(texts.filter(text => text.includes(' × ')))).toEqual(new Set([label]));
   }
+});
+
+// #324: on an L or U shaped room the bounding box says nothing about the room, and its centroid
+// can lie outside it. Width × depth shows for upright rectangles only, under the room's name.
+it('shows width × depth only on upright rectangles, right under the name', () => {
+  const l = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 150 }, { x: 200, y: 150 }, { x: 200, y: 300 }, { x: 0, y: 300 }];
+  const lWalls = l.map((start, i) => wall(`l-${i}`, start, l[(i + 1) % l.length]));
+  expect(roomDimensionLabels(floorWith(lWalls), 'centerline')).toEqual([]);
+  expect(isUprightRectangle(l)).toBe(false);
+  expect(isUprightRectangle([{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }])).toBe(true);
+  const floor = floorWith(rectangleWalls());
+  const placed: Record<string, Point> = {};
+  const ctx = new Proxy({ fillText: (text: string, x: number, y: number) => { placed[String(text)] = { x, y }; }, measureText: (text: string) => ({ width: 8 * String(text).length }) },
+    { get: (target, key) => target[key as keyof typeof target] ?? (() => {}) }) as unknown as CanvasRenderingContext2D;
+  drawRooms({ ctx, width: 800, height: 600, zoom: 1, camX: 200, camY: 150 }, floor, resolveRooms(floor), null, true, true, settings('centerline'));
+  const name = Object.entries(placed).find(([text]) => text.includes('m²'))![1], size = placed['4 m × 3 m'];
+  expect(size.x).toBeCloseTo(name.x); expect(size.y).toBeGreaterThan(name.y);
 });

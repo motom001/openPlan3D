@@ -125,7 +125,39 @@ it.each([1, -1])('wall snapping uses the overridden depth on side %s', side => {
   const furniture = item({ width: 160, depth: 120, scale: { x: -1, y: 1.5, z: 1 } });
   const result = snapFurnitureToWalls({ x: 253, y: side * 104 }, furniture, [wall], value => Math.round(value / 25) * 25);
   expect(result?.position).toEqual({ x: 250, y: side * 100 });
-  expect(result?.rotation).toBe(side === 1 ? 0 : 180);
+  // On the far side it would have to turn half round; it keeps the turn it has (#328).
+  expect(result?.rotation).toBe(0);
+});
+
+it('a piece slightly off the wall is put straight, one turned further keeps its turn (#328)', () => {
+  expect(snapFurnitureToWalls({ x: 250, y: 32 }, item({ rotation: 10 }), [wall])?.rotation).toBe(0);
+  // A quarter turn stays, and the piece still sits flush: its 100 cm width now points at the wall.
+  const turned = snapFurnitureToWalls({ x: 250, y: 58 }, item({ rotation: 90 }), [wall]);
+  expect(turned?.rotation).toBe(90);
+  expect(turned?.position.y).toBeCloseTo(60);
+});
+
+it('does not flip between the two walls of a corner (#328)', () => {
+  const side: Wall = { ...wall, id: 'side', start: { x: 0, y: 0 }, end: { x: 0, y: 400 } };
+  const machine = item({ width: 60, depth: 60, rotation: 0 });
+  const turns = [{ x: 45, y: 40 }, { x: 40, y: 45 }, { x: 44, y: 41 }, { x: 41, y: 44 }]
+    .map(p => snapFurnitureToWalls(p, machine, [wall, side])?.rotation);
+  expect(new Set(turns)).toEqual(new Set([0]));
+  // It sits flush in the corner, clear of the side wall's half thickness.
+  expect(snapFurnitureToWalls({ x: 20, y: 40 }, machine, [wall, side])?.position.x).toBeCloseTo(40);
+});
+
+it('slides along walls that run on in one line across a joint (#327)', () => {
+  const a: Wall = { ...wall, id: 'a', end: { x: 300, y: 0 } };
+  const b: Wall = { ...wall, id: 'b', start: { x: 300, y: 0 }, end: { x: 600, y: 0 } };
+  // A wall meeting the joint from the other side does not stop the sofa.
+  const across: Wall = { ...wall, id: 'across', start: { x: 300, y: 0 }, end: { x: 300, y: -300 } };
+  const sofa = item({ width: 200, depth: 80 });
+  expect(snapFurnitureToWalls({ x: 300, y: 50 }, sofa, [a, b, across])?.position.x).toBeCloseTo(300);
+  expect(snapFurnitureToWalls({ x: 300, y: 50 }, sofa, [a, b, across])?.position.y).toBeCloseTo(50);
+  // One meeting it on the sofa's side does: the sofa stops at its face.
+  const inside: Wall = { ...across, id: 'inside', end: { x: 300, y: 300 } };
+  expect(snapFurnitureToWalls({ x: 300, y: 50 }, sofa, [a, b, inside])?.position.x).toBeCloseTo(190);
 });
 
 it('keeps diagonal wall clearance exact when grid snapping is enabled', () => {

@@ -23,6 +23,16 @@ describe('roofs (#230)', () => {
     expect(ridgeAxis({ ridge: 'y' }, area)).toBe('y');
   });
 
+  it('leaves a terrace of low walls out from under the roof (#345)', () => {
+    const floor = box(createDefaultFloor(0), 1000, 600, 290);
+    const rail = [{ x: 0, y: 600 }, { x: 0, y: 900 }, { x: 1000, y: 900 }, { x: 1000, y: 600 }];
+    for (const [i, height] of [0, 100, 0].entries()) floor.walls.push({ id: `t${i}`, start: rail[i], end: rail[i + 1], thickness: 20, height, color: '#fff' });
+    expect(roofFootprint(floor)).toEqual(area);
+    // A floor of low walls only still gets a roof over all of them.
+    const low = box(createDefaultFloor(0), 400, 300, 100);
+    expect(roofFootprint(low)).toEqual({ minX: -10, minY: -10, maxX: 410, maxY: 310 });
+  });
+
   it('rests on the posts of a carport, which has no walls', () => {
     const project: Project = createDefaultProject('Mine');
     const floor = project.floors[0];

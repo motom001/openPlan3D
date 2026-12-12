@@ -27,6 +27,15 @@ test('stacked floors offer translucent or solid other floors and keep the choice
 
   await viewer.getByRole('button', { name: 'Show All Floors Stacked', exact: true }).click();
   await expect(otherFloors).toBeVisible();
+  // The floor line and the elements count both sit bottom right and must not cover each other (#346).
+  const floorLine = viewer.getByText(/· 0 cm elevation$/);
+  // Where the count is not shown in 3D (WebKit here), there is nothing to overlap.
+  const count = page.locator('[data-elements-toggle]:visible');
+  if (await count.count()) {
+    const [line, button] = [await floorLine.boundingBox(), await count.first().boundingBox()];
+    expect(line && button).toBeTruthy();
+    expect(line!.y + line!.height <= button!.y || button!.y + button!.height <= line!.y || line!.x + line!.width <= button!.x || button!.x + button!.width <= line!.x).toBe(true);
+  }
   await expect(translucent).toHaveAttribute('aria-pressed', 'true');
   await expect(solid).toHaveAttribute('aria-pressed', 'false');
   const translucentScene = await exportScene(page);
