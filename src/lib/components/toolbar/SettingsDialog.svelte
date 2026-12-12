@@ -383,7 +383,8 @@
                   </label>
                   <p id="settings-floors-below-help" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{$t('settings.floorsBelowIn3DHelp')}</p>
                 </div>
-                <div class="px-4 py-3.5">
+                <!-- Embedded, settings last only for the visit, so the host app chooses the device's quality (Automatic until then). -->
+                {#if !embedded}<div class="px-4 py-3.5">
                   <label class="flex items-center justify-between gap-3">
                     <span class="text-sm text-gray-700 dark:text-gray-300">{$t('settings.graphicsQuality')}</span>
                     <select
@@ -396,7 +397,7 @@
                     </select>
                   </label>
                   <p id="settings-graphics-quality-help" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{$t('settings.graphicsQualityHelp')}</p>
-                </div>
+                </div>{/if}
               </div>
             </div>
           </div>
