@@ -129,29 +129,27 @@ test('a plan started from a template is named in German and keeps its names in E
   await page.getByRole('button', { name: /Haus mit 2 Schlafzimmern/ }).click();
   await expect(page.getByTitle('Zum Umbenennen klicken', { exact: true })).toHaveText('Haus mit 2 Schlafzimmern');
   await expect(page.getByRole('combobox', { name: 'Aktuelles Geschoss', exact: true }).locator('option')).toHaveText(['Erdgeschoss']);
-  // Its rooms have no names of their own yet.
-  await expect.poll(async () => (await roomLabels(page)).length).toBeGreaterThan(2);
-  const count = (await roomLabels(page)).length;
-  const numbered = (word: string) => Array.from({ length: count }, (_, index) => `${word} ${index + 1}`).sort();
-  await expect.poll(() => roomLabels(page)).toEqual(numbered('Raum'));
-  // Naming one makes it the user's room.
+  // Its rooms are named by what they are, in the language the template was taken in.
+  const german = ['Bad', 'Flur', 'Kinderzimmer', 'Küche', 'Schlafzimmer', 'Wohn- und Esszimmer'];
+  await expect.poll(() => roomLabels(page)).toEqual(german);
+  // Renaming one keeps the user's name.
   await settled(page);
   const editor = page.getByRole('application').getByRole('textbox', { name: 'Raumname', exact: true });
-  const second = await page.evaluate(() => (window as any).__roomLabels.find((label: any) => label.text === 'Raum 2'));
-  await page.mouse.dblclick(second.x, second.y);
-  await expect(editor).toHaveValue('Raum 2');
+  const room = await page.evaluate(() => (window as any).__roomLabels.find((label: any) => label.text === 'Kinderzimmer'));
+  await page.mouse.dblclick(room.x, room.y);
+  await expect(editor).toHaveValue('Kinderzimmer');
   await editor.fill('Omas Zimmer'); await editor.press('Enter');
   await expect.poll(() => roomLabels(page)).toContain('Omas Zimmer');
 
   await switchToEnglish(page);
   await expect(page.getByTitle('Click to rename', { exact: true })).toHaveText('Haus mit 2 Schlafzimmern');
   await expect(page.getByRole('combobox', { name: 'Current floor', exact: true }).locator('option')).toHaveText(['Erdgeschoss']);
-  // The named room keeps its name. Rooms nobody has named are not stored; they read in the language shown.
-  const shown = ['Omas Zimmer', ...numbered('Room').filter(name => name !== 'Room 2')].sort();
+  // Names that exist are never translated: the template's rooms and the renamed one stay as they are.
+  const shown = ['Omas Zimmer', ...german.filter(name => name !== 'Kinderzimmer')].sort();
   await expect.poll(() => roomLabels(page)).toEqual(shown);
   const saved = await downloadedProject(page, true);
   expect([saved.name, saved.floors[0].name]).toEqual(['Haus mit 2 Schlafzimmern', 'Erdgeschoss']);
-  expect(saved.floors[0].rooms.map((room: any) => room.name)).toEqual(['Omas Zimmer']);
+  expect(saved.floors[0].rooms.map((room: any) => room.name).sort()).toEqual(shown);
 
   await saveAndReload(page);
   await expect(page.getByTitle('Click to rename', { exact: true })).toHaveText('Haus mit 2 Schlafzimmern');
