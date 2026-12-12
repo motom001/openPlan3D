@@ -7,10 +7,11 @@ import type { Project } from '$lib/models/types';
 import { projectSettings, formatArea } from '$lib/stores/settings';
 import { currentPlanExportVisibility } from '$lib/stores/planVisibility';
 import { visiblePlanFloor, type PlanExportVisibility } from './exportVisibility';
-import { resolveRooms } from './roomDetection';
+import { statedRooms } from './statedRoomArea';
 import { drawRooms, drawDoorOnWall, drawWindowOnWall, drawFurnitureItem, drawStair, drawColumn, drawAnnotations, drawPersistedMeasurements, drawTextAnnotations, drawEntourageItems } from './canvasRenderer';
 import { worldToScreen, type CanvasState } from './canvasInteraction';
 import { activePrintFloor, printPageLayout, type PrintInk, type PrintOptions } from './printLayout';
+import { drawNorthArrow, northArrowPlacement } from './northArrow';
 
 const PIXELS_PER_MM = 6;
 
@@ -27,7 +28,8 @@ function printInk(canvas: HTMLCanvasElement, project: Project, visibility: PlanE
 /** Preview and PDF use the same fixed physical page, independent of screen size/DPR. Layers hidden in the 2D view are left out. */
 export function renderPrintPage(canvas: HTMLCanvasElement, project: Project, options: PrintOptions, language: Locale = 'en', visibility: PlanExportVisibility = currentPlanExportVisibility()) {
   const source = activePrintFloor(project), floor = source && visiblePlanFloor(source, visibility);
-  const layout = floor && printPageLayout(floor, project.customEntourage, options, printInk(canvas, project, visibility, language));
+  const north = visibility.textAnnotations ? northArrowPlacement(project.north, floor) : null;
+  const layout = floor && printPageLayout(floor, project.customEntourage, options, printInk(canvas, project, visibility, language), north);
   if (!floor || !layout) return null;
   const ctx = canvas.getContext('2d')!;
   const { pageWidth, pageHeight, area, center, mmPerCm } = layout;
@@ -57,7 +59,7 @@ export function renderPrintPage(canvas: HTMLCanvasElement, project: Project, opt
   ctx.scale(1 / PIXELS_PER_MM, 1 / PIXELS_PER_MM);
   const cs: CanvasState = { ctx, width: area.width * PIXELS_PER_MM, height: area.height * PIXELS_PER_MM, zoom: mmPerCm * PIXELS_PER_MM, camX: center.x, camY: center.y };
   const settings = get(projectSettings);
-  drawRooms(cs, floor, resolveRooms(floor), null, visibility.roomLabels, visibility.roomDimensions, settings);
+  drawRooms(cs, floor, statedRooms(floor, get(projectSettings).wallMeasureMode), null, visibility.roomLabels, visibility.roomDimensions, settings);
   ctx.strokeStyle = '#334155';
   ctx.lineCap = 'round';
   for (const wall of visibility.walls ? floor.walls : []) {
@@ -80,6 +82,7 @@ export function renderPrintPage(canvas: HTMLCanvasElement, project: Project, opt
   drawAnnotations(cs, floor, null, settings);
   drawPersistedMeasurements(cs, floor, null, settings);
   drawTextAnnotations(cs, floor, null, null);
+  drawNorthArrow(cs, north);
   ctx.restore();
   ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = '2.5px sans-serif';
   ctx.fillText(translate(language, 'print.sheetFooter'), 12, pageHeight - 7, pageWidth - 24);
@@ -94,12 +97,13 @@ export function renderPrintPage(canvas: HTMLCanvasElement, project: Project, opt
 
 export function createPrintPDF(canvas: HTMLCanvasElement, project: Project, options: PrintOptions, language: Locale = 'en', visibility: PlanExportVisibility = currentPlanExportVisibility()) {
   const source = activePrintFloor(project), floor = source && visiblePlanFloor(source, visibility);
-  const layout = floor && printPageLayout(floor, project.customEntourage, options, printInk(canvas, project, visibility, language));
+  const north = visibility.textAnnotations ? northArrowPlacement(project.north, floor) : null;
+  const layout = floor && printPageLayout(floor, project.customEntourage, options, printInk(canvas, project, visibility, language), north);
   if (!floor || !layout) throw new Error(translate(language, 'print.empty'));
   if (!layout.fits) throw new Error(translate(language, 'print.pdfOverflow'));
   const pdf = new jsPDF({ unit: 'mm', format: options.pageSize, orientation: options.orientation });
   pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, layout.pageWidth, layout.pageHeight);
-  const rooms = resolveRooms(floor), lang = languageTag(language);
+  const rooms = statedRooms(floor, get(projectSettings).wallMeasureMode), lang = languageTag(language);
   let y = layout.pageHeight;
   for (const room of rooms) {
     if (y > layout.pageHeight - 20) {

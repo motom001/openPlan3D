@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 
@@ -73,12 +74,12 @@ test('textured scene rebuilds retain a bounded number of GPU resources', async (
   const samples: any[] = [];
   try {
     await page.goto('/editor');
-    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.getByRole('button', { name: 'File', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
     await (await chooser).setFiles(resolve('tests/fixtures/connected-dimensions.openplan.json'));
-    await page.getByRole('button', { name: 'Save', exact: true }).press('l');
-    await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).press('l'); await unfoldElementList(page);
+    await elementRow(page, 'walls', 0).click();
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.waitForLoadState('networkidle');
     // Software WebGL can spend more than 10 seconds compiling the first textured frame.

@@ -6,6 +6,7 @@
   import { onMount, onDestroy, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { isEmbedded } from '$lib/embed/session';
   import { localStore, storageErrorMessage, downloadLibraryBackup } from '$lib/services/datastore';
   import { openProject } from '$lib/services/projectOpening';
   import { createDefaultProject } from '$lib/stores/project';
@@ -66,7 +67,11 @@
     libraryError = null;
   }
 
+  // Embed mode (docs/embedding-v1.md) has no library: a frame opened on this page goes to the waiting editor,
+  // and nothing of the library is read or shown.
+  let embeddedFrame = $state(false);
   onMount(() => {
+    if (isEmbedded()) { embeddedFrame = true; void goto(resolve('/editor?embed=1'), { replaceState: true }); return; }
     void withLibraryError(async () => {
       await refreshProjects();
       const seen = localStorage.getItem('hasSeenWelcome');
@@ -86,7 +91,7 @@
   }
 
   function createFromTemplate(index: number) { return createProject(houseTemplates[index].create); }
-  function newProject() { return createProject(() => createDefaultProject('Untitled Project')); }
+  function newProject() { return createProject(() => createDefaultProject()); }
 
   /** The last copy Duplicate made: named in a status line and outlined in the list. */
   let duplicatedId = $state<string | null>(null);
@@ -112,7 +117,7 @@
   }
 
   function openAction(type: 'rename' | 'delete', project: { id: string; name: string }) {
-    actionDialog = { type, id: project.id, name: project.name || 'Untitled Project' };
+    actionDialog = { type, id: project.id, name: project.name || $t('library.untitled') };
     renameValue = project.name;
     actionError = null;
   }
@@ -158,6 +163,8 @@
     return date.toLocaleDateString(languageTag(language));
   }
 </script>
+
+{#if embeddedFrame}<div role="status" class="fixed inset-0 z-[200] flex items-center justify-center bg-white text-gray-400 dark:bg-slate-900">{$t('embed.waiting')}</div>{/if}
 
 {#if showWelcome}
   <WelcomeScreen onRestoreLibrary={openRestore} onImportPackage={openPackage} onDismiss={() => { showWelcome = false; void withLibraryError(refreshProjects); }} />

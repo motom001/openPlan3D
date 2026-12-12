@@ -20,7 +20,8 @@ import { wallPlanBounds } from './wallPlanGeometry';
 import { wallDimensionLabel } from './wallDimensionLabel';
 import type { Project, Floor, FurnitureItem } from '$lib/models/types';
 import { getCatalogItem, getFurnitureSize } from '$lib/utils/furnitureCatalog';
-import { resolveRooms, getRoomPolygon, roomLabelPosition } from '$lib/utils/roomDetection';
+import { getRoomPolygon, roomLabelPosition } from '$lib/utils/roomDetection';
+import { statedRooms } from '$lib/utils/statedRoomArea';
 import { drawStair, drawFurnitureItem, drawColumn, drawDoorOnWall, drawWindowOnWall, drawEntourageItems, drawTextAnnotations, drawAnnotations, drawPersistedMeasurements } from '$lib/utils/canvasRenderer';
 import type { CanvasState } from '$lib/utils/canvasInteraction';
 import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
@@ -30,6 +31,7 @@ import { get } from 'svelte/store';
 import jsPDF from 'jspdf';
 import { pdfText, splitPdfText } from './pdfText';
 import { escapeXml } from './exportText';
+import { drawNorthArrow, extendBoundsForNorthArrow, northArrowPlacement, northArrowSvg } from './northArrow';
 
 /** SVG strokes for the shared door symbol parts (doorSymbol.ts). */
 const DOOR_STROKES = {
@@ -73,7 +75,7 @@ function extendBoundsForOpenings(
 function extendBoundsForRoomLabels(floor: Floor, bounds: { minX: number; minY: number; maxX: number; maxY: number }) {
   const ctx = document.createElement('canvas').getContext('2d');
   if (!ctx) return;
-  const rooms = resolveRooms(floor), polygons = rooms.map(room=>getRoomPolygon(room,floor.walls));
+  const rooms = statedRooms(floor, get(projectSettings).wallMeasureMode), polygons = rooms.map(room=>getRoomPolygon(room,floor.walls));
   const holes = roomHoles(polygons);
   for (const [index,room] of rooms.entries()) {
     const poly = polygons[index];
@@ -236,6 +238,9 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       extendBoundsForDimensions(floor, bounds);
       extendBoundsForMeasurements(floor, bounds);
       extendBoundsForFurnitureCaptions(floor, bounds, item => furnitureCaption(item, snapshot, get(locale)));
+      // The north arrow is on the Text notes layer and is kept on the sheet.
+      const north = visibility.textAnnotations ? northArrowPlacement(snapshot.north, floor) : null;
+      extendBoundsForNorthArrow(bounds, north);
       ({ minX, minY, maxX, maxY } = bounds);
       const pad = 80;
       const w = maxX - minX + pad * 2;
@@ -254,7 +259,7 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
 
       // Draw room fills
       const ROOM_COLORS = ['#bfdbfe', '#fde68a', '#bbf7d0', '#fecaca', '#ddd6fe', '#a5f3fc', '#fed7aa'];
-      const rooms = resolveRooms(floor);
+      const rooms = statedRooms(floor, get(projectSettings).wallMeasureMode);
       const polygons = rooms.map(room => getRoomPolygon(room, floor.walls));
       const holes = roomHoles(polygons);
       for (let ri = 0; ri < rooms.length; ri++) {
@@ -318,6 +323,7 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       ctx.restore();
       drawAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
       drawTextAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, null);
+      drawNorthArrow({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, north);
 
       // Title
       ctx.fillStyle = '#222';
@@ -377,6 +383,8 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
   extendBoundsForDimensions(floor, svgBounds);
   extendBoundsForMeasurements(floor, svgBounds);
   extendBoundsForFurnitureCaptions(floor, svgBounds, caption);
+  const north = visibility.textAnnotations ? northArrowPlacement(project.north, floor) : null;
+  extendBoundsForNorthArrow(svgBounds, north);
   ({ minX, minY, maxX, maxY } = svgBounds);
   const pad = 50;
   const vw = maxX - minX + pad * 2;
@@ -386,7 +394,7 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
 
   // Room fills
   const ROOM_COLORS_SVG = ['#bfdbfe', '#fde68a', '#bbf7d0', '#fecaca', '#ddd6fe', '#a5f3fc', '#fed7aa'];
-  const rooms = resolveRooms(floor);
+  const rooms = statedRooms(floor, get(projectSettings).wallMeasureMode);
   const polygons = rooms.map(room => getRoomPolygon(room, floor.walls));
   const holes = roomHoles(polygons);
   for (let ri = 0; ri < rooms.length; ri++) {
@@ -607,6 +615,8 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
     }
   }
 
+  paths += northArrowSvg(north, pad - minX, pad - minY);
+
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}">
   <rect width="100%" height="100%" fill="white"/>
@@ -740,6 +750,8 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
   extendBoundsForDimensions(floor, pdfBounds);
   extendBoundsForMeasurements(floor, pdfBounds);
   extendBoundsForFurnitureCaptions(floor, pdfBounds, item => furnitureCaption(item, project, language));
+  const north = visibility.textAnnotations ? northArrowPlacement(project.north, floor) : null;
+  extendBoundsForNorthArrow(pdfBounds, north);
   ({ minX, minY, maxX, maxY } = pdfBounds);
 
   const pad = 80;
@@ -756,7 +768,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
 
   // Room fills
   const ROOM_COLORS = ['#bfdbfe', '#fde68a', '#bbf7d0', '#fecaca', '#ddd6fe', '#a5f3fc', '#fed7aa'];
-  const rooms = resolveRooms(floor);
+  const rooms = statedRooms(floor, get(projectSettings).wallMeasureMode);
   const polygons = rooms.map(room => getRoomPolygon(room, floor.walls));
   const holes = roomHoles(polygons);
   for (let ri = 0; ri < rooms.length; ri++) {
@@ -818,6 +830,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
   ctx.restore();
   drawAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
   drawTextAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, null);
+  drawNorthArrow({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, north);
 
   // Embed rendered plan into PDF
   const imgData = offscreen.toDataURL('image/png');

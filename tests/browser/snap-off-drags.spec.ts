@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { elementRow, unfoldElementList } from './helpers/element-list';
 import { readFile } from 'node:fs/promises';
 
 // With the top-bar Snap to Grid switch off nothing rounds to the snap step or jumps to a magnet: a
@@ -29,7 +30,7 @@ async function openPlanWithSnappingOff(page: Page) {
     { id: 'b', text: 'Map B', x: 500, y: -500, fontSize: 10, rotation: 0, color: '#555555' },
   ];
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'snap-off.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
@@ -43,7 +44,7 @@ async function openPlanWithSnappingOff(page: Page) {
 /** Fit the plan, then map plan centimetres to screen pixels from where the reference notes are painted. */
 async function fitAndMap(page: Page) {
   const frame = await page.evaluate(() => (window as any).__mapFrame ?? 0);
-  await page.getByTitle('Zoom to Fit (F)', { exact: true }).first().press('Enter');
+  await page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter');
   await expect.poll(() => page.evaluate(() => (window as any).__mapFrame ?? 0)).toBeGreaterThan(frame);
   // Panel changes can queue a resize after the first fit frame; use the settled transform.
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -59,7 +60,7 @@ async function fitAndMap(page: Page) {
 }
 
 async function exported(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8')).floors[0];
@@ -74,9 +75,9 @@ for (const kind of ['parallel', 'room', 'selection'] as const) {
     // inside the room, clear of its label and of the status bar and mini-map in the lower corner.
     const from = kind === 'parallel' ? { x: 300.25, y: 0 } : { x: 100, y: 100 };
     if (kind === 'parallel') {
-      await save.press('l');
-      await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
-      await save.press('l');
+      await save.press('l'); await unfoldElementList(page);
+      await elementRow(page, 'walls', 0).click();
+      await save.press('l'); await unfoldElementList(page);
     } else if (kind === 'selection') {
       await save.press('ControlOrMeta+a');
     } else {

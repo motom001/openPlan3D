@@ -1,5 +1,6 @@
 import { derived, get, writable } from 'svelte/store';
-import type { TranslationKey } from '$lib/i18n';
+import { locale, translate, type TranslationKey } from '$lib/i18n';
+import { announce } from './announce';
 import type { Floor, Point } from '$lib/models/types';
 import { propertiesApply } from '$lib/utils/pasteProperties';
 import { activeFloor, currentProject, pasteClipboard, pasteProperties, selectedElementId, selectedElementIds } from './project';
@@ -26,6 +27,11 @@ function notify(notice: ClipboardNotice | null) {
   if (notice?.tone === 'done') noticeTimer = setTimeout(() => clipboardNotice.set(null), 5000);
 }
 export function dismissClipboardNotice() { notify(null); }
+
+/** Tell screen reader users what a keyboard action just did, without showing a notice (the editor's live region reads it out). */
+export function speak(message: TranslationKey, values?: Record<string, string | number>) {
+  announce(translate(get(locale), message, values));
+}
 
 // The clipboard belongs to one project; a notice belongs to the floor it was raised on.
 let noticeFloor: string | undefined;
