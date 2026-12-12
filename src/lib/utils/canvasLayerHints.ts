@@ -304,7 +304,7 @@ export function drawHostMarks(cs: CanvasState, marks: HostMark[]): void {
   const { ctx } = cs;
   for (const tone of ['frame', 'escape', 'problem'] as const) {
     for (const mark of marks) {
-      if (mark.tone !== tone) continue;
+      if (mark.tone !== tone || mark.points.length < 2) continue;
       const pts = mark.points.map(p => wts(cs, p.x, p.y));
       ctx.save();
       ctx.beginPath();
@@ -337,6 +337,46 @@ export function drawHostMarks(cs: CanvasState, marks: HostMark[]): void {
       if (mark.label) drawMarkLabel(cs, mark, pts, tone);
     }
   }
+  // Hints last and small, so they never hide what is drawn (#201).
+  for (const mark of marks) if (mark.tone === 'hint') drawHint(cs, mark);
+}
+
+const HINT_COLOURS = { error: '#b91c1c', unusual: '#b45309' } as const;
+
+/**
+ * A calm hint while drawing (#201): a small dot with "!" at the middle of its points and one
+ * short line why beside it, in the colour of its level. Only drawn, never in the way.
+ */
+function drawHint(cs: CanvasState, mark: HostMark): void {
+  const { ctx } = cs;
+  const xs = mark.points.map(p => p.x), ys = mark.points.map(p => p.y);
+  const at = wts(cs, (Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2);
+  const colour = HINT_COLOURS[mark.severity ?? 'unusual'];
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, 9, 0, Math.PI * 2);
+  ctx.fillStyle = colour;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('!', at.x, at.y + 0.5);
+  if (mark.label) {
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    const w = ctx.measureText(mark.label).width + 10;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(at.x + 13, at.y - 10, w, 20, 4);
+    ctx.fill();
+    ctx.fillStyle = colour;
+    ctx.fillText(mark.label, at.x + 18, at.y + 0.5);
+  }
+  ctx.restore();
 }
 
 /** The green of escape signs (ISO 7010). */

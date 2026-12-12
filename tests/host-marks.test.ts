@@ -9,11 +9,17 @@ describe('host marks', () => {
       { id: 'room-1', level: 1, points: [[9.5, 1], [10.3, 1]], tone: 'problem', label: '  0.8 m too far  ' },
       { id: 'way-out', level: 0, points: [[1, 1], [4, 1]], tone: 'escape' },
       { id: 'odd-tone', level: 0, points: [[1, 1], [4, 1]], tone: 'glow' },
+      { id: 'hint-1', level: 0, points: [[2, 3]], tone: 'hint', severity: 'error', label: 'Door at a corner' },
+      { id: 'hint-2', level: 0, points: [[2, 3], [3, 3]], tone: 'hint', severity: 'loud' },
+      { id: 'one-line', level: 0, points: [[2, 3]], tone: 'escape' },
       { id: 'bad id!', level: 0, points: [[0, 0], [1, 1]] },
       { id: 'one-point', level: 0, points: [[0, 0]] },
       { id: 'no-level', points: [[0, 0], [1, 1]] },
     ]);
-    expect(marks.map(m => m.id)).toEqual(['frame-0', 'room-1', 'way-out', 'odd-tone']);
+    expect(marks.map(m => m.id)).toEqual(['frame-0', 'room-1', 'way-out', 'odd-tone', 'hint-1', 'hint-2']);
+    expect(marks[4]).toMatchObject({ tone: 'hint', severity: 'error', points: [{ x: 200, y: 300 }] });
+    expect(marks[5].severity).toBe('unusual');
+    expect(marks[0].severity).toBeUndefined();
     expect(marks[2].tone).toBe('escape');
     expect(marks[3].tone).toBe('frame');
     expect(marks[0].points[1]).toEqual({ x: 1000, y: 0 });
