@@ -26,7 +26,8 @@ function inside(p: Point, polygon: Point[]): boolean {
 
 /** Copy the plan's walls and saved rooms before an edit, for `carryRooms`. */
 export function roomsBefore(floor: Plan): Plan {
-  return { walls: structuredClone(floor.walls), rooms: structuredClone(floor.rooms ?? []) };
+  // A JSON copy: the plan may hold Svelte state proxies, which structuredClone refuses.
+  return JSON.parse(JSON.stringify({ walls: floor.walls, rooms: floor.rooms ?? [] }));
 }
 
 /** Rebind saved rooms that the edit from `before` to `floor` left without walls of their own. */
