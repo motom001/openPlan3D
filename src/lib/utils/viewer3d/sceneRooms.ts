@@ -90,13 +90,15 @@ export function buildRoomSurfaces(floor: Floor, wallGroup: THREE.Group, settings
         tex.repeat.set(roomW / tileSizeCm, roomH / tileSizeCm);
         material = new THREE.MeshStandardMaterial({
           map: tex,
+          // The picked room color tints the flooring instead of being dropped.
+          ...(room.color ? { color: new THREE.Color(room.color) } : {}),
           roughness: floorMat.roughness ?? 0.8,
           transparent: false,
           opacity: 1.0
         });
       } else {
         material = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(floorMat.color),
+          color: new THREE.Color(room.color ?? floorMat.color),
           roughness: floorMat.roughness ?? 0.8,
           transparent: false,
           opacity: 1.0

@@ -57,6 +57,13 @@ it('colours a room without a finish from the fallback palette, half transparent,
   expect([solid.color.getHexString(), solid.transparent, solid.opacity]).toEqual(['bbddcc', false, 1]);
 });
 
+it('tints a flooring with the picked room colour instead of dropping it', () => {
+  vi.stubGlobal('Image', class { src = ''; }); // the texture photo never loads here
+  const finish = (room: Partial<Room>) => build(room).floors[1].material as THREE.MeshStandardMaterial;
+  expect(finish({ floorTexture: 'light-oak', color: '#cfe0f0' }).color.getHexString()).toBe('cfe0f0');
+  expect(finish({ floorTexture: 'light-oak' }).color.getHexString()).not.toBe('cfe0f0');
+});
+
 it('leaves the floor out of a room that is open to the floor below, and the ceiling out under sloped walls', () => {
   const open = build({ floorOpening: true });
   expect([open.floors.length, open.labels.length, open.ceilings.length]).toEqual([0, 1, 1]);

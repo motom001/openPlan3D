@@ -977,6 +977,7 @@ export const zh = {
   "roomProperties.openingHelp": "移除这些墙体内的楼板，并将其从楼层面积中扣除。",
   "roomProperties.color": "房间颜色",
   "roomProperties.colorAsFloor": "房间颜色（用作地面颜色）",
+  "roomProperties.colorAsTint": "房间颜色（为地面材料着色）",
   "roomProperties.floorMaterial": "地面材质",
   "roomTypeLabel.living": "客厅",
   "roomTypeLabel.bedroom": "卧室",

@@ -977,6 +977,7 @@ export const ja = {
   "roomProperties.openingHelp": "この壁で囲まれた範囲の床スラブを取り除き、床面積から除外します。",
   "roomProperties.color": "部屋の色",
   "roomProperties.colorAsFloor": "部屋の色（床の色として使用）",
+  "roomProperties.colorAsTint": "部屋の色（床材に色を付ける）",
   "roomProperties.floorMaterial": "床材",
   "roomTypeLabel.living": "リビング",
   "roomTypeLabel.bedroom": "寝室",
