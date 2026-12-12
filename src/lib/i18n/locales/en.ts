@@ -2312,4 +2312,11 @@ export const en = {
   "risers.outlets": "Comes out at (above the floor)",
   "risers.noOutlet": "none",
   "risers.outletOn": "Comes out on {floor} at",
+  "elevationView.face": "Seen from {from} · behind: {behind}",
+  "elevationView.outside": "outside",
+  "elevationView.otherSide": "Other side",
+  "serviceLines.side": "Face",
+  "serviceLines.sideMiddle": "middle of the wall",
+  "serviceLines.sideToward": "toward {room}",
+  "serviceLines.sideBoth": "both faces",
 } as const;

@@ -2312,4 +2312,11 @@ export const ja = {
   "risers.outlets": "取り出し高さ（床から）",
   "risers.noOutlet": "なし",
   "risers.outletOn": "{floor}の取り出し高さ",
+  "elevationView.face": "{from}から見た面 · 裏側: {behind}",
+  "elevationView.outside": "屋外",
+  "elevationView.otherSide": "反対側",
+  "serviceLines.side": "壁の面",
+  "serviceLines.sideMiddle": "壁の中央",
+  "serviceLines.sideToward": "{room}側",
+  "serviceLines.sideBoth": "両面",
 } as const;

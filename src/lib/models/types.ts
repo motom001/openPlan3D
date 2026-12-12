@@ -297,6 +297,11 @@ export interface ServiceLine {
   kind: ServiceLineKind;
   /** Only with kind `water` (#340); unset is water in general. */
   medium?: ServiceLineMedium;
+  /**
+   * In a wall, the face it is chased into (#341), left or right of the direction it was drawn in,
+   * or both faces; unset is the middle of the wall.
+   */
+  side?: 'left' | 'right' | 'both';
   /** Plan points in cm, at least two. */
   points: Point[];
   /** Height above the floor surface in cm; below zero under the floor or in the ground. */

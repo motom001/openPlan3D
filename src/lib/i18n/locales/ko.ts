@@ -2312,4 +2312,11 @@ export const ko = {
   "risers.outlets": "인출 높이(바닥 위)",
   "risers.noOutlet": "없음",
   "risers.outletOn": "{floor} 인출 높이",
+  "elevationView.face": "{from}에서 본 면 · 뒤쪽: {behind}",
+  "elevationView.outside": "실외",
+  "elevationView.otherSide": "반대쪽",
+  "serviceLines.side": "벽면",
+  "serviceLines.sideMiddle": "벽 중앙",
+  "serviceLines.sideToward": "{room} 쪽",
+  "serviceLines.sideBoth": "양쪽 면",
 } as const;

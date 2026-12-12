@@ -2312,4 +2312,11 @@ export const pt = {
   "risers.outlets": "Saída (acima do piso)",
   "risers.noOutlet": "nenhuma",
   "risers.outletOn": "Saída em {floor} a",
+  "elevationView.face": "Visto de {from} · atrás: {behind}",
+  "elevationView.outside": "exterior",
+  "elevationView.otherSide": "Outro lado",
+  "serviceLines.side": "Face",
+  "serviceLines.sideMiddle": "meio da parede",
+  "serviceLines.sideToward": "para {room}",
+  "serviceLines.sideBoth": "ambas as faces",
 } as const;

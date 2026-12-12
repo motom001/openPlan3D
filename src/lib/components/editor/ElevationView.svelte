@@ -26,6 +26,8 @@
   import { openingOnWall } from '$lib/utils/wallProfiles';
   import { measuresClearSpan, wallStatedSpan } from '$lib/utils/wallClearSpan';
   import { getWallStartHeight, getWallEndHeight, getWallHeightAt } from '$lib/models/types';
+  import ElevationHeader from './ElevationHeader.svelte'; import { elevationFace } from '$lib/stores/elevationSide'; import { currentProject, serviceLineLayers } from '$lib/stores/project';
+  import { faceRooms as roomsOf, linesInWall, preferredSide, viewX } from '$lib/utils/wallFaces'; import { risersOnFloor } from '$lib/utils/risers';
 
   const DEFAULT_WALL_HEIGHT = 240; // cm — fallback when a wall has no height
   const DEFAULT_DOOR_HEIGHT = 210; // cm
@@ -96,6 +98,10 @@
   let startH = $derived(wall ? getWallStartHeight(wall) : DEFAULT_WALL_HEIGHT);
   let endH = $derived(wall ? getWallEndHeight(wall) : DEFAULT_WALL_HEIGHT);
   let maxH = $derived(Math.max(startH, endH, 1));
+  /** The face shown (#341): as asked for this wall, else the one with a room in front; from -1 the view is mirrored. */
+  let side = $derived(wall && $activeFloor ? ($elevationFace?.wallId === wall.id ? $elevationFace.side : preferredSide(wall, $activeFloor)) : 1);
+  let faceRooms = $derived(wall && $activeFloor ? roomsOf(wall, $activeFloor) : { 1: null, [-1]: null });
+  let inWall = $derived(wall && $activeFloor ? linesInWall(wall, $activeFloor, risersOnFloor($currentProject, $activeFloor.id), $serviceLineLayers, side, maxH) : []);
 
   /** Global selection, narrowed to an opening on this wall (drives highlight + dims) */
   let selectedOpeningId = $derived.by(() => {
@@ -219,11 +225,11 @@
       for (const item of items) {
         const bottom = kind === 'door' ? 0 : (item as Win).sillHeight ?? DEFAULT_SILL;
         const rect = openingOnWall(wallLen, startH, endH, item.position, item.width, bottom, item.height ?? DEFAULT_DOOR_HEIGHT);
-        if (rect) rects.push({ id: item.id, kind, x: rect.left, y: rect.bottom, w: rect.right - rect.left, h: rect.top - rect.bottom });
+        if (rect) rects.push({ id: item.id, kind, x: viewX(rect.left, rect.right - rect.left, wallLen, side), y: rect.bottom, w: rect.right - rect.left, h: rect.top - rect.bottom });
       }
     }
     // Pieces on the wall last: they are drawn over the openings and picked first.
-    for (const pc of pieces) rects.push({ ...pc, kind: 'piece' });
+    for (const pc of pieces) rects.push({ ...pc, x: viewX(pc.x, pc.w, wallLen, side), kind: 'piece' });
     return rects;
   }
 
@@ -312,7 +318,7 @@
   function onPointerMove(e: PointerEvent) {
     if (!wall || !geom) return;
     if (drag) {
-      const dxCm = (e.offsetX - drag.startPx) / geom.scale;
+      const dxCm = (e.offsetX - drag.startPx) / geom.scale, alongCm = dxCm * side; // mirrored from the other face
       const dyCm = (drag.startPy - e.offsetY) / geom.scale; // up is positive
       if (!drag.grouped) {
         // Ignore sub-2px jitter so a plain click never creates an undo entry
@@ -322,10 +328,10 @@
       }
       const item = drag.kind === 'piece' ? $activeFloor?.furniture.find((fi) => fi.id === drag!.id) : undefined;
       if (item) {
-        updateFurniture(item.id, placeOnWall(wall, item, drag.side, drag.startX + dxCm, drag.startY + dyCm, maxH));
+        updateFurniture(item.id, placeOnWall(wall, item, drag.side, viewX(drag.startX + dxCm, drag.width, wallLen, side), drag.startY + dyCm, maxH));
         return;
       }
-      const newPos = clampPosition(drag.startPos + dxCm / Math.max(1, wallLen), drag.width);
+      const newPos = clampPosition(drag.startPos + alongCm / Math.max(1, wallLen), drag.width);
       if (drag.kind === 'door') {
         updateDoor(drag.id, { position: newPos });
       } else {
@@ -425,8 +431,8 @@
     const xAt = (cm: number) => ox + cm * scale;
     const yAt = (cmUp: number) => floorY - cmUp * scale;
     const wallRight = xAt(wallLen);
-    const yStart = yAt(startH);
-    const yEnd = yAt(endH);
+    const yStart = yAt(side === 1 ? startH : endH); // the left end as seen from this face
+    const yEnd = yAt(side === 1 ? endH : startH);
 
     // Wall face (trapezoid polygon)
     ctx.fillStyle = palette.elevationFace;
@@ -452,7 +458,7 @@
     ctx.beginPath();
     for (let x = GRID_STEP; x < wallLen; x += GRID_STEP) {
       ctx.moveTo(xAt(x), floorY);
-      ctx.lineTo(xAt(x), yAt(getWallHeightAt(wall, x / wallLen)));
+      ctx.lineTo(xAt(x), yAt(getWallHeightAt(wall, side === 1 ? x / wallLen : 1 - x / wallLen)));
     }
     for (let y = GRID_STEP; y < maxH; y += GRID_STEP) {
       ctx.moveTo(ox, yAt(y));
@@ -473,7 +479,7 @@
         ctx.fillRect(px, py, pw, ph);
         ctx.strokeStyle = '#2563eb';
         ctx.lineWidth = 1.5;
-        if (r.side === -1) ctx.setLineDash([3, 2]);
+        if (r.side !== side) ctx.setLineDash([3, 2]);
         ctx.strokeRect(px, py, pw, ph);
         ctx.setLineDash([]);
       } else if (r.kind === 'door') {
@@ -507,6 +513,8 @@
       }
     }
 
+    // What lies in the wall (#341): lines at their height, risers upright; those on the far face faint.
+    for (const l of inWall) { ctx.globalAlpha = l.near ? 1 : 0.3; ctx.strokeStyle = l.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xAt(l.x1), yAt(l.y1)); ctx.lineTo(xAt(l.x2), yAt(l.y2)); ctx.stroke(); } ctx.globalAlpha = 1;
     // Wall outline + heavier floor line
     ctx.strokeStyle = palette.elevationOutline;
     ctx.lineWidth = 2;
@@ -526,13 +534,9 @@
     ctx.stroke();
 
     // Overall wall dimensions
-    drawDimH(ctx, xAt(lengthSpan.from), xAt(lengthSpan.to), floorY + 28, formatLength(lengthSpan.length, u));
-    if (startH === endH) {
-      drawDimV(ctx, ox - 28, yStart, floorY, formatLength(startH, u));
-    } else {
-      drawDimV(ctx, ox - 28, yStart, floorY, formatLength(startH, u));
-      drawDimV(ctx, wallRight + 28, yEnd, floorY, formatLength(endH, u));
-    }
+    drawDimH(ctx, xAt(viewX(lengthSpan.from, lengthSpan.to - lengthSpan.from, wallLen, side)), xAt(viewX(lengthSpan.from, lengthSpan.to - lengthSpan.from, wallLen, side) + lengthSpan.to - lengthSpan.from), floorY + 28, formatLength(lengthSpan.length, u));
+    drawDimV(ctx, ox - 28, yStart, floorY, formatLength(side === 1 ? startH : endH, u));
+    if (startH !== endH) drawDimV(ctx, wallRight + 28, yEnd, floorY, formatLength(side === 1 ? endH : startH, u));
 
     // Selected opening: highlight + width / height / sill dimensions
     const selRect = sel ? rects.find((r) => r.id === sel) : undefined;
@@ -563,28 +567,8 @@
   <!-- Integrated view: fills the canvas area over the plan canvas; right padding
        leaves room for the fixed PropertiesPanel (w-64) that stays visible on md+ -->
   <div class="absolute inset-0 z-30 bg-white flex flex-col md:pr-64">
-    <!-- Slim header: wall index, cycling, dimensions -->
-    <div class="flex items-center gap-2 px-3 h-10 border-b border-gray-200 bg-slate-50 shrink-0">
-      <button
-        class="w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition-colors disabled:opacity-30 disabled:pointer-events-none text-lg leading-none"
-        onclick={() => cycleWall(-1)}
-        disabled={wallCount < 2}
-        title={$t('elevationView.previous')}
-        aria-label={$t('elevationView.previous')}
-      >‹</button>
-      <span class="text-sm font-semibold text-slate-700 tabular-nums">{$t('elevationView.wall', { index: wallIndex + 1, count: wallCount })}</span>
-      <button
-        class="w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition-colors disabled:opacity-30 disabled:pointer-events-none text-lg leading-none"
-        onclick={() => cycleWall(1)}
-        disabled={wallCount < 2}
-        title={$t('elevationView.next')}
-        aria-label={$t('elevationView.next')}
-      >›</button>
-      <span class="text-xs text-gray-400 ml-1">{formatLength(lengthSpan.length, units)} × {startH === endH ? formatLength(startH, units) : `${formatLength(startH, units)} → ${formatLength(endH, units)}`}</span>
-      <div class="flex-1"></div>
-      <span class="text-[11px] text-gray-400 max-lg:hidden">{$t('elevationView.help')}</span>
-    </div>
-
+    <ElevationHeader index={wallIndex + 1} count={wallCount} oncycle={cycleWall} onflip={() => elevationFace.set({ wallId: wall!.id, side: side === 1 ? -1 : 1 })}
+      size={`${formatLength(lengthSpan.length, units)} × ${startH === endH ? formatLength(startH, units) : `${formatLength(startH, units)} → ${formatLength(endH, units)}`}`} from={faceRooms[side]} behind={faceRooms[side === 1 ? -1 : 1]} />
     <!-- Elevation canvas: focused only by pressing it (not a Tab stop), so it draws no focus ring -->
     <div class="flex-1 min-h-0 relative" bind:clientWidth={cw} bind:clientHeight={ch}>
       <canvas

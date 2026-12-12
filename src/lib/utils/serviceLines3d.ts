@@ -43,7 +43,7 @@ function addRiser(group: THREE.Group, { riser, role, outlet }: RiserOnFloor, sto
 }
 
 /** A group with the floor's visible lines and risers, in floor coordinates (y = 0 is the floor surface). */
-export function buildServiceLineGroup(lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers, risers: readonly RiserOnFloor[] = [], storey = 280): THREE.Group {
+export function buildServiceLineGroup(lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers, risers: readonly RiserOnFloor[] = [], storey = 280, pathsOf: (line: ServiceLine) => { x: number; y: number }[][] = line => [line.points]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'serviceLines';
   for (const seen of risers) if (layers[seen.riser.kind]) addRiser(group, seen, storey);
@@ -53,10 +53,11 @@ export function buildServiceLineGroup(lines: readonly ServiceLine[] | undefined,
     const solid = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
     const ghost = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false });
     const radius = serviceLineDiameter(line) / 2;
-    const pts = line.points.map(p => scenePoint(p, line.height));
+    const paths = pathsOf(line).map(path => path.map(p => scenePoint(p, line.height)));
+    const pts = paths[0];
 
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
+    for (const path of paths) for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i];
       const length = a.distanceTo(b);
       if (length < 0.01) continue;
       const tube = (r: number) => new THREE.CylinderGeometry(r, r, length, 10);
@@ -69,7 +70,7 @@ export function buildServiceLineGroup(lines: readonly ServiceLine[] | undefined,
     // Round joints so bends look like one pipe.
     const joint = new THREE.SphereGeometry(radius, 10, 8);
     const ghostJoint = new THREE.SphereGeometry(radius * GHOST_SCALE, 10, 8);
-    for (let i = 1; i < pts.length - 1; i++) addPiece(group, [joint, solid], [ghostJoint, ghost], mesh => mesh.position.copy(pts[i]));
+    for (const path of paths) for (let i = 1; i < path.length - 1; i++) addPiece(group, [joint, solid], [ghostJoint, ghost], mesh => mesh.position.copy(path[i]));
 
     const box = new THREE.BoxGeometry(JUNCTION_SIZE, JUNCTION_SIZE, JUNCTION_SIZE);
     for (const index of line.junctions ?? []) {

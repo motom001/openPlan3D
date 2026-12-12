@@ -2312,4 +2312,11 @@ export const de = {
   "risers.outlets": "Austritt (über dem Fußboden)",
   "risers.noOutlet": "keiner",
   "risers.outletOn": "Austritt in {floor} bei",
+  "elevationView.face": "Von {from} aus · dahinter: {behind}",
+  "elevationView.outside": "außen",
+  "elevationView.otherSide": "Andere Seite",
+  "serviceLines.side": "Wandseite",
+  "serviceLines.sideMiddle": "Mitte der Wand",
+  "serviceLines.sideToward": "zu {room}",
+  "serviceLines.sideBoth": "beide Seiten",
 } as const;

@@ -2312,4 +2312,11 @@ export const zh = {
   "risers.outlets": "出口高度（地面以上）",
   "risers.noOutlet": "无",
   "risers.outletOn": "{floor}出口高度",
+  "elevationView.face": "从{from}看 · 背面：{behind}",
+  "elevationView.outside": "室外",
+  "elevationView.otherSide": "另一面",
+  "serviceLines.side": "墙面",
+  "serviceLines.sideMiddle": "墙体中间",
+  "serviceLines.sideToward": "朝向{room}",
+  "serviceLines.sideBoth": "两面",
 } as const;

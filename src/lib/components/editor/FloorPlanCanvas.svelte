@@ -76,7 +76,7 @@
   import { rain } from '$lib/stores/rain';
   import ServiceLineDrawingBar from './ServiceLineDrawingBar.svelte';
   import ServiceLineProperties from './ServiceLineProperties.svelte'; import { nextServiceLine, serviceLineMedium, serviceLineRun } from '$lib/stores/serviceLineDrawing';
-  import { placingRiser, placeRiser, removeRiser, selectedRiserId } from '$lib/stores/risers'; import { drawRisers, hitTestRiser, risersOnFloor, snapToRiser } from '$lib/utils/risers'; import RiserProperties from './RiserProperties.svelte';
+  import { placingRiser, placeRiser, removeRiser, selectedRiserId } from '$lib/stores/risers'; import { drawRisers, hitTestRiser, risersOnFloor, snapToRiser } from '$lib/utils/risers'; import RiserProperties from './RiserProperties.svelte'; import { elevationFace } from '$lib/stores/elevationSide'; import { sidedLinePaths, wallSideOf } from '$lib/utils/wallFaces';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -1867,7 +1867,7 @@
     // Annotation preview
     if (annotating && annotationStart) drawAnnotationPreview();
     // Service lines (#83), each kind only while its layer is on
-    if (floor) drawServiceLines({ ctx, zoom, toScreen: worldToScreen }, floor.serviceLines, $serviceLineLayers, selectedServiceLineId);
+    if (floor) drawServiceLines({ ctx, zoom, toScreen: worldToScreen }, floor.serviceLines, $serviceLineLayers, selectedServiceLineId, line => sidedLinePaths(line, floor.walls));
     drawRisers({ ctx, zoom, toScreen: worldToScreen }, seenRisers, $serviceLineLayers, $selectedRiserId);
     if (drawingLine && linePoints.length) drawServiceLinePreview({ ctx, zoom, toScreen: worldToScreen }, { kind: $serviceLineKind, medium: $serviceLineMedium }, linePoints, mousePos ? magneticSnap(mousePos) : null);
     // Text annotations
@@ -2575,7 +2575,7 @@
         selectedElementId.set(wall.id);
         selectedElementIds.set(new Set());
         selectedRoomId.set(null);
-        elevationWallId.set(wall.id);
+        elevationFace.set({ wallId: wall.id, side: wallSideOf(wall, wp) }); elevationWallId.set(wall.id); // the face clicked in front of (#341)
       }
       return;
     }
