@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { ServiceLine } from '$lib/models/types';
 import { serviceLineColor, serviceLineDiameter, type ServiceLineLayers } from './serviceLines';
 import type { RiserOnFloor } from './risers';
+import { gutterChannel, isRainLine } from './rainwater';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const JUNCTION_SIZE = 8;
@@ -53,6 +54,17 @@ export function buildServiceLineGroup(lines: readonly ServiceLine[] | undefined,
     const solid = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
     const ghost = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false });
     const radius = serviceLineDiameter(line) / 2;
+    // A gutter along the eave is an open channel, not a pipe (#343).
+    if (isRainLine(line) && line.run === 'eave') {
+      const positions = line.points.slice(1).flatMap((p, i) => gutterChannel(line.points[i], p, line.height, radius * 2, line.profile));
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#8a8f96', metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }));
+      mesh.castShadow = true;
+      group.add(mesh);
+      continue;
+    }
     const paths = pathsOf(line).map(path => path.map(p => scenePoint(p, line.height)));
     const pts = paths[0];
 

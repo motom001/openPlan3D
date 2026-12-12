@@ -239,6 +239,8 @@ export function readProject(value: unknown): Project {
       number(item.height, `${path}.height`);
       if (item.run !== undefined) choice(item.run, [...SERVICE_LINE_RUNS], `${path}.run`);
       if (item.medium !== undefined) choice(item.medium, [...SERVICE_LINE_MEDIA], `${path}.medium`);
+      if (item.fall !== undefined) choice(item.fall, ['start', 'end'], `${path}.fall`);
+      if (item.profile !== undefined) choice(item.profile, ['halfRound', 'box'], `${path}.profile`);
       if (item.side !== undefined) choice(item.side, ['left', 'right', 'both'], `${path}.side`);
       if (item.diameter !== undefined) positive(item.diameter, `${path}.diameter`);
       strings(item, ['content', 'note', 'connection'], path);
