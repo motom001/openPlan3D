@@ -6,8 +6,7 @@ for (const width of [1440, 390]) test(`Portuguese room choices preserve geometry
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/editor');
   if (width < 768) await page.getByRole('button', { name: 'Alternar painel de ferramentas', exact: true }).click();
-  await page.getByRole('button', { name: 'Ambientes', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Formatos de ambientes', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Modelos de ambiente', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: /Retângulo$/ }).click();
   async function exported() {
     await page.getByRole('button', { name: 'Arquivo', exact: true }).click();

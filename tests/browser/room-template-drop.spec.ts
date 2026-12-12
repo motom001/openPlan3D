@@ -14,7 +14,8 @@ test('dragging a furnished room template places walls and furniture in one undo'
     return project.floors;
   }
   const before = await exported();
-  await page.getByRole('button', { name: 'Ambientes', exact: true }).click();
+  // Room templates sit in the Build tab, open by default (#339).
+  await expect(page.locator('[data-room-templates]')).toBeVisible();
   const template = page.getByRole('button', { name: /Quarto 5 itens$/ });
   const canvas = page.getByLabel(/^(?:Floor plan editor canvas|Área de edição da planta baixa)$/, { exact: true });
   const bounds = (await canvas.boundingBox())!;

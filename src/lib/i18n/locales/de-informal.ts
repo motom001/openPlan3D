@@ -250,4 +250,6 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "north.invalid": "Gib die Gradzahl als Zahl ein, zum Beispiel 30.",
   "north.help": "Zieh den Pfeil im Grundriss, um ihn zu verschieben, und seinen runden Anfasser, um ihn zu drehen (mit gedrückter Shift-Taste in 15°-Schritten). Er wird mit dem Grundriss gedruckt und exportiert und mit der Ebene „Textnotizen“ ausgeblendet.",
   "crumbs.label": "Wo du bist",
+  "siteTools.boundaryEdit": "Zieh die Ecken der Grenze, um sie anzupassen.",
+  "canvasHints.siteStart": "Leg dein Grundstück an",
 };

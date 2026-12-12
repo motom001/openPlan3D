@@ -29,7 +29,7 @@
   import { statedRoomAreas } from '$lib/utils/statedRoomArea';
   import { roomHoles } from '$lib/utils/roomNesting';
   import { getFloorBelow } from '$lib/utils/floors'; import { drawUpperFloorBadge } from '$lib/utils/upperFloorCue'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
-  import { roomPolygonsStore } from '$lib/stores/roomGeometry';
+  import { roomPolygonsStore } from '$lib/stores/roomGeometry'; import EmptyPlanHint from './EmptyPlanHint.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
   import { snapFurnitureToWalls } from '$lib/utils/furnitureGeometry'; import { isWallMounted, wallMountSnap } from '$lib/utils/wallMounted'; import { CLICK_SLOP_PX, furnitureStackAt, nextInStack, pressedInStack } from '$lib/utils/stackedPick'; import { wallOfPiece } from '$lib/utils/wallPieces'; import { distanceFontSize, objectDistances } from '$lib/utils/objectDistances';
@@ -4890,16 +4890,7 @@
     />
   {/if}
   <!-- Empty state hint -->
-  {#if currentFloor && !hasPlanContent(currentFloor) && !(layerVis.floorBelow && floorBelow && hasPlanContent(floorBelow))}
-    {@const [beforeKey, afterKey = ''] = $t('canvasHints.draw').split('{key}')}
-    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-      <div class="text-center opacity-60">
-        <div class="text-5xl mb-3">🏠</div>
-        <div class="text-sm font-medium text-gray-500">{$t('canvasHints.start')}</div>
-        <div class="text-xs text-gray-400 mt-1">{beforeKey}<span class="font-mono bg-gray-100 px-1 rounded">W</span>{afterKey}</div>
-      </div>
-    </div>
-  {/if}
+  {#if currentFloor && !hasPlanContent(currentFloor) && !(layerVis.floorBelow && floorBelow && hasPlanContent(floorBelow))}<EmptyPlanHint />{/if}
   <!-- Mini-map -->
   {#if showMinimap && currentFloor && hasPlanContent(currentFloor)}
     <canvas
