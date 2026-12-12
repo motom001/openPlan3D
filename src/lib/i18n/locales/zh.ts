@@ -2319,4 +2319,12 @@ export const zh = {
   "serviceLines.sideMiddle": "墙体中间",
   "serviceLines.sideToward": "朝向{room}",
   "serviceLines.sideBoth": "两面",
+  "roof.parts": "局部屋顶",
+  "roof.partsHint": "楼层中上方没有任何东西的部分（如扩建部分）会有自己的平屋顶。可在此更改，或让该部分保持敞开。",
+  "roof.partOf": "{room}，{floor}",
+  "roof.partRoom": "房间",
+  "roof.partNone": "无屋顶（敞开）",
+  "roof.fall": "排水方向",
+  "roof.fallNone": "未设置",
+  "roof.fallDefault": "上或左"
 } as const;

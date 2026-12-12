@@ -2319,4 +2319,12 @@ export const de = {
   "serviceLines.sideMiddle": "Mitte der Wand",
   "serviceLines.sideToward": "zu {room}",
   "serviceLines.sideBoth": "beide Seiten",
+  "roof.parts": "Teildächer",
+  "roof.partsHint": "Teile eines Geschosses, über denen nichts liegt, etwa ein Anbau, bekommen ein eigenes Flachdach. Hier lässt es sich ändern oder weglassen.",
+  "roof.partOf": "{room}, {floor}",
+  "roof.partRoom": "Raum",
+  "roof.partNone": "Kein Dach (offen)",
+  "roof.fall": "Gefälle nach",
+  "roof.fallNone": "Nicht festgelegt",
+  "roof.fallDefault": "Oben bzw. links"
 } as const;

@@ -1,0 +1,92 @@
+import type { Floor, Project } from '$lib/models/types';
+import { sameBuildingFloors } from './buildings';
+import { roofFootprint, type Roof } from './roof';
+import { roomOutlines } from './wallSides';
+
+/**
+ * Part roofs (#342): a part of a floor with nothing of the floor above on it, such as an extension
+ * or a bay on the ground floor, gets a roof of its own, flat by default. The parts are worked out
+ * from the rooms; a room's part roof can be changed or taken off and is kept by the room's id in
+ * `Floor.partRoofs`. The building's own roof stays on its top floor (#276).
+ */
+
+export type Box = { minX: number; minY: number; maxX: number; maxY: number };
+
+export interface PartRoof {
+  floorId: string;
+  /** The room the part belongs to: the key of its roof in `Floor.partRoofs`. */
+  roomId: string;
+  roomName: string;
+  box: Box;
+  roof: Roof;
+}
+
+/** A new part roof: flat, reaching a little past the walls. */
+export const PART_ROOF_DEFAULT: Roof = { shape: 'flat', pitch: 0, overhang: 10 };
+
+/** Parts smaller than this on either side (cm) are left out: a wall that sticks out, not a part. */
+const MIN_SIDE = 60;
+
+/** `box` without `cut`: up to four rectangles around it. */
+export function subtractBox(box: Box, cut: Box): Box[] {
+  if (cut.minX >= box.maxX || cut.maxX <= box.minX || cut.minY >= box.maxY || cut.maxY <= box.minY) return [box];
+  const out: Box[] = [];
+  if (cut.minY > box.minY) out.push({ ...box, maxY: cut.minY });
+  if (cut.maxY < box.maxY) out.push({ ...box, minY: cut.maxY });
+  const minY = Math.max(box.minY, cut.minY), maxY = Math.min(box.maxY, cut.maxY);
+  if (cut.minX > box.minX) out.push({ minX: box.minX, maxX: cut.minX, minY, maxY });
+  if (cut.maxX < box.maxX) out.push({ minX: cut.maxX, maxX: box.maxX, minY, maxY });
+  return out;
+}
+
+/** The rectangles of the rooms of a floor, out to the outer faces of their walls. */
+function roomBoxes(floor: Floor): { roomId: string; roomName: string; box: Box }[] {
+  const pad = Math.max(0, ...floor.walls.map(w => w.thickness)) / 2;
+  return roomOutlines(floor).map(({ room, outline }) => ({
+    roomId: room.id,
+    roomName: room.name,
+    box: {
+      minX: Math.min(...outline.map(p => p.x)) - pad, minY: Math.min(...outline.map(p => p.y)) - pad,
+      maxX: Math.max(...outline.map(p => p.x)) + pad, maxY: Math.max(...outline.map(p => p.y)) + pad,
+    },
+  }));
+}
+
+/** What the floor above covers: its rooms, or the outside of its walls when it has none. */
+function coveredBy(upper: Floor): Box[] {
+  const rooms = roomBoxes(upper).map(r => r.box);
+  if (rooms.length) return rooms;
+  const box = roofFootprint(upper);
+  return box ? [box] : [];
+}
+
+/** The part roofs of one floor: the parts of its rooms with nothing of the next floor up on them. */
+export function floorPartRoofs(floors: Floor[], floor: Floor): PartRoof[] {
+  if (floor.roof) return [];
+  const above = sameBuildingFloors(floors, floor.id).filter(f => f.level > floor.level && (f.walls.length > 0));
+  if (!above.length) return [];
+  const upper = above.reduce((a, b) => (b.level < a.level ? b : a));
+  const covered = coveredBy(upper);
+  return roomBoxes(floor).flatMap(({ roomId, roomName, box }) => {
+    const set = floor.partRoofs?.[roomId];
+    if (set === null) return [];
+    const parts = covered.reduce<Box[]>((rest, cut) => rest.flatMap(b => subtractBox(b, cut)), [box])
+      .filter(b => b.maxX - b.minX >= MIN_SIDE && b.maxY - b.minY >= MIN_SIDE);
+    return parts.map(part => ({ floorId: floor.id, roomId, roomName, box: part, roof: set ?? PART_ROOF_DEFAULT }));
+  });
+}
+
+/** The part roofs of every floor of the project. */
+export function partRoofs(project: Pick<Project, 'floors'>): PartRoof[] {
+  return project.floors.flatMap(floor => floorPartRoofs(project.floors, floor));
+}
+
+/** The rooms of a floor that have a part with nothing above, whether its roof is on or taken off. */
+export function partRoofRooms(floors: Floor[], floor: Floor): { roomId: string; roomName: string; roof: Roof | null }[] {
+  const without = { ...floor, partRoofs: undefined };
+  const seen = new Map<string, { roomId: string; roomName: string; roof: Roof | null }>();
+  for (const part of floorPartRoofs(floors, without)) {
+    if (!seen.has(part.roomId)) seen.set(part.roomId, { roomId: part.roomId, roomName: part.roomName, roof: floor.partRoofs?.[part.roomId] === null ? null : floor.partRoofs?.[part.roomId] ?? PART_ROOF_DEFAULT });
+  }
+  return [...seen.values()];
+}

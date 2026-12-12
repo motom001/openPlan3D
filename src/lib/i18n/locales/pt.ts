@@ -2319,4 +2319,12 @@ export const pt = {
   "serviceLines.sideMiddle": "meio da parede",
   "serviceLines.sideToward": "para {room}",
   "serviceLines.sideBoth": "ambas as faces",
+  "roof.parts": "Telhados parciais",
+  "roof.partsHint": "Partes de um pavimento sem nada acima, como um anexo, recebem um telhado plano próprio. Altere aqui ou deixe a parte aberta.",
+  "roof.partOf": "{room}, {floor}",
+  "roof.partRoom": "Cômodo",
+  "roof.partNone": "Sem telhado (aberto)",
+  "roof.fall": "Água escorre para",
+  "roof.fallNone": "Não definido",
+  "roof.fallDefault": "Cima ou esquerda"
 } as const;

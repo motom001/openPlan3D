@@ -1,4 +1,4 @@
-import { get } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { currentProject, beginUndoGroup, endUndoGroup } from './project';
 import { activeBuildingLocked, sameBuildingFloors } from '$lib/utils/buildings';
 import type { Floor } from '$lib/models/types';
@@ -36,3 +36,28 @@ export function extraRoofFloors(floors: Floor[], floorId: string): Floor[] {
   const top = roofFloor(floors, floorId);
   return sameBuildingFloors(floors, floorId).filter(f => f.roof && f.id !== top?.id);
 }
+
+/**
+ * The part roof of room `roomId` on floor `floorId` (#342): a roof, `null` for none there, or
+ * `undefined` for the flat default again. One undo step.
+ */
+export function setPartRoof(floorId: string, roomId: string, roof: Roof | null | undefined) {
+  const p = get(currentProject);
+  const floor = p?.floors.find(f => f.id === floorId);
+  if (!p || !floor || activeBuildingLocked(p)) return;
+  if (JSON.stringify(floor.partRoofs?.[roomId]) === JSON.stringify(roof)) return;
+  const parts = { ...floor.partRoofs };
+  if (roof === undefined) delete parts[roomId]; else parts[roomId] = roof;
+  beginUndoGroup();
+  p.floors = p.floors.map(f => {
+    if (f.id !== floorId) return f;
+    const { partRoofs: _old, ...rest } = f;
+    return Object.keys(parts).length ? { ...rest, partRoofs: parts } : rest;
+  });
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+  endUndoGroup('Changed roof');
+}
+
+/** Asks the roof dialog to open at a part roof (#342), e.g. after a press on its outline in the plan. */
+export const roofDialogFocus = writable<{ floorId: string; roomId: string } | null>(null);

@@ -7,6 +7,7 @@
    */
   import { onMount } from 'svelte';
   import RoofDialog from './RoofDialog.svelte';
+  import { roofDialogFocus } from '$lib/stores/roofs';
   import FloorsDialog from './FloorsDialog.svelte';
   import { t } from '$lib/i18n';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
@@ -19,6 +20,8 @@
   const active = $derived(activeBuilding($currentProject));
   const label = $derived(active?.name ?? $t('buildings.firstName'));
   let roofOpen = $state(false);
+  // A press on a part roof in the plan opens the roof dialog there (#342).
+  $effect(() => { if ($roofDialogFocus) roofOpen = true; });
   let floorsOpen = $state(false);
 
   // A link building (#204) joins two of the others; both choices together make the link.

@@ -89,7 +89,7 @@ A host app or a fork may add its own fields to the web project (the JSON export 
 the project itself, on a floor, or on a wall, door, window or other element. The editor does not
 read them and does not show them, but it keeps them: they survive opening the file, editing,
 undo and redo, saving, the JSON export and the package's `web.json`. For example, a file with
-`buildings`, `site`, `floors[].buildingId` or `floors[].roof` comes back with those fields unchanged.
+`buildings`, `site`, `floors[].buildingId`, `floors[].roof` or `floors[].partRoofs` comes back with those fields unchanged.
 
 What to expect:
 
@@ -255,6 +255,6 @@ reordered or renumbered; image-only owned floors are included on import.
 ## Buildings on one plot
 
 `web.json` may carry the optional fields `buildings`, `activeBuildingId`, `site` and
-`floors[].buildingId` for several buildings on one plot, and `floors[].roof` for a roof on a floor. They are described in
+`floors[].buildingId` for several buildings on one plot, `floors[].roof` for a roof on a floor, and `floors[].partRoofs` for the roofs over parts of a floor with nothing above. They are described in
 [Embedding: The whole plot](embedding.md#the-whole-plot). Readers that do not know them keep
 them; a plan without them is one building.

@@ -2319,4 +2319,12 @@ export const ja = {
   "serviceLines.sideMiddle": "壁の中央",
   "serviceLines.sideToward": "{room}側",
   "serviceLines.sideBoth": "両面",
+  "roof.parts": "部分屋根",
+  "roof.partsHint": "上に何もない階の部分（増築など）には専用の陸屋根が付きます。ここで変更するか、開いたままにできます。",
+  "roof.partOf": "{room}、{floor}",
+  "roof.partRoom": "部屋",
+  "roof.partNone": "屋根なし（開放）",
+  "roof.fall": "水の流れる方向",
+  "roof.fallNone": "未設定",
+  "roof.fallDefault": "上または左"
 } as const;

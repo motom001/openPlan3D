@@ -2319,4 +2319,12 @@ export const en = {
   "serviceLines.sideMiddle": "middle of the wall",
   "serviceLines.sideToward": "toward {room}",
   "serviceLines.sideBoth": "both faces",
+  "roof.parts": "Part roofs",
+  "roof.partsHint": "Parts of a floor with nothing above, such as an extension, get a flat roof of their own. Change it here or leave the part open.",
+  "roof.partOf": "{room}, {floor}",
+  "roof.partRoom": "Room",
+  "roof.partNone": "No roof (open)",
+  "roof.fall": "Water runs to",
+  "roof.fallNone": "Not set",
+  "roof.fallDefault": "Top or left"
 } as const;

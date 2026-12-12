@@ -379,6 +379,11 @@ export interface Floor {
   buildingId?: string;
   /** The roof on top of this floor's walls (#230). */
   roof?: Roof;
+  /**
+   * Part roofs (#342) over parts of this floor with nothing of the floor above on them, by room id:
+   * a roof changed from the flat default, or null where the part has none. Omitted: all flat.
+   */
+  partRoofs?: Record<string, Roof | null>;
 }
 
 export interface CustomModelDef {

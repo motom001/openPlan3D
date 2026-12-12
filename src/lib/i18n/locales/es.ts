@@ -2319,4 +2319,12 @@ export const es = {
   "serviceLines.sideMiddle": "centro del muro",
   "serviceLines.sideToward": "hacia {room}",
   "serviceLines.sideBoth": "ambas caras",
+  "roof.parts": "Tejados parciales",
+  "roof.partsHint": "Las partes de una planta sin nada encima, como una ampliación, reciben su propio tejado plano. Cámbielo aquí o deje la parte abierta.",
+  "roof.partOf": "{room}, {floor}",
+  "roof.partRoom": "Habitación",
+  "roof.partNone": "Sin tejado (abierto)",
+  "roof.fall": "El agua corre hacia",
+  "roof.fallNone": "Sin definir",
+  "roof.fallDefault": "Arriba o izquierda"
 } as const;

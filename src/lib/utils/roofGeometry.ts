@@ -97,7 +97,9 @@ export function roofTriangles(roof: Roof, box: Box): [number, number, number][][
   const cx = (box.minX + box.maxX) / 2, cy = (box.minY + box.maxY) / 2;
   const sx = box.maxX - box.minX, sy = box.maxY - box.minY;
   const faces = axis === 'x' ? roofFaces(roof, sx, sy) : roofFaces(roof, sy, sx);
-  return faces.map(face => face.map(([u, v, z]) => (axis === 'x' ? [cx + u, z, cy + v] : [cx + v, z, cy + u]) as [number, number, number]));
+  // A lean-to is low at −v; falling to the bottom or right turns it round (#342).
+  const flip = roof.shape === 'shed' && (roof.fall === 'bottom' || roof.fall === 'right') ? -1 : 1;
+  return faces.map(face => face.map(([u, v, z]) => (axis === 'x' ? [cx + u, z, cy + flip * v] : [cx + flip * v, z, cy + u]) as [number, number, number]));
 }
 
 /** The highest point of the roof above the walls, in cm. */
