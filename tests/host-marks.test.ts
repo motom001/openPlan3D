@@ -7,11 +7,15 @@ describe('host marks', () => {
     const marks = readHostMarks([
       { id: 'frame-0', level: 0, points: [[0, 0], [10, 0], [10, 8]], closed: true, tone: 'frame' },
       { id: 'room-1', level: 1, points: [[9.5, 1], [10.3, 1]], tone: 'problem', label: '  0.8 m too far  ' },
+      { id: 'way-out', level: 0, points: [[1, 1], [4, 1]], tone: 'escape' },
+      { id: 'odd-tone', level: 0, points: [[1, 1], [4, 1]], tone: 'glow' },
       { id: 'bad id!', level: 0, points: [[0, 0], [1, 1]] },
       { id: 'one-point', level: 0, points: [[0, 0]] },
       { id: 'no-level', points: [[0, 0], [1, 1]] },
     ]);
-    expect(marks.map(m => m.id)).toEqual(['frame-0', 'room-1']);
+    expect(marks.map(m => m.id)).toEqual(['frame-0', 'room-1', 'way-out', 'odd-tone']);
+    expect(marks[2].tone).toBe('escape');
+    expect(marks[3].tone).toBe('frame');
     expect(marks[0].points[1]).toEqual({ x: 1000, y: 0 });
     expect(marks[0].closed).toBe(true);
     expect(marks[1]).toMatchObject({ tone: 'problem', closed: false, label: '0.8 m too far' });

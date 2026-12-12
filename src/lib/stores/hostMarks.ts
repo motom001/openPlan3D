@@ -13,8 +13,11 @@ export interface HostMark {
   points: { x: number; y: number }[];
   /** True: the last point joins the first. */
   closed: boolean;
-  /** `frame`: a dashed reference line; `problem`: a red band to look at. */
-  tone: 'frame' | 'problem';
+  /**
+   * `frame`: a dashed reference line; `problem`: a red band to look at; `escape`: a green dashed
+   * escape route with an arrow at its last point, as on an escape plan.
+   */
+  tone: 'frame' | 'problem' | 'escape';
   label?: string;
 }
 
@@ -50,7 +53,7 @@ export function readHostMarks(value: unknown): HostMark[] {
       level: m.level,
       points,
       closed: m.closed === true,
-      tone: m.tone === 'problem' ? 'problem' : 'frame',
+      tone: m.tone === 'problem' || m.tone === 'escape' ? m.tone : 'frame',
     };
     if (typeof m.label === 'string' && m.label.trim()) mark.label = m.label.trim().slice(0, 120);
     return [mark];

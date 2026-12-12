@@ -296,11 +296,13 @@ export function drawMinimap(
 
 /**
  * What an embedding host points at: `frame` marks as a dashed line (the outline the house may
- * fill), `problem` marks as a red band with their label. Only drawn on screen, never saved.
+ * fill), `escape` marks as a green dashed route with an arrow at its end (the way out, as on an
+ * escape plan), `problem` marks as a red band with their label, drawn last so a narrow spot on a
+ * route shows. Only drawn on screen, never saved.
  */
 export function drawHostMarks(cs: CanvasState, marks: HostMark[]): void {
   const { ctx } = cs;
-  for (const tone of ['frame', 'problem'] as const) {
+  for (const tone of ['frame', 'escape', 'problem'] as const) {
     for (const mark of marks) {
       if (mark.tone !== tone) continue;
       const pts = mark.points.map(p => wts(cs, p.x, p.y));
@@ -313,6 +315,13 @@ export function drawHostMarks(cs: CanvasState, marks: HostMark[]): void {
         ctx.lineWidth = 2;
         ctx.setLineDash([10, 6]);
         ctx.stroke();
+      } else if (tone === 'escape') {
+        ctx.strokeStyle = ESCAPE_GREEN;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+        ctx.setLineDash([12, 7]);
+        ctx.stroke();
+        if (!mark.closed) drawArrowHead(ctx, pts);
       } else {
         if (mark.closed) {
           ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
@@ -330,6 +339,30 @@ export function drawHostMarks(cs: CanvasState, marks: HostMark[]): void {
   }
 }
 
+/** The green of escape signs (ISO 7010). */
+const ESCAPE_GREEN = '#008a4b';
+
+/** A filled arrow head at the last point of a line, pointing the way it runs. */
+function drawArrowHead(ctx: CanvasRenderingContext2D, pts: { x: number; y: number }[]): void {
+  const tip = pts[pts.length - 1];
+  // The last point that is not on the tip gives the direction.
+  let from: { x: number; y: number } | undefined;
+  for (let i = pts.length - 2; i >= 0 && !from; i--) {
+    if (Math.hypot(pts[i].x - tip.x, pts[i].y - tip.y) > 0.5) from = pts[i];
+  }
+  if (!from) return;
+  const angle = Math.atan2(tip.y - from.y, tip.x - from.x);
+  const size = 14;
+  ctx.setLineDash([]);
+  ctx.fillStyle = ESCAPE_GREEN;
+  ctx.beginPath();
+  ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(tip.x - size * Math.cos(angle - Math.PI / 7), tip.y - size * Math.sin(angle - Math.PI / 7));
+  ctx.lineTo(tip.x - size * Math.cos(angle + Math.PI / 7), tip.y - size * Math.sin(angle + Math.PI / 7));
+  ctx.closePath();
+  ctx.fill();
+}
+
 function drawMarkLabel(cs: CanvasState, mark: HostMark, pts: { x: number; y: number }[], tone: HostMark['tone']): void {
   const { ctx } = cs;
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
@@ -345,7 +378,7 @@ function drawMarkLabel(cs: CanvasState, mark: HostMark, pts: { x: number; y: num
   ctx.font = '600 13px system-ui, sans-serif';
   const text = mark.label ?? '';
   const w = ctx.measureText(text).width + 12;
-  ctx.fillStyle = tone === 'problem' ? 'rgba(185, 28, 28, 0.95)' : 'rgba(79, 70, 229, 0.92)';
+  ctx.fillStyle = tone === 'problem' ? 'rgba(185, 28, 28, 0.95)' : tone === 'escape' ? ESCAPE_GREEN : 'rgba(79, 70, 229, 0.92)';
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - 11, w, 20, 4);
   ctx.fill();
