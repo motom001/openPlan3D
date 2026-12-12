@@ -196,7 +196,7 @@ type Envelope<K extends string, T = object> = { type: typeof EMBED_TYPE; version
 export type EditorMessage =
   | Envelope<'ready', { versions: number[] }>
   | Envelope<'loaded', { requestId?: string; id?: string }>
-  | Envelope<'changed' | 'done', { id?: string; revision: number; project: unknown }>
+  | Envelope<'changed' | 'done', { id?: string; revision: number; project: unknown; rooms?: unknown[]; furniture?: unknown[] }>
   | Envelope<'error', { code: EmbedErrorCode; requestId?: string }>;
 
 const envelope = <K extends string>(kind: K) => ({ type: EMBED_TYPE, version: EMBED_VERSION, kind } as const);
@@ -206,7 +206,8 @@ const optional = (fields: { requestId?: string; id?: string }) => ({
 });
 export const readyMessage = (): EditorMessage => ({ ...envelope('ready'), versions: [...EMBED_VERSIONS] });
 export const loadedMessage = (requestId?: string, id?: string): EditorMessage => ({ ...envelope('loaded'), ...optional({ requestId, id }) });
-export const planMessage = (kind: 'changed' | 'done', id: string | undefined, revision: number, project: unknown): EditorMessage =>
-  ({ ...envelope(kind), ...optional({ id }), revision, project });
+export const planMessage = (kind: 'changed' | 'done', id: string | undefined, revision: number, project: unknown,
+  extras?: { rooms: unknown[]; furniture: unknown[] }): EditorMessage =>
+  ({ ...envelope(kind), ...optional({ id }), revision, project, ...(extras ? { rooms: extras.rooms, furniture: extras.furniture } : {}) });
 /** The code only: never a part of the plan or the reason in words. */
 export const errorMessage = (code: EmbedErrorCode, requestId?: string): EditorMessage => ({ ...envelope('error'), code, ...optional({ requestId }) });

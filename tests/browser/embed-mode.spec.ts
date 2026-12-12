@@ -232,7 +232,7 @@ test('drawing reports changed with a growing revision, at most once per second, 
   expect(changed.map(m => m.data.revision)).toEqual(changed.map((_, i) => i + 1));
   for (let i = 1; i < changed.length; i++) expect(changed[i].at - changed[i - 1].at).toBeGreaterThanOrEqual(950);
   for (const message of changed) {
-    expect(Object.keys(message.data).sort()).toEqual(['id', 'kind', 'project', 'revision', 'type', 'version']);
+    expect(Object.keys(message.data).sort()).toEqual(['furniture', 'id', 'kind', 'project', 'revision', 'rooms', 'type', 'version']);
     expect(message.data.id).toBe('house');
     // The web project format, with the id the host's file had and dates as text.
     expect(message.data.project.id).toBe(project.id);

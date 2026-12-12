@@ -316,7 +316,7 @@ describe('changed and done', () => {
     await edit();
     await until(() => of('changed').length === 1);
     const first = of('changed')[0].message;
-    expect(Object.keys(first).sort()).toEqual(['id', 'kind', 'project', 'revision', 'type', 'version']);
+    expect(Object.keys(first).sort()).toEqual(['furniture', 'id', 'kind', 'project', 'revision', 'rooms', 'type', 'version']);
     expect(first).toMatchObject({ id: 'house', revision: 1 });
     expect(first.project.id).toBe('host-file-id');
     expect(typeof first.project.updatedAt).toBe('string');
