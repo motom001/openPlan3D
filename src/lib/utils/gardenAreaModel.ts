@@ -1,12 +1,14 @@
 import type { Point, Project } from '$lib/models/types';
 
 /**
- * Garden areas on the plot (#243): lawn, beds, paths and watering zones, as outlines on the plot's
+ * Garden areas on the plot (#243): lawn, beds, terraces, paths, driveways (#336) and watering zones, as outlines on the plot's
  * own level, without walls. A watering zone can name the valve that waters it (a placed item).
  * Corners are dragged like the plot boundary's: drag a corner, drag a side's middle to add one,
  * double-click a corner to remove it. Each change is one undo step.
  */
-export const GARDEN_AREA_KINDS = ['lawn', 'bed', 'path', 'watering'] as const;
+export const GARDEN_AREA_KINDS = ['lawn', 'bed', 'path', 'watering', 'terrace', 'driveway'] as const;
+/** The kinds in the order the plot's tools offer them (#336). */
+export const SITE_AREA_KINDS: readonly GardenAreaKind[] = ['lawn', 'bed', 'terrace', 'path', 'driveway', 'watering'];
 export type GardenAreaKind = (typeof GARDEN_AREA_KINDS)[number];
 
 export interface GardenArea {
@@ -24,6 +26,8 @@ export const AREA_STYLE: Record<GardenAreaKind, { fill: string; stroke: string; 
   bed: { fill: 'rgba(161, 98, 7, 0.20)', stroke: '#854d0e', dash: [] },
   path: { fill: 'rgba(168, 162, 158, 0.30)', stroke: '#57534e', dash: [] },
   watering: { fill: 'rgba(59, 130, 246, 0.12)', stroke: '#1d4ed8', dash: [8, 5] },
+  terrace: { fill: 'rgba(214, 160, 110, 0.30)', stroke: '#9a3412', dash: [] },
+  driveway: { fill: 'rgba(100, 116, 139, 0.30)', stroke: '#334155', dash: [] },
 };
 
 /** The garden areas of the plot; none if it has none or they cannot be read. */

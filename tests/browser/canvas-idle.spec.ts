@@ -89,7 +89,7 @@ test('2D sleeps between display, camera, tool, geometry and history changes', as
   await page.keyboard.up('Shift'); await idle(page);
   await changed(page, () => canvas(page).press('3'));
   await canvas(page).press('Escape'); await idle(page);
-  await page.getByRole('button', { name: 'Round Column', exact: true }).press('Enter');
+  await page.locator('[data-column-tool]').press('Enter');
   await move(0.4, 0.3); await idle(page);
   await changed(page, () => move(0.6, 0.35));
   await page.mouse.click(bounds.x + bounds.width * 0.6, bounds.y + bounds.height * 0.35);

@@ -75,7 +75,6 @@ test('a new plan, its floors and its rooms are named in German, and stay so in E
 
   // A room drawn on the ground floor is "Raum 1" until it is named.
   await floors.selectOption({ label: 'Erdgeschoss' });
-  await page.getByRole('button', { name: 'Räume', exact: true }).click();
   await page.getByRole('button', { name: /Rechteck$/ }).click();
   await expect.poll(() => roomLabels(page)).toEqual(['Raum 1']);
   await settled(page);

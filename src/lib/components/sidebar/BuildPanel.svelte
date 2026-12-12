@@ -1,18 +1,19 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { roomPresetLabels, roomTemplateLabels } from '$lib/i18n/roomLabels';
   import { modalDialog } from '$lib/utils/modalDialog';
   import { openProject } from '$lib/services/projectOpening'; import { isEmbedded } from '$lib/embed/session';
   import ImportError from '$lib/components/ImportError.svelte';
   import { onDestroy, tick } from 'svelte';
-  import { get } from 'svelte/store';
-  import { activateMeasurementTool, chooseTool, selectedTool, placingFurnitureId, placingDoorType, placingWindowType, placingStair, addStair, placingColumn, placingColumnShape, activeFloor, setBackgroundImage, canvasCamX, canvasCamY } from '$lib/stores/project';
+  import { derived, get } from 'svelte/store';
+  import { activateMeasurementTool, chooseTool, selectedTool, placingFurnitureId, placingDoorType, placingWindowType, placingStair, placingColumn, placingColumnShape, setBackgroundImage } from '$lib/stores/project';
   import type { Tool } from '$lib/stores/project';
   import { toggleColumnPlacement, toggleStairPlacement } from '$lib/utils/placementArming';
   import type { Door, Window as Win } from '$lib/models/types';
-  import { roomPresets, placePreset } from '$lib/utils/roomPresets';
-  import { roomTemplates, placeRoomTemplate } from '$lib/utils/roomTemplates';
   import ObjectsPanel from './objects/ObjectsPanel.svelte';
+  import ToolButton from './build/ToolButton.svelte';
+  import RoomTemplates from './build/RoomTemplates.svelte';
+  import SiteTools from './build/SiteTools.svelte';
+  import { onSite } from '$lib/utils/buildings';
   import { createProjectFromRoomPlan, extractRoomJsonFromZip, importRoomPlanFloors, interchangeStateFromRoomPlan, roomPlanImportOptions, roomPlanStoryIndices, validateRoomPlan, ORTHO_VERSION } from '$lib/utils/roomplanImport';
   import { addRoomPlanFloorToFloor, addRoomPlanFloorsToProject, currentProject, selectImportedElements, keyboardPlacement } from '$lib/stores/project';
   import { orderedFloors } from '$lib/utils/floors';
@@ -28,7 +29,9 @@
   let unsupportedImage = $state(false);
 
   // AreaSummaryPanel moved to top bar dialog
-  let activeTab = $state<'draw' | 'rooms' | 'objects'>('draw');
+  let activeTab = $state<'draw' | 'objects'>('draw');
+  /** On the plot the draw tab offers plot tools instead of walls and openings (#336). */
+  const siteEdited = derived(currentProject, onSite);
   let constructionOpen = $state(true);
   // RoomPlan import dialog state
   let showImportDialog = $state(false);
@@ -54,19 +57,6 @@
 
   let currentTool = $state<Tool>('select');
   onDestroy(selectedTool.subscribe((t) => { currentTool = t; }));
-
-  function onPresetClick(presetId: string, templateName?: string) {
-    const preset = roomPresets.find(p => p.id === presetId);
-    if (preset) {
-      let cx = 0, cy = 0;
-      canvasCamX.subscribe(v => { cx = v; })();
-      canvasCamY.subscribe(v => { cy = v; })();
-      const template = templateName ? roomTemplates.find(t => t.name === templateName) ?? null : null;
-      placeRoomTemplate(preset, { x: cx, y: cy }, template);
-    }
-  }
-
-  let withFurniture = $state(true);
 
   const doorCatalog: { type: Door['type']; name: string; desc: string; icon: string }[] = $derived([
     { type: 'single', name: $t('openingCatalog.single'), desc: $t('openingCatalog.singleDescription'), icon: 'M6 3h12v18H6z' },
@@ -107,9 +97,6 @@
 
   let isPlacingColumn = $state(false);
   onDestroy(placingColumn.subscribe(v => { isPlacingColumn = v; }));
-  let placingColShape = $state<'round' | 'square'>('round');
-  onDestroy(placingColumnShape.subscribe(v => { placingColShape = v; }));
-  const columnArmed = (shape: 'round' | 'square') => isPlacingColumn && placingColShape === shape;
 
   /** PNG, JPEG and GIF reach the iPhone package unchanged; any other decodable pick (WebP, BMP, …) is re-encoded as PNG so the package never drops it. */
   async function tracingImageDataUrl(file: File): Promise<string | undefined> {
@@ -239,18 +226,13 @@
 </script>
 
 <div class="w-64 bg-white border-r border-gray-200 flex flex-col h-full overflow-hidden">
-  <!-- Tabs -->
+  <!-- Two tabs, one place per tool (#339): building on the left, furnishing on the right. -->
   <div class="flex border-b border-gray-200">
     <button
       title={$t('buildTools.build')}
       class="flex-auto min-w-0 truncate px-1 py-2.5 text-xs font-semibold uppercase tracking-wide {activeTab === 'draw' ? 'text-slate-800 border-b-2 border-blue-500 bg-blue-50' : 'text-gray-500 hover:text-gray-700'}"
       onclick={() => activeTab = 'draw'}
     >{$t('buildTools.build')}</button>
-    <button
-      title={$t('buildTools.rooms')}
-      class="flex-auto min-w-0 truncate px-1 py-2.5 text-xs font-semibold uppercase tracking-wide {activeTab === 'rooms' ? 'text-slate-800 border-b-2 border-blue-500 bg-blue-50' : 'text-gray-500 hover:text-gray-700'}"
-      onclick={() => activeTab = 'rooms'}
-    >{$t('buildTools.rooms')}</button>
     <button
       title={$t('buildTools.objects')}
       class="flex-auto min-w-0 truncate px-1 py-2.5 text-xs font-semibold uppercase tracking-wide {activeTab === 'objects' ? 'text-slate-800 border-b-2 border-blue-500 bg-blue-50' : 'text-gray-500 hover:text-gray-700'}"
@@ -259,179 +241,29 @@
   </div>
 
   <div class="flex-1 overflow-y-auto p-3">
-    {#if activeTab === 'draw'}
+    {#if activeTab === 'draw' && $siteEdited}
+      <SiteTools />
+    {:else if activeTab === 'draw'}
       <div class="space-y-1">
-        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2">{$t('buildTools.tools')}</h3>
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'select' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          onclick={() => setTool('select')}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'select' ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.select')} <span class="text-gray-400 text-xs ml-1">V</span></div>
-            <div class="text-xs text-gray-400">{$t('buildTools.selectHelp')}</div>
-          </div>
-        </button>
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'wall' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          onclick={() => setTool('wall')}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'wall' ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.wall')} <span class="text-gray-400 text-xs ml-1">W</span></div>
-            <div class="text-xs text-gray-400">{$t('buildTools.wallHelp')}</div>
-          </div>
-        </button>
-        <!-- A room in one go: drag from corner to corner, or tap for a usual room (#215). -->
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'room' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          aria-pressed={currentTool === 'room'}
-          onclick={() => setTool('room')}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'room' ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 5l4 4M20 19l-4-4"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.room')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.roomHelp')}</div>
-          </div>
-        </button>
-
+        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2">{$t('buildTools.select')}</h3>
+        <ToolButton label={$t('buildTools.select')} help={$t('buildTools.selectHelp')} keyHint="V" active={currentTool === 'select'} onclick={() => setTool('select')}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>{/snippet}
+        </ToolButton>
         <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2 mt-3">{$t('buildTools.structure')}</h3>
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {isPlacingStair ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          aria-pressed={isPlacingStair}
-          onclick={toggleStairPlacement}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {isPlacingStair ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 5h-5V2h-3v6h-4V5H7v6H2v3h5v3h3v-3h4v3h3v-6h5z"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.stairs')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.stairsHelp')}</div>
-          </div>
-        </button>
-
-        <div class="flex gap-2">
-          <button
-            class="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors {columnArmed('round') ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-            aria-pressed={columnArmed('round')}
-            onclick={() => toggleColumnPlacement('round')}
-          >
-            <div class="w-9 h-9 shrink-0 rounded-lg bg-gray-100 flex items-center justify-center {columnArmed('round') ? 'bg-blue-100' : ''}">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
-            </div>
-            <div class="text-left min-w-0 break-words hyphens-auto">
-              <div class="font-medium text-xs">{$t('buildTools.round')}</div>
-            </div>
-          </button>
-          <button
-            class="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors {columnArmed('square') ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-            aria-pressed={columnArmed('square')}
-            onclick={() => toggleColumnPlacement('square')}
-          >
-            <div class="w-9 h-9 shrink-0 rounded-lg bg-gray-100 flex items-center justify-center {columnArmed('square') ? 'bg-blue-100' : ''}">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
-            </div>
-            <div class="text-left min-w-0 break-words hyphens-auto">
-              <div class="font-medium text-xs">{$t('buildTools.square')}</div>
-            </div>
-          </button>
-        </div>
-
-        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2 mt-3">{$t('buildTools.annotate')}</h3>
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'text' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          onclick={() => setTool('text')}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'text' ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.text')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.textHelp')}</div>
-          </div>
-        </button>
-
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'annotate' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          onclick={() => setTool('annotate')}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'annotate' ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><line x1="16" y1="5" x2="22" y2="5"/><line x1="19" y1="2" x2="19" y2="8"/><line x1="3" y1="12" x2="12" y2="12"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.dimension')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.dimensionHelp')}</div>
-          </div>
-        </button>
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'line' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          onclick={() => setTool('line')}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'line' ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h6V8h8v10h4"/><rect x="7" y="6" width="4" height="4"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.line')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.lineHelp')}</div>
-          </div>
-        </button>
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors {currentTool === 'measure' ? 'bg-blue-50 text-slate-800 ring-1 ring-blue-200' : 'hover:bg-gray-50 text-gray-700'}"
-          onclick={() => setTool('measure')}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center {currentTool === 'measure' ? 'bg-blue-100' : ''}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.measure')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.measureHelp')}</div>
-          </div>
-        </button>
-
-        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2 mt-3">{$t('buildTools.import')}</h3>
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-gray-50 text-gray-700"
-          onclick={onImportImage}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.image')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.imageHelp')}</div>
-          </div>
-        </button>
-        {#if largeImageWarning}
-          <div role="status" class="mb-1 flex items-start justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            <p><span class="font-semibold">{$t('buildTools.largeImageTitle')}</span> {$t('buildTools.largeImage')}</p>
-            <button aria-label={$t('buildTools.largeImageDismiss')} class="rounded px-1 hover:bg-amber-100" onclick={() => largeImageWarning = false}>✕</button>
-          </div>
-        {/if}
-        {#if unsupportedImage}
-          <div role="alert" class="mb-1 flex items-start justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            <p>{$t('buildTools.imageUnsupported')}</p>
-            <button aria-label={$t('buildTools.largeImageDismiss')} class="rounded px-1 hover:bg-amber-100" onclick={() => unsupportedImage = false}>✕</button>
-          </div>
-        {/if}
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-gray-50 text-gray-700"
-          onclick={onImportRoomPlan}
-        >
-          <div class="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          </div>
-          <div class="text-left">
-            <div class="font-medium">{$t('buildTools.roomplan')}</div>
-            <div class="text-xs text-gray-400">{$t('buildTools.roomplanHelp')}</div>
-          </div>
-        </button>
-
+        <ToolButton label={$t('buildTools.wall')} help={$t('buildTools.wallHelp')} keyHint="W" active={currentTool === 'wall'} onclick={() => setTool('wall')}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>{/snippet}
+        </ToolButton>
+        <!-- A room in one go: drag from corner to corner, or tap for a usual room (#215). -->
+        <ToolButton label={$t('buildTools.room')} help={$t('buildTools.roomHelp')} active={currentTool === 'room'} pressed={currentTool === 'room'} onclick={() => setTool('room')}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 5l4 4M20 19l-4-4"/></svg>{/snippet}
+        </ToolButton>
+        <ToolButton label={$t('buildTools.stairs')} help={$t('buildTools.stairsHelp')} active={isPlacingStair} pressed={isPlacingStair} onclick={toggleStairPlacement}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 5h-5V2h-3v6h-4V5H7v6H2v3h5v3h3v-3h4v3h3v-6h5z"/></svg>{/snippet}
+        </ToolButton>
+        <!-- One column; round or square is chosen in its properties, the last one used comes next (#339). -->
+        <ToolButton label={$t('buildTools.column')} help={$t('buildTools.columnHelp')} active={isPlacingColumn} pressed={isPlacingColumn} onclick={() => toggleColumnPlacement(get(placingColumnShape))} data={{ 'data-column-tool': '' }}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{#if $placingColumnShape === 'square'}<rect x="6" y="6" width="12" height="12"/>{:else}<circle cx="12" cy="12" r="6"/>{/if}<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>{/snippet}
+        </ToolButton>
         <button
           class="w-full flex items-center justify-between px-1 py-2 mt-3"
           onclick={() => constructionOpen = !constructionOpen}
@@ -476,53 +308,40 @@
             {/each}
           </div>
         {/if}
-      </div>
+        <RoomTemplates />
 
-    {:else if activeTab === 'rooms'}
-      <div class="space-y-2">
-        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2">{$t('roomChoices.presets')}</h3>
-        <p class="text-xs text-gray-400 mb-3">{$t('roomChoices.presetsHelp')}</p>
-        <div class="grid grid-cols-2 gap-2">
-          {#each roomPresets as preset}
-            <button
-              class="flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 border-gray-100 hover:border-blue-300 hover:bg-blue-50 transition-colors cursor-grab active:cursor-grabbing"
-              onclick={() => onPresetClick(preset.id)}
-              draggable="true"
-              ondragstart={(e) => { e.dataTransfer?.setData('application/o3d-type', 'room'); e.dataTransfer?.setData('application/o3d-id', preset.id); }}
-            >
-              <div class="w-12 h-12 rounded-lg bg-gray-50 flex items-center justify-center text-2xl font-mono">{preset.icon}</div>
-              <span class="text-xs font-medium text-gray-600">{roomPresetLabels[preset.id] ? $t(roomPresetLabels[preset.id]) : preset.name}</span>
-            </button>
-          {/each}
-        </div>
-
-        <hr class="my-3 border-gray-200" />
-
-        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2">{$t('roomChoices.templates')}</h3>
-        <p class="text-xs text-gray-400 mb-3">{$t('roomChoices.templatesHelp')}</p>
-        <div class="grid grid-cols-2 gap-2">
-          {#each roomTemplates as tmpl}
-            <button
-              class="flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 border-gray-100 hover:border-green-300 hover:bg-green-50 transition-colors cursor-grab active:cursor-grabbing"
-              onclick={() => onPresetClick(tmpl.presetId, tmpl.name)}
-              draggable="true"
-              ondragstart={(e) => { e.dataTransfer?.setData('application/o3d-type', 'room-template'); e.dataTransfer?.setData('application/o3d-id', tmpl.name); }}
-            >
-              <div class="w-12 h-12 rounded-lg bg-green-50 flex items-center justify-center text-lg">
-                {#if tmpl.name === 'Living Room'}🛋️
-                {:else if tmpl.name === 'Bedroom'}🛏️
-                {:else if tmpl.name === 'Kitchen'}🍳
-                {:else if tmpl.name === 'Bathroom'}🛁
-                {:else if tmpl.name === 'Office'}🖥️
-                {:else if tmpl.name === 'Dining Room'}🍽️
-                {:else}🏠
-                {/if}
-              </div>
-              <span class="text-xs font-medium text-gray-600">{roomTemplateLabels[tmpl.name] ? $t(roomTemplateLabels[tmpl.name]) : tmpl.name}</span>
-              <span class="text-[10px] text-gray-400">{$t(tmpl.furniture.length === 1 ? 'roomChoices.item' : 'roomChoices.items', { count: tmpl.furniture.length })}</span>
-            </button>
-          {/each}
-        </div>
+        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2 mt-3">{$t('buildTools.annotateMeasure')}</h3>
+        <ToolButton label={$t('buildTools.text')} help={$t('buildTools.textHelp')} active={currentTool === 'text'} onclick={() => setTool('text')}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>{/snippet}
+        </ToolButton>
+        <ToolButton label={$t('buildTools.dimension')} help={$t('buildTools.dimensionHelp')} active={currentTool === 'annotate'} onclick={() => setTool('annotate')}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><line x1="16" y1="5" x2="22" y2="5"/><line x1="19" y1="2" x2="19" y2="8"/><line x1="3" y1="12" x2="12" y2="12"/></svg>{/snippet}
+        </ToolButton>
+        <ToolButton label={$t('buildTools.line')} help={$t('buildTools.lineHelp')} active={currentTool === 'line'} onclick={() => setTool('line')}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h6V8h8v10h4"/><rect x="7" y="6" width="4" height="4"/></svg>{/snippet}
+        </ToolButton>
+        <ToolButton label={$t('buildTools.measure')} help={$t('buildTools.measureHelp')} active={currentTool === 'measure'} onclick={() => setTool('measure')}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg>{/snippet}
+        </ToolButton>
+        <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2 mt-3">{$t('buildTools.import')}</h3>
+        <ToolButton label={$t('buildTools.image')} help={$t('buildTools.imageHelp')} onclick={onImportImage}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>{/snippet}
+        </ToolButton>
+        {#if largeImageWarning}
+          <div role="status" class="mb-1 flex items-start justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <p><span class="font-semibold">{$t('buildTools.largeImageTitle')}</span> {$t('buildTools.largeImage')}</p>
+            <button aria-label={$t('buildTools.largeImageDismiss')} class="rounded px-1 hover:bg-amber-100" onclick={() => largeImageWarning = false}>✕</button>
+          </div>
+        {/if}
+        {#if unsupportedImage}
+          <div role="alert" class="mb-1 flex items-start justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <p>{$t('buildTools.imageUnsupported')}</p>
+            <button aria-label={$t('buildTools.largeImageDismiss')} class="rounded px-1 hover:bg-amber-100" onclick={() => unsupportedImage = false}>✕</button>
+          </div>
+        {/if}
+        <ToolButton label={$t('buildTools.roomplan')} help={$t('buildTools.roomplanHelp')} onclick={onImportRoomPlan}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>{/snippet}
+        </ToolButton>
       </div>
 
     {:else if activeTab === 'objects'}

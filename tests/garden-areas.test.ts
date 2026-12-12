@@ -22,6 +22,8 @@ describe('garden areas (#243)', () => {
   });
   it('are read from files', () => {
     expect(() => readGardenAreas([{ id: 'a', name: 'Lawn', kind: 'lawn', points: square }], fail)).not.toThrow();
+    // Terraces and driveways are areas too (#336).
+    for (const kind of ['terrace', 'driveway']) expect(() => readGardenAreas([{ id: 'a', name: 'x', kind, points: square }], fail)).not.toThrow();
     expect(() => readGardenAreas([{ id: 'a', name: 'x', kind: 'pond', points: square }], fail)).toThrow('site.areas[0].kind');
     expect(() => readGardenAreas([{ id: 'a', name: 'x', kind: 'bed', points: square.slice(0, 2) }], fail)).toThrow('site.areas[0].points');
     expect(() => readGardenAreas([{ id: 'a', name: '', kind: 'bed', points: square }, { id: 'a', name: '', kind: 'bed', points: square }], fail)).toThrow('site.areas[1].id');

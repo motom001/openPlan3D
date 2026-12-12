@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 test('Portuguese column properties retain dimensions when switching shape', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('o3d_locale', 'pt'));
   await page.goto('/editor');
-  await page.getByRole('button', { name: 'Coluna redonda', exact: true }).click();
+  await page.getByRole('button', { name: /^Coluna Colocar uma coluna/ }).click();
   await page.getByLabel(/^(?:Floor plan editor canvas|Área de edição da planta baixa)$/, { exact: true }).click({ position: { x: 300, y: 250 } });
   const panel = page.locator('[data-plan-properties]');
   await expect(panel.getByRole('heading', { name: /Propriedades da coluna/ })).toBeVisible();
