@@ -10,12 +10,14 @@
   import { ALL_SERVICE_LINE_CHOICES, SERVICE_LINE_RUNS, defaultServiceLineHeight, serviceLineChoice, serviceLineChoiceId, serviceLineChoiceKey, serviceLineColor, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
   import ServiceLineRoute from './ServiceLineRoute.svelte';
+  import { lineFaceRooms } from '$lib/utils/wallFaces';
 
-  let { line, floor, units, left, top, onremove }: {
+  let { line, floor, units, at, onremove }: {
     line: ServiceLine; floor: Floor | null | undefined; units: Parameters<typeof formatLength>[1];
-    left: number; top: number; onremove: () => void;
+    at: { left: number; top: number }; onremove: () => void;
   } = $props();
 
+  const faces = $derived(floor ? lineFaceRooms(line, floor) : null);
   function setChoice(id: string) {
     const c = serviceLineChoice(id);
     if (c) updateServiceLine(line.id, { kind: c.kind, medium: c.medium });
@@ -27,7 +29,7 @@
 
 <div
   class="absolute z-40 w-64 bg-white rounded-lg shadow-lg border border-gray-200 p-2 text-xs text-gray-700 space-y-1.5"
-  style="left: {left}px; top: {top}px;"
+  style="left: {at.left}px; top: {at.top}px;"
   role="dialog"
   aria-label={$t('serviceLines.properties')}
 >
@@ -49,6 +51,19 @@
       {#each SERVICE_LINE_RUNS as run (run)}<option value={run}>{$t(`serviceLines.run.${run}` as TranslationKey)}</option>{/each}
     </select>
   </label>
+  {#if (line.run ?? 'wall') === 'wall' && faces}
+    <!-- Chased into one face of the wall, named by the room it faces (#341). -->
+    <label class="flex items-center gap-2">
+      <span class="w-20 shrink-0">{$t('serviceLines.side')}</span>
+      <select class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.side ?? ''} data-line-side
+        onchange={(ev) => updateServiceLine(line.id, { side: ((ev.currentTarget as HTMLSelectElement).value || undefined) as ServiceLine['side'] })}>
+        <option value="">{$t('serviceLines.sideMiddle')}</option>
+        <option value="left">{$t('serviceLines.sideToward', { room: faces.left ?? $t('elevationView.outside') })}</option>
+        <option value="right">{$t('serviceLines.sideToward', { room: faces.right ?? $t('elevationView.outside') })}</option>
+        <option value="both">{$t('serviceLines.sideBoth')}</option>
+      </select>
+    </label>
+  {/if}
   <label class="flex items-center gap-2">
     <span class="w-20 shrink-0">{$t('serviceLines.height')}</span>
     <input type="number" step="1" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.height}

@@ -112,8 +112,11 @@ interface PlanView {
   toScreen: (x: number, y: number) => { x: number; y: number };
 }
 
-/** Draw the visible lines of a floor: coloured polylines, junction boxes as squares, interruptions as crosses. */
-export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers, selectedId: string | null): void {
+/**
+ * Draw the visible lines of a floor: coloured polylines, junction boxes as squares, interruptions as
+ * crosses. `pathsOf` moves a line chased into one face of a wall to that face (#340, wallFaces.ts).
+ */
+export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] | undefined, layers: ServiceLineLayers, selectedId: string | null, pathsOf: (line: ServiceLine) => Point[][] = line => [line.points]): void {
   if (!lines?.length) return;
   const { ctx, toScreen } = view;
   for (const line of lines) {
@@ -137,7 +140,7 @@ export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] |
     if (line.suggested) ctx.globalAlpha = 0.5;
     ctx.setLineDash(serviceLineDashed(line) ? [8, 5] : []);
     ctx.beginPath();
-    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    for (const path of pathsOf(line)) path.map(p => toScreen(p.x, p.y)).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;

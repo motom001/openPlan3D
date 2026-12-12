@@ -6,6 +6,7 @@
   import { t, type TranslationKey } from '$lib/i18n';
   import { serviceLineKind } from '$lib/stores/project';
   import { chooseServiceLine, serviceLineMedium, serviceLineRun } from '$lib/stores/serviceLineDrawing';
+  import { placingRiser } from '$lib/stores/risers';
   import { MORE_SERVICE_LINE_CHOICES, SERVICE_LINE_CHOICES, SERVICE_LINE_RUNS, serviceLineChoiceId, serviceLineChoiceKey, serviceLineColor, type ServiceLineChoice } from '$lib/utils/serviceLines';
 
   const current = $derived(serviceLineChoiceId({ kind: $serviceLineKind, medium: $serviceLineMedium }));
@@ -31,6 +32,12 @@
       {#each MORE_SERVICE_LINE_CHOICES as c (c.id)}{@render option(c)}{/each}
     </div>
   </details>
+  <!-- A riser runs straight up through the floors (#340): one click on the plan sets it. -->
+  <button class="w-full flex items-center gap-2 rounded-lg border-2 px-2 py-1.5 text-xs text-left {$placingRiser ? 'border-blue-400 bg-blue-50 text-slate-800' : 'border-gray-100 text-gray-600 hover:border-gray-200'}"
+    aria-pressed={$placingRiser} data-place-riser onclick={() => placingRiser.update(on => !on)}>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="21" x2="12" y2="3"/><path d="M8 7l4-4 4 4"/><circle cx="12" cy="17" r="3"/></svg>
+    <span class="min-w-0"><span class="block font-medium">{$t('risers.place')}</span><span class="block text-gray-400">{$t('risers.placeHelp')}</span></span>
+  </button>
   <div role="group" aria-label={$t('serviceLines.run')} class="flex flex-wrap gap-1">
     {#each SERVICE_LINE_RUNS as run (run)}
       <button class="rounded-full border px-2 py-0.5 text-xs {$serviceLineRun === run ? 'border-blue-400 bg-blue-50 text-slate-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}"

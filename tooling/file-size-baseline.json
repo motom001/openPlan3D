@@ -9,7 +9,6 @@
     "src/lib/utils/roomplanImport.ts": 1002,
     "src/lib/utils/export.ts": 971,
     "src/lib/components/toolbar/TopBar.svelte": 884,
-    "src/routes/editor/+page.svelte": 649,
-    "src/lib/components/editor/ElevationView.svelte": 603
+    "src/routes/editor/+page.svelte": 649
   }
 }
