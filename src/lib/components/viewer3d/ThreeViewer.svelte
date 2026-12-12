@@ -2298,6 +2298,10 @@
         sceneDirty = false;
         renderer.render(scene, camera);
         renderer.domElement.dataset.rendered = 'true';
+        // Where the frame was drawn from, for tests and bug reports: camera position and orbit target in cm, then the
+        // camera's turn, which is all that changes when the view spins straight from above.
+        renderer.domElement.dataset.camera = [...camera.position.toArray(), ...controls.target.toArray()].map(v => v.toFixed(1))
+          .concat(camera.quaternion.toArray().map(v => v.toFixed(3))).join(' ');
         // The selection outline and gizmo handles follow the frame just drawn.
         editOverlay?.refresh();
       }

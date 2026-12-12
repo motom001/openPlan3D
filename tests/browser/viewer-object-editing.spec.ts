@@ -41,6 +41,15 @@ async function dragBy(page: Page, target: Locator, dx: number, dy: number, posit
   for (let step = 1; step <= 6; step++) await page.mouse.move(x + dx * step / 6, y + dy * step / 6);
   await page.mouse.up();
 }
+/**
+ * The view turned: the camera first (the canvas notes the pose each frame is drawn from), then the picture. One capture,
+ * not a poll: a screenshot of the canvas only completes once the view stops drawing, which on CI's software renderer
+ * took longer than a poll allows while the orbit settled (#297).
+ */
+async function expectTurned(canvas: Locator, view: Buffer, pose: string | null) {
+  await expect.poll(() => canvas.getAttribute('data-camera'), { message: 'the drag did not reach the camera' }).not.toBe(pose);
+  expect((await canvas.screenshot()).equals(view), 'the camera turned, but the picture stayed the same').toBe(false);
+}
 const heightField = (page: Page) => page.getByRole('spinbutton', { name: 'Height above floor (cm)', exact: true });
 
 test('furniture is selected, moved and raised in the 3D view, undone and redone, and saved', async ({ page }) => {
@@ -164,6 +173,7 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
 
   // A drag anywhere else still orbits.
   const view = await canvas.screenshot();
+  const pose = await canvas.getAttribute('data-camera');
   const wide = (await canvas.boundingBox())!;
   // Paced like a hand: on a slow machine a drag fired within one frame did not always reach the orbit controls.
   const from = { x: wide.x + wide.width * 0.2, y: wide.y + wide.height * 0.3 };
@@ -174,7 +184,7 @@ test('the selected item drags with the mouse, Delete removes it, rooms are selec
     await page.waitForTimeout(40);
   }
   await page.mouse.up();
-  await expect.poll(async () => (await canvas.screenshot()).equals(view)).toBe(false);
+  await expectTurned(canvas, view, pose);
   expect(await exportedItem(page)).toEqual(moved);
 });
 
@@ -232,8 +242,9 @@ test.describe('touch', () => {
     // A one-finger drag that starts on the item turns the view, as it did before; the plan is untouched.
     await handle(page, 'Raise or lower').hover({ trial: true });
     const view = await canvas.screenshot();
+    const pose = await canvas.getAttribute('data-camera');
     await swipe(await centre(canvas), 150, 0);
-    await expect.poll(async () => (await canvas.screenshot()).equals(view)).toBe(false);
+    await expectTurned(canvas, view, pose);
     expect((await exportedItem(page)).position).toEqual({ x: 200, y: 150 });
 
     // The handle is the touch way to move it.
