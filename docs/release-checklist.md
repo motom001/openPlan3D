@@ -15,6 +15,10 @@ device and cost gates.
 - [ ] Review each entry in `tooling/audit-exceptions.json`: remove it once its fix is installed, and confirm its reason still holds.
 - [ ] Review the final diff, format/storage compatibility changes and applicable
   fixture regressions. Update [capabilities](../FEATURES.md) and release notes.
+- [ ] Push the tag `v<version>` on the candidate commit. The
+  [release workflow](../.github/workflows/release.yml) checks it again and
+  creates the GitHub Release with generated notes, the production build and a
+  CycloneDX bill of materials. Edit the generated notes there if needed.
 
 ## User workflows
 
