@@ -12,6 +12,7 @@ import { interchangeProjectName } from '$lib/utils/interchange';
 import { readProject } from '$lib/utils/projectValidation';
 import { createProjectFromRoomPlan, isRoomPlanJson, validateRoomPlan } from '$lib/utils/roomplanImport';
 import { randomUUID } from '$lib/utils/contentHash';
+import { planExtras } from './extras';
 import { acceptsSender, errorMessage, loadedMessage, planMessage, readHostMessage, readyMessage, type EditorMessage, type EmbedErrorCode, type LoadRequest } from './messages';
 import { createOutbox, planContent } from './outbox';
 import { addressedImage } from './planImages';
@@ -58,7 +59,8 @@ export function startEmbedController(onFirstPlan: () => void): () => void {
       if (!pinned) return;
       // The same data File → Download JSON writes; the id inside is the one the host's file had.
       const project = { ...JSON.parse(content), id: hostProjectId, updatedAt };
-      post(planMessage(kind, hostId, revision, project), pinned);
+      // Beside it, what the file leaves out: a point inside each room and each piece's drawn size.
+      post(planMessage(kind, hostId, revision, project, planExtras(project)), pinned);
     },
   });
   let replacing = false;                  // a load for the plan on screen is in progress: nothing is reported for it

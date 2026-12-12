@@ -201,9 +201,21 @@ only after `ready`.
   "type": "openplan3d", "version": 1, "kind": "changed",
   "id": "house-42-ground-plan",
   "revision": 7,
-  "project": { "…": "as File → Download JSON writes it" }
+  "project": { "…": "as File → Download JSON writes it" },
+  "rooms": [{ "id": "r1", "floorId": "f1", "inside": { "x": 180, "y": 140 } }],
+  "furniture": [{ "id": "a1", "floorId": "f1", "width": 160, "depth": 200, "height": 45 }]
 }
 ```
+
+- `rooms` and `furniture` sit beside `project` and tell what the file leaves
+  out but the editor knows, all in cm. A host can ignore them. `rooms` gives
+  a point inside each room that has an outline, so a host can tell the rooms
+  apart without finding them again from the walls. `furniture` gives each
+  piece's size as the editor draws it: the size the user set, else the
+  catalogue's, times its scale. The project file only holds a size the user
+  set, so without this a host would need a copy of the catalogue. `done`
+  carries both too. They are optional fields of version 1: a host must not
+  rely on them from an older editor.
 
 - Sent after a completed autosave, **at most once per second**. If several
   saves fall into one second, only the latest plan is sent, and it is always
