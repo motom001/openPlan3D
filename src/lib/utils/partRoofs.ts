@@ -39,10 +39,11 @@ export function subtractBox(box: Box, cut: Box): Box[] {
   return out;
 }
 
-/** The rectangles of the rooms of a floor, out to the outer faces of their walls. */
+/** The rectangles of the rooms of a floor, out to the outer faces of their walls. Outdoor areas
+ *  (balconies, roof terraces, #337) are left out: they get no roof and cover none below. */
 function roomBoxes(floor: Floor): { roomId: string; roomName: string; box: Box }[] {
-  const pad = Math.max(0, ...floor.walls.map(w => w.thickness)) / 2;
-  return roomOutlines(floor).map(({ room, outline }) => ({
+  const pad = Math.max(0, ...floor.walls.filter(w => !w.edge).map(w => w.thickness)) / 2;
+  return roomOutlines(floor).filter(({ room }) => room.roomType !== 'outdoor').map(({ room, outline }) => ({
     roomId: room.id,
     roomName: room.name,
     box: {

@@ -1,5 +1,5 @@
 import type { Project, DetailKind } from '$lib/models/types';
-import { INSULATION_MATERIALS, SLAB_MATERIALS, WALL_MATERIALS } from '$lib/models/types';
+import { INSULATION_MATERIALS, SLAB_MATERIALS, WALL_EDGES, WALL_MATERIALS } from '$lib/models/types';
 import { validateItemDetails, validateRetainedDetailState } from './itemDetails';
 import { refreshLegacyFurnitureCategories } from './legacyFurnitureCategories';
 import { HOST_ID, validateCustomModelDefinitions } from './customModelDefinitions';
@@ -136,6 +136,7 @@ export function readProject(value: unknown): Project {
       booleans(wall, ['locked'], path);
       if (wall.ownHeight !== true) delete wall.ownHeight;
       if (wall.material !== undefined) choice(wall.material, [...WALL_MATERIALS], `${path}.material`);
+      if (wall.edge !== undefined) choice(wall.edge, [...WALL_EDGES], `${path}.edge`);
     }, false);
     const walls = new Set<string>(floor.walls.map((wall: any) => wall.id));
     for (const kind of ['doors', 'windows']) elements(kind, (opening, path) => {

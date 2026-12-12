@@ -163,14 +163,18 @@ export function drawWall(
   ctx.fillStyle = selected ? paletteOf(cs).wallSelectedFill : paletteOf(cs).wallFill;
   ctx.strokeStyle = selected ? paletteOf(cs).wallSelectedStroke : paletteOf(cs).wallStroke;
   ctx.lineWidth = 1;
+  // An open edge of a terrace or balcony is only a dashed outline (#337).
+  const open = w.edge === 'open';
+  if (open) ctx.setLineDash([4, 3]);
   ctx.beginPath();
   ctx.moveTo(s.x + nx, s.y + ny);
   ctx.lineTo(e.x + nx, e.y + ny);
   ctx.lineTo(e.x - nx, e.y - ny);
   ctx.lineTo(s.x - nx, s.y - ny);
   ctx.closePath();
-  ctx.fill();
+  if (!open) ctx.fill();
   ctx.stroke();
+  ctx.setLineDash([]);
 
   // Wall texture pattern overlay
   if (w.texture) {

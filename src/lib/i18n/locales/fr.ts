@@ -2334,5 +2334,21 @@ export const fr = {
   "roof.partNone": "Pas de toit (ouvert)",
   "roof.fall": "L'eau s'écoule vers",
   "roof.fallNone": "Non défini",
-  "roof.fallDefault": "Haut ou gauche"
+  "roof.fallDefault": "Haut ou gauche",
+  "buildTools.outdoor": "Balcon / terrasse",
+  "buildTools.outdoorHelp": "Tirez comme une pièce ; les bords libres reçoivent un garde-corps",
+  "outdoor.kind.balcony": "Balcon",
+  "outdoor.kind.roofTerrace": "Toit-terrasse",
+  "outdoor.kind.terrace": "Terrasse",
+  "wallEdge.label": "Bord",
+  "wallEdge.wall": "Mur",
+  "wallEdge.bars": "Garde-corps à barreaux",
+  "wallEdge.glass": "Garde-corps en verre",
+  "wallEdge.metal": "Garde-corps métallique",
+  "wallEdge.parapet": "Allège (pleine)",
+  "wallEdge.fence": "Clôture",
+  "wallEdge.open": "Ouvert",
+  "roof.useAsTerrace": "Utiliser comme toit-terrasse",
+  "roof.useAsTerraceHint": "Crée sur {floor} un toit-terrasse avec garde-corps au-dessus de cette partie.",
+  "undoAction.roofTerrace": "Toit-terrasse ajouté"
 } as const;

@@ -2334,5 +2334,21 @@ export const zh = {
   "roof.partNone": "无屋顶（敞开）",
   "roof.fall": "排水方向",
   "roof.fallNone": "未设置",
-  "roof.fallDefault": "上或左"
+  "roof.fallDefault": "上或左",
+  "buildTools.outdoor": "阳台 / 露台",
+  "buildTools.outdoorHelp": "像房间一样拖出；空着的边会加栏杆",
+  "outdoor.kind.balcony": "阳台",
+  "outdoor.kind.roofTerrace": "屋顶露台",
+  "outdoor.kind.terrace": "露台",
+  "wallEdge.label": "边",
+  "wallEdge.wall": "墙",
+  "wallEdge.bars": "立杆栏杆",
+  "wallEdge.glass": "玻璃栏杆",
+  "wallEdge.metal": "金属栏杆",
+  "wallEdge.parapet": "女儿墙（实心）",
+  "wallEdge.fence": "围栏",
+  "wallEdge.open": "敞开",
+  "roof.useAsTerrace": "用作屋顶露台",
+  "roof.useAsTerraceHint": "在{floor}的这部分上方建一个带栏杆的屋顶露台。",
+  "undoAction.roofTerrace": "添加屋顶露台"
 } as const;

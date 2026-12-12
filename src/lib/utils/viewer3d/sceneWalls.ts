@@ -9,6 +9,7 @@ import { DEPTH_ORDER, depthOffset } from '$lib/utils/depthOrder';
 import { getWallTextureCanvas } from '$lib/utils/textureGenerator';
 import { ownColorCanvasTexture } from '$lib/utils/viewerTextures';
 import { roomOutlines, wallSideColors, wallSideRooms } from '$lib/utils/wallSides';
+import { buildRailing } from './railing3d';
 
 /** The thinnest a wall is drawn in 3D, in cm. */
 export const WALL_THICKNESS = 15;
@@ -42,6 +43,7 @@ export function buildWallBodies(floor: Floor, wallGroup: THREE.Group, wallMeshMa
   // Wall sides take the wall colour of the room they face unless they have their own (fork #26).
   const outlines = roomOutlines(floor);
   for (const wall of floor.walls) {
+    if (buildRailing(wall, wallGroup, wallMeshMap)) continue; // edge of a balcony or terrace (#337)
     const sideColors = wallSideColors(wall, wallSideRooms(wall, outlines));
     // Resolve per-side materials: interior and exterior can have independent color/texture
     const DEFAULT_2D_COLORS = ['#cccccc', '#888888', '#444444', '#404040'];

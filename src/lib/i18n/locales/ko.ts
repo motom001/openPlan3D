@@ -2334,5 +2334,21 @@ export const ko = {
   "roof.partNone": "지붕 없음(개방)",
   "roof.fall": "물이 흐르는 방향",
   "roof.fallNone": "설정 안 함",
-  "roof.fallDefault": "위 또는 왼쪽"
+  "roof.fallDefault": "위 또는 왼쪽",
+  "buildTools.outdoor": "발코니 / 테라스",
+  "buildTools.outdoorHelp": "방처럼 끌어 그리면 빈 가장자리에 난간이 생깁니다",
+  "outdoor.kind.balcony": "발코니",
+  "outdoor.kind.roofTerrace": "옥상 테라스",
+  "outdoor.kind.terrace": "테라스",
+  "wallEdge.label": "가장자리",
+  "wallEdge.wall": "벽",
+  "wallEdge.bars": "살 난간",
+  "wallEdge.glass": "유리 난간",
+  "wallEdge.metal": "금속 난간",
+  "wallEdge.parapet": "난간벽(막힘)",
+  "wallEdge.fence": "울타리",
+  "wallEdge.open": "열림",
+  "roof.useAsTerrace": "옥상 테라스로 사용",
+  "roof.useAsTerraceHint": "{floor}의 이 부분 위에 난간이 있는 옥상 테라스를 만듭니다.",
+  "undoAction.roofTerrace": "옥상 테라스 추가"
 } as const;

@@ -13,6 +13,7 @@ const keys: Extract<TranslationKey, `undoAction.${string}`>[] = [
   'undoAction.addBuilding', 'undoAction.removeBuilding', 'undoAction.renameBuilding', 'undoAction.editSite', 'undoAction.changeRoof', 'undoAction.moveBoundary', 'undoAction.moveBuilding', 'undoAction.alignFloor', 'undoAction.unlockBuilding', 'undoAction.editTerrain', 'undoAction.editGardenArea', 'undoAction.linkBuildings',
   'undoAction.stair',
   'undoAction.wall',
+  'undoAction.roofTerrace',
   'undoAction.template',
   'undoAction.elevation',
   'undoAction.slab',
