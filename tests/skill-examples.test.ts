@@ -78,7 +78,7 @@ describe('SKILL.md', () => {
   });
   it('inlines each example file verbatim', () => {
     for (const name of ['two-room-web-project.json', 'two-room-interchange.openplan3d.json']) {
-      const match = skill.match(new RegExp(`<!-- example:examples/${name.replace(/\./g, '\\.')} -->\\n\`\`\`json\\n([\\s\\S]*?)\`\`\``));
+      const match = skill.match(new RegExp(`<!-- example:examples/${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} -->\\n\`\`\`json\\n([\\s\\S]*?)\`\`\``));
       expect(match, `inline copy of ${name}`).not.toBeNull();
       expect(JSON.parse(match![1])).toEqual(example(name));
     }
