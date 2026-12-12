@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { toggleLayers } from './elementsList';
 import { createHash } from 'node:crypto';
 import { benchmarkProject } from '../fixtures/render-benchmark';
 import { savedProjects } from './storage';
@@ -62,11 +63,11 @@ test('2D sleeps between display, camera, tool, geometry and history changes', as
     await changed(page, () => page.getByTitle(title, { exact: true }).press('Enter'));
   }
   await changed(page, () => page.getByTitle('Show whole plan (F)', { exact: true }).first().press('Enter'));
-  await page.locator('[data-elements-toggle]').press('Enter');
+  await toggleLayers(page);
   for (const label of ['Room Labels', 'Automatic dimensions']) {
     await changed(page, () => page.getByRole('checkbox', { name: label, exact: true }).press('Space'));
   }
-  await page.locator('[data-elements-toggle]').press('Enter');
+  await toggleLayers(page);
   const minimap = page.getByRole('application').locator('canvas').last();
   await changed(page, () => minimap.click({ position: { x: 40, y: 30 } }));
   await page.getByTitle('Toggle Mini-map', { exact: true }).press('Enter'); await idle(page);

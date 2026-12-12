@@ -11,9 +11,7 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'layers.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
-  // The status bar counts everything once and opens the Elements list with it (#193).
   await expect(page.getByText('1 ambiente', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-elements-toggle]')).toHaveText(/^\d+ elementos$/);
   async function exported() {
     await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
     const pending = page.waitForEvent('download');
@@ -57,10 +55,9 @@ for (const width of [1440, 390]) test(`Portuguese layers preserve visibility, se
       await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
       await page.getByRole('button', { name: 'Elementos', exact: true }).click();
     } else {
-      const layers = page.locator('[data-elements-toggle]');
-      await expect(layers).toHaveAttribute('aria-expanded', 'false');
-      await layers.click();
-      await expect(layers).toHaveAttribute('aria-expanded', 'true');
+      // From the Layers menu in the top bar: "Elementos individuais …" (#347).
+      await page.locator('[data-layers-toggle]').click();
+      await page.getByRole('button', { name: 'Elementos individuais …', exact: true }).click();
     }
   };
   await openElements();

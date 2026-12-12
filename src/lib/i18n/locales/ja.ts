@@ -2251,4 +2251,13 @@ export const ja = {
   "serviceLines.run.ground": "地中",
   "serviceLines.run.surface": "露出",
   "hostLinks.title": "リンク",
+  "crumbs.label": "現在の場所",
+  "site.goHint": "敷地を編集：境界、庭、通路、ほかの建物",
+  "site.buildingsTitle": "敷地内の建物",
+  "layersMenu.button": "レイヤー：{all} 中 {on}",
+  "layersMenu.hint": "平面図と 3D で壁、家具、寸法、配管などを表示・非表示",
+  "layersMenu.title": "平面図と 3D に表示",
+  "layersMenu.all": "すべて",
+  "layersMenu.none": "なし",
+  "layersMenu.elements": "個々の要素…",
 } as const;

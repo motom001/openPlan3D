@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openElements } from './elementsList';
 import { readFile } from 'node:fs/promises';
 
 // A fresh browser: no remembered groups.
@@ -18,7 +19,7 @@ test('the Elements panel starts folded, groups furniture and closes itself', asy
   await (await chooser).setFiles({ name: 'elements.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
 
-  await page.locator('[data-elements-toggle]').click();
+  await openElements(page);
   const walls = page.getByRole('button', { name: /^Walls \d/ });
   await expect(walls).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: '─ Wall 1', exact: true })).toHaveCount(0);
@@ -32,20 +33,20 @@ test('the Elements panel starts folded, groups furniture and closes itself', asy
 
   // The choice is remembered.
   await page.reload();
-  await page.locator('[data-elements-toggle]').click();
+  await openElements(page);
   await expect(page.getByRole('button', { name: /^Walls \d/ })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Close elements panel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Close elements panel', exact: true })).toHaveCount(0);
 });
 
-// Elements and layers are one list (#193): the status bar counts everything and opens it, at the
-// same place in 2D and 3D; ticks show and hide, groups switch all of their kinds; no Layers menu.
-test('one Elements list shows, hides and finds, opened from the status bar in 2D and 3D', async ({ page }) => {
+// The Elements list (#193) opens from the Layers menu in the top bar, at the same place in 2D and 3D
+// (#347); ticks show and hide, groups switch all of their kinds.
+test('one Elements list shows, hides and finds, opened from the Layers menu in 2D and 3D', async ({ page }) => {
   await page.goto('/editor');
-  const toggle = page.locator('[data-elements-toggle]');
-  await expect(toggle).toHaveText(/^\d+ elements?$/);
-  await expect(page.locator('[data-top-bar]').getByRole('button', { name: /Layers/ })).toHaveCount(0);
-  await toggle.click();
+  const toggle = page.locator('[data-layers-toggle]');
+  await expect(toggle).toHaveAccessibleName(/^Layers: \d+ of \d+$/);
+  await expect(page.locator('[data-status-switches]').getByRole('button', { name: /elements/ })).toHaveCount(0);
+  await openElements(page);
   const in2D = await toggle.boundingBox();
   // A new plan has no walls yet: kinds with nothing in them stay out of the list, groups stay.
   await expect(page.getByRole('checkbox', { name: 'Walls', exact: true })).toHaveCount(0);
@@ -65,5 +66,26 @@ test('one Elements list shows, hides and finds, opened from the status bar in 2D
   await walls.uncheck();
   await expect(walls).not.toBeChecked();
   await page.getByRole('button', { name: 'Close elements panel', exact: true }).click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('[data-elements-panel]')).toHaveCount(0);
+});
+
+// Layers next to building and floor (#347): ticks that open under the button, All and None, in 2D and 3D.
+test('the Layers menu shows and hides kinds, all at once too, and counts them', async ({ page }) => {
+  await page.goto('/editor');
+  const toggle = page.locator('[data-layers-toggle]');
+  const before = (await toggle.getAttribute('aria-label'))!.match(/(\d+) of (\d+)/)!;
+  await toggle.click();
+  const menu = page.locator('[data-layers-menu] [data-popup="menu"]');
+  const box = (await menu.boundingBox())!, button = (await toggle.boundingBox())!;
+  expect(Math.abs(box.x - button.x)).toBeLessThan(2);
+  await menu.getByRole('checkbox', { name: 'Furniture', exact: true }).uncheck();
+  await expect(toggle).toHaveAccessibleName(`Layers: ${Number(before[1]) - 1} of ${before[2]}`);
+  await menu.getByRole('button', { name: 'None', exact: true }).click();
+  await expect(toggle).toHaveAccessibleName(`Layers: 0 of ${before[2]}`);
+  await menu.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(toggle).toHaveAccessibleName(`Layers: ${before[2]} of ${before[2]}`);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await page.locator('[data-top-bar]').getByRole('button', { name: '3D', exact: true }).click();
+  await expect(toggle).toBeVisible();
 });

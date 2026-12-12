@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openElements } from './elementsList';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
@@ -30,7 +31,7 @@ for (const split of [false, true]) test(`curved openings and trim follow the cur
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/curved-openings.openplan.json'));
   if (split) {
-    await page.locator('[data-elements-toggle]').click();
+    await openElements(page);
     await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
     await page.getByRole('button', { name: 'Split wall at midpoint', exact: true }).click();
     await expect(page.getByText('2 walls', { exact: true })).toBeVisible();

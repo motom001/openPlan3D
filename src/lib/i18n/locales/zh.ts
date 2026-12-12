@@ -2251,4 +2251,13 @@ export const zh = {
   "serviceLines.run.ground": "地下",
   "serviceLines.run.surface": "明装",
   "hostLinks.title": "关联",
+  "crumbs.label": "当前位置",
+  "site.goHint": "编辑地块：边界、花园、道路和其他建筑",
+  "site.buildingsTitle": "地块上的建筑",
+  "layersMenu.button": "图层：{on}/{all}",
+  "layersMenu.hint": "在平面图和 3D 中显示或隐藏墙、家具、尺寸、管线等",
+  "layersMenu.title": "在平面图和 3D 中显示",
+  "layersMenu.all": "全部",
+  "layersMenu.none": "无",
+  "layersMenu.elements": "单个元素…",
 } as const;

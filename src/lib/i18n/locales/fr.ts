@@ -2251,4 +2251,13 @@ export const fr = {
   "serviceLines.run.ground": "dans la terre",
   "serviceLines.run.surface": "en apparent",
   "hostLinks.title": "Lié",
+  "crumbs.label": "Où vous êtes",
+  "site.goHint": "Modifier le terrain : limite, jardin, allées et autres bâtiments",
+  "site.buildingsTitle": "Bâtiments sur le terrain",
+  "layersMenu.button": "Calques : {on} sur {all}",
+  "layersMenu.hint": "Afficher ou masquer murs, meubles, cotes, réseaux … dans le plan et en 3D",
+  "layersMenu.title": "Visible dans le plan et en 3D",
+  "layersMenu.all": "Tous",
+  "layersMenu.none": "Aucun",
+  "layersMenu.elements": "Éléments un par un …",
 } as const;

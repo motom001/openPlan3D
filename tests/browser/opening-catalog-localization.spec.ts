@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openElements } from './elementsList';
 import { readFile } from 'node:fs/promises';
 
 test('Portuguese opening catalog places original door and window types', async ({ page }) => {
@@ -33,7 +34,7 @@ test('Portuguese opening catalog places original door and window types', async (
   expect(saved.windows[0]).toMatchObject({ type: 'fixed', width: 100 });
   expect(saved.doors[0].wallId).toBe(saved.walls[0].id);
   expect(saved.windows[0].wallId).toBe(saved.walls[0].id);
-  await page.locator('[data-elements-toggle]').click();
+  await openElements(page);
   await page.getByRole('button', { name: '🚪 Porta simples 1', exact: true }).click();
   const width = page.getByRole('spinbutton', { name: 'Largura (cm)', exact: true });
   await width.fill('95.25'); await width.press('Tab');

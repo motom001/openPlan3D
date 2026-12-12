@@ -15,8 +15,8 @@ for (const width of [1100, 1440]) {
 
     const facts = page.getByRole('group', { name: 'About this floor', exact: true });
     const switches = page.getByRole('group', { name: 'View and snapping', exact: true });
-    // Walls, doors and the rest are counted once, in the Elements button (#193).
-    await expect(page.locator('[data-elements-toggle]')).toHaveText(/^\d+ elements$/);
+    // What the plan shows is chosen in the top bar, after the floor (#347), not in the status bar.
+    await expect(page.locator('[data-top-bar] [data-layers-toggle]')).toBeInViewport({ ratio: 1 });
     await expect(switches.getByRole('button', { name: /Grid/ })).toBeVisible();
     await expect(switches.getByRole('button', { name: /Rulers/ })).toBeVisible();
     await expect(switches.locator('[data-snap-button]')).toBeVisible();

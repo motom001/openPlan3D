@@ -1,20 +1,16 @@
 <script lang="ts">
   /**
-   * The floor, in one place (#189): a list to switch it, and one menu beside it to rename, add
-   * above or below, set heights and remove. It sits top left after the plan's name, in 2D and 3D.
-   * Phones reach the same actions in the top bar's overflow menu.
+   * The floor, the third step of the breadcrumb (#189, #335): a list to switch it, and one menu
+   * beside it with what concerns this floor only: rename, add above or below, align, remove. The
+   * floors table and the roof belong to the building, one step to the left. Phones reach the same
+   * actions in the top bar's overflow menu.
    */
   import { onMount } from 'svelte';
   import { t } from '$lib/i18n';
   import { focusInlineEditor } from '$lib/utils/inlineEditorFocus';
   import { MAX_FLOOR_NAME_LENGTH, orderedFloors } from '$lib/utils/floors';
   import { currentProject, addFloor, removeFloor, renameFloor, setActiveFloor, type FloorPosition, type FloorSeed } from '$lib/stores/project';
-  import FloorsDialog from './FloorsDialog.svelte'; import RoofDialog from './RoofDialog.svelte';
-  import BuildingMenu from './BuildingMenu.svelte';
-  import { addBuilding, editSite } from '$lib/stores/buildings';
-  import SiteMenu from './SiteMenu.svelte';
-  import { BUILDING_TEMPLATES } from '$lib/utils/buildingTemplates';
-  import { activeBuildingFloors, hasSeveralBuildings, onSite } from '$lib/utils/buildings';
+  import { activeBuildingFloors } from '$lib/utils/buildings';
   import { hostMarks } from '$lib/stores/hostMarks';
   import { alignActiveFloorToOutline } from '$lib/stores/project';
 
@@ -31,7 +27,6 @@
   });
 
   let open = $state(false);
-  let heightsOpen = $state(false); let roofOpen = $state(false);
   let renaming = $state(false);
   let name = $state('');
   let root: HTMLDivElement | undefined = $state();
@@ -89,13 +84,9 @@
 </script>
 
 <div class="relative flex items-center gap-1" bind:this={root} data-floor-menu>
-  <!-- The buildings on the plot (#203), left of their floors; hidden while there is only one. -->
-  <BuildingMenu />
-  <!-- The plot has one level (#204): no floor list or floor menu while it is edited. -->
-  {#if !onSite($currentProject)}
   <!-- The number of floors is written out inside the list, not as a cryptic "5F" beside it (#136). -->
   <select aria-label={$t('floorControls.current')} value={activeFloorId} onchange={(e) => setActiveFloor(e.currentTarget.value)}
-    class="w-32 max-xl:w-24 max-lg:w-20 rounded bg-slate-700 px-2 py-1 text-xs text-white" title={$t('floorControls.switch')}>
+    class="field-sizing-content min-w-16 max-w-32 max-2xl:max-w-28 max-xl:max-w-24 max-lg:max-w-20 rounded bg-transparent hover:bg-white/10 px-1 py-1 text-xs font-semibold text-white [&>optgroup]:text-gray-800 [&_option]:text-gray-800" title={$t('floorControls.switch')}>
     <optgroup label={$t(floors.length === 1 ? 'floorControls.countOne' : 'floorControls.count', { count: floors.length })}>
       {#each floors as fl (fl.id)}<option value={fl.id}>{fl.name}</option>{/each}
     </optgroup>
@@ -144,24 +135,7 @@
         <button class={item} title={$t('floorControls.alignOutlineHint')} data-align-outline onclick={() => { if (outline) alignActiveFloorToOutline(outline.points); open = false; }}>{$t('floorControls.alignOutline')}</button>
       {/if}
       <hr class="my-1 border-gray-100" />
-      <!-- Storey height, elevation and slab of every floor (#27). -->
-      <button class={item} title={$t('floorsDialog.hint')} onclick={() => { heightsOpen = true; open = false; }}>{$t('floorsDialog.title')}…</button>
-      <!-- One roof per building, on its top floor (#276); with several buildings it is in the building menu. -->
-      {#if !hasSeveralBuildings($currentProject)}<button class={item} data-roof onclick={() => { roofOpen = true; open = false; }}>{$t('roof.menu')}…</button>{/if}
-      <hr class="my-1 border-gray-100" />
       <button class="{item} text-red-700! disabled:opacity-40" disabled={floors.length <= 1} onclick={remove}>{$t('floorControls.remove')}</button>
-      <hr class="my-1 border-gray-100" />
-      <button class={item} data-edit-site onclick={() => { open = false; editSite($t('site.label'), $t('buildings.firstName')); }}>{$t('site.edit')}</button>
-      <div class="px-3 pt-1 pb-1 text-xs text-gray-500">{$t('buildings.add')}</div>
-      {#each BUILDING_TEMPLATES as template (template)}
-        <button class={item} data-add-building={template} onclick={() => { open = false; addBuilding(template === 'empty' ? $t('buildings.newName', { number: ($currentProject?.buildings?.length || 1) + 1 }) : $t(`buildingTemplates.${template}`), $t('buildings.firstName'), template); }}>{$t(`buildingTemplates.${template}`)}</button>
-      {/each}
     </div>
   {/if}
-  {:else}
-    <!-- The plot's own level (#204): boundary, ground heights, new buildings. -->
-    <SiteMenu />
-  {/if}
 </div>
-
-<FloorsDialog bind:open={heightsOpen} /><RoofDialog bind:open={roofOpen} />

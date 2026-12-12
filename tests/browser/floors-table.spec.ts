@@ -17,7 +17,7 @@ async function openFloors(page: Page, plan: { name: string }) {
   await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
   await (await chooser).setFiles({ name: 'floors.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
   await expect(page.getByRole('button', { name: plan.name, exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
+  await page.locator('[data-building-crumb]').click();
   await page.getByRole('button', { name: 'Floors…', exact: true }).click();
   return page.getByRole('dialog', { name: 'Floors', exact: true });
 }

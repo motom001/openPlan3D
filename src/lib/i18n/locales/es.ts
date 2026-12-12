@@ -2251,4 +2251,13 @@ export const es = {
   "serviceLines.run.ground": "en el terreno",
   "serviceLines.run.surface": "en superficie",
   "hostLinks.title": "Vinculado",
+  "crumbs.label": "Dónde estás",
+  "site.goHint": "Editar la parcela: límite, jardín, caminos y otros edificios",
+  "site.buildingsTitle": "Edificios en la parcela",
+  "layersMenu.button": "Capas: {on} de {all}",
+  "layersMenu.hint": "Mostrar u ocultar muros, muebles, cotas, líneas … en el plano y en 3D",
+  "layersMenu.title": "Visible en el plano y en 3D",
+  "layersMenu.all": "Todas",
+  "layersMenu.none": "Ninguna",
+  "layersMenu.elements": "Elementos sueltos …",
 } as const;
