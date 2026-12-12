@@ -2292,4 +2292,8 @@ export const en = {
   "canvasHints.siteSteps": "Draw the boundary, then garden, terrace, paths and further buildings.",
   "gardenArea.kind.terrace": "Terrace",
   "gardenArea.kind.driveway": "Driveway",
+  "serviceLines.more": "More kinds",
+  "serviceLines.medium.cold": "Cold water",
+  "serviceLines.medium.hot": "Hot water",
+  "serviceLines.medium.waste": "Waste water",
 } as const;

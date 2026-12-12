@@ -2292,4 +2292,8 @@ export const zh = {
   "canvasHints.siteSteps": "先画边界，然后是花园、露台、小路和其他建筑。",
   "gardenArea.kind.terrace": "露台",
   "gardenArea.kind.driveway": "车道",
+  "serviceLines.more": "更多类型",
+  "serviceLines.medium.cold": "冷水",
+  "serviceLines.medium.hot": "热水",
+  "serviceLines.medium.waste": "污水",
 } as const;

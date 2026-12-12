@@ -13,6 +13,7 @@
   import ToolButton from './build/ToolButton.svelte';
   import RoomTemplates from './build/RoomTemplates.svelte';
   import SiteTools from './build/SiteTools.svelte';
+  import ServiceLineChoices from './build/ServiceLineChoices.svelte';
   import { onSite } from '$lib/utils/buildings';
   import { createProjectFromRoomPlan, extractRoomJsonFromZip, importRoomPlanFloors, interchangeStateFromRoomPlan, roomPlanImportOptions, roomPlanStoryIndices, validateRoomPlan, ORTHO_VERSION } from '$lib/utils/roomplanImport';
   import { addRoomPlanFloorToFloor, addRoomPlanFloorsToProject, currentProject, selectImportedElements, keyboardPlacement } from '$lib/stores/project';
@@ -320,6 +321,7 @@
         <ToolButton label={$t('buildTools.line')} help={$t('buildTools.lineHelp')} active={currentTool === 'line'} onclick={() => setTool('line')}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h6V8h8v10h4"/><rect x="7" y="6" width="4" height="4"/></svg>{/snippet}
         </ToolButton>
+        {#if currentTool === 'line'}<ServiceLineChoices />{/if}
         <ToolButton label={$t('buildTools.measure')} help={$t('buildTools.measureHelp')} active={currentTool === 'measure'} onclick={() => setTool('measure')}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg>{/snippet}
         </ToolButton>

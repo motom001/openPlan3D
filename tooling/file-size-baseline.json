@@ -1,7 +1,7 @@
 {
   "budget": 600,
   "files": {
-    "src/lib/components/editor/FloorPlanCanvas.svelte": 5271,
+    "src/lib/components/editor/FloorPlanCanvas.svelte": 5205,
     "src/lib/utils/furnitureModels3d.ts": 2493,
     "src/lib/stores/project.ts": 2051,
     "src/lib/components/viewer3d/ThreeViewer.svelte": 1931,

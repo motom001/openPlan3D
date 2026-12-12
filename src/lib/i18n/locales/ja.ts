@@ -2292,4 +2292,8 @@ export const ja = {
   "canvasHints.siteSteps": "境界を描き、次に庭、テラス、通路、その他の建物を追加します。",
   "gardenArea.kind.terrace": "テラス",
   "gardenArea.kind.driveway": "車寄せ",
+  "serviceLines.more": "その他の種類",
+  "serviceLines.medium.cold": "給水（冷水）",
+  "serviceLines.medium.hot": "給湯",
+  "serviceLines.medium.waste": "排水",
 } as const;

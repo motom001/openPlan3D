@@ -2292,4 +2292,8 @@ export const pt = {
   "canvasHints.siteSteps": "Desenhe o limite, depois jardim, terraço, caminhos e outros edifícios.",
   "gardenArea.kind.terrace": "Terraço",
   "gardenArea.kind.driveway": "Acesso de veículos",
+  "serviceLines.more": "Mais tipos",
+  "serviceLines.medium.cold": "Água fria",
+  "serviceLines.medium.hot": "Água quente",
+  "serviceLines.medium.waste": "Esgoto",
 } as const;

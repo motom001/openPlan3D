@@ -2292,4 +2292,8 @@ export const fr = {
   "canvasHints.siteSteps": "Tracez la limite, puis jardin, terrasse, allées et autres bâtiments.",
   "gardenArea.kind.terrace": "Terrasse",
   "gardenArea.kind.driveway": "Allée carrossable",
+  "serviceLines.more": "Autres types",
+  "serviceLines.medium.cold": "Eau froide",
+  "serviceLines.medium.hot": "Eau chaude",
+  "serviceLines.medium.waste": "Eaux usées",
 } as const;

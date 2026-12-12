@@ -7,7 +7,7 @@ import { MAX_FURNITURE_ELEVATION } from './furnitureElevation';
 import { isDoorFrameColor } from './doorStyle';
 import { MAX_STAIR_HEIGHT, MIN_STAIR_HEIGHT } from './stairLevels';
 import { readBuildings } from './buildings'; import { readRoofs } from './roof';
-import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS } from './serviceLines';
+import { SERVICE_LINE_KINDS, SERVICE_LINE_MEDIA, SERVICE_LINE_RUNS } from './serviceLines';
 import { readPlant } from './plants';
 import { readDrainsTo } from './gutters';
 
@@ -235,6 +235,7 @@ export function readProject(value: unknown): Project {
       points.forEach((p, i) => point(p, `${path}.points[${i}]`));
       number(item.height, `${path}.height`);
       if (item.run !== undefined) choice(item.run, [...SERVICE_LINE_RUNS], `${path}.run`);
+      if (item.medium !== undefined) choice(item.medium, [...SERVICE_LINE_MEDIA], `${path}.medium`);
       if (item.diameter !== undefined) positive(item.diameter, `${path}.diameter`);
       strings(item, ['content', 'note', 'connection'], path);
       booleans(item, ['suggested'], path);

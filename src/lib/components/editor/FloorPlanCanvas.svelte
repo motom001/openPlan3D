@@ -17,9 +17,9 @@
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
   import { type Tool, activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, updateBackgroundImage, moveBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, nudgeSelection, setOuterWallsLocked, transformStairDuringDrag, resizeWallLength } from '$lib/stores/project';
-  import { serviceLineLayers, serviceLineKind, addServiceLine, updateServiceLine, removeServiceLine } from '$lib/stores/project';
-  import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS, SERVICE_LINE_COLORS, defaultServiceLineHeight, drawServiceLines, drawServiceLinePreview, hitTestServiceLine, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
-  import type { ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
+  import { serviceLineLayers, serviceLineKind, addServiceLine, removeServiceLine } from '$lib/stores/project';
+  import { defaultServiceLineHeight, drawServiceLines, drawServiceLinePreview, hitTestServiceLine } from '$lib/utils/serviceLines';
+  import type { ServiceLine } from '$lib/models/types';
   import { setNorthAngle, moveNorthArrow, setNorthArrowShown } from '$lib/stores/project';
   import { northArrowSelected } from '$lib/stores/northArrow';
   import { drawNorthArrow, hitTestNorthArrow, northAngleToward, northArrowBounds, northArrowPlacement } from '$lib/utils/northArrow';
@@ -74,8 +74,9 @@
   import { openingsFromBelow, stairOpenings, stairsFromAbove } from '$lib/utils/stairwell';
   import { hostMarks, markBounds, type HostMark, type HostMarks } from '$lib/stores/hostMarks'; import { hostShow, findPlanElement, selectPlanElement } from '$lib/stores/hostLinks'; import { hostOverlay, EMPTY_OVERLAY, type HostOverlay } from '$lib/stores/hostOverlay'; import { drawHostOverlayUnder, drawHostOverlayOver } from '$lib/utils/overlay2d';
   import { rain } from '$lib/stores/rain';
-  import ServiceLineConnection from './ServiceLineConnection.svelte';
-  import ServiceLineRoute from './ServiceLineRoute.svelte';
+  import ServiceLineDrawingBar from './ServiceLineDrawingBar.svelte';
+  import ServiceLineProperties from './ServiceLineProperties.svelte';
+  import { nextServiceLine, serviceLineMedium, serviceLineRun } from '$lib/stores/serviceLineDrawing';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -223,7 +224,6 @@
   // Service line tool (#83): click point after point, double-click, Enter or Escape to finish
   let drawingLine = $derived(currentTool === 'line');
   let linePoints: Point[] = $state([]);
-  let lineRun: ServiceLineRun = $state('wall');
   let selectedServiceLineId: string | null = $state(null);
   $effect(() => { if (!drawingLine) linePoints = []; });
 
@@ -232,17 +232,13 @@
     linePoints = [];
     if (points.length < 2) return;
     const storey = currentFloor?.wallHeight ?? 280;
-    const id = addServiceLine({ kind: $serviceLineKind, points, height: defaultServiceLineHeight(lineRun, storey), run: lineRun });
+    const run = get(serviceLineRun);
+    const id = addServiceLine({ ...nextServiceLine(), points, height: defaultServiceLineHeight(run, storey), run });
     selectedServiceLineId = id;
   }
 
-  const kindLabel = (kind: ServiceLineKind) => $t(`serviceLines.kind.${kind}` as TranslationKey);
-  const runLabel = (run: ServiceLineRun) => $t(`serviceLines.run.${run}` as TranslationKey);
   $effect(() => { void $serviceLineLayers; void $activeTopic; void selectedServiceLineId; void linePoints; markDirty(); });
 
-  function setServiceLineRun(line: ServiceLine, run: ServiceLineRun) {
-    updateServiceLine(line.id, { run, height: defaultServiceLineHeight(run, currentFloor?.wallHeight ?? 280) });
-  }
   let editingDimensionId: string | null = $state(null);
   let dimensionLabel = $state('');
   type DimensionLine = { x1: number; y1: number; x2: number; y2: number };
@@ -1851,7 +1847,7 @@
     if (annotating && annotationStart) drawAnnotationPreview();
     // Service lines (#83), each kind only while its layer is on
     if (floor) drawServiceLines({ ctx, zoom, toScreen: worldToScreen }, floor.serviceLines, $serviceLineLayers, selectedServiceLineId);
-    if (drawingLine && linePoints.length) drawServiceLinePreview({ ctx, zoom, toScreen: worldToScreen }, $serviceLineKind, linePoints, mousePos ? magneticSnap(mousePos) : null);
+    if (drawingLine && linePoints.length) drawServiceLinePreview({ ctx, zoom, toScreen: worldToScreen }, { kind: $serviceLineKind, medium: $serviceLineMedium }, linePoints, mousePos ? magneticSnap(mousePos) : null);
     // Text annotations
     if (layerVis.textAnnotations && floor) drawTextAnnotations(floor);
     if (floor === currentFloor) drawNorthArrow(getCS(), northPlacement(), { selected: northSelected, showAngle: northDrag?.kind === 'rotate' && northDrag.started });
@@ -5121,74 +5117,12 @@
       {$t('canvasHints.text')}
     </div>
   {/if}
-  {#if drawingLine}
-    <div class="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-white text-gray-700 px-2 py-1 rounded-full text-xs shadow border border-gray-200">
-      <span class="w-3 h-3 rounded-full" style="background: {SERVICE_LINE_COLORS[$serviceLineKind]}" aria-hidden="true"></span>
-      <select class="bg-transparent text-xs" aria-label={$t('serviceLines.kind')} bind:value={$serviceLineKind}>
-        {#each SERVICE_LINE_KINDS as kind (kind)}<option value={kind}>{kindLabel(kind)}</option>{/each}
-      </select>
-      <select class="bg-transparent text-xs" aria-label={$t('serviceLines.run')} bind:value={lineRun}>
-        {#each SERVICE_LINE_RUNS as run (run)}<option value={run}>{runLabel(run)}</option>{/each}
-      </select>
-      <span>{$t(linePoints.length ? 'serviceLines.hintNext' : 'serviceLines.hintStart')}</span>
-    </div>
-  {/if}
+  {#if drawingLine}<ServiceLineDrawingBar started={linePoints.length > 0} />{/if}
   {#if currentTool === 'select' && selectedServiceLine}
-    {@const line = selectedServiceLine}
-    {@const anchor = worldToScreen(line.points[0].x, line.points[0].y)}
-    <div
-      class="absolute z-40 w-64 bg-white rounded-lg shadow-lg border border-gray-200 p-2 text-xs text-gray-700 space-y-1.5"
-      style="left: {Math.min(Math.max(8, anchor.x + 12), width - 270)}px; top: {Math.min(Math.max(8, anchor.y + 12), height - 300)}px;"
-      role="dialog"
-      aria-label={$t('serviceLines.properties')}
-    >
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full shrink-0" style="background: {SERVICE_LINE_COLORS[line.kind]}" aria-hidden="true"></span>
-        <select class="flex-1 border border-gray-200 rounded px-1 py-0.5" aria-label={$t('serviceLines.kind')} value={line.kind}
-          onchange={(ev) => updateServiceLine(line.id, { kind: (ev.currentTarget as HTMLSelectElement).value as ServiceLineKind })}>
-          {#each SERVICE_LINE_KINDS as kind (kind)}<option value={kind}>{kindLabel(kind)}</option>{/each}
-        </select>
-        <button class="w-6 h-6 flex items-center justify-center rounded hover:bg-red-50 text-gray-400 hover:text-red-600" title={$t('contextMenu.delete')} aria-label={$t('contextMenu.delete')}
-          onclick={() => { removeServiceLine(line.id); selectedServiceLineId = null; }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14"/></svg>
-        </button>
-      </div>
-      <label class="flex items-center gap-2">
-        <span class="w-20 shrink-0">{$t('serviceLines.run')}</span>
-        <select class="flex-1 border border-gray-200 rounded px-1 py-0.5" value={line.run ?? 'wall'}
-          onchange={(ev) => setServiceLineRun(line, (ev.currentTarget as HTMLSelectElement).value as ServiceLineRun)}>
-          {#each SERVICE_LINE_RUNS as run (run)}<option value={run}>{runLabel(run)}</option>{/each}
-        </select>
-      </label>
-      <label class="flex items-center gap-2">
-        <span class="w-20 shrink-0">{$t('serviceLines.height')}</span>
-        <input type="number" step="1" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.height}
-          onchange={(ev) => { const v = Number((ev.currentTarget as HTMLInputElement).value); if (Number.isFinite(v)) updateServiceLine(line.id, { height: v }); }} />
-        <span>cm</span>
-      </label>
-      <label class="flex items-center gap-2">
-        <span class="w-20 shrink-0">{$t('serviceLines.content')}</span>
-        <input type="text" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.content ?? ''} placeholder={$t('serviceLines.contentPlaceholder')}
-          onchange={(ev) => updateServiceLine(line.id, { content: (ev.currentTarget as HTMLInputElement).value.trim() })} />
-      </label>
-      <ServiceLineConnection {line} />
-      {#if currentFloor}<ServiceLineRoute {line} floor={currentFloor} />{/if}
-      <div class="text-gray-500">{$t('serviceLines.length')}: {formatLength(serviceLineLength(line.points), dimSettings.units)}</div>
-      <div class="border-t border-gray-100 pt-1">
-        <div class="text-gray-500 mb-0.5">{$t('serviceLines.points')}</div>
-        <div class="max-h-28 overflow-y-auto space-y-0.5">
-          {#each line.points as _, i (i)}
-            <div class="flex items-center gap-1">
-              <span class="w-6 text-gray-400">{i + 1}</span>
-              <label class="flex items-center gap-1 flex-1"><input type="checkbox" class="accent-blue-500" checked={line.junctions?.includes(i) ?? false}
-                onchange={() => updateServiceLine(line.id, { junctions: toggleMark(line.junctions, i) })} />{$t('serviceLines.junction')}</label>
-              <label class="flex items-center gap-1 flex-1"><input type="checkbox" class="accent-blue-500" checked={line.breaks?.includes(i) ?? false}
-                onchange={() => updateServiceLine(line.id, { breaks: toggleMark(line.breaks, i) })} />{$t('serviceLines.break')}</label>
-            </div>
-          {/each}
-        </div>
-      </div>
-    </div>
+    {@const anchor = worldToScreen(selectedServiceLine.points[0].x, selectedServiceLine.points[0].y)}
+    <ServiceLineProperties line={selectedServiceLine} floor={currentFloor} units={dimSettings.units}
+      left={Math.min(Math.max(8, anchor.x + 12), width - 270)} top={Math.min(Math.max(8, anchor.y + 12), height - 300)}
+      onremove={() => selectedServiceLineId = null} />
   {/if}
   {#if annotating}
     <div class="absolute top-2 left-1/2 -translate-x-1/2 bg-indigo-600 text-white px-3 py-1 rounded-full text-xs shadow">
