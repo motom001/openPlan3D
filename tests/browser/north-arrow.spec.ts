@@ -330,3 +330,28 @@ test('one finger drags the arrow', async ({ page }) => {
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   expect(await north()).toEqual({ angle: 30 });
 });
+
+test('a right-click on the arrow opens its own menu (#334)', async ({ page }) => {
+  const { view, north } = await openPlan(page);
+  const settings = await openSettings(page);
+  const degrees = settings.getByRole('textbox', { name: 'North direction (°)', exact: true });
+  await degrees.fill('30');
+  await degrees.press('Enter');
+  await page.keyboard.press('Escape');
+  const automatic = { x: 610 + GAP + EXTENT, y: -10 + EXTENT };
+  /** Right-click the arrow, where it is drawn now, and pick an item of its menu. */
+  async function pick(item: RegExp) {
+    await page.locator(CANVAS).click({ position: { x: 20, y: 20 } }); // nothing selected: the arrow is not under the Properties panel
+    const spot = (await view()).at(automatic.x, automatic.y);
+    await page.mouse.click(spot.x, spot.y, { button: 'right' });
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: /Select All/ })).toHaveCount(0);
+    await menu.getByRole('menuitem', { name: item }).click();
+  }
+  await pick(/Turn 90° clockwise/);
+  expect((await north()).angle).toBe(120);
+  await pick(/Point north up/);
+  expect((await north()).angle).toBe(0);
+  await pick(/Hide on the plan/);
+  expect(await north()).toEqual({ angle: 0, showArrow: false });
+});

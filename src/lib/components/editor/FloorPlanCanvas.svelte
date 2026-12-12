@@ -20,7 +20,7 @@
   import { serviceLineLayers, serviceLineKind, addServiceLine, updateServiceLine, removeServiceLine } from '$lib/stores/project';
   import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS, SERVICE_LINE_COLORS, defaultServiceLineHeight, drawServiceLines, drawServiceLinePreview, hitTestServiceLine, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
   import type { ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
-  import { setNorthAngle, moveNorthArrow, setNorthArrowShown } from '$lib/stores/project';
+  import { setNorthAngle, moveNorthArrow, setNorthArrowShown } from '$lib/stores/project'; import { runNorthMenuAction } from '$lib/utils/northMenu';
   import { northArrowSelected } from '$lib/stores/northArrow';
   import { drawNorthArrow, hitTestNorthArrow, northAngleToward, northArrowBounds, northArrowPlacement } from '$lib/utils/northArrow';
   import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
@@ -459,7 +459,7 @@
   let ctxMenuVisible = $state(false);
   let ctxMenuX = $state(0);
   let ctxMenuY = $state(0);
-  let ctxMenuTargetType: 'furniture' | 'wall' | 'door' | 'window' | 'room' | 'measurement' | 'dimension' | 'note' | 'canvas' | null = $state(null);
+  let ctxMenuTargetType: 'furniture' | 'wall' | 'door' | 'window' | 'room' | 'measurement' | 'dimension' | 'note' | 'north' | 'canvas' | null = $state(null);
   let ctxMenuTargetId: string | null = $state(null);
   let ctxMenuWall: Wall | null = $state(null);
   let ctxMenuFurniture: FurnitureItem | null = $state(null);
@@ -4496,6 +4496,14 @@
     const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
     ctxMenuPoint = wp;
 
+    // The north arrow lies over everything; a right-click on it opens its own menu (#334).
+    if (hitTestNorthArrow(wp, northPlacement(), zoom, northSelected)) {
+      clearAuxiliarySelection(); selectedElementIds.set(new Set()); selectedRoomId.set(null); selectedElementId.set(null); northArrowSelected.set(true);
+      ctxMenuTargetType = 'north'; ctxMenuTargetId = null; ctxMenuFurniture = null; ctxMenuWall = null; ctxMenuRoom = null;
+      ctxMenuX = e.clientX; ctxMenuY = e.clientY; ctxMenuVisible = true;
+      return;
+    }
+
     // Measurements, notes and dimensions lie over rooms and walls; like a click, a right-click
     // picks them first. Otherwise it would open the room's menu, whose only Delete is Delete Room.
     const aux = auxiliaryAt(wp);
@@ -4578,6 +4586,7 @@
     if (!currentFloor) return;
     const id = ctxMenuTargetId;
 
+    if (runNorthMenuAction(action)) return;
     switch (action) {
       // Furniture actions
       case 'duplicate-furniture':
