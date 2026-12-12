@@ -16,11 +16,11 @@
   import { planContentBounds, hasPlanContent } from '$lib/utils/planContentBounds';
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
-  import { type Tool, activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, updateBackgroundImage, moveBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, nudgeSelection, setOuterWallsLocked, transformStairDuringDrag, resizeWallLength } from '$lib/stores/project';
+  import { type Tool, activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, updateBackgroundImage, moveBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, nudgeSelection, setOuterWallsLocked, transformStairDuringDrag, resizeWallLength } from '$lib/stores/project';
   import { serviceLineLayers, serviceLineKind, addServiceLine, updateServiceLine, removeServiceLine } from '$lib/stores/project';
   import { SERVICE_LINE_KINDS, SERVICE_LINE_RUNS, SERVICE_LINE_COLORS, defaultServiceLineHeight, drawServiceLines, drawServiceLinePreview, hitTestServiceLine, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
   import type { ServiceLine, ServiceLineKind, ServiceLineRun } from '$lib/models/types';
-  import { setNorthAngle, moveNorthArrow, setNorthArrowShown } from '$lib/stores/project';
+  import { setNorthAngle, moveNorthArrow, setNorthArrowShown } from '$lib/stores/project'; import { runNorthMenuAction } from '$lib/utils/northMenu';
   import { northArrowSelected } from '$lib/stores/northArrow';
   import { drawNorthArrow, hitTestNorthArrow, northAngleToward, northArrowBounds, northArrowPlacement } from '$lib/utils/northArrow';
   import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
@@ -55,7 +55,7 @@
   import { planClipboard, copyPlanSelection, pastePlanClipboard, pasteWallTarget, pasteClipboardProperties, dismissClipboardNotice, speak } from '$lib/stores/planClipboard';
   import MoveToFloorMenu from './MoveToFloorMenu.svelte';
   import { roomPresets, placePreset } from '$lib/utils/roomPresets';
-  import { roomFromDrag, roomWalls, ROOM_WALL_THICKNESS } from '$lib/utils/roomDrag';
+  import { roomFromDrag, roomWalls, roomDragFollowers, ROOM_WALL_THICKNESS, type RoomDragFollower } from '$lib/utils/roomDrag';
   import { markTipSeen } from '$lib/stores/onboarding.svelte';
   import { roomTemplates, placeRoomTemplate } from '$lib/utils/roomTemplates';
   import { openingDropTarget } from '$lib/utils/openingDrop';
@@ -82,7 +82,7 @@
   import { marqueeSelectionIds } from '$lib/utils/marqueeSelection';
   import { isTracingImageType } from '$lib/utils/tracingImage';
   import { addFitPoint, backgroundContains, drawFitMarkers, fitBackgroundToPoints, FIT_POINT_COUNT } from '$lib/utils/backgroundImageFit';
-  import BackgroundFitBar from './BackgroundFitBar.svelte';
+  import BackgroundFitBar from './BackgroundFitBar.svelte'; import { addJoinedWall } from '$lib/stores/wallJunctions'; import { drawCornerSnap, type CornerSnap } from '$lib/utils/cornerGuides'; import { cornerDragSnap } from '$lib/utils/cornerDrag'; import { drawSplitPick, splitBlockKind, splitPickAt, type SplitBlock, type SplitPick } from '$lib/utils/wallSplitPick';
   import { RightDragPan } from '$lib/utils/rightDragPan';
   import { glideView } from '$lib/utils/viewGlide';
   import { wheelGesture, wheelTurnDegrees } from '$lib/utils/wheelTurn';
@@ -91,10 +91,26 @@
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
-  let splitBlocked = $state(false);
+  // Split wall (#323): the button picks the point along the wall; a double-click splits at once.
+  let splitBlocked = $state<SplitBlock | null>(null), splitPicking = $state<{ wallId: string; pick: SplitPick | null } | null>(null);
   function trySplitWall(id: string, t: number): string | null {
-    splitBlocked = wallSplitIntersectsOpening(id, t);
+    splitBlocked = currentFloor && wallSplitIntersectsOpening(id, t) ? splitBlockKind(currentFloor, id, t) : null;
     return splitWall(id, t);
+  }
+  function followSplitPick(pointer: Point) {
+    const wall = splitPicking && currentFloor?.walls.find(w => w.id === splitPicking!.wallId);
+    if (splitPicking) splitPicking.pick = wall ? splitPickAt(pointer, wall, t => wallSplitIntersectsOpening(wall.id, t)) : null;
+  }
+  /** Start picking at the middle, so Enter alone splits there; the pointer moves the mark. */
+  function startSplitPick(wallId: string) {
+    const wall = currentFloor?.walls.find(w => w.id === wallId);
+    splitPicking = { wallId, pick: wall ? { t: .5, point: wallPointAt(wall, .5), blocked: wallSplitIntersectsOpening(wallId, .5) } : null };
+    canvas.focus({ preventScroll: true }); markDirty();
+  }
+  function clickSplitPick() {
+    const pick = splitPicking?.pick;
+    if (!splitPicking || !pick) return;
+    if (trySplitWall(splitPicking.wallId, pick.t)) { splitPicking = null; selectedElementId.set(null); }
   }
 
   let width = $state(800);
@@ -412,11 +428,11 @@
   /** A press on something a wall lock holds in place; dragging it only says why nothing moves. */
   let lockedPress: 'wallLock.blocked' | 'wallLock.blockedRoom' | 'wallLock.blockedSelection' | null = null;
   let roomDragStartMouse: Point = { x: 0, y: 0 };
-  let roomDragStartPositions: Map<string, WallGeometry> = new Map();
+  let roomDragStartPositions: Map<string, WallGeometry> = new Map(), roomDragFollow: RoomDragFollower[] = [];
 
   // Wall endpoint drag state (includes all connected walls at the corner)
   let draggingWallEndpoint: { wallId: string; endpoint: 'start' | 'end' } | null = $state(null);
-  let draggingConnectedEndpoints: { wallId: string; endpoint: 'start' | 'end' }[] = $state([]);
+  let draggingConnectedEndpoints: { wallId: string; endpoint: 'start' | 'end' }[] = $state([]), cornerGuide: CornerSnap | null = null;
   let dragPreview: { x: number; y: number; type: string; width: number; depth: number } | null = $state(null);
 
   // Resize/rotate handle drag state
@@ -459,7 +475,7 @@
   let ctxMenuVisible = $state(false);
   let ctxMenuX = $state(0);
   let ctxMenuY = $state(0);
-  let ctxMenuTargetType: 'furniture' | 'wall' | 'door' | 'window' | 'room' | 'measurement' | 'dimension' | 'note' | 'canvas' | null = $state(null);
+  let ctxMenuTargetType: 'furniture' | 'wall' | 'door' | 'window' | 'room' | 'measurement' | 'dimension' | 'note' | 'north' | 'canvas' | null = $state(null);
   let ctxMenuTargetId: string | null = $state(null);
   let ctxMenuWall: Wall | null = $state(null);
   let ctxMenuFurniture: FurnitureItem | null = $state(null);
@@ -1437,6 +1453,8 @@
       for (const w of floor.walls) drawWall(w, isSelected(w.id));
       drawWallJoints(floor, selId);
       drawWallLockMarks(getCS(), floor.walls);
+      if (cornerGuide && draggingWallEndpoint) drawCornerSnap(getCS(), cornerGuide);
+      const splitHost = splitPicking?.pick && floor.walls.find(w => w.id === splitPicking!.wallId); if (splitHost) drawSplitPick(getCS(), splitHost, splitPicking!.pick!);
     } drawRoofOutlines(getCS()); // Roofs seen from above, over the walls (#230)
 
     if (showDoors) {
@@ -2494,6 +2512,7 @@
     markDirty();
     if (e.button === 2) { finishCanvasGesture(); stopGlide(); rightPan.down(e.clientX, e.clientY); canvasGestureActive = isPanning = true; panStartX = e.clientX; panStartY = e.clientY; return; }
     if (e.button !== 0 && e.button !== 1) return;
+    if (e.button === 0 && splitPicking) { followSplitPick(pointerWorld(e)); clickSplitPick(); return; }
     finishCanvasGesture(); stopGlide(); wheelTurn.flush(); if (e.detail < 2) plainSelectPress = false;
     // Native double-clicks belong to the original press even if selection opened
     // a sidebar and resized the canvas. Do not select a second object underneath
@@ -2973,6 +2992,7 @@
               const w = currentFloor!.walls.find(wall => wall.id === wid);
               if (w) roomDragStartPositions.set(wid, wallGeometryOf(w));
             }
+            roomDragFollow = roomDragFollowers(currentFloor!.walls, room.walls); // neighbours stretch along (#329)
           }
         } else {
           const bg = currentFloor?.backgroundImage;
@@ -3089,7 +3109,7 @@
       // Auto-close the wall loop back to the first point if we have at least 2 walls
       if (Math.hypot(wallStart.x - wallSequenceFirst.x, wallStart.y - wallSequenceFirst.y) > 5
         && !closingWallOverlaps(wallStart, wallSequenceFirst)) {
-        addWall(wallStart, wallSequenceFirst);
+        addJoinedWall(wallStart, wallSequenceFirst);
       }
       wallStart = null;
       wallSequenceFirst = null;
@@ -3105,7 +3125,7 @@
       if (e.clientX !== lastPointer.x || e.clientY !== lastPointer.y) keyCursorOn = false;
       lastPointer = { x: e.clientX, y: e.clientY };
     }
-    mousePos = pointerWorld(e);
+    mousePos = pointerWorld(e); followSplitPick(mousePos);
 
     if (northDrag) {
       // A press that barely moves is a selection, not a move.
@@ -3192,6 +3212,8 @@
           else if (currentSnapEnabled && !pt.snappedToEndpoint && !pt.snappedToWall) pt = angleSnapWithin(other, pt, MAGNETIC_SNAP / zoom);
         }
       }
+      cornerGuide = currentFloor ? cornerDragSnap(pt, draggingWallEndpoint, draggingConnectedEndpoints, currentFloor.walls, e.altKey || !currentSnapEnabled || !!pt.snappedToEndpoint || !!pt.snappedToWall, MAGNETIC_SNAP / zoom) : null; // #325
+      if (cornerGuide) pt = { ...pt, ...cornerGuide.point };
       moveWallEndpoint(draggingWallEndpoint.wallId, draggingWallEndpoint.endpoint, pt);
       // Move all connected endpoints together
       for (const conn of draggingConnectedEndpoints) {
@@ -3266,6 +3288,7 @@
       const dy = snap(mousePos.y - roomDragStartMouse.y);
       // Rigid move of every boundary wall; a curved wall's control point travels with it.
       for (const [wid, orig] of roomDragStartPositions) moveWallGeometryDuringDrag(wid, translatedWallGeometry(orig, dx, dy));
+      for (const f of roomDragFollow) moveWallEndpoint(f.wallId, f.endpoint, { x: f.origin.x + dx, y: f.origin.y + dy });
     }
     if (draggingCurveHandle && currentFloor) {
       const wall = currentFloor.walls.find(w => w.id === draggingCurveHandle);
@@ -3480,7 +3503,7 @@
       // Beside a room that is already there, the two share a wall (#226).
       const pieces = roomWalls(room.center, room.width + grow, room.depth + grow, currentFloor?.walls ?? []);
       beginUndoGroup();
-      for (const piece of pieces) addWall(piece.start, piece.end);
+      for (const piece of pieces) addJoinedWall(piece.start, piece.end);
       endUndoGroup();
       return;
     }
@@ -3567,7 +3590,7 @@
     draggingDoorId = null;
     draggingWindowId = null;
     draggingHandle = null;
-    draggingWallEndpoint = null;
+    draggingWallEndpoint = null; cornerGuide = null;
     draggingConnectedEndpoints = [];
     wallSnapInfo = null;
     faceSnapLines = [];
@@ -3784,7 +3807,7 @@
     if (currentTool === 'wall' && wallStart) {
       const endPt = drawnWallEnd(wallStart, snapWallEndPoint(mousePos), cm, currentFloor.walls, mode);
       if (Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y) > 1) {
-        addWall(wallStart, endPt);
+        addJoinedWall(wallStart, endPt);
         wallStart = endPt;
       }
       typedWallLength = '';
@@ -3816,12 +3839,12 @@
       // Auto-close: if clicking near the first point of the sequence, close the loop
       if (wallSequenceFirst && Math.hypot(endPt.x - wallSequenceFirst.x, endPt.y - wallSequenceFirst.y) < 20 && Math.hypot(wallStart.x - wallSequenceFirst.x, wallStart.y - wallSequenceFirst.y) > 20) {
         const length = Math.hypot(wallSequenceFirst.x - wallStart.x, wallSequenceFirst.y - wallStart.y);
-        if (!closingWallOverlaps(wallStart, wallSequenceFirst)) addWall(wallStart, wallSequenceFirst);
+        if (!closingWallOverlaps(wallStart, wallSequenceFirst)) addJoinedWall(wallStart, wallSequenceFirst);
         wallStart = null;
         wallSequenceFirst = null;
       } else if (Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y) > 5) {
         const length = Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y);
-        addWall(wallStart, endPt);
+        addJoinedWall(wallStart, endPt);
         wallStart = endPt;
       }
     }
@@ -4115,6 +4138,7 @@
     if (isControlKey(e)) return;
     // Look: the editing keys do nothing, and the browser gets none of them either (Backspace is "Back" in some).
     if ($viewOnly && lookBlocksKey(e)) { if (!e.key.startsWith('Arrow')) e.preventDefault(); return; }
+    if (splitPicking && e.key === 'Enter') { e.preventDefault(); clickSplitPick(); return; }
     if (keyCursorKey(e)) return;
     shiftDown = e.shiftKey;
     if (e.code === 'Space') { spaceDown = true; e.preventDefault(); return; }
@@ -4140,7 +4164,7 @@
         const endPt = applyTypedWallLength(snapWallEndPoint(mousePos));
         if (Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y) > 1) {
           const length = Math.hypot(endPt.x - wallStart.x, endPt.y - wallStart.y);
-          addWall(wallStart, endPt);
+          addJoinedWall(wallStart, endPt);
           wallStart = endPt;
           keyCursorFollow(endPt);
         }
@@ -4217,7 +4241,7 @@
 
     // Canvas-specific Escape handling (before global shortcut eats it)
     if (e.code === 'Escape') {
-      splitBlocked = false;
+      splitBlocked = null; splitPicking = null;
       dismissClipboardNotice();
       calibrationMode.set(false);
       calibrationPoints.set([]);
@@ -4345,7 +4369,7 @@
     // 'C' to close wall loop back to first point (but not Ctrl+C)
     if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && wallStart && wallSequenceFirst) {
       if (Math.hypot(wallStart.x - wallSequenceFirst.x, wallStart.y - wallSequenceFirst.y) > 5) {
-        if (!closingWallOverlaps(wallStart, wallSequenceFirst)) addWall(wallStart, wallSequenceFirst);
+        if (!closingWallOverlaps(wallStart, wallSequenceFirst)) addJoinedWall(wallStart, wallSequenceFirst);
         wallStart = null;
         wallSequenceFirst = null;
       }
@@ -4496,6 +4520,14 @@
     const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
     ctxMenuPoint = wp;
 
+    // The north arrow lies over everything; a right-click on it opens its own menu (#334).
+    if (hitTestNorthArrow(wp, northPlacement(), zoom, northSelected)) {
+      clearAuxiliarySelection(); selectedElementIds.set(new Set()); selectedRoomId.set(null); selectedElementId.set(null); northArrowSelected.set(true);
+      ctxMenuTargetType = 'north'; ctxMenuTargetId = null; ctxMenuFurniture = null; ctxMenuWall = null; ctxMenuRoom = null;
+      ctxMenuX = e.clientX; ctxMenuY = e.clientY; ctxMenuVisible = true;
+      return;
+    }
+
     // Measurements, notes and dimensions lie over rooms and walls; like a click, a right-click
     // picks them first. Otherwise it would open the room's menu, whose only Delete is Delete Room.
     const aux = auxiliaryAt(wp);
@@ -4578,6 +4610,7 @@
     if (!currentFloor) return;
     const id = ctxMenuTargetId;
 
+    if (runNorthMenuAction(action)) return;
     switch (action) {
       // Furniture actions
       case 'duplicate-furniture':
@@ -4601,7 +4634,7 @@
 
       // Wall actions
       case 'split-wall':
-        if (id) { const newId = trySplitWall(id, 0.5); if (newId) selectedElementId.set(null); }
+        if (id) startSplitPick(id);
         break;
       case 'toggle-curve':
         if (id && ctxMenuWall) {
@@ -5058,14 +5091,9 @@
         {#if el.type === 'wall' && currentSelectedId && currentSelectedIds.size === 0}
           <button
             class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700"
-            title={$t('canvasActions.splitMidpoint')}
-            aria-label={$t('canvasActions.splitMidpoint')}
-            onclick={() => {
-              if (currentSelectedId) {
-                const newId = trySplitWall(currentSelectedId, 0.5);
-                if (newId) selectedElementId.set(null);
-              }
-            }}
+            title={$t('canvasActions.splitAt')}
+            aria-label={$t('canvasActions.splitAt')}
+            onclick={() => { if (currentSelectedId) startSplitPick(currentSelectedId); }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M4 12h4M16 12h4"/></svg>
           </button>
@@ -5245,10 +5273,10 @@
     {/if}
   </div>
 
-  {#if splitBlocked}
-    <div role="status" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-md max-w-[90%]">
-      <span>{$t('canvasActions.splitBlocked')}</span>
-      <button class="shrink-0 underline" onclick={() => { splitBlocked = false; }}>{$t('editorRecovery.dismiss')}</button>
+  {#if splitBlocked || splitPicking}
+    <div role="status" data-testid="split-notice" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-md max-w-[90%]">
+      <span>{$t(splitBlocked === 'door' ? 'canvasActions.splitBlockedDoor' : splitBlocked ? 'canvasActions.splitBlockedWindow' : 'canvasActions.splitPick')}</span>
+      <button class="shrink-0 underline" onclick={() => { splitBlocked = null; splitPicking = null; }}>{$t(splitPicking ? 'canvasActions.splitCancel' : 'editorRecovery.dismiss')}</button>
     </div>
   {/if}
 

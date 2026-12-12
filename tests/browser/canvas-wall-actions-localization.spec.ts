@@ -40,8 +40,10 @@ for (const curved of [false, true]) test(`Portuguese ${curved ? 'curved' : 'stra
     const splitAction = page.getByRole('menuitem', { name: '✂️ Dividir Parede', exact: true });
     await expect(splitAction).toBeFocused(); await splitAction.press('Enter');
     await expect(canvas).toBeFocused();
+    await canvas.press('Enter');
   } else {
-    await page.getByRole('button', { name: 'Dividir parede ao meio', exact: true }).click();
+    await page.getByRole('button', { name: 'Dividir parede…', exact: true }).click();
+    await page.keyboard.press('Enter');
   }
   const split = await exported();
   expect(split.walls).toHaveLength(original.walls.length + 1);
@@ -70,7 +72,7 @@ for (const curved of [false, true]) test(`Portuguese ${curved ? 'curved' : 'stra
   expect(await exported()).toEqual(split);
 });
 
-for (const kind of ['door', 'window']) test(`midpoint split explains and preserves a crossing ${kind}`, async ({ page }) => {
+for (const kind of ['door', 'window']) test(`split at the middle explains and preserves a crossing ${kind}`, async ({ page }) => {
   const plan = JSON.parse(await readFile('tests/fixtures/connected-dimensions.openplan.json', 'utf8'));
   const floor = plan.floors[0];
   floor.doors = kind === 'door' ? floor.doors : [];
@@ -93,8 +95,11 @@ for (const kind of ['door', 'window']) test(`midpoint split explains and preserv
   const before = await exported();
   await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Parede 1', exact: true }).click();
-  await page.getByRole('button', { name: 'Dividir parede ao meio', exact: true }).click();
-  const notice = page.getByRole('status').filter({ hasText: 'Escolha um ponto de divisão fora de portas e janelas.' });
+  // Split wall (#323) starts at the middle; Enter splits there, which here is inside the opening.
+  await page.getByRole('button', { name: 'Dividir parede…', exact: true }).click();
+  await expect(page.getByTestId('split-notice')).toContainText('Clique onde a parede deve ser dividida');
+  await page.keyboard.press('Enter');
+  const notice = page.getByRole('status').filter({ hasText: kind === 'door' ? 'Há uma porta aqui. Clique ao lado da porta' : 'Há uma janela aqui. Clique ao lado da janela' });
   await expect(notice).toBeVisible();
   expect(await exported()).toEqual(before);
   await notice.getByRole('button').click();
@@ -111,6 +116,7 @@ for (const kind of ['door', 'window']) test(`midpoint split explains and preserv
   await splitAction.press('Enter');
   await expect(menu).toHaveCount(0);
   await expect(canvas).toBeFocused();
+  await canvas.press('Enter');
   await expect(notice).toBeVisible();
   expect(await exported()).toEqual(before);
 });

@@ -11,7 +11,8 @@ import type { CanvasState } from '$lib/utils/canvasInteraction';
 import { paletteOf } from '$lib/utils/canvasPalette';
 import type { ProjectSettings } from '$lib/stores/settings';
 import { formatLength, formatArea } from '$lib/stores/settings';
-import { getRoomPolygon, roomCentroid, roomLabelPosition } from '$lib/utils/roomDetection';
+import { getRoomPolygon, roomLabelPosition } from '$lib/utils/roomDetection';
+import { isUprightRectangle } from './roomShape';
 import { getFloorTextureCanvas } from '$lib/utils/textureGenerator';
 import { interiorRoomExtent } from '$lib/utils/interiorArea';
 import { openingAreaInside } from '$lib/utils/stairwell';
@@ -157,20 +158,19 @@ export function drawRooms(
       ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]); ctx.stroke(); ctx.setLineDash([]);
     }
 
-    const centroid = roomCentroid(poly);
-    const sc = wts(cs, centroid.x, centroid.y);
     const fontSize = Math.max(11, 13 * zoom);
+    const anchor = roomLabelPosition(room, poly, holes[ri]);
+    const label = wts(cs, anchor.x, anchor.y);
     if (showRoomLabels) {
       ctx.fillStyle = paletteOf(cs).roomLabel;
       ctx.font = `${fontSize}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const anchor = roomLabelPosition(room, poly, holes[ri]);
-      const label = wts(cs, anchor.x, anchor.y);
       const area = room.floorOpening ? room.area : Math.max(0, room.area - openingAreaInside(poly, openings) / 10000);
       ctx.fillText(`${room.name} (${formatArea(area, dimSettings.units)})`, label.x, label.y);
     }
 
-    if (showDimensions && dimSettings.showInternalDimensions && poly.length >= 3) {
+    // Width × depth only describes an upright rectangle; it goes under the room's name (#324).
+    if (showDimensions && dimSettings.showInternalDimensions && isUprightRectangle(poly)) {
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       for (const pt of poly) { if (pt.x < minX) minX = pt.x; if (pt.x > maxX) maxX = pt.x; if (pt.y < minY) minY = pt.y; if (pt.y > maxY) maxY = pt.y; }
       // Edge to edge gives the clear size between wall faces, as the wall dimensions do (issue #121).
@@ -182,7 +182,7 @@ export function drawRooms(
         const dimFontSize = Math.max(9, 10 * zoom);
         ctx.fillStyle = paletteOf(cs).roomSize; ctx.font = `${dimFontSize}px sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`${formatLength(roomW * 100, dimSettings.units)} × ${formatLength(roomD * 100, dimSettings.units)}`, sc.x, sc.y + fontSize + 2);
+        ctx.fillText(`${formatLength(roomW * 100, dimSettings.units)} × ${formatLength(roomD * 100, dimSettings.units)}`, label.x, label.y + fontSize + 2);
       }
     }
   }

@@ -39,13 +39,19 @@ export function newRoof(shape: RoofShape): Roof {
     : { shape, pitch: shape === 'flat' ? 0 : shape === 'shed' ? 15 : ROOF_DEFAULTS.pitch, overhang: ROOF_DEFAULTS.overhang };
 }
 
+/** Walls lower than this (cm), such as parapets and railings, do not carry the roof. */
+export const ROOF_WALL_MIN_HEIGHT = 150;
+
 /**
  * The rectangle the roof covers: the outside of the floor's walls and posts, in plan cm. A carport
  * has posts and no walls, so its roof rests on the posts.
  */
 export function roofFootprint(floor: Pick<Floor, 'walls'> & { columns?: Floor['columns'] }): { minX: number; minY: number; maxX: number; maxY: number } | null {
   const posts = (floor.columns ?? []).map(c => ({ minX: c.position.x - c.diameter / 2, minY: c.position.y - c.diameter / 2, maxX: c.position.x + c.diameter / 2, maxY: c.position.y + c.diameter / 2 }));
-  const boxes = [...floor.walls.map(wallPlanBounds), ...posts];
+  // Parapets, railings and the low walls of a terrace stay under the open sky (#345): only walls
+  // that reach up to the roof shape it, unless the floor has no such wall at all.
+  const tall = floor.walls.filter(w => Math.max(w.height, w.endHeight ?? 0) >= ROOF_WALL_MIN_HEIGHT);
+  const boxes = [...(tall.length ? tall : floor.walls).map(wallPlanBounds), ...posts];
   if (!boxes.length) return null;
   return {
     minX: Math.min(...boxes.map(b => b.minX)), minY: Math.min(...boxes.map(b => b.minY)),

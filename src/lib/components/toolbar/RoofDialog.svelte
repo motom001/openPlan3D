@@ -10,6 +10,7 @@
   import { extraRoofFloors, roofFloor, setRoof } from '$lib/stores/roofs';
   import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, roofFootprint, type Roof, type RoofShape } from '$lib/utils/roof';
   import { eaveSides, type GutterSide } from '$lib/utils/gutters';
+  import DialogDoneFooter from './DialogDoneFooter.svelte';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   const close = () => { open = false; };
@@ -107,6 +108,7 @@
           {/if}
         {/if}
       </div>
+      <DialogDoneFooter onDone={close} />
     </div>
   </dialog>
 {/if}

@@ -18,7 +18,10 @@ test('puts a gable roof on the floor and saves it with the plan', async ({ page 
   await pitch.fill('42');
   await pitch.press('Enter');
   await dialog.getByRole('combobox', { name: 'Ridge' }).selectOption({ label: 'Top to bottom' });
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  // Changes apply at once, and the dialog says so; "Done" closes it (#344).
+  await expect(dialog.getByText('Changes apply at once. Undo takes them back.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(dialog).toBeHidden();
 
   await page.getByRole('button', { name: 'File', exact: true }).click();
   const pending = page.waitForEvent('download');
