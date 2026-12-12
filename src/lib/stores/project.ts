@@ -5,7 +5,7 @@ import { wallPathProfile } from '$lib/utils/wallProfiles'; import { applyRoomHei
 import { duplicatePlanSelection, pasteClipboardSelection, shiftedOpeningPosition, type PasteOptions, type PasteResult } from '$lib/utils/duplicateSelection';
 import { applyCopiedProperties, type PropertyPaste } from '$lib/utils/pasteProperties';
 import { settleStacks } from '$lib/utils/furnitureStacking';
-import { staleRooms } from '$lib/utils/roomDetection';
+import { staleRooms } from '$lib/utils/roomDetection'; import { carryProjectRooms, carryRooms, roomsBefore } from '$lib/utils/roomCarry';
 import { writable, derived, get, type Writable } from 'svelte/store';
 import { embedUi } from '$lib/embed/session';
 import { armingStore } from '$lib/utils/armingStore';
@@ -231,7 +231,7 @@ export function endUndoGroup(description?: string) {
     _nextDescription = '';
     resetCoalescing();
     const project = get(currentProject);
-    if (before !== null && project) settleProjectStacks(project, JSON.parse(before) as Project);
+    if (before !== null && project) { const was = JSON.parse(before) as Project; settleProjectStacks(project, was); if (carryProjectRooms(was, project)) currentProject.set({ ...project }); }
     // Drag frames bump updatedAt; only changed content earns an entry and discards Redo.
     if (before !== null && project && JSON.stringify({ ...project, updatedAt }) !== before) {
       // An Undo offer on a notice is for the edit that raised it; whoever ends this group raises its own afterwards.
@@ -458,9 +458,9 @@ function mutate(fn: (floor: Floor) => void, description?: string, coalesceKey?: 
   if (!p || !floor) return;
   const before = JSON.stringify(p);
   // Inside an undo group the group's end settles stacks once, against the state it began from.
-  const furnitureBefore = undoGroupDepth === 0 ? placementCopy(floor.furniture) : null;
+  const furnitureBefore = undoGroupDepth === 0 ? placementCopy(floor.furniture) : null, plan = furnitureBefore && roomsBefore(floor);
   fn(floor);
-  if (furnitureBefore) settleFloorStacks(floor, furnitureBefore);
+  if (furnitureBefore) settleFloorStacks(floor, furnitureBefore); if (plan) carryRooms(plan, floor); // a room keeps itself when its walls change (#326)
   if (JSON.stringify(p) === before) return;
   snapshot(description, coalesceKey, before);
   p.updatedAt = new Date();
