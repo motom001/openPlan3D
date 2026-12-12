@@ -22,6 +22,11 @@ export interface Roof {
   ridge?: 'x' | 'y';
   /** Colour of the roof covering, as #rrggbb. */
   color?: string;
+  /**
+   * Flat and lean-to roofs: the side of the plan rectangle the water runs to (#342), shown as an
+   * arrow on the plan. A lean-to is low on that side; by default on the top or left.
+   */
+  fall?: 'top' | 'bottom' | 'left' | 'right';
   /** The sides of the plan rectangle with a gutter along the eave (#242): top, bottom, left, right. */
   gutters?: ('top' | 'bottom' | 'left' | 'right')[];
   /** Fields of hosts are kept as they are. */
@@ -65,26 +70,35 @@ export function roofBaseHeight(floor: Pick<Floor, 'walls' | 'wallHeight'> & { co
 }
 
 /** The ridge direction in use: as set, or along the longer side of the footprint. */
-export function ridgeAxis(roof: Pick<Roof, 'ridge'>, box: { minX: number; minY: number; maxX: number; maxY: number }): 'x' | 'y' {
+export function ridgeAxis(roof: Pick<Roof, 'ridge'> & { shape?: RoofShape; fall?: Roof['fall'] }, box: { minX: number; minY: number; maxX: number; maxY: number }): 'x' | 'y' {
+  // A lean-to falls across its ridge: falling to the top or bottom puts the ridge along x.
+  if (roof.shape === 'shed' && roof.fall) return roof.fall === 'top' || roof.fall === 'bottom' ? 'x' : 'y';
   return roof.ridge ?? (box.maxX - box.minX >= box.maxY - box.minY ? 'x' : 'y');
 }
 
-/** Checks `roof` of each floor read from a file or a host. Unknown fields stay. */
+/** Checks `roof` and the part roofs (#342) of each floor read from a file or a host. Unknown fields stay. */
 export function readRoofs(floors: unknown, fail: (path: string, reason: string) => never) {
   if (!Array.isArray(floors)) return;
   floors.forEach((floor: any, i: number) => {
-    const roof = floor?.roof, path = `floors[${i}].roof`;
-    if (roof === undefined) return;
-    if (!roof || typeof roof !== 'object' || Array.isArray(roof)) fail(path, 'must be an object');
-    if (!ROOF_SHAPES.includes(roof.shape)) fail(`${path}.shape`, 'has an unsupported value');
-    const angle = (value: unknown, key: string) => {
-      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_PITCH) fail(`${path}.${key}`, `must be a number from 0 to ${MAX_PITCH}`);
-    };
-    angle(roof.pitch, 'pitch');
-    if (roof.upperPitch !== undefined) angle(roof.upperPitch, 'upperPitch');
-    if (roof.overhang !== undefined && (typeof roof.overhang !== 'number' || !Number.isFinite(roof.overhang) || roof.overhang < 0 || roof.overhang > 300)) fail(`${path}.overhang`, 'must be a number from 0 to 300');
-    if (roof.ridge !== undefined && roof.ridge !== 'x' && roof.ridge !== 'y') fail(`${path}.ridge`, 'must be x or y');
-    if (roof.color !== undefined && (typeof roof.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(roof.color))) fail(`${path}.color`, 'must be a colour like #9a3412');
-    readGutters(roof.gutters, `${path}.gutters`, fail);
+    if (floor?.roof !== undefined) readRoof(floor.roof, `floors[${i}].roof`, fail);
+    const parts = floor?.partRoofs, path = `floors[${i}].partRoofs`;
+    if (parts === undefined) return;
+    if (!parts || typeof parts !== 'object' || Array.isArray(parts)) fail(path, 'must map room ids to roofs');
+    for (const [room, roof] of Object.entries(parts)) if (roof !== null) readRoof(roof, `${path}.${room}`, fail);
   });
+}
+
+function readRoof(roof: any, path: string, fail: (path: string, reason: string) => never) {
+  if (!roof || typeof roof !== 'object' || Array.isArray(roof)) fail(path, 'must be an object');
+  if (!ROOF_SHAPES.includes(roof.shape)) fail(`${path}.shape`, 'has an unsupported value');
+  const angle = (value: unknown, key: string) => {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_PITCH) fail(`${path}.${key}`, `must be a number from 0 to ${MAX_PITCH}`);
+  };
+  angle(roof.pitch, 'pitch');
+  if (roof.upperPitch !== undefined) angle(roof.upperPitch, 'upperPitch');
+  if (roof.overhang !== undefined && (typeof roof.overhang !== 'number' || !Number.isFinite(roof.overhang) || roof.overhang < 0 || roof.overhang > 300)) fail(`${path}.overhang`, 'must be a number from 0 to 300');
+  if (roof.ridge !== undefined && roof.ridge !== 'x' && roof.ridge !== 'y') fail(`${path}.ridge`, 'must be x or y');
+  if (roof.color !== undefined && (typeof roof.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(roof.color))) fail(`${path}.color`, 'must be a colour like #9a3412');
+  readGutters(roof.gutters, `${path}.gutters`, fail);
+  if (roof.fall !== undefined && !['top', 'bottom', 'left', 'right'].includes(roof.fall)) fail(`${path}.fall`, 'must be top, bottom, left or right');
 }

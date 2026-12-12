@@ -2325,4 +2325,12 @@ export const fr = {
   "serviceLines.sideMiddle": "milieu du mur",
   "serviceLines.sideToward": "côté {room}",
   "serviceLines.sideBoth": "les deux faces",
+  "roof.parts": "Toits partiels",
+  "roof.partsHint": "Les parties d'un étage sans rien au-dessus, comme une extension, reçoivent leur propre toit plat. Modifiez-le ici ou laissez la partie ouverte.",
+  "roof.partOf": "{room}, {floor}",
+  "roof.partRoom": "Pièce",
+  "roof.partNone": "Pas de toit (ouvert)",
+  "roof.fall": "L'eau s'écoule vers",
+  "roof.fallNone": "Non défini",
+  "roof.fallDefault": "Haut ou gauche"
 } as const;

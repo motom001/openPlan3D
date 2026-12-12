@@ -11,9 +11,11 @@
   import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, roofFootprint, type Roof, type RoofShape } from '$lib/utils/roof';
   import { eaveSides, type GutterSide } from '$lib/utils/gutters';
   import DialogDoneFooter from './DialogDoneFooter.svelte';
+  import PartRoofList from './PartRoofList.svelte';
+  import { roofDialogFocus } from '$lib/stores/roofs';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
-  const close = () => { open = false; };
+  const close = () => { open = false; roofDialogFocus.set(null); };
 
   const floor = $derived($currentProject ? roofFloor($currentProject.floors, $currentProject.activeFloorId) : undefined);
   const roof = $derived(floor?.roof);
@@ -107,6 +109,7 @@
             </fieldset>
           {/if}
         {/if}
+        <PartRoofList />
       </div>
       <DialogDoneFooter onDone={close} />
     </div>

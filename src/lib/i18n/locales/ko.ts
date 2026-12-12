@@ -2325,4 +2325,12 @@ export const ko = {
   "serviceLines.sideMiddle": "벽 중앙",
   "serviceLines.sideToward": "{room} 쪽",
   "serviceLines.sideBoth": "양쪽 면",
+  "roof.parts": "부분 지붕",
+  "roof.partsHint": "위에 아무것도 없는 층의 부분(증축 등)에는 별도의 평지붕이 생깁니다. 여기서 바꾸거나 열어 둘 수 있습니다.",
+  "roof.partOf": "{room}, {floor}",
+  "roof.partRoom": "방",
+  "roof.partNone": "지붕 없음(개방)",
+  "roof.fall": "물이 흐르는 방향",
+  "roof.fallNone": "설정 안 함",
+  "roof.fallDefault": "위 또는 왼쪽"
 } as const;

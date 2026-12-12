@@ -28,7 +28,7 @@
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { statedRoomAreas } from '$lib/utils/statedRoomArea';
   import { roomHoles } from '$lib/utils/roomNesting';
-  import { getFloorBelow } from '$lib/utils/floors'; import { drawUpperFloorBadge } from '$lib/utils/upperFloorCue'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
+  import { getFloorBelow } from '$lib/utils/floors'; import { drawUpperFloorBadge } from '$lib/utils/upperFloorCue'; import { drawPlotContext, withPlotBounds } from '$lib/utils/plotCanvas'; import { drawRoofOutlines } from '$lib/utils/roofPlan'; import { openPartRoofAt } from '$lib/utils/partRoofPlan'; import { boundaryPointerDown, boundaryPointerMove, boundaryPointerUp } from '$lib/utils/boundaryEditing'; import { areaPointerDown, areaPointerMove, areaPointerUp } from '$lib/utils/gardenAreas'; import { buildingPointerDown, buildingPointerMove, buildingPointerUp } from '$lib/utils/buildingDrag'; import { terrainDoubleClick, terrainPointerDown, terrainPointerMove, terrainPointerUp } from '$lib/utils/terrainEditing';
   import { roomPolygonsStore } from '$lib/stores/roomGeometry'; import EmptyPlanHint from './EmptyPlanHint.svelte';
   import { detectOuterWalls } from '$lib/utils/outerWalls';
   import { getMaterial } from '$lib/utils/materials';
@@ -3004,7 +3004,7 @@
           // anywhere else (or when it is locked) the press starts a marquee selection.
           if (bg && !bg.locked && bgImage && backgroundContains(bg, bgImage, wp)) {
             draggingBackground = { from: { ...wp }, origin: { ...bg.position } };
-          } else {
+          } else if (!openPartRoofAt(wp)) { // a part roof of the floor below opens its roof (#342)
             marqueeStart = { ...wp };
             marqueeEnd = { ...wp };
           }

@@ -17,12 +17,14 @@ export const DRAIN_TARGETS = ['rain_barrel', 'sym_drain', 'pond', 'fountain'] as
 export const GUTTER_RADIUS = 7;
 
 /** The sides of the plan rectangle where the roof ends at its lowest edge, so a gutter can hang there. */
-export function eaveSides(roof: Pick<Roof, 'shape' | 'ridge'>, box: Box): GutterSide[] {
+export function eaveSides(roof: Pick<Roof, 'shape' | 'ridge' | 'fall'>, box: Box): GutterSide[] {
   const along: GutterSide[] = ridgeAxis(roof, box) === 'x' ? ['top', 'bottom'] : ['left', 'right'];
   switch (roof.shape) {
     case 'gable': case 'halfHip': return along;
     // A lean-to rises from its low side (−v): the top of the plan for a ridge along x, the left for y.
-    case 'shed': return [along[0]];
+    case 'shed': return [roof.fall ?? along[0]];
+    // A flat roof with a fall drains to that side (#342).
+    case 'flat': return roof.fall ? [roof.fall] : [...GUTTER_SIDES];
     default: return [...GUTTER_SIDES];
   }
 }
