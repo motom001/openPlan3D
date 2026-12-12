@@ -26,8 +26,11 @@ export async function deploymentServer(upstream = 'http://127.0.0.1:4188') {
       res.end(code === 304 ? undefined : body);
       return;
     }
-    const proxy = proxyRequest(new URL(req.url!, upstream), {
-      method: req.method, headers: { ...req.headers, host: new URL(upstream).host },
+    // Only the path comes from the request; host and port stay fixed to the local upstream.
+    const target = new URL(upstream), { pathname, search } = new URL(req.url ?? '/', 'http://localhost');
+    const proxy = proxyRequest({
+      protocol: target.protocol, hostname: target.hostname, port: target.port, path: pathname + search,
+      method: req.method, headers: { ...req.headers, host: target.host },
     }, response => {
       res.writeHead(response.statusCode!, response.headers);
       response.pipe(res);
