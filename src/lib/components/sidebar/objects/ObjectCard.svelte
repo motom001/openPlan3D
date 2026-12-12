@@ -53,14 +53,14 @@
     onmouseleave={() => onpreview?.(null)}
   >
     <div class={compact ? 'w-9 h-9' : 'w-12 h-12'}><FurnitureThumbnail {catalogId} {preview} {name} {color} /></div>
-    <span class="{compact ? 'text-[10px] leading-tight' : 'text-xs'} font-medium text-gray-600 text-center break-words hyphens-auto max-w-full">{#each withSoftHyphens(highlightParts(name, query), $locale) as part}{#if part.match}<mark class="bg-yellow-200 text-black rounded-sm">{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
-    <span class="text-[10px] text-gray-400">{Math.round(width)}×{Math.round(depth)}cm</span>
-    {#if origin && !compact}<span data-object-origin title={origin} class="max-w-full truncate rounded bg-gray-100 px-1.5 py-px text-[9px] font-medium text-gray-500">{origin}</span>{/if}
+    <span class="{compact ? 'text-xs leading-tight' : 'text-xs'} font-medium text-gray-600 text-center break-words hyphens-auto max-w-full">{#each withSoftHyphens(highlightParts(name, query), $locale) as part}{#if part.match}<mark class="bg-yellow-200 text-black rounded-sm">{part.text}</mark>{:else}{part.text}{/if}{/each}</span>
+    <span class="text-xs text-gray-400">{Math.round(width)}×{Math.round(depth)}cm</span>
+    {#if origin && !compact}<span data-object-origin title={origin} class="max-w-full truncate rounded bg-gray-100 px-1.5 py-px text-xs font-medium text-gray-500">{origin}</span>{/if}
   </button>
   <button
     type="button"
     data-object-favorite
-    class="absolute top-0.5 right-0.5 flex items-center justify-center rounded-full leading-none cursor-pointer {compact ? 'w-5 h-5 text-[11px]' : 'w-6 h-6 text-[13px]'} {favorite ? 'text-pink-500' : 'text-gray-300 hover:text-pink-400'}"
+    class="absolute top-0.5 right-0.5 flex items-center justify-center rounded-full leading-none cursor-pointer {compact ? 'w-5 h-5 text-xs' : 'w-6 h-6 text-[13px]'} {favorite ? 'text-pink-500' : 'text-gray-300 hover:text-pink-400'}"
     onclick={onfavorite}
     aria-label={$t(favorite ? 'objectControls.remove' : 'objectControls.add', { name })}
     aria-pressed={favorite}

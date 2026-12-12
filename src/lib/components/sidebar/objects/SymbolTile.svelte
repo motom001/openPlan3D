@@ -20,5 +20,5 @@
   {onclick}
 >
   {@render children()}
-  <span class="text-[9px] text-gray-500 leading-tight block truncate">{name}</span>
+  <span class="text-xs text-gray-500 leading-tight block truncate">{name}</span>
 </button>

@@ -42,7 +42,7 @@
         >{look.name}</button>
       {/each}
     </div>
-    {#if lookError}<span class="block text-[10px] text-red-600" role="alert">{lookError}</span>{/if}
+    {#if lookError}<span class="block text-xs text-red-600" role="alert">{lookError}</span>{/if}
   </div>
 {/if}
 <!-- Parts to switch on or off (a stool's backrest) -->

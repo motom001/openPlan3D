@@ -93,7 +93,7 @@
                   class="w-full h-12 rounded-md mb-1 overflow-hidden"
                   style={texPath ? `background-image: url(${texPath}); background-size: cover; background-position: center;` : `background-color: ${mat.id === 'none' ? (room.color ?? mat.color) : mat.color}`}
                 ></div>
-                <div class="text-center leading-3 text-[10px] text-gray-600 truncate">{$t(floorMaterialLabels[mat.id])}</div>
+                <div class="text-center leading-3 text-xs text-gray-600 truncate">{$t(floorMaterialLabels[mat.id])}</div>
               </button>
             {/if}
           {/each}

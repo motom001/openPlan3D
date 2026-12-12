@@ -2398,5 +2398,9 @@ export const ja = {
   "buildTools.downpipe": "竪樋",
   "buildTools.downpipeHelp": "雨樋の低い端に置く",
   "buildTools.rainBarrel": "雨水タンク",
-  "buildTools.rainBarrelHelp": "竪樋の排水先にできます"
+  "buildTools.rainBarrelHelp": "竪樋の排水先にできます",
+  "buildTools.door": "ドア",
+  "buildTools.doorHelp": "壁をクリック。種類はプロパティで選択",
+  "buildTools.window": "窓",
+  "buildTools.windowHelp": "壁をクリック。種類はプロパティで選択"
 } as const;

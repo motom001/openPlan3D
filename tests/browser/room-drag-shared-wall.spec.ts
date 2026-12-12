@@ -42,8 +42,9 @@ test('a room dragged beside another shares its wall', async ({ page }) => {
   const scale = (span.y - measure.y) / 140;
   const at = (x: number, y: number): Spot => ({ x: measure.x + (x - 250) * scale, y: measure.y + (y - 150) * scale });
 
-  // A room from the first room's right side to 300 cm beyond it, a bit less deep.
-  await page.getByRole('button', { name: /^Draw a room/ }).click();
+  // An area dragged out like a room (the Balcony / terrace tool, the Build tab's way since it lost
+  // "Draw a room") from the first room's right side to 300 cm beyond it, a bit less deep.
+  await page.locator('[data-outdoor-tool]').click();
   const from = at(600, 0), to = at(900, 300);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -58,7 +59,7 @@ test('a room dragged beside another shares its wall', async ({ page }) => {
   // Four walls before, three new ones: the right side of the first room is shared. Where the new
   // room's lower wall meets it in a T, that side is split at the joint (#322), unless the joint
   // falls in the door there; either way no wall lies on another.
-  const added = floor.walls.filter((wall: { thickness: number }) => wall.thickness === 15); // the plan's own walls are 20 cm
+  const added = floor.walls.filter((wall: { edge?: string }) => wall.edge); // the new area's free edges
   expect(added).toHaveLength(3);
   const upright = floor.walls.filter((wall: { start: Spot; end: Spot }) => Math.abs(wall.start.x - 600) < 1 && Math.abs(wall.end.x - 600) < 1)
     .map((wall: { start: Spot; end: Spot }) => [wall.start.y, wall.end.y].map(Math.round).sort((a, b) => a - b))

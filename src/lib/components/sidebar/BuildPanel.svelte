@@ -11,7 +11,6 @@
   import type { Door, Window as Win } from '$lib/models/types';
   import ObjectsPanel from './objects/ObjectsPanel.svelte';
   import ToolButton from './build/ToolButton.svelte';
-  import RoomTemplates from './build/RoomTemplates.svelte';
   import SiteTools from './build/SiteTools.svelte';
   import ServiceLineChoices from './build/ServiceLineChoices.svelte';
   import RainwaterTools from './build/RainwaterTools.svelte';
@@ -36,7 +35,6 @@
   let activeTab = $state<'draw' | 'objects'>('draw');
   /** On the plot the draw tab offers plot tools instead of walls and openings (#336). */
   const siteEdited = derived(currentProject, onSite);
-  let constructionOpen = $state(true);
   // RoomPlan import dialog state
   let showImportDialog = $state(false);
   let importFileName = $state('');
@@ -67,25 +65,6 @@
 
   let currentTool = $state<Tool>('select');
   onDestroy(selectedTool.subscribe((t) => { currentTool = t; }));
-
-  const doorCatalog: { type: Door['type']; name: string; desc: string; icon: string }[] = $derived([
-    { type: 'single', name: $t('openingCatalog.single'), desc: $t('openingCatalog.singleDescription'), icon: 'M6 3h12v18H6z' },
-    { type: 'double', name: $t('openingCatalog.double'), desc: $t('openingCatalog.doubleDescription'), icon: 'M3 3h8v18H3zM13 3h8v18h-8z' },
-    { type: 'sliding', name: $t('openingCatalog.sliding'), desc: $t('openingCatalog.slidingDescription'), icon: 'M3 6h18v12H3z' },
-    { type: 'french', name: $t('openingCatalog.french'), desc: $t('openingCatalog.frenchDescription'), icon: 'M3 3h8v18H3zM13 3h8v18h-8z' },
-    { type: 'pocket', name: $t('openingCatalog.pocket'), desc: $t('openingCatalog.pocketDescription'), icon: 'M6 3h12v18H6z' },
-    { type: 'bifold', name: $t('openingCatalog.bifold'), desc: $t('openingCatalog.bifoldDescription'), icon: 'M3 3h5v18H3zM9 3h6v18H9zM16 3h5v18h-5z' },
-    { type: 'opening', name: $t('openingCatalog.doorway'), desc: $t('openingCatalog.doorwayDescription'), icon: 'M6 3h2v18H6zM16 3h2v18h-2z' },
-    { type: 'garage', name: $t('openingCatalog.garage'), desc: $t('openingCatalog.garageDescription'), icon: 'M3 5h18v14H3zM5 9h14M5 13h14M5 17h14' },
-  ]);
-
-  const windowCatalog: { type: Win['type']; name: string; desc: string }[] = $derived([
-    { type: 'standard', name: $t('openingCatalog.standard'), desc: '120×120cm' },
-    { type: 'fixed', name: $t('openingCatalog.fixed'), desc: '100×100cm' },
-    { type: 'casement', name: $t('openingCatalog.casement'), desc: '80×130cm' },
-    { type: 'sliding', name: $t('openingCatalog.sliding'), desc: '180×120cm' },
-    { type: 'bay', name: $t('openingCatalog.bay'), desc: '200×150cm' },
-  ]);
 
   let selectedDoorType = $state<Door['type']>('single');
   let selectedWindowType = $state<Win['type']>('standard');
@@ -263,10 +242,6 @@
         <ToolButton label={$t('buildTools.wall')} help={$t('buildTools.wallHelp')} keyHint="W" active={currentTool === 'wall'} onclick={() => setTool('wall')}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>{/snippet}
         </ToolButton>
-        <!-- A room in one go: drag from corner to corner, or tap for a usual room (#215). -->
-        <ToolButton label={$t('buildTools.room')} help={$t('buildTools.roomHelp')} active={currentTool === 'room' && !$outdoorDrawing} pressed={currentTool === 'room' && !$outdoorDrawing} onclick={() => setTool('room')}>
-          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 5l4 4M20 19l-4-4"/></svg>{/snippet}
-        </ToolButton>
         <ToolButton label={$t('buildTools.outdoor')} help={$t('buildTools.outdoorHelp')} active={currentTool === 'room' && !!$outdoorDrawing} pressed={currentTool === 'room' && !!$outdoorDrawing} onclick={drawOutdoor} data={{ 'data-outdoor-tool': '' }}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M5 12v7M9 12v7M13 12v7M17 12v7M21 12v7"/><path d="M3 19h18"/></svg>{/snippet}
         </ToolButton>
@@ -277,51 +252,15 @@
         <ToolButton label={$t('buildTools.column')} help={$t('buildTools.columnHelp')} active={isPlacingColumn} pressed={isPlacingColumn} onclick={() => toggleColumnPlacement(get(placingColumnShape))} data={{ 'data-column-tool': '' }}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{#if $placingColumnShape === 'square'}<rect x="6" y="6" width="12" height="12"/>{:else}<circle cx="12" cy="12" r="6"/>{/if}<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>{/snippet}
         </ToolButton>
-        <button
-          class="w-full flex items-center justify-between px-1 py-2 mt-3"
-          onclick={() => constructionOpen = !constructionOpen}
-        >
-          <h3 class="text-xs font-semibold text-gray-400 uppercase">{$t('layers.doors')}</h3>
-          <span class="text-gray-400 text-xs">{constructionOpen ? '▼' : '▶'}</span>
-        </button>
-
-        {#if constructionOpen}
-          <div class="grid grid-cols-2 gap-2 mb-3">
-            {#each doorCatalog as dc}
-              <button
-                class="flex flex-col items-center gap-1 p-2.5 rounded-lg border-2 transition-colors cursor-grab active:cursor-grabbing {currentTool === 'door' && selectedDoorType === dc.type ? 'border-blue-400 bg-blue-50' : 'border-gray-100 hover:border-gray-200'}"
-                onclick={(e) => { if (e.detail === 0 && currentTool === 'door' && selectedDoorType === dc.type) keyboardPlacement.update(n => n + 1); else setDoorType(dc.type); }}
-                draggable="true"
-                ondragstart={(e) => { e.dataTransfer?.setData('application/o3d-type', 'door'); e.dataTransfer?.setData('application/o3d-id', dc.type); }}
-              >
-                <div class="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{dc.icon}"/></svg>
-                </div>
-                <span class="text-xs font-medium text-gray-600">{dc.name}</span>
-                <span class="text-[10px] text-gray-400">{dc.desc}</span>
-              </button>
-            {/each}
-          </div>
-
-          <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2">{$t('layers.windows')}</h3>
-          <div class="grid grid-cols-2 gap-2">
-            {#each windowCatalog as wc}
-              <button
-                class="flex flex-col items-center gap-1 p-2.5 rounded-lg border-2 transition-colors cursor-grab active:cursor-grabbing {currentTool === 'window' && selectedWindowType === wc.type ? 'border-blue-400 bg-blue-50' : 'border-gray-100 hover:border-gray-200'}"
-                onclick={(e) => { if (e.detail === 0 && currentTool === 'window' && selectedWindowType === wc.type) keyboardPlacement.update(n => n + 1); else setWindowType(wc.type); }}
-                draggable="true"
-                ondragstart={(e) => { e.dataTransfer?.setData('application/o3d-type', 'window'); e.dataTransfer?.setData('application/o3d-id', wc.type); }}
-              >
-                <div class="w-9 h-9 rounded-lg bg-cyan-50 flex items-center justify-center">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
-                </div>
-                <span class="text-xs font-medium text-gray-600">{wc.name}</span>
-                <span class="text-[10px] text-gray-400">{wc.desc}</span>
-              </button>
-            {/each}
-          </div>
-        {/if}
-        <RoomTemplates />
+        <!-- One door and one window (a slimmer Build tab); the kind is chosen in their properties afterwards. -->
+        <ToolButton label={$t('buildTools.door')} help={$t('buildTools.doorHelp')} active={currentTool === 'door'} pressed={currentTool === 'door'} data={{ 'data-door-tool': '' }}
+          onclick={(e) => { if (e.detail === 0 && currentTool === 'door') keyboardPlacement.update(n => n + 1); else setDoorType(selectedDoorType); }}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><line x1="3" y1="21" x2="21" y2="21"/><circle cx="14.5" cy="12" r="0.8"/></svg>{/snippet}
+        </ToolButton>
+        <ToolButton label={$t('buildTools.window')} help={$t('buildTools.windowHelp')} active={currentTool === 'window'} pressed={currentTool === 'window'} data={{ 'data-window-tool': '' }}
+          onclick={(e) => { if (e.detail === 0 && currentTool === 'window') keyboardPlacement.update(n => n + 1); else setWindowType(selectedWindowType); }}>
+          {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="1"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>{/snippet}
+        </ToolButton>
 
         <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2 mt-3">{$t('buildTools.annotateMeasure')}</h3>
         <ToolButton label={$t('buildTools.text')} help={$t('buildTools.textHelp')} active={currentTool === 'text'} onclick={() => setTool('text')}>

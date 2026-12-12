@@ -220,14 +220,14 @@
             <button class="flex-1 flex items-center gap-1.5 text-left font-semibold text-gray-800 hover:bg-gray-50 rounded px-1 py-0.5" onclick={() => toggleOpen(kind.key)} aria-expanded={isOpen(kind.key)}>
               <span class="flex-1">{group.label}</span>
               <span class="text-gray-400 font-normal">{kind.items?.length ?? 0}</span>
-              <span aria-hidden="true" class="text-[10px] text-gray-400 w-3 text-center">{isOpen(kind.key) ? '▾' : '▸'}</span>
+              <span aria-hidden="true" class="text-xs text-gray-400 w-3 text-center">{isOpen(kind.key) ? '▾' : '▸'}</span>
             </button>
           {:else}
             <ElementsTick label={group.label} checked={state.checked} mixed={state.mixed} disabled={tickable(group.kinds).length === 0} onchange={() => showGroup(group.kinds)} />
             <button class="flex-1 flex items-center gap-1.5 text-left font-semibold text-gray-800 hover:bg-gray-50 rounded px-1 py-0.5" onclick={() => toggleOpen(`group:${group.key}`)} aria-expanded={isOpen(`group:${group.key}`)}>
               <span class="flex-1">{group.label}</span>
               <span class="text-gray-400 font-normal">{count(group.kinds)}</span>
-              <span aria-hidden="true" class="text-[10px] text-gray-400 w-3 text-center">{isOpen(`group:${group.key}`) ? '▾' : '▸'}</span>
+              <span aria-hidden="true" class="text-xs text-gray-400 w-3 text-center">{isOpen(`group:${group.key}`) ? '▾' : '▸'}</span>
             </button>
           {/if}
         </div>
@@ -243,7 +243,7 @@
             aria-label={item.aria}
             aria-describedby={item.place ? `layer-place-${item.id}` : undefined}
           >
-            {#if item.icon}<span class="text-[10px]">{item.icon}</span>{/if}
+            {#if item.icon}<span class="text-xs">{item.icon}</span>{/if}
             <span class="truncate flex-1">{item.label}</span>
           </button>
           {#if item.place}<span id="layer-place-{item.id}" class="sr-only" data-layer-place>{item.place}</span>{/if}
@@ -274,7 +274,7 @@
                   {#if kind.color}<span class="w-2.5 h-2.5 rounded-full" style="background: {kind.color}" aria-hidden="true"></span>{/if}
                   <span class="flex-1">{kind.label}</span>
                   <span class="text-gray-400">{kind.items.length}</span>
-                  <span aria-hidden="true" class="text-[10px] text-gray-400 w-3 text-center">{isOpen(kind.key) ? '▾' : '▸'}</span>
+                  <span aria-hidden="true" class="text-xs text-gray-400 w-3 text-center">{isOpen(kind.key) ? '▾' : '▸'}</span>
                 </button>
               {:else}
                 <span class="flex-1 px-1 py-0.5 text-gray-700" class:opacity-40={kind.disabled} aria-hidden="true">{kind.label}</span>
@@ -286,7 +286,7 @@
                   <button class="w-full flex items-center gap-1.5 pl-12 pr-2 py-1 hover:bg-gray-50 text-left text-gray-600" onclick={() => toggleOpen(sub.key)} aria-expanded={isOpen(sub.key)}>
                     <span class="flex-1">{sub.label}</span>
                     <span class="text-gray-400">{sub.items.length}</span>
-                    <span aria-hidden="true" class="text-[10px] text-gray-400 w-3 text-center">{isOpen(sub.key) ? '▾' : '▸'}</span>
+                    <span aria-hidden="true" class="text-xs text-gray-400 w-3 text-center">{isOpen(sub.key) ? '▾' : '▸'}</span>
                   </button>
                   {#if isOpen(sub.key)}
                     {#each sub.items as item (item.id)}{@render itemButton(item, kind, 'pl-14')}{/each}

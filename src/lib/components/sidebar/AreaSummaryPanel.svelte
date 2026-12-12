@@ -139,7 +139,7 @@
                 </div>
               {/if}
             </div>
-            {#if showShares}<span class="text-[10px] text-gray-400 w-8 text-right shrink-0">{pct.toFixed(0)}%</span>{/if}
+            {#if showShares}<span class="text-xs text-gray-400 w-8 text-right shrink-0">{pct.toFixed(0)}%</span>{/if}
           </div>
         {/each}
       </div>
