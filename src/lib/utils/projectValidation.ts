@@ -201,6 +201,12 @@ export function readProject(value: unknown): Project {
       ids(item.walls, `${path}.walls`); defaults(item, { name: '', floorTexture: 'light-oak', area: 0 });
       strings(item, ['name', 'floorTexture', 'color', 'roomType', 'wallColor'], path); number(item.area, `${path}.area`, 0);
       if (item.labelOffset !== undefined) point(item.labelOffset, `${path}.labelOffset`);
+      // Unknown materials and patterns from newer files are kept and drawn with the defaults.
+      if (item.floor !== undefined) {
+        record(item.floor, `${path}.floor`); text(item.floor.material, `${path}.floor.material`, true); text(item.floor.pattern, `${path}.floor.pattern`, true);
+        if (!Array.isArray(item.floor.colors)) fail(`${path}.floor.colors`, 'must be a list');
+        item.floor.colors.forEach((colour: unknown, index: number) => text(colour, `${path}.floor.colors[${index}]`));
+      }
     });
     elements('guides', (item, path) => {
       choice(item.orientation, ['horizontal', 'vertical'], `${path}.orientation`); number(item.position, `${path}.position`);
