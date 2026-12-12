@@ -74,10 +74,11 @@ export function plotGroundMesh(project: Project, activeFloor: Floor | undefined,
  */
 export function groundMeshes(project: Project, activeFloor: Floor | undefined, stacked: boolean, pit: BasementPit | null): THREE.Mesh[] {
   const ground = terrainMesh(project, activeFloor, stacked, pit) ?? plotGroundMesh(project, activeFloor, stacked, pit);
-  if (!ground || !pit) return ground ? [ground] : [];
+  if (!pit) return ground ? [ground] : [];
+  // Without a plot of its own the endless site floor is the ground; the pit still gets its earth sides.
   const own = activeFloor ? floorElevations(project.floors).find(e => e.floor.id === activeFloor.id)?.elevation ?? 0 : 0;
   const base = stacked ? 0 : own;
   const points = terrainPoints(project);
   const top = points.length >= 3 ? heightAt(points, { x: (pit.minX + pit.maxX) / 2, y: (pit.minY + pit.maxY) / 2 }) : 0.4;
-  return [ground, pitSides(pit, top, base)];
+  return ground ? [ground, pitSides(pit, top, base)] : [pitSides(pit, top, base)];
 }
