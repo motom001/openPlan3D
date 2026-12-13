@@ -27,7 +27,11 @@ export function dimensionInput(e: Event, current: number, save: (cm: number) => 
   const valid = input.value.trim() && input.validity.valid && Number.isFinite(value) && (zeroAllowed ? value >= 0 : value > 0) && value <= max;
   const typingFraction = e.type === 'input' && units !== 'imperial' && !Number.isInteger(input.valueAsNumber);
   if (valid && typingFraction) return;
-  if (valid && input.valueAsNumber !== displayLength(current, units)) save(value);
+  if (valid && input.valueAsNumber !== displayLength(current, units)) {
+    save(value);
+    // Leaving the field shows the saved value rounded, as everywhere else.
+    if (e.type === 'blur') input.value = String(displayLength(value, units));
+  }
   else if (!valid && e.type === 'blur') input.value = String(displayLength(current, units));
 }
 

@@ -53,7 +53,7 @@ for (const width of [1440, 390]) test(`saved legacy furniture refreshes without 
   await expect(page.getByText('Original category: future-appliance. Shown as a neutral box.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '🛏️ Double Bed', exact: true }).click();
   const field = page.getByRole('spinbutton', { name: 'Width (cm)', exact: true });
-  await expect(field).toHaveValue('152.344');
+  await expect(field).toHaveValue('152');
   await expect(page.getByRole('textbox', { name: 'Item notes', exact: true })).toHaveValue('Edited locally before preview refresh');
   await expect(page.getByRole('region', { name: 'Item details', exact: true })).toContainText('Item photos (1)');
   // Opening, selecting and exporting must not trigger the one-second autosave.

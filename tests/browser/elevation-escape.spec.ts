@@ -87,7 +87,7 @@ test('pressing the elevation canvas takes focus from a properties field, so Esca
   const length = page.getByLabel('Length (cm)', { exact: true });
   await elevation.click();
   await expect(canvas).toBeVisible();
-  await expect(length).toHaveValue('600.5');
+  await expect(length).toHaveValue('601');
 
   // Length commits only on blur; pressing bare wall commits it, as clicking elsewhere does.
   await length.fill('500');

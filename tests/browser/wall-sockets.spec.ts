@@ -93,7 +93,7 @@ test('the number of gangs sets the width of a socket frame', async ({ page }) =>
   await expect(count).toHaveValue('1');
   await count.fill('4');
   await count.press('Tab');
-  await expect(editor.getByRole('spinbutton', { name: /^Width/ })).toHaveValue('29.3');
+  await expect(editor.getByRole('spinbutton', { name: /^Width/ })).toHaveValue('29');
   await expect.poll(async () => (await saved()).find(f => f.id === 's')?.width).toBe(29.3);
 });
 

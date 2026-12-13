@@ -12,7 +12,7 @@ test('Portuguese wall length controls preserve connections and reject invalid dr
   await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Parede 1', exact: true }).click();
   const length = page.getByRole('textbox', { name: 'Comprimento (cm)', exact: true });
-  await expect(length).toHaveValue('600.5');
+  await expect(length).toHaveValue('601');
   async function exported() {
     await page.getByRole('button', { name: 'Arquivo', exact: true }).click();
     const pending = page.waitForEvent('download');
@@ -21,7 +21,7 @@ test('Portuguese wall length controls preserve connections and reject invalid dr
   }
   const original = await exported();
   await length.fill('6.5025 m'); await length.press('Enter');
-  await expect(length).toHaveValue('650.25');
+  await expect(length).toHaveValue('650');
   await page.getByRole('combobox', { name: 'Manter fixo', exact: true }).selectOption('end');
   await length.fill('700.75'); await length.press('Enter');
   const edited = await exported();
@@ -33,12 +33,12 @@ test('Portuguese wall length controls preserve connections and reject invalid dr
   expect(edited.windows).toEqual(original.windows);
   for (const value of ['', '0', '-1', '700 cm extra']) {
     await length.fill(value); await length.press('Enter');
-    await expect(length).toHaveValue('700.75');
+    await expect(length).toHaveValue('701');
     await expect(page.getByRole('alert')).toHaveText('Digite um comprimento de parede de pelo menos 1 cm.');
   }
   expect((await exported()).walls).toEqual(edited.walls);
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
-  await expect(length).toHaveValue('650.25');
+  await expect(length).toHaveValue('650');
 
   for (const [label,value] of [['Altura inicial (cm)','100'],['Altura final (cm)','200']]) {
     const input = page.getByRole('spinbutton', { name: label, exact: true });
