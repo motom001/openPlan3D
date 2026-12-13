@@ -1,5 +1,5 @@
 import type { Project, DetailKind } from '$lib/models/types';
-import { INSULATION_MATERIALS, SLAB_MATERIALS, WALL_EDGES, WALL_MATERIALS } from '$lib/models/types';
+import { INSULATION_MATERIALS, BUILD_UP_MATERIALS, SLAB_MATERIALS, WALL_EDGES, WALL_MATERIALS } from '$lib/models/types';
 import { validateItemDetails, validateRetainedDetailState } from './itemDetails';
 import { refreshLegacyFurnitureCategories } from './legacyFurnitureCategories';
 import { HOST_ID, validateCustomModelDefinitions } from './customModelDefinitions';
@@ -111,6 +111,15 @@ export function readProject(value: unknown): Project {
       record(layer, `${path}.${key}`);
       if (layer.material !== undefined) choice(layer.material, [...INSULATION_MATERIALS], `${path}.${key}.material`);
       if (layer.thickness !== undefined) positive(layer.thickness, `${path}.${key}.thickness`);
+    }
+    if (floor.buildUp !== undefined) {
+      for (const [i, layer] of list(floor, 'buildUp', path, true).entries()) {
+        const layerPath = `${path}.buildUp[${i}]`;
+        record(layer, layerPath);
+        choice(layer.material, [...BUILD_UP_MATERIALS], `${layerPath}.material`);
+        choice(layer.part, ['floor', 'ceiling'], `${layerPath}.part`);
+        positive(layer.thickness, `${layerPath}.thickness`);
+      }
     }
     const seen = new Set<string>();
     const elements = (key: string, validate: (item: Record<string, any>, path: string) => void, optional = true) => {

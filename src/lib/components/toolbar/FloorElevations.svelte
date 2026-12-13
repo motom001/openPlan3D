@@ -1,15 +1,17 @@
 <script lang="ts">
   /**
    * Every floor of the active building in one table (#27): a row per floor, top floor first, with its
-   * room height, elevation (automatic unless entered), ceiling thickness and what the ceiling is built of,
-   * and the insulation in its floor and ceiling. Each field keeps its full name for screen readers.
+   * room height, elevation (automatic unless entered), and its floor build-up and the ceiling below as two
+   * buttons with a layer bar (#354). A click opens the layers beside the table; the ceiling thickness, what the
+   * ceiling is built of and the floor insulation follow from them. Each field keeps its full name for screen readers.
    */
-  import { t } from '$lib/i18n';
-  import { currentProject, updateFloorElevation, updateFloorSlabMaterial, updateFloorSlabThickness, updateFloorWallHeight, DEFAULT_WALL_HEIGHT } from '$lib/stores/project';
-  import { INSULATION_MATERIALS, SLAB_MATERIALS, type InsulationMaterial, type SlabMaterial } from '$lib/models/types';
+  import { locale, t } from '$lib/i18n';
+  import { currentProject, updateFloorElevation, updateFloorSlabThickness, updateFloorWallHeight, DEFAULT_WALL_HEIGHT } from '$lib/stores/project';
+  import type { BuildUpLayer } from '$lib/models/types';
   import { CEILING_DEPTH, defaultFloorElevation, floorElevations } from '$lib/utils/floors';
   import { activeBuildingFloors } from '$lib/utils/buildings';
-  import { updateFloorInsulation } from '$lib/stores/floorInsulation';
+  import { layerBar, partOf, sumOf } from '$lib/utils/buildUp';
+  import BuildUpPanel from './BuildUpPanel.svelte';
 
   // Floors are changed in place: read them again whenever the project is set, not when the array changes.
   const view = $derived.by(() => {
@@ -40,14 +42,17 @@
       input.value = String(rows.find(row => row.floor.id === floorId)?.floor.slabThickness ?? '');
     }
   }
-  function editInsulationThickness(event: Event, floorId: string, side: 'floor' | 'ceiling') {
-    const input = event.currentTarget as HTMLInputElement, value = number(input);
-    if (value !== undefined && value > 0) updateFloorInsulation(floorId, side, { thickness: value });
-    else if (event.type === 'blur') {
-      if (input.value.trim() === '') updateFloorInsulation(floorId, side, { thickness: undefined });
-      const floor = rows.find(row => row.floor.id === floorId)?.floor;
-      input.value = String((side === 'floor' ? floor?.floorInsulation : floor?.ceilingInsulation)?.thickness ?? '');
-    }
+  /** The floor and part whose layers are open beside the table. */
+  let open = $state<{ floorId: string; part: BuildUpLayer['part'] } | null>(null);
+  const openRow = $derived(open ? rows.findIndex(row => row.floor.id === open!.floorId) : -1);
+
+  const num = (value: number) => value.toLocaleString($locale, { maximumFractionDigits: 2 });
+  /** What a part's button says: the sum and the layers, or the old thickness while there are no layers. */
+  function summary(floor: (typeof rows)[number]['floor'], part: BuildUpLayer['part']) {
+    const layers = partOf(floor.buildUp, part);
+    if (layers.length) return { sum: $t('buildUp.cm', { value: num(sumOf(layers)) }), text: layers.map(l => $t(`buildUpMaterial.${l.material}`)).join(', '), bar: layerBar(layers) };
+    if (floor.buildUp?.length || part === 'floor') return { sum: $t('buildUp.notSet'), text: '', bar: layerBar([]) };
+    return { sum: floor.slabThickness ? $t('buildUp.cm', { value: num(floor.slabThickness) }) : $t('buildUp.automatic', { value: String(CEILING_DEPTH) }), text: $t('buildUp.notSet'), bar: layerBar([]) };
   }
 
   const field = 'rounded-md border border-gray-300 dark:border-gray-600 px-2 py-1 text-sm bg-white dark:bg-gray-700 dark:text-gray-100';
@@ -58,7 +63,8 @@
 <section aria-label={$t('floors.title')} class="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-4">
   <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100">{$t('floors.title')}</h3>
   <p id="floor-elevation-help" class="text-xs text-gray-500 dark:text-gray-400">{$t('floors.help')}</p>
-  <div class="overflow-x-auto">
+  <div class="flex flex-wrap items-start gap-4">
+  <div class="overflow-x-auto min-w-0">
     <table class="text-sm text-gray-700 dark:text-gray-300 border-separate border-spacing-x-2 border-spacing-y-1">
       <thead>
         <tr class="text-left text-xs font-semibold text-gray-500 dark:text-gray-400 align-bottom">
@@ -66,9 +72,8 @@
           <th scope="col">{$t('floors.col.roomHeight')}</th>
           <th scope="col">{$t('floors.col.elevation')}</th>
           <th scope="col">{$t('floors.col.slab')}</th>
-          <th scope="col">{$t('floors.col.slabMaterial')}</th>
-          <th scope="col">{$t('floors.col.floorInsulation')}</th>
-          <th scope="col">{$t('floors.col.ceilingInsulation')}</th>
+          <th scope="col">{$t('floors.col.floorBuildUp')}</th>
+          <th scope="col">{$t('floors.col.ceilingBuildUp')}</th>
         </tr>
       </thead>
       <tbody>
@@ -99,10 +104,13 @@
               {/if}
             </td>
             <td>
-              <input type="number" min="0.01" step="any" value={floor.slabThickness ?? ''} placeholder={String(CEILING_DEPTH)}
+              <!-- With layers, the thickness is their sum (#354) and is changed in the layers. -->
+              <input type="number" min="0.01" step="any" value={floor.slabThickness ?? ''} readonly={!!floor.buildUp?.length} placeholder={String(CEILING_DEPTH)}
                 aria-label={$t('floors.thickness', { name: floor.name })} aria-describedby="floor-slab-help"
-                oninput={(event) => editThickness(event, floor.id)} onblur={(event) => editThickness(event, floor.id)} class={short} />
-              {#if floor.slabThickness === undefined}
+                oninput={(event) => editThickness(event, floor.id)} onblur={(event) => editThickness(event, floor.id)} class="{short} read-only:opacity-60 read-only:cursor-default" />
+              {#if floor.buildUp?.length}
+                <span class="block text-xs text-gray-500 dark:text-gray-400">{$t('floors.fromLayers')}</span>
+              {:else if floor.slabThickness === undefined}
                 <span class="block text-xs text-gray-500 dark:text-gray-400">{$t('floors.auto')}</span>
               {:else}
                 <button type="button" aria-label={$t('floors.resetThickness', { name: floor.name })}
@@ -111,30 +119,20 @@
                 </button>
               {/if}
             </td>
-            <td>
-              <select value={floor.slabMaterial ?? ''} aria-label={$t('floors.slabMaterial', { name: floor.name })} aria-describedby="floor-slab-material-help"
-                onchange={(event) => { const value = event.currentTarget.value; updateFloorSlabMaterial(floor.id, value === '' ? undefined : value as SlabMaterial); }}
-                class={field}>
-                <option value="">{$t('wallProperties.builtOfUnset')}</option>
-                {#each SLAB_MATERIALS as material (material)}
-                  <option value={material}>{$t(`wallBuild.${material}`)}</option>
-                {/each}
-              </select>
-            </td>
-            {#each [['floor', floor.floorInsulation], ['ceiling', floor.ceilingInsulation]] as const as [side, layer] (side)}
-              <td class="whitespace-nowrap">
-                <select value={layer?.material ?? ''} aria-label={$t(`floors.${side}InsulationMaterial`, { name: floor.name })}
-                  onchange={(event) => { const value = event.currentTarget.value; updateFloorInsulation(floor.id, side, { material: value === '' ? undefined : value as InsulationMaterial }); }}
-                  class={field}>
-                  <option value="">–</option>
-                  {#each INSULATION_MATERIALS as material (material)}
-                    <option value={material}>{$t(`insulation.${material}`)}</option>
-                  {/each}
-                </select>
-                <input type="number" min="0.01" step="any" value={layer?.thickness ?? ''} placeholder={$t('floors.cm')}
-                  aria-label={$t(`floors.${side}InsulationThickness`, { name: floor.name })}
-                  onchange={(event) => editInsulationThickness(event, floor.id, side)} onblur={(event) => editInsulationThickness(event, floor.id, side)}
-                  class="{field} w-16" />
+            {#each ['floor', 'ceiling'] as const as part (part)}
+              {@const info = summary(floor, part)}
+              {@const on = open?.floorId === floor.id && open?.part === part}
+              <td>
+                <button type="button" onclick={() => { open = on ? null : { floorId: floor.id, part }; }} aria-expanded={on}
+                  aria-label={$t(part === 'floor' ? 'floors.openFloorBuildUp' : 'floors.openCeilingBuildUp', { name: floor.name })}
+                  data-build-up-button={part}
+                  class="flex w-48 min-h-11 items-center gap-2 rounded-lg bg-white dark:bg-gray-700 px-2 py-1 text-left {on ? 'border-2 border-blue-600 ring-2 ring-blue-200' : 'border border-gray-300 dark:border-gray-600'}">
+                  <span class="h-8 w-3.5 shrink-0 rounded-sm border border-gray-400" style="background: {info.bar}" aria-hidden="true"></span>
+                  <span class="flex min-w-0 flex-col">
+                    <span class="text-xs font-semibold text-gray-800 dark:text-gray-100">{info.sum}</span>
+                    {#if info.text}<span class="truncate text-xs text-gray-500 dark:text-gray-400">{info.text}</span>{/if}
+                  </span>
+                </button>
               </td>
             {/each}
           </tr>
@@ -142,7 +140,12 @@
       </tbody>
     </table>
   </div>
+  {#if open && openRow >= 0}
+    <BuildUpPanel floorId={rows[openRow].floor.id} name={rows[openRow].floor.name} below={rows[openRow + 1]?.floor.name ?? null}
+      layers={rows[openRow].floor.buildUp ?? []} part={open.part} onclose={() => { open = null; }} />
+  {/if}
+  </div>
   <p id="floor-wall-height-help" class="text-xs text-gray-500 dark:text-gray-400">{$t('floors.wallHeightHelp')}</p>
   <p id="floor-slab-help" class="text-xs text-gray-500 dark:text-gray-400">{$t('floors.slabHelp')}</p>
-  <p id="floor-slab-material-help" class="text-xs text-gray-500 dark:text-gray-400">{$t('floors.slabMaterialHelp')}</p>
+  <p class="text-xs text-gray-500 dark:text-gray-400">{$t('floors.buildUpHelp')}</p>
 </section>
