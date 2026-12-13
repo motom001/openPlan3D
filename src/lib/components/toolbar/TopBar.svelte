@@ -40,7 +40,7 @@
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
   import LookEditSwitch from '../shared/LookEditSwitch.svelte';
-  import FloorsDialog from './FloorsDialog.svelte';
+  import FloorsDialog from './FloorsDialog.svelte'; import RoomPlanImport from './RoomPlanImport.svelte';
   import PlanBreadcrumb from './PlanBreadcrumb.svelte'; import TopicMenu from './TopicMenu.svelte'; import RadioChoice from './RadioChoice.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import { areaSummaryOpen, elementsOpen, helpOpen } from '$lib/stores/panelState';
@@ -380,9 +380,7 @@
 
   function onImportJSON() {
     importError = null;
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,.zip';
+    const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,.zip';
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
@@ -590,6 +588,7 @@
           {$t('versions.title')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('loadMenu.versionsHelp')}</p>
+        <RoomPlanImport item onopen={() => exportOpen = false} />
         <!-- Opening another plan belongs to the host app when embedded. -->
         {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
@@ -859,6 +858,7 @@
 {#if packageError}<ImportError title={$t('projectToolbar.packageError')} message={packageError} onDismiss={() => packageError = null} />{/if}
 {#if packageOpen}<ProjectPackageDialog onclose={() => packageOpen = false} onimported={openImportedPackage} />{/if}
 {#if restoreFile}<LibraryRestoreDialog file={restoreFile} onclose={() => restoreFile = null} onrestored={async () => {}} />{/if}
+<RoomPlanImport />
 {#if assistantShareProject}<AssistantShareDialog project={assistantShareProject} onclose={() => assistantShareProject = null} />{/if}
 
 <ExportNotice />

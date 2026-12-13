@@ -21,6 +21,11 @@ test('the floor shows two tabs and a slim tool list: one door, one window, one c
   await expect(page.locator('[data-room-templates]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Draw a room/ })).toHaveCount(0);
   await expect(page.locator('[data-site-tools]')).toHaveCount(0);
+  // The iPhone scan import left Build for the File menu; the image import stays.
+  await expect(page.getByRole('button', { name: /^Import RoomPlan/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.locator('[data-roomplan-import]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
 
   for (const tool of ['[data-column-tool]', '[data-door-tool]', '[data-window-tool]']) {
     const button = page.locator(tool);

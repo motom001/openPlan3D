@@ -84,7 +84,8 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
 
   // Retry via the other import entry point; prepared iPhone geometry must not be straightened.
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: /Import RoomPlan iOS LiDAR scan/ }).click();
+  // The scan import sits in the File menu (it left Build).
+  await page.getByRole('button', { name: 'File', exact: true }).click(); await page.locator('[data-roomplan-import]').click();
   await (await chooser).setFiles(fixture);
   await expect(page.getByRole('checkbox', { name: /Straighten/ })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: /orthogonal/i })).not.toBeChecked();
