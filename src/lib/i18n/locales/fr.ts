@@ -2467,4 +2467,8 @@ export const fr = {
   "roomProperties.livingAreaHelp": "{full} à partir de 2 m, {half} entre 1 et 2 m comptée à moitié, {none} sous 1 m non comptée",
   "roof.eaveHeight": "Jambette (cm)",
   "roof.eaveHeightHint": "Hauteur du sol jusqu'au départ du toit sur le mur extérieur. Vide : le haut des murs. Plus bas que la hauteur sous plafond donne des pièces sous pente.",
+  "roof.addAttic": "Créer des combles sous le toit",
+  "roof.addAtticHint": "Un nouvel étage au-dessus de celui-ci, avec des jambettes de 1 m ; le toit y monte et ses pièces sont sous pente.",
+  "roof.atticName": "Combles",
+  "undoAction.addAttic": "Combles créés sous le toit",
 } as const;

@@ -2467,4 +2467,8 @@ export const zh = {
   "roomProperties.livingAreaHelp": "2 m 及以上 {full}，1 至 2 m {half} 按一半计算，1 m 以下 {none} 不计",
   "roof.eaveHeight": "檐墙高度 (cm)",
   "roof.eaveHeightHint": "从地面到屋顶与外墙相交处的高度。留空：墙顶。低于房间高度时形成斜顶。",
+  "roof.addAttic": "在屋顶下添加阁楼层",
+  "roof.addAtticHint": "在此楼层上方新建一层，檐墙高 1 m；屋顶移到其上，房间形成斜顶。",
+  "roof.atticName": "阁楼",
+  "undoAction.addAttic": "在屋顶下添加了阁楼层",
 } as const;

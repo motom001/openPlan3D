@@ -37,3 +37,28 @@ test('a knee wall lower than the room gives sloped ceilings and a living area af
   const saved = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
   expect(saved.floors[0].roof).toEqual({ shape: 'gable', pitch: 45, overhang: 0, ridge: 'x', eaveHeight: 50 });
 });
+
+test('"Add attic under the roof" puts a storey with knee walls under the roof, in one undo step', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('o3d_tips_seen', JSON.stringify(['first-3d', 'first-export'])));
+  const plan = JSON.parse(await readFile('tests/fixtures/connected-dimensions.openplan.json', 'utf8'));
+  plan.floors[0].roof = { shape: 'gable', pitch: 40, overhang: 30 };
+  await page.goto('/editor');
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Import JSON', exact: true }).click();
+  await (await chooser).setFiles({ name: 'house.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(plan)) });
+
+  await page.locator('[data-building-crumb]').click();
+  await page.getByRole('button', { name: 'Roof of the house…', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Roof' });
+  await dialog.locator('[data-add-attic]').click();
+  const floors = page.getByRole('combobox', { name: 'Current floor', exact: true });
+  await expect(floors.locator('option')).toHaveCount(2);
+  await expect(floors.locator('option:checked')).toHaveText('Attic');
+  // The roof now rests on the attic's knee walls, so the button is gone and the knee wall is set.
+  await expect(dialog.locator('[data-add-attic]')).toHaveCount(0);
+  await expect(dialog.locator('[data-roof-eave-height]')).toHaveValue('100');
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(floors.locator('option')).toHaveCount(1);
+});

@@ -7,6 +7,7 @@
   import { t } from '$lib/i18n';
   import type { Floor } from '$lib/models/types';
   import { setRoof } from '$lib/stores/roofs';
+  import { addAtticUnderRoof } from '$lib/stores/attic';
   import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, roofBaseHeight, roofFootprint, type Roof, type RoofShape } from '$lib/utils/roof';
   import { eaveSides, type GutterSide } from '$lib/utils/gutters';
   import RoofPitchField from './RoofPitchField.svelte';
@@ -64,6 +65,14 @@
     <input class={field} type="number" min="0" max="1000" step="5" value={roof.eaveHeight ?? ''} placeholder={String(Math.round(roofBaseHeight({ ...floor, roof: { ...roof, eaveHeight: undefined } })))} data-roof-eave-height
       onchange={(e) => { const raw = e.currentTarget.value.trim(), n = Number(raw); change({ eaveHeight: raw === '' || !Number.isFinite(n) ? undefined : Math.min(1000, Math.max(0, n)) }); }} />
     <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">{$t('roof.eaveHeightHint')}</span></label>
+  {#if roof.shape !== 'flat' && roof.eaveHeight === undefined}
+    <!-- The space under a pitched roof as its own storey (#348): knee walls, the roof moved up onto them. -->
+    <div class="col-span-2">
+      <button type="button" class="w-full rounded border border-gray-300 px-2 py-1 text-sm text-gray-800 hover:bg-gray-50 dark:text-gray-100 dark:hover:bg-gray-700" data-add-attic
+        onclick={() => addAtticUnderRoof(floor.id, $t('roof.atticName'))}>{$t('roof.addAttic')}</button>
+      <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">{$t('roof.addAtticHint')}</span>
+    </div>
+  {/if}
   <label><span class={label}>{$t('roof.color')}</span>
     <input class="h-8 w-full rounded border border-gray-300" type="color" value={roof.color ?? ROOF_DEFAULTS.color} onchange={(e) => change({ color: e.currentTarget.value })} /></label>
   {#if eaves.length}

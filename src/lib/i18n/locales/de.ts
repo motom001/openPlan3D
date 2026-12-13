@@ -2467,4 +2467,8 @@ export const de = {
   "roomProperties.livingAreaHelp": "{full} ab 2 m voll, {half} zwischen 1 und 2 m zur Hälfte, {none} unter 1 m nicht gezählt",
   "roof.eaveHeight": "Kniestock (cm)",
   "roof.eaveHeightHint": "Höhe vom Fußboden bis zum Dachansatz an der Außenwand. Leer: Oberkante der Wände. Niedriger als die Raumhöhe ergibt Dachschrägen.",
+  "roof.addAttic": "Dachgeschoss unter dem Dach anlegen",
+  "roof.addAtticHint": "Ein neues Geschoss über diesem mit 1 m Kniestock; das Dach wandert darauf, und seine Räume bekommen Dachschrägen.",
+  "roof.atticName": "Dachgeschoss",
+  "undoAction.addAttic": "Dachgeschoss angelegt",
 } as const;

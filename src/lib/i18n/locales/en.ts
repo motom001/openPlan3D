@@ -2467,4 +2467,8 @@ export const en = {
   "roomProperties.livingAreaHelp": "{full} at 2 m and more, {half} from 1 to 2 m counted at half, {none} under 1 m not counted",
   "roof.eaveHeight": "Knee wall (cm)",
   "roof.eaveHeightHint": "Height from the floor to where the roof meets the outer wall. Empty: the top of the walls. Lower than the room height gives sloped ceilings.",
+  "roof.addAttic": "Add attic under the roof",
+  "roof.addAtticHint": "A new storey above this one, with knee walls of 1 m; the roof moves up onto it and its rooms get sloped ceilings.",
+  "roof.atticName": "Attic",
+  "undoAction.addAttic": "Added attic under the roof",
 } as const;

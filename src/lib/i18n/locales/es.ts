@@ -2467,4 +2467,8 @@ export const es = {
   "roomProperties.livingAreaHelp": "{full} desde 2 m, {half} entre 1 y 2 m a la mitad, {none} por debajo de 1 m no cuenta",
   "roof.eaveHeight": "Murete (cm)",
   "roof.eaveHeightHint": "Altura desde el suelo hasta donde el tejado toca el muro exterior. Vacío: la parte superior de los muros. Más bajo que la altura del techo da techos inclinados.",
+  "roof.addAttic": "Crear buhardilla bajo el tejado",
+  "roof.addAtticHint": "Una nueva planta encima de esta, con muretes de 1 m; el tejado sube a ella y sus habitaciones tienen techos inclinados.",
+  "roof.atticName": "Buhardilla",
+  "undoAction.addAttic": "Buhardilla creada bajo el tejado",
 } as const;
