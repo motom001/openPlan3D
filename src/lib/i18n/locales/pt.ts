@@ -2462,5 +2462,9 @@ export const pt = {
   "buildTools.door": "Porta",
   "buildTools.doorHelp": "Clique numa parede; escolha o tipo nas propriedades",
   "buildTools.window": "Janela",
-  "buildTools.windowHelp": "Clique numa parede; escolha o tipo nas propriedades"
+  "buildTools.windowHelp": "Clique numa parede; escolha o tipo nas propriedades",
+  "roomProperties.livingArea": "Área útil (tetos inclinados)",
+  "roomProperties.livingAreaHelp": "{full} a partir de 2 m, {half} entre 1 e 2 m contada pela metade, {none} abaixo de 1 m não contada",
+  "roof.eaveHeight": "Altura do jirau (cm)",
+  "roof.eaveHeightHint": "Altura do piso até onde o telhado encontra a parede externa. Vazio: o topo das paredes. Abaixo do pé-direito gera tetos inclinados.",
 } as const;

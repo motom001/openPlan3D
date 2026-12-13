@@ -2462,5 +2462,9 @@ export const zh = {
   "buildTools.door": "门",
   "buildTools.doorHelp": "点击墙体,类型在属性中选择",
   "buildTools.window": "窗",
-  "buildTools.windowHelp": "点击墙体,类型在属性中选择"
+  "buildTools.windowHelp": "点击墙体,类型在属性中选择",
+  "roomProperties.livingArea": "居住面积（斜顶）",
+  "roomProperties.livingAreaHelp": "2 m 及以上 {full}，1 至 2 m {half} 按一半计算，1 m 以下 {none} 不计",
+  "roof.eaveHeight": "檐墙高度 (cm)",
+  "roof.eaveHeightHint": "从地面到屋顶与外墙相交处的高度。留空：墙顶。低于房间高度时形成斜顶。",
 } as const;

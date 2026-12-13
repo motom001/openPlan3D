@@ -2462,5 +2462,9 @@ export const fr = {
   "buildTools.door": "Porte",
   "buildTools.doorHelp": "Cliquez sur un mur ; choisissez le type dans ses propriétés",
   "buildTools.window": "Fenêtre",
-  "buildTools.windowHelp": "Cliquez sur un mur ; choisissez le type dans ses propriétés"
+  "buildTools.windowHelp": "Cliquez sur un mur ; choisissez le type dans ses propriétés",
+  "roomProperties.livingArea": "Surface habitable (sous pente)",
+  "roomProperties.livingAreaHelp": "{full} à partir de 2 m, {half} entre 1 et 2 m comptée à moitié, {none} sous 1 m non comptée",
+  "roof.eaveHeight": "Jambette (cm)",
+  "roof.eaveHeightHint": "Hauteur du sol jusqu'au départ du toit sur le mur extérieur. Vide : le haut des murs. Plus bas que la hauteur sous plafond donne des pièces sous pente.",
 } as const;

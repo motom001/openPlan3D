@@ -2462,5 +2462,9 @@ export const ko = {
   "buildTools.door": "문",
   "buildTools.doorHelp": "벽을 클릭하고 종류는 속성에서 선택",
   "buildTools.window": "창",
-  "buildTools.windowHelp": "벽을 클릭하고 종류는 속성에서 선택"
+  "buildTools.windowHelp": "벽을 클릭하고 종류는 속성에서 선택",
+  "roomProperties.livingArea": "주거 면적(경사 천장)",
+  "roomProperties.livingAreaHelp": "2 m 이상 {full}, 1~2 m {half}(절반 산입), 1 m 미만 {none}(제외)",
+  "roof.eaveHeight": "니월 높이 (cm)",
+  "roof.eaveHeightHint": "바닥에서 외벽 위 지붕이 시작되는 곳까지의 높이. 비우면 벽 상단. 천장 높이보다 낮으면 경사 천장이 됩니다.",
 } as const;

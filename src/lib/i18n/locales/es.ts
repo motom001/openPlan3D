@@ -2462,5 +2462,9 @@ export const es = {
   "buildTools.door": "Puerta",
   "buildTools.doorHelp": "Haga clic en un muro; elija el tipo en sus propiedades",
   "buildTools.window": "Ventana",
-  "buildTools.windowHelp": "Haga clic en un muro; elija el tipo en sus propiedades"
+  "buildTools.windowHelp": "Haga clic en un muro; elija el tipo en sus propiedades",
+  "roomProperties.livingArea": "Superficie útil (techos inclinados)",
+  "roomProperties.livingAreaHelp": "{full} desde 2 m, {half} entre 1 y 2 m a la mitad, {none} por debajo de 1 m no cuenta",
+  "roof.eaveHeight": "Murete (cm)",
+  "roof.eaveHeightHint": "Altura desde el suelo hasta donde el tejado toca el muro exterior. Vacío: la parte superior de los muros. Más bajo que la altura del techo da techos inclinados.",
 } as const;

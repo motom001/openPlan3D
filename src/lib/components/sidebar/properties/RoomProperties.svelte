@@ -18,6 +18,7 @@
   import { wallColors } from '$lib/utils/materials';
   import { catalogAssetUrl } from '$lib/utils/catalogAssetUrl';
   import { projectSettings } from '$lib/stores/settings';
+  import RoomSlopeArea from './RoomSlopeArea.svelte';
   import { displayLength, lengthUnit, dimensionInput as typedLength, scalarInput } from './lengthInput';
   let settings = $derived($projectSettings);
   const displayValue = (cm: number) => displayLength(cm, settings.units);
@@ -180,6 +181,7 @@
     <span class="text-xs text-gray-500">{$t('roomProperties.area')}</span>
     <p class="text-sm text-gray-700">{formatArea(selectedRoom.area, settings.units)}</p>
   </div>
+  <RoomSlopeArea {floor} polygon={getRoomPolygon(selectedRoom, floor.walls)} />
   {#if roomSize}
     <div role="group" aria-label={$t('roomProperties.size')} data-room-size class="space-y-3">
       <div class="grid grid-cols-2 gap-2">

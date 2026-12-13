@@ -2462,5 +2462,9 @@ export const ja = {
   "buildTools.door": "ドア",
   "buildTools.doorHelp": "壁をクリック。種類はプロパティで選択",
   "buildTools.window": "窓",
-  "buildTools.windowHelp": "壁をクリック。種類はプロパティで選択"
+  "buildTools.windowHelp": "壁をクリック。種類はプロパティで選択",
+  "roomProperties.livingArea": "居住面積（勾配天井）",
+  "roomProperties.livingAreaHelp": "2 m以上 {full}、1〜2 m {half}（半分で算入）、1 m未満 {none}（算入しない）",
+  "roof.eaveHeight": "小屋壁の高さ (cm)",
+  "roof.eaveHeightHint": "床から外壁上の屋根の始まりまでの高さ。空欄: 壁の上端。天井高より低いと勾配天井になります。",
 } as const;

@@ -2462,5 +2462,9 @@ export const en = {
   "buildTools.door": "Door",
   "buildTools.doorHelp": "Click on a wall; choose the kind in its properties",
   "buildTools.window": "Window",
-  "buildTools.windowHelp": "Click on a wall; choose the kind in its properties"
+  "buildTools.windowHelp": "Click on a wall; choose the kind in its properties",
+  "roomProperties.livingArea": "Living area (sloped ceilings)",
+  "roomProperties.livingAreaHelp": "{full} at 2 m and more, {half} from 1 to 2 m counted at half, {none} under 1 m not counted",
+  "roof.eaveHeight": "Knee wall (cm)",
+  "roof.eaveHeightHint": "Height from the floor to where the roof meets the outer wall. Empty: the top of the walls. Lower than the room height gives sloped ceilings.",
 } as const;
