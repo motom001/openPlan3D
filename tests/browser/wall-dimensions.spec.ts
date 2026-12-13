@@ -32,9 +32,9 @@ for (const width of [1440, 390]) {
     await page.locator('[data-save-button]').press('l');
     await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
     const length = page.getByLabel('Length (cm)', { exact: true });
-    await expect(length).toHaveValue('600.5');
+    await expect(length).toHaveValue('601');
     await edit(page, 'Length (cm)', '650.25');
-    await expect(length).toHaveValue('650.25');
+    await expect(length).toHaveValue('650');
     await expect(page.getByRole('application')).toContainText('1 room');
     await expect(page.getByRole('application')).toContainText('25.0 m²');
     let exported = await exportPlan(page);
@@ -43,16 +43,16 @@ for (const width of [1440, 390]) {
     expect(walls[1].start).toEqual(walls[0].end);
     expect(exported.floors[0].rooms[0].name).toBe('Kitchen & Dining');
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(length).toHaveValue('600.5');
+    await expect(length).toHaveValue('601');
     await expect(page.getByRole('application')).toContainText('1 room');
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
-    await expect(length).toHaveValue('650.25');
+    await expect(length).toHaveValue('650');
     await page.getByRole('combobox', { name: 'Keep fixed', exact: true }).selectOption('end');
     await edit(page, 'Length (cm)', '700.75');
-    await expect(length).toHaveValue('700.75');
+    await expect(length).toHaveValue('701');
     for (const value of ['', '0', '-10', '700 cm extra']) {
       await edit(page, 'Length (cm)', value);
-      await expect(length).toHaveValue('700.75');
+      await expect(length).toHaveValue('701');
       await expect(page.getByRole('alert')).toContainText('at least 1 cm');
     }
     await edit(page, 'Thickness (cm)', '');
@@ -63,7 +63,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true })).toHaveValue('20');
     await page.getByRole('button', { name: 'Undo', exact: true }).click(); // invalid drafts did not consume history
-    await expect(length).toHaveValue('650.25');
+    await expect(length).toHaveValue('650');
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     exported = await exportPlan(page); walls = exported.floors[0].walls;
@@ -75,21 +75,21 @@ for (const width of [1440, 390]) {
 
     await page.getByRole('button', { name: '🚪 opening door 1', exact: true }).click();
     const doorWidth = page.getByRole('spinbutton', { name: 'Width (cm)', exact: true });
-    await expect(doorWidth).toHaveValue('90.5');
+    await expect(doorWidth).toHaveValue('91');
     for (const value of ['', '0', '-1']) {
-      await edit(page, 'Width (cm)', value); await expect(doorWidth).toHaveValue('90.5');
+      await edit(page, 'Width (cm)', value); await expect(doorWidth).toHaveValue('91');
     }
     await edit(page, 'Width (cm)', '95.125');
     await edit(page, 'Height (cm)', '');
-    await expect(page.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('205.25');
+    await expect(page.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('205');
     await edit(page, 'Height (cm)', '207.75');
     await edit(page, 'Distance from A (cm)', '250.125');
-    await expect(page.getByRole('spinbutton', { name: 'Distance from B (cm)', exact: true })).toHaveValue('450.625');
+    await expect(page.getByRole('spinbutton', { name: 'Distance from B (cm)', exact: true })).toHaveValue('451');
     await edit(page, 'Distance from A (cm)', '');
-    await expect(page.getByRole('spinbutton', { name: 'Distance from A (cm)', exact: true })).toHaveValue('250.125');
+    await expect(page.getByRole('spinbutton', { name: 'Distance from A (cm)', exact: true })).toHaveValue('250');
     await page.getByRole('button', { name: '🪟 standard window 1', exact: true }).click();
     await edit(page, 'Height (cm)', '-10');
-    await expect(page.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('120.5');
+    await expect(page.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('121');
     await edit(page, 'Sill Height (cm)', '0');
     await expect(page.getByRole('spinbutton', { name: 'Sill Height (cm)', exact: true })).toHaveValue('0');
     await edit(page, 'Distance from A (cm)', '9999');

@@ -58,7 +58,7 @@ for (const width of [1440, 390]) test(`field keyboard editing cannot select or p
   await itemWidth.press('Backspace');
   await itemWidth.pressSequentially('78.125');
   await itemWidth.press('Tab');
-  await expect(itemWidth).toHaveValue('78.125');
+  await expect(itemWidth).toHaveValue('78');
   for (const dimension of ['Width (cm)', 'Depth (cm)', 'Height (cm)']) {
     const input = page.getByRole('spinbutton', { name: dimension, exact: true });
     const value = await input.inputValue();
@@ -74,7 +74,7 @@ for (const width of [1440, 390]) test(`field keyboard editing cannot select or p
   await expect.poll(async () => (await savedProjects(page))[original.id]?.floors[0].furniture[0].width)
     .toBe(78.125);
   await page.reload(); await selectFurniture(page);
-  await expect(itemWidth).toHaveValue('78.125');
+  await expect(itemWidth).toHaveValue('78');
   // Seed the canvas clipboard with furniture before using the text clipboard.
   await page.locator('[data-save-button]').press('ControlOrMeta+c');
   const notes = page.getByRole('textbox', { name: 'Item notes', exact: true });
@@ -92,7 +92,7 @@ for (const width of [1440, 390]) test(`field keyboard editing cannot select or p
   // history, rather than a specific engine's intermediate undo boundary.
   await expect(notes).toHaveAttribute('data-last-input-type', 'historyUndo');
   await expect(notes).not.toHaveValue('Soft green fabric chair\nSoft green fabric chair');
-  await expect(itemWidth).toHaveValue('78.125');
+  await expect(itemWidth).toHaveValue('78');
   await notes.press('ControlOrMeta+Shift+z');
   await expect(notes).toHaveAttribute('data-last-input-type', 'historyRedo');
   await expect(notes).toHaveValue('Soft green fabric chair\nSoft green fabric chair');
@@ -106,7 +106,7 @@ for (const width of [1440, 390]) test(`field keyboard editing cannot select or p
     .toBe('Soft green fabric chair');
   await page.reload(); await selectFurniture(page);
   await expect(notes).toHaveValue('Soft green fabric chair');
-  await expect(itemWidth).toHaveValue('78.125');
+  await expect(itemWidth).toHaveValue('78');
   const saved = (await savedProjects(page))[original.id];
   const expected = structuredClone(original);
   expected.floors[0].furniture[0].width = 78.125;

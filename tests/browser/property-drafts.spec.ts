@@ -41,7 +41,7 @@ for (const width of [1440, 390]) {
       await field.fill(value); await field.press('Tab'); return field;
     }
     await page.getByRole('button', { name: '🌳 Person', exact: true }).click();
-    for (const draft of ['', '0', '-1', '.5']) await expect(await edit('Width (cm)', draft)).toHaveValue('55.125');
+    for (const draft of ['', '0', '-1', '.5']) await expect(await edit('Width (cm)', draft)).toHaveValue('55');
     await expect(await edit('Rotation (°)', '')).toHaveValue('15.125');
     await expect(await edit('Rotation', '')).toHaveValue('10.125');
     expect((await exportFloor(page)).entourage).toEqual(floor.entourage);

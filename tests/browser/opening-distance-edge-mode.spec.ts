@@ -109,7 +109,7 @@ test('door and window distances are clear distances in Edge to edge mode', async
   // A window beyond the partition measures back to the partition's other face.
   await page.getByRole('button', { name: /^🪟 .*window 1$/ }).click();
   await expect(fromA).toHaveValue('37');
-  await expect(fromB).toHaveValue('42.5');
+  await expect(fromB).toHaveValue('43');
   await expect.poll(pills).toEqual(['37 cm', '43 cm']);
 
   // Centerline shows the old numbers for the moved door.

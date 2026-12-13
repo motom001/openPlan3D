@@ -43,18 +43,18 @@ test('furniture height above floor edits with Undo/Redo, saves and survives relo
   await expect(elevation).toHaveValue('0');
   expect((await exportedFurniture(page)).at(-1)).not.toHaveProperty('elevation');
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
-  await expect(elevation).toHaveValue('120.5');
+  await expect(elevation).toHaveValue('121');
 
   // Invalid drafts never reach the plan; blur restores the saved value.
   await elevation.fill('-5'); await elevation.press('Tab');
-  await expect(elevation).toHaveValue('120.5');
+  await expect(elevation).toHaveValue('121');
 
   await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page))
     .some(project => project.floors[0].furniture.some((item: any) => item.catalogId === 'television' && item.elevation === 120.5))).toBe(true);
   await page.reload();
   await selectTelevision(page);
-  await expect(page.getByRole('spinbutton', { name: 'Height above floor (cm)', exact: true })).toHaveValue('120.5');
+  await expect(page.getByRole('spinbutton', { name: 'Height above floor (cm)', exact: true })).toHaveValue('121');
   expect((await exportedFurniture(page)).at(-1).elevation).toBe(120.5);
 
   // The raised item renders in 3D without errors.

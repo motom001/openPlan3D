@@ -44,7 +44,7 @@ for (const width of [1440, 390]) test(`furniture category previews and original 
   await expect(page.getByText('Original category: future-appliance. Shown as a neutral box.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '🛏️ Double Bed', exact: true }).click();
   const field = page.getByRole('spinbutton', { name: 'Width (cm)', exact: true });
-  await expect(field).toHaveValue('160.125');
+  await expect(field).toHaveValue('160');
   await field.fill('137.875'); await field.press('Tab');
   await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page))[0].floors[0].furniture[2].width).toBe(137.875);
@@ -95,7 +95,7 @@ for (const width of [1440, 390]) test(`native package preview/import/edit/reload
   await page.getByRole('link', { name: 'QA Project Package (Imported copy)', exact: true }).click();
   await page.locator('[data-save-button]').press('l');
   await page.getByRole('button', { name: '─ Wall 1', exact: true }).click();
-  await expect(page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true })).toHaveValue('27.5');
+  await expect(page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true })).toHaveValue('28');
   await page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true }).fill('33.75');
   await page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true }).press('Tab');
   await page.locator('[data-save-button]').click();

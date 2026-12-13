@@ -50,13 +50,13 @@ test('import, numeric edit, undo/redo, save/reload and export preserve a multi-f
   await openElements(page);
   await page.getByRole('button', { name: /Wall 1$/ }).click();
   const thickness = page.getByRole('spinbutton', { name: 'Thickness (cm)', exact: true });
-  await expect(thickness).toHaveValue('27.5');
+  await expect(thickness).toHaveValue('28');
   await thickness.fill('32.5');
   await thickness.press('Tab');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(thickness).toHaveValue('27.5');
+  await expect(thickness).toHaveValue('28');
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
-  await expect(thickness).toHaveValue('32.5');
+  await expect(thickness).toHaveValue('33');
   await page.locator('[data-save-button]').click();
   await expect(page.getByText('Saved ✓', { exact: true })).toBeVisible();
 

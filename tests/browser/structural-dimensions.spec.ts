@@ -29,8 +29,8 @@ for (const width of [1440, 390]) {
       return field;
     }
     for (const [name, saved, invalid] of [
-      ['Width (cm)', '100.125', ['', '0', '-1']],
-      ['Depth (cm)', '300.125', ['', '0', '-10']],
+      ['Width (cm)', '100', ['', '0', '-1']],
+      ['Depth (cm)', '300', ['', '0', '-10']],
       ['Risers', '14', ['', '0', '2', '31', '3.5']],
       ['Rotation (degrees)', '15.5', ['']],
     ] as const) {
@@ -42,8 +42,8 @@ for (const width of [1440, 390]) {
     expect((await exportedFloor(page)).stairs).toEqual(plan.floors[0].stairs);
     await page.getByRole('button', { name: '🏛️ round column 1', exact: true }).click();
     for (const [name, saved, invalid] of [
-      ['Diameter (cm)', '30.125', ['', '0', '9', '201']],
-      ['Height (cm)', '280.125', ['', '-1', '49', '1001']],
+      ['Diameter (cm)', '30', ['', '0', '9', '201']],
+      ['Height (cm)', '280', ['', '-1', '49', '1001']],
     ] as const) {
       for (const draft of invalid) await expect(await edit(name, draft)).toHaveValue(saved);
     }

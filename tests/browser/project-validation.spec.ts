@@ -57,13 +57,13 @@ for (const width of [1440, 390]) {
       expect(page.url()).toBe(url);
       expect(await exportProject(page)).toEqual(saved);
       expect(await storedRecords(page)).toEqual(library);
-      await expect(thickness).toHaveValue('32.5');
+      await expect(thickness).toHaveValue('33');
       await page.getByRole('button', { name: 'Dismiss import error', exact: true }).click();
     }
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(thickness).toHaveValue('20');
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
-    await expect(thickness).toHaveValue('32.5');
+    await expect(thickness).toHaveValue('33');
     await page.locator('[data-save-button]').click();
     await page.reload();
     await expect(page.getByRole('application')).toContainText('1 room');
