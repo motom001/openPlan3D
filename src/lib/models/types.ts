@@ -297,9 +297,11 @@ export interface CustomEntourageDef {
 /** What a service line carries (#83). */
 export type ServiceLineKind = 'electrical' | 'water' | 'heating' | 'gas' | 'air' | 'ventilation' | 'conduit' | 'network' | 'phone' | 'other';
 /** Where it runs: in a wall, under the floor, in the ceiling, in the ground outside, or on the surface. */
-export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface';
+/** `eave`: along the eave of a roof, on top of the walls, as a gutter does (#343). */
+export type ServiceLineRun = 'wall' | 'floor' | 'ceiling' | 'ground' | 'surface' | 'eave';
 /** What a water line carries (#340): drinking water cold or hot, or waste water. */
-export type ServiceLineMedium = 'cold' | 'hot' | 'waste';
+/** `rain`: rainwater, in gutters, downpipe connections and pipes to a cistern (#343). */
+export type ServiceLineMedium = 'cold' | 'hot' | 'waste' | 'rain';
 
 /** A pipe, cable or conduit drawn from point to point, on a layer of its kind. */
 export interface ServiceLine {
@@ -330,6 +332,10 @@ export interface ServiceLine {
   connection?: string;
   /** Suggested by the editor and not yet confirmed (#240): a first guess, drawn lighter. */
   suggested?: boolean;
+  /** The end the water runs to (#343), shown as an arrow: a gutter's or a drain's fall. */
+  fall?: 'start' | 'end';
+  /** Rainwater gutters only (#343): half-round or box section; the nominal size is `diameter`. */
+  profile?: 'halfRound' | 'box';
 }
 
 /**

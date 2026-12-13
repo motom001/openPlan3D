@@ -14,6 +14,7 @@
   import RoomTemplates from './build/RoomTemplates.svelte';
   import SiteTools from './build/SiteTools.svelte';
   import ServiceLineChoices from './build/ServiceLineChoices.svelte';
+  import RainwaterTools from './build/RainwaterTools.svelte';
   import { outdoorDrawing } from '$lib/stores/outdoorAreas';
   import { activeFloor } from '$lib/stores/project';
   import { onSite } from '$lib/utils/buildings';
@@ -336,6 +337,7 @@
         <ToolButton label={$t('buildTools.measure')} help={$t('buildTools.measureHelp')} active={currentTool === 'measure'} onclick={() => setTool('measure')}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l2-7 4 14 2-7h7"/></svg>{/snippet}
         </ToolButton>
+        <RainwaterTools onchoose={() => outdoorDrawing.set(null)} />
         <h3 class="text-xs font-semibold text-gray-400 uppercase mb-2 mt-3">{$t('buildTools.import')}</h3>
         <ToolButton label={$t('buildTools.image')} help={$t('buildTools.imageHelp')} onclick={onImportImage}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>{/snippet}

@@ -4,15 +4,16 @@
  * Pure helpers for the plan; the 3D view builds its tubes in serviceLines3d.ts.
  */
 import type { Point, ServiceLine, ServiceLineKind, ServiceLineMedium, ServiceLineRun } from '$lib/models/types';
+import { drawFallArrow } from './rainwater';
 
 export const SERVICE_LINE_KINDS: readonly ServiceLineKind[] = ['electrical', 'water', 'heating', 'gas', 'air', 'ventilation', 'conduit', 'network', 'phone', 'other'];
-export const SERVICE_LINE_RUNS: readonly ServiceLineRun[] = ['wall', 'floor', 'ceiling', 'ground', 'surface'];
-export const SERVICE_LINE_MEDIA: readonly ServiceLineMedium[] = ['cold', 'hot', 'waste'];
+export const SERVICE_LINE_RUNS: readonly ServiceLineRun[] = ['wall', 'floor', 'ceiling', 'ground', 'surface', 'eave'];
+export const SERVICE_LINE_MEDIA: readonly ServiceLineMedium[] = ['cold', 'hot', 'waste', 'rain'];
 
-/** Water lines by what they carry (#340): blue cold, rose hot, brown waste water. */
-export const SERVICE_LINE_MEDIUM_COLORS: Readonly<Record<ServiceLineMedium, string>> = { cold: '#2563eb', hot: '#e11d48', waste: '#92400e' };
-/** Waste water pipes are wider: DN 50 outside about 5 cm. */
-const MEDIUM_DIAMETERS: Readonly<Record<ServiceLineMedium, number>> = { cold: 2, hot: 2, waste: 5 };
+/** Water lines by what they carry (#340): blue cold, rose hot, brown waste water, teal rainwater (#343). */
+export const SERVICE_LINE_MEDIUM_COLORS: Readonly<Record<ServiceLineMedium, string>> = { cold: '#2563eb', hot: '#e11d48', waste: '#92400e', rain: '#0d9488' };
+/** Waste water pipes are wider: DN 50 outside about 5 cm; a rain gutter is 12.5 cm (nominal size 125). */
+const MEDIUM_DIAMETERS: Readonly<Record<ServiceLineMedium, number>> = { cold: 2, hot: 2, waste: 5, rain: 12.5 };
 
 /** The usual colour of each kind on installation drawings. */
 export const SERVICE_LINE_COLORS: Readonly<Record<ServiceLineKind, string>> = {
@@ -40,6 +41,8 @@ export function defaultServiceLineHeight(run: ServiceLineRun, storeyHeight = 280
     case 'ceiling': return Math.max(0, storeyHeight - 5);
     case 'ground': return -60;
     case 'surface': return 230;
+    // A gutter hangs at the top of the walls, where the roof starts (#343).
+    case 'eave': return storeyHeight;
     default: return 30;
   }
 }
@@ -144,6 +147,7 @@ export function drawServiceLines(view: PlanView, lines: readonly ServiceLine[] |
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
+    drawFallArrow(ctx, pts, line.fall, color); // the end the water runs to (#343)
     const junctions = new Set(line.junctions ?? []);
     const breaks = new Set(line.breaks ?? []);
     pts.forEach((p, i) => {
@@ -206,7 +210,7 @@ export interface ServiceLineChoice { id: string; kind: ServiceLineKind; medium?:
 const choice = (kind: ServiceLineKind, medium?: ServiceLineMedium): ServiceLineChoice => ({ id: medium ? `${kind}-${medium}` : kind, kind, medium });
 export const SERVICE_LINE_CHOICES: readonly ServiceLineChoice[] = [
   choice('electrical'), choice('network'), choice('water', 'cold'), choice('water', 'hot'), choice('water', 'waste'),
-  choice('heating'), choice('gas'), choice('conduit'),
+  choice('heating'), choice('gas'), choice('conduit'), choice('water', 'rain'),
 ];
 export const MORE_SERVICE_LINE_CHOICES: readonly ServiceLineChoice[] = [choice('water'), choice('ventilation'), choice('air'), choice('phone'), choice('other')];
 export const ALL_SERVICE_LINE_CHOICES = [...SERVICE_LINE_CHOICES, ...MORE_SERVICE_LINE_CHOICES];

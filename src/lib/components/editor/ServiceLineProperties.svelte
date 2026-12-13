@@ -10,6 +10,8 @@
   import { ALL_SERVICE_LINE_CHOICES, SERVICE_LINE_RUNS, defaultServiceLineHeight, serviceLineChoice, serviceLineChoiceId, serviceLineChoiceKey, serviceLineColor, serviceLineLength, toggleMark } from '$lib/utils/serviceLines';
   import ServiceLineConnection from './ServiceLineConnection.svelte';
   import ServiceLineRoute from './ServiceLineRoute.svelte';
+  import RainLineFields from './RainLineFields.svelte';
+  import { isRainLine } from '$lib/utils/rainwater';
   import { lineFaceRooms } from '$lib/utils/wallFaces';
 
   let { line, floor, units, at, onremove }: {
@@ -75,6 +77,7 @@
     <input type="text" class="flex-1 min-w-0 border border-gray-200 rounded px-1 py-0.5" value={line.content ?? ''} placeholder={$t('serviceLines.contentPlaceholder')}
       onchange={(ev) => updateServiceLine(line.id, { content: (ev.currentTarget as HTMLInputElement).value.trim() })} />
   </label>
+  {#if isRainLine(line)}<RainLineFields {line} {floor} />{/if}
   <ServiceLineConnection {line} />
   {#if floor}<ServiceLineRoute {line} {floor} />{/if}
   <div class="text-gray-500">{$t('serviceLines.length')}: {formatLength(serviceLineLength(line.points), units)}</div>
