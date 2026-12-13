@@ -41,6 +41,25 @@ export interface Insulation {
   thickness?: number;
 }
 
+/** What a layer in a floor's build-up is made of (#354), from the floor finish down to the ceiling below. */
+export const BUILD_UP_MATERIALS = [
+  'finish', 'cement_screed', 'heating_screed', 'anhydrite_screed', 'dry_screed', 'separating_layer',
+  'impact_sound', 'eps', 'xps', 'mineral_wool', 'wood_fibre', 'pur', 'cellulose',
+  'concrete', 'timber_joists', 'boards', 'plaster', 'gypsum_board', 'blinding',
+  'damp_proofing', 'vapour_barrier', 'levelling_fill', 'pugging', 'battens',
+] as const;
+export type BuildUpMaterial = (typeof BUILD_UP_MATERIALS)[number];
+
+/**
+ * One layer between a floor's surface and the ceiling of the room below (#354): what it is made of, how
+ * thick it is (cm) and whether it belongs to the floor build-up of this floor or to the ceiling under it.
+ */
+export interface BuildUpLayer {
+  material: BuildUpMaterial;
+  thickness: number;
+  part: 'floor' | 'ceiling';
+}
+
 export interface Wall {
   details?: ItemDetails;
   id: string;
@@ -371,6 +390,11 @@ export interface Floor {
   floorInsulation?: Insulation;
   /** Insulation of this floor's ceiling (towards the floor above or the roof), for the whole floor. */
   ceilingInsulation?: Insulation;
+  /**
+   * The layers from this floor's surface down to the ceiling of the room below, top first (#354). When set,
+   * they give `slabThickness` (their sum), `slabMaterial` and `floorInsulation`.
+   */
+  buildUp?: BuildUpLayer[];
   /** Room height in cm: every wall without its own height follows it; defaults to 280 (#27). */
   wallHeight?: number;
   walls: Wall[];
