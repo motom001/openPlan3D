@@ -75,7 +75,12 @@ test('a new plan, its floors and its rooms are named in German, and stay so in E
 
   // A room drawn on the ground floor is "Raum 1" until it is named.
   await floors.selectOption({ label: 'Erdgeschoss' });
-  await page.getByRole('button', { name: /Rechteck$/ }).click();
+  // Four walls drawn as a closed loop make a room (Build has no room templates any more).
+  const plan = await page.locator('canvas[aria-describedby="plan-keyboard-help"]').boundingBox();
+  const cx = plan!.x + plan!.width / 2, cy = plan!.y + plan!.height / 2;
+  await page.locator('[data-save-button]').press('w');
+  for (const [dx, dy] of [[-150, -100], [150, -100], [150, 100], [-150, 100], [-150, -100]]) await page.mouse.click(cx + dx, cy + dy);
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
   await expect.poll(() => roomLabels(page)).toEqual(['Raum 1']);
   await settled(page);
   const label = await page.evaluate(() => (window as any).__roomLabels[0]);
