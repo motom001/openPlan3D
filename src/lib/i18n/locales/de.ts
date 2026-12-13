@@ -2462,5 +2462,9 @@ export const de = {
   "buildTools.door": "Tür",
   "buildTools.doorHelp": "Auf eine Wand klicken; die Art danach in den Eigenschaften wählen",
   "buildTools.window": "Fenster",
-  "buildTools.windowHelp": "Auf eine Wand klicken; die Art danach in den Eigenschaften wählen"
+  "buildTools.windowHelp": "Auf eine Wand klicken; die Art danach in den Eigenschaften wählen",
+  "roomProperties.livingArea": "Wohnfläche (Dachschrägen)",
+  "roomProperties.livingAreaHelp": "{full} ab 2 m voll, {half} zwischen 1 und 2 m zur Hälfte, {none} unter 1 m nicht gezählt",
+  "roof.eaveHeight": "Kniestock (cm)",
+  "roof.eaveHeightHint": "Höhe vom Fußboden bis zum Dachansatz an der Außenwand. Leer: Oberkante der Wände. Niedriger als die Raumhöhe ergibt Dachschrägen.",
 } as const;

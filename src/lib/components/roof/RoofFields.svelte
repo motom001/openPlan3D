@@ -7,7 +7,7 @@
   import { t } from '$lib/i18n';
   import type { Floor } from '$lib/models/types';
   import { setRoof } from '$lib/stores/roofs';
-  import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, roofFootprint, type Roof, type RoofShape } from '$lib/utils/roof';
+  import { MAX_PITCH, newRoof, ROOF_DEFAULTS, ROOF_SHAPES, roofBaseHeight, roofFootprint, type Roof, type RoofShape } from '$lib/utils/roof';
   import { eaveSides, type GutterSide } from '$lib/utils/gutters';
   import RoofPitchField from './RoofPitchField.svelte';
   import RoofOverhangFields from './RoofOverhangFields.svelte';
@@ -59,6 +59,11 @@
   {#if roof.shape !== 'flat' && roof.shape !== 'pyramid'}
     <RoofRidgeField {roof} {box} onchange={(ridge) => change({ ridge })} />
   {/if}
+  <!-- Knee wall (#348): where the roof rests on the outer walls; lower than the room height gives sloped ceilings. -->
+  <label class="col-span-2"><span class={label}>{$t('roof.eaveHeight')}</span>
+    <input class={field} type="number" min="0" max="1000" step="5" value={roof.eaveHeight ?? ''} placeholder={String(Math.round(roofBaseHeight({ ...floor, roof: { ...roof, eaveHeight: undefined } })))} data-roof-eave-height
+      onchange={(e) => { const raw = e.currentTarget.value.trim(), n = Number(raw); change({ eaveHeight: raw === '' || !Number.isFinite(n) ? undefined : Math.min(1000, Math.max(0, n)) }); }} />
+    <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">{$t('roof.eaveHeightHint')}</span></label>
   <label><span class={label}>{$t('roof.color')}</span>
     <input class="h-8 w-full rounded border border-gray-300" type="color" value={roof.color ?? ROOF_DEFAULTS.color} onchange={(e) => change({ color: e.currentTarget.value })} /></label>
   {#if eaves.length}

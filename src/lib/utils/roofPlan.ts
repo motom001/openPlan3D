@@ -7,6 +7,7 @@ import { roofFootprint, roofOuterBox, type Roof } from './roof';
 import { roofTriangles } from './roofGeometry';
 import { drawPartRoofs } from './partRoofPlan';
 import { selectedRoof } from '$lib/stores/roofs';
+import { drawSlopeLines } from './slopedCeilingsPlan';
 
 /**
  * Roofs on the plan (#230), seen from above as on a site plan: the eaves outline dashed (the roof
@@ -77,6 +78,8 @@ export function drawRoofOutlines(cs: CanvasState): void {
   for (const floor of roofsOnPlan(project)) {
     const box = roofFootprint(floor);
     if (!box) continue;
+    // The floor being edited shows its sloped ceilings under the roof (#348).
+    if (floor.id === project?.activeFloorId) drawSlopeLines(cs, floor);
     const { outline, lines } = roofPlanLines(floor.roof, box);
     const { ctx } = cs;
     ctx.save();
