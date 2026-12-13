@@ -40,7 +40,7 @@
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
   import VersionHistoryPanel from './VersionHistoryPanel.svelte';
   import LookEditSwitch from '../shared/LookEditSwitch.svelte';
-  import FloorsDialog from './FloorsDialog.svelte';
+  import FloorsDialog from './FloorsDialog.svelte'; import RoomPlanImport from './RoomPlanImport.svelte';
   import PlanBreadcrumb from './PlanBreadcrumb.svelte'; import TopicMenu from './TopicMenu.svelte'; import RadioChoice from './RadioChoice.svelte';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
   import { areaSummaryOpen, elementsOpen, helpOpen } from '$lib/stores/panelState';
@@ -380,9 +380,7 @@
 
   function onImportJSON() {
     importError = null;
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,.zip';
+    const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,.zip';
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
@@ -590,6 +588,7 @@
           {$t('versions.title')}
         </button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('loadMenu.versionsHelp')}</p>
+        <RoomPlanImport item onopen={() => exportOpen = false} />
         <!-- Opening another plan belongs to the host app when embedded. -->
         {#if !embedded}
         <div class="h-px bg-gray-100 my-1"></div>
@@ -690,7 +689,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="12" height="8" rx="1.5"/><path d="M15 12h6"/><path d="M19 10l2 2-2 2"/></svg>
       {/if}
       {#if $laserMeter.status === 'connected' && laserReadingText}
-        <span class="text-[11px] font-medium tabular-nums max-md:hidden">{laserReadingText}</span>
+        <span class="text-xs font-medium tabular-nums max-md:hidden">{laserReadingText}</span>
       {/if}
     </button>
   {/if}
@@ -743,7 +742,7 @@
         {#if floors.length > 1 || mode === '2d'}
           <!-- Phones only: from md up the floor menu sits top left (#189). -->
           <div class="md:hidden">
-          <div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.floors')}</div>
+          <div class="px-3 pt-1.5 pb-1 text-xs font-bold uppercase tracking-wider text-gray-400">{$t('floorControls.floors')}</div>
           {#each floors as fl}
             <button class="w-full px-3 py-2 text-sm hover:bg-gray-100 text-left flex items-center gap-2 {fl.id === activeFloorId ? 'text-blue-600 font-semibold' : 'text-gray-700'}" onclick={() => { setActiveFloor(fl.id); moreOpen = false; }}>
               {fl.name}{fl.id === activeFloorId ? ' ✓' : ''}
@@ -775,7 +774,7 @@
           </div>
         {/if}
         {#if mode === '2d'}
-          <div class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">{$t('toolbarView.view')}</div>
+          <div class="px-3 pt-1.5 pb-1 text-xs font-bold uppercase tracking-wider text-gray-400">{$t('toolbarView.view')}</div>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.min(10, z * 1.25))}>{$t('toolbarView.zoomIn')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.update(z => Math.max($canvasMinimumZoom, z / 1.25))}>{$t('toolbarView.zoomOut')}</button>
           <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={() => canvasZoom.set(1)}>{$t('toolbarView.resetZoom')} ({$canvasZoom < 0.01 ? ($canvasZoom * 100).toPrecision(2) : Math.round($canvasZoom * 100)}%)</button>
@@ -859,6 +858,7 @@
 {#if packageError}<ImportError title={$t('projectToolbar.packageError')} message={packageError} onDismiss={() => packageError = null} />{/if}
 {#if packageOpen}<ProjectPackageDialog onclose={() => packageOpen = false} onimported={openImportedPackage} />{/if}
 {#if restoreFile}<LibraryRestoreDialog file={restoreFile} onclose={() => restoreFile = null} onrestored={async () => {}} />{/if}
+<RoomPlanImport />
 {#if assistantShareProject}<AssistantShareDialog project={assistantShareProject} onclose={() => assistantShareProject = null} />{/if}
 
 <ExportNotice />

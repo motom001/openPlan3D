@@ -22,13 +22,13 @@ for (const method of ['drop', 'click']) for (const kind of ['door', 'window']) t
   await page.getByRole('button', { name: 'Zoom em 100%', exact: true }).click();
   const canvas = page.getByLabel(/^(?:Floor plan editor canvas|Área de edição da planta baixa)$/, { exact: true });
   const bounds = (await canvas.boundingBox())!;
-  const card = page.getByRole('button', { name: kind === 'door' ? 'Simples 90cm de abrir' : 'Fixa 100×100cm', exact: true });
+  const card = page.locator(kind === 'door' ? '[data-door-tool]' : '[data-window-tool]');
   const position = { x: bounds.width / 2, y: bounds.height / 2 + 150 };
   if (method === 'drop') await card.dragTo(canvas, { targetPosition: position });
   else { await card.click(); await canvas.click({ position }); await canvas.press('Escape'); }
   const placed = await exported(), key = kind === 'door' ? 'doors' : 'windows';
   expect(placed[0][key]).toHaveLength(1);
-  expect(placed[0][key][0]).toMatchObject({ wallId: floor.walls[0].id, type: kind === 'door' ? 'single' : 'fixed' });
+  expect(placed[0][key][0]).toMatchObject({ wallId: floor.walls[0].id, type: kind === 'door' ? 'single' : 'standard' });
   expect(placed[0][key][0].position).toBeCloseTo(.5, 1);
   expect(placed[0].walls).toEqual(before[0].walls);
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();

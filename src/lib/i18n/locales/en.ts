@@ -2458,5 +2458,9 @@ export const en = {
   "buildTools.downpipe": "Downpipe",
   "buildTools.downpipeHelp": "Place at the low end of a gutter",
   "buildTools.rainBarrel": "Rain barrel",
-  "buildTools.rainBarrelHelp": "A downpipe can empty into it"
+  "buildTools.rainBarrelHelp": "A downpipe can empty into it",
+  "buildTools.door": "Door",
+  "buildTools.doorHelp": "Click on a wall; choose the kind in its properties",
+  "buildTools.window": "Window",
+  "buildTools.windowHelp": "Click on a wall; choose the kind in its properties"
 } as const;

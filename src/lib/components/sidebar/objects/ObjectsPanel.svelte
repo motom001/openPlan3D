@@ -219,7 +219,7 @@
   };
 
   const sectionTitle = 'text-xs font-semibold text-gray-400 uppercase';
-  const chip = (on: boolean) => `px-2 py-1 rounded-full border text-[11px] font-medium leading-none ${on
+  const chip = (on: boolean) => `px-2 py-1 rounded-full border text-xs font-medium leading-none ${on
     ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-100'}`;
 </script>
 
@@ -271,7 +271,7 @@
   <section aria-labelledby="objects-own" class="space-y-1.5">
     <div class="flex items-baseline justify-between gap-2">
       <h3 id="objects-own" class={sectionTitle}>{$t('objectBrowse.moreModels')}</h3>
-      <span class="text-[10px] text-gray-400">{objects.length}</span>
+      <span class="text-xs text-gray-400">{objects.length}</span>
     </div>
     <div class="grid grid-cols-2 gap-2">
       {#each objects as object (object.key)}{@render ownCard(object, false, '')}{/each}
@@ -310,7 +310,7 @@
           <button
             type="button" role="tab" id="objects-view-{view.id}" aria-controls="objects-browse"
             aria-selected={session.view === view.id} tabindex={session.view === view.id ? 0 : -1}
-            class="flex-auto px-1 py-1.5 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap {session.view === view.id ? 'bg-white text-slate-800 shadow-sm' : 'text-gray-600 hover:text-gray-800'}"
+            class="flex-auto px-1 py-1.5 rounded-md text-xs font-semibold leading-none whitespace-nowrap {session.view === view.id ? 'bg-white text-slate-800 shadow-sm' : 'text-gray-600 hover:text-gray-800'}"
             onclick={() => session.view = view.id}
             onkeydown={(e) => onViewKeydown(e, index)}
           >{$t(view.label)}</button>
@@ -323,7 +323,7 @@
     <div role="region" aria-label={$t('objectBrowse.results')} class="space-y-3">
       <div>
         <div role="status" class="text-xs text-gray-500 px-1">{$t(results.count === 1 ? 'objectControls.result' : 'objectControls.results', { count: results.count, query })}</div>
-        {#if results.count}<p id="objects-search-keys" class="max-md:hidden text-[10px] text-gray-400 px-1">{$t('objectControls.keys')}</p>{/if}
+        {#if results.count}<p id="objects-search-keys" class="max-md:hidden text-xs text-gray-400 px-1">{$t('objectControls.keys')}</p>{/if}
       </div>
       {#if !results.count}
         <div class="rounded-lg border border-dashed border-gray-300 px-3 py-4 text-center space-y-2">
@@ -380,7 +380,7 @@
           <section aria-labelledby="objects-heading-{entry.id}">
             <div class="flex items-baseline justify-between gap-2 mb-1.5">
               <h3 id="objects-heading-{entry.id}" class={sectionTitle}>{$t(entry.label)}</h3>
-              <span class="text-[10px] text-gray-400">{items.length + symbols.length + (symbols.length ? customSymbols.length : 0)}</span>
+              <span class="text-xs text-gray-400">{items.length + symbols.length + (symbols.length ? customSymbols.length : 0)}</span>
             </div>
             {#if items.length}
               <div class="grid grid-cols-2 gap-2">
@@ -393,7 +393,7 @@
                 {@const defs = symbols.filter(def => def.category === cat.key)}
                 {#if defs.length}
                   <div class="mb-2">
-                    <h4 class="text-[10px] font-medium text-gray-500">{cat.icon} {$t(`entourageLabels.${cat.key}`)}</h4>
+                    <h4 class="text-xs font-medium text-gray-500">{cat.icon} {$t(`entourageLabels.${cat.key}`)}</h4>
                     <div class="grid grid-cols-3 gap-1.5 mt-1">
                       {#each defs as def (def.id)}{@render symbol(def)}{/each}
                     </div>
@@ -402,7 +402,7 @@
               {/each}
               {#if customSymbols.length}
                 <div class="mb-2">
-                  <h4 class="text-[10px] font-medium text-gray-500">🖼️ {$t('entourageLabels.custom')}</h4>
+                  <h4 class="text-xs font-medium text-gray-500">🖼️ {$t('entourageLabels.custom')}</h4>
                   <div class="grid grid-cols-3 gap-1.5 mt-1">
                     {#each customSymbols as def (def.id)}{@render ownSymbol(def)}{/each}
                   </div>
@@ -463,7 +463,7 @@
         <div class="flex items-center gap-2">
           <span class="text-sm font-semibold text-gray-800">{furnitureName(item.id, $locale)}</span>
           <span
-            class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold text-white"
+            class="px-1.5 py-0.5 rounded-full text-xs font-semibold text-white"
             style="background-color: {categoryColors[item.category] ?? '#6b7280'}"
           >{catalogCategoryLabels[item.category] ? $t(catalogCategoryLabels[item.category]) : item.category}</span>
         </div>

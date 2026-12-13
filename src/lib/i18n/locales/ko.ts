@@ -2458,5 +2458,9 @@ export const ko = {
   "buildTools.downpipe": "선홈통",
   "buildTools.downpipeHelp": "홈통의 낮은 끝에 놓기",
   "buildTools.rainBarrel": "빗물통",
-  "buildTools.rainBarrelHelp": "선홈통이 여기로 배수할 수 있음"
+  "buildTools.rainBarrelHelp": "선홈통이 여기로 배수할 수 있음",
+  "buildTools.door": "문",
+  "buildTools.doorHelp": "벽을 클릭하고 종류는 속성에서 선택",
+  "buildTools.window": "창",
+  "buildTools.windowHelp": "벽을 클릭하고 종류는 속성에서 선택"
 } as const;

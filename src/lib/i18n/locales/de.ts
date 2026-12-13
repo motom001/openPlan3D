@@ -2458,5 +2458,9 @@ export const de = {
   "buildTools.downpipe": "Fallrohr",
   "buildTools.downpipeHelp": "Am tiefen Ende einer Rinne setzen",
   "buildTools.rainBarrel": "Regentonne",
-  "buildTools.rainBarrelHelp": "Ein Fallrohr kann hinein entwässern"
+  "buildTools.rainBarrelHelp": "Ein Fallrohr kann hinein entwässern",
+  "buildTools.door": "Tür",
+  "buildTools.doorHelp": "Auf eine Wand klicken; die Art danach in den Eigenschaften wählen",
+  "buildTools.window": "Fenster",
+  "buildTools.windowHelp": "Auf eine Wand klicken; die Art danach in den Eigenschaften wählen"
 } as const;

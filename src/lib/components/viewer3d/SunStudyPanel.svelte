@@ -28,7 +28,7 @@
     type="button"
     onclick={toggle}
     aria-pressed={$sunStudy.on}
-    class="w-full px-2 py-1 rounded text-[11px] text-left transition-colors {$sunStudy.on ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white/80'}"
+    class="w-full px-2 py-1 rounded text-xs text-left transition-colors {$sunStudy.on ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white/80'}"
   >☀ {$t('sunStudy.toggle')}</button>
 
   {#if $sunStudy.on}
@@ -40,7 +40,7 @@
     <div class="flex gap-1" role="group" aria-label={$t('sunStudy.seasons')}>
       {#each [['03-20', 'sunStudy.spring'], ['06-21', 'sunStudy.summer'], ['12-21', 'sunStudy.winter']] as [day, key] (key)}
         <button type="button" onclick={() => jump(`${year}-${day}`)} aria-pressed={$sunStudy.date === `${year}-${day}`}
-          class="flex-1 px-1 py-0.5 rounded text-[10px] {$sunStudy.date === `${year}-${day}` ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white/80'}">{$t(key as 'sunStudy.spring')}</button>
+          class="flex-1 px-1 py-0.5 rounded text-xs {$sunStudy.date === `${year}-${day}` ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white/80'}">{$t(key as 'sunStudy.spring')}</button>
       {/each}
     </div>
     <label class="block space-y-0.5">
@@ -53,7 +53,7 @@
         class="w-full h-1 accent-amber-400" />
     </label>
     <button type="button" onclick={() => sunStudy.update(s => ({ ...s, ...today() }))}
-      class="px-2 py-0.5 rounded text-[10px] bg-white/10 hover:bg-white/20 text-white/80">{$t('sunStudy.now')}</button>
+      class="px-2 py-0.5 rounded text-xs bg-white/10 hover:bg-white/20 text-white/80">{$t('sunStudy.now')}</button>
     <p class="text-white/70" aria-live="polite">
       {sun.elevation > 0
         ? $t('sunStudy.sunAt', { height: String(Math.round(sun.elevation)), direction: String(Math.round(sun.azimuth)) })

@@ -2458,5 +2458,9 @@ export const zh = {
   "buildTools.downpipe": "落水管",
   "buildTools.downpipeHelp": "放在檐沟低端",
   "buildTools.rainBarrel": "雨水桶",
-  "buildTools.rainBarrelHelp": "落水管可排入其中"
+  "buildTools.rainBarrelHelp": "落水管可排入其中",
+  "buildTools.door": "门",
+  "buildTools.doorHelp": "点击墙体,类型在属性中选择",
+  "buildTools.window": "窗",
+  "buildTools.windowHelp": "点击墙体,类型在属性中选择"
 } as const;

@@ -2458,5 +2458,9 @@ export const es = {
   "buildTools.downpipe": "Bajante",
   "buildTools.downpipeHelp": "Colóquela en el extremo bajo de un canalón",
   "buildTools.rainBarrel": "Barril de lluvia",
-  "buildTools.rainBarrelHelp": "Una bajante puede vaciarse en él"
+  "buildTools.rainBarrelHelp": "Una bajante puede vaciarse en él",
+  "buildTools.door": "Puerta",
+  "buildTools.doorHelp": "Haga clic en un muro; elija el tipo en sus propiedades",
+  "buildTools.window": "Ventana",
+  "buildTools.windowHelp": "Haga clic en un muro; elija el tipo en sus propiedades"
 } as const;

@@ -8,7 +8,8 @@ type Point = { x: number; y: number };
 
 async function addScanToPlan(page: Page) {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: /Import RoomPlan iOS LiDAR scan/ }).click();
+  // The scan import sits in the File menu (it left Build).
+  await page.getByRole('button', { name: 'File', exact: true }).click(); await page.locator('[data-roomplan-import]').click();
   await (await chooser).setFiles(fixturePath);
   const dialog = page.getByRole('dialog', { name: 'Import RoomPlan', exact: true });
   await dialog.getByRole('radio', { name: /Add to this plan/ }).check();

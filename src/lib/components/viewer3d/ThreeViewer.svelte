@@ -1435,7 +1435,7 @@
         data-testid="view-start"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
-        <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.start')}</span>
+        <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.start')}</span>
       </button>
     {/if}
     <!-- Multi-Floor Stacking Toggle -->
@@ -1450,7 +1450,7 @@
         <rect x="4" y="8" width="16" height="4" rx="1" opacity="0.6"/>
         <rect x="4" y="2" width="16" height="4" rx="1" opacity="0.3"/>
       </svg>
-      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.floors')}</span>
+      <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.floors')}</span>
     </button>
 
     <!-- Top-Down View Button -->
@@ -1467,7 +1467,7 @@
         <line x1="2" y1="12" x2="6" y2="12"/>
         <line x1="18" y1="12" x2="22" y2="12"/>
       </svg>
-      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.top')}</span>
+      <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.top')}</span>
     </button>
 
     <!-- Wall Transparency Toggle -->
@@ -1482,7 +1482,7 @@
         <line x1="3" y1="12" x2="21" y2="12"/>
         <line x1="12" y1="3" x2="12" y2="21"/>
       </svg>
-      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.seeThrough')}</span>
+      <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.seeThrough')}</span>
     </button>
 
     {#if !embedView}
@@ -1508,7 +1508,7 @@
         <path d="M23 7l-7 5 7 5V7z"/>
         <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
       </svg>
-      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.camera')}</span>
+      <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.camera')}</span>
     </button>
 
     <!-- 3D Screenshot Button -->
@@ -1522,7 +1522,7 @@
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
         <circle cx="12" cy="13" r="4"/>
       </svg>
-      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.photo')}</span>
+      <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.photo')}</span>
     </button>
 
     <!-- Walkthrough Mode Toggle Button -->
@@ -1548,7 +1548,7 @@
         <path d="M10 14l2-2 1 2"/>
       </svg>
     {/if}
-      <span class="text-[10px] leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.walk')}</span>
+      <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.walk')}</span>
     </button>
     {/if}
   </div><!-- end 3D toolbar row -->
@@ -1585,12 +1585,12 @@
         onpointerup={() => { previewDragStart = null; }}
       >
         <canvas use:attachCameraPreview aria-label={$t('viewerCamera.preview')} width="384" height="216" class="w-full pointer-events-none"></canvas>
-        <div class="absolute bottom-1 left-1 text-[10px] text-white/50 pointer-events-none">{$t('viewerCamera.look')}</div>
+        <div class="absolute bottom-1 left-1 text-xs text-white/50 pointer-events-none">{$t('viewerCamera.look')}</div>
       </div>
 
       <!-- Movement arrows -->
       <div class="flex items-center justify-center gap-1 py-1.5 border-b border-gray-800">
-        <span class="text-[10px] text-gray-500 mr-2">{$t('viewerCamera.move')}</span>
+        <span class="text-xs text-gray-500 mr-2">{$t('viewerCamera.move')}</span>
         <button class="w-7 h-7 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded text-xs flex items-center justify-center" onclick={() => moveCameraRelative(0, -10)} title={$t('viewerCamera.left')} aria-label={$t('viewerCamera.left')}>←</button>
         <div class="flex flex-col gap-0.5">
           <button class="w-7 h-7 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded text-xs flex items-center justify-center" onclick={() => moveCameraRelative(10, 0)} title={$t('viewerCamera.forward')} aria-label={$t('viewerCamera.forward')}>↑</button>
@@ -1655,7 +1655,7 @@
 
           {#if aiProvider === 'gemini'}
             <label class="block">
-              <span class="text-[10px] text-gray-400 block mb-1">{$t('viewerAI.model')}</span>
+              <span class="text-xs text-gray-400 block mb-1">{$t('viewerAI.model')}</span>
               <select bind:value={aiModel} disabled={aiRendering} class="w-full bg-gray-800 text-gray-200 text-xs rounded px-1.5 py-1.5 border border-gray-700">
                 {#each AI_MODELS as m}<option value={m.id}>{m.name} — {$t(m.desc)}</option>{/each}
               </select>
@@ -1670,19 +1670,19 @@
 
           <div class="grid grid-cols-3 gap-2">
             <label class="block">
-              <span class="text-[10px] text-gray-400 block mb-1">{$t('viewerAI.style')}</span>
+              <span class="text-xs text-gray-400 block mb-1">{$t('viewerAI.style')}</span>
               <select bind:value={aiRenderStyle} class="w-full bg-gray-800 text-gray-200 text-xs rounded px-1.5 py-1 border border-gray-700">
                 {#each STYLE_OPTIONS as opt}<option value={opt}>{aiRenderLabels[opt] ? $t(aiRenderLabels[opt]) : opt}</option>{/each}
               </select>
             </label>
             <label class="block">
-              <span class="text-[10px] text-gray-400 block mb-1">{$t('viewerAI.lighting')}</span>
+              <span class="text-xs text-gray-400 block mb-1">{$t('viewerAI.lighting')}</span>
               <select bind:value={aiRenderLighting} class="w-full bg-gray-800 text-gray-200 text-xs rounded px-1.5 py-1 border border-gray-700">
                 {#each LIGHTING_OPTIONS as opt}<option value={opt}>{aiRenderLabels[opt] ? $t(aiRenderLabels[opt]) : opt}</option>{/each}
               </select>
             </label>
             <label class="block">
-              <span class="text-[10px] text-gray-400 block mb-1">{$t('viewerAI.mood')}</span>
+              <span class="text-xs text-gray-400 block mb-1">{$t('viewerAI.mood')}</span>
               <select bind:value={aiRenderMood} class="w-full bg-gray-800 text-gray-200 text-xs rounded px-1.5 py-1 border border-gray-700">
                 {#each MOOD_OPTIONS as opt}<option value={opt}>{aiRenderLabels[opt] ? $t(aiRenderLabels[opt]) : opt}</option>{/each}
               </select>
@@ -1690,12 +1690,12 @@
           </div>
 
           <label class="block">
-            <span class="text-[10px] text-gray-400 block mb-1">{$t('viewerAI.extra')}</span>
+            <span class="text-xs text-gray-400 block mb-1">{$t('viewerAI.extra')}</span>
             <input type="text" bind:value={aiRenderExtra} placeholder={$t('viewerAI.placeholder')}
               class="w-full bg-gray-800 text-gray-200 text-xs rounded px-2 py-1.5 border border-gray-700 placeholder:text-gray-600" />
           </label>
 
-          <details class="text-[10px] text-gray-500">
+          <details class="text-xs text-gray-500">
             <summary class="cursor-pointer hover:text-gray-400">{$t('viewerAI.prompt')}</summary>
             <p class="mt-1 p-2 bg-gray-800 rounded text-gray-400 leading-relaxed">{renderPrompt()}</p>
           </details>
@@ -1719,9 +1719,9 @@
           {#if aiRenderError}
             <div class="bg-red-900/30 border border-red-700 rounded-lg p-3 space-y-2">
               <div class="text-xs font-medium text-red-400">{$t('viewerAI.failed')}</div>
-              <pre class="text-[10px] text-red-300 whitespace-pre-wrap break-all max-h-32 overflow-y-auto select-all cursor-text font-mono bg-red-950/40 rounded p-2">{aiRenderMessage(aiRenderError, $locale)}</pre>
+              <pre class="text-xs text-red-300 whitespace-pre-wrap break-all max-h-32 overflow-y-auto select-all cursor-text font-mono bg-red-950/40 rounded p-2">{aiRenderMessage(aiRenderError, $locale)}</pre>
               <button
-                class="text-[10px] text-red-400 hover:text-red-300 underline"
+                class="text-xs text-red-400 hover:text-red-300 underline"
                 onclick={() => { navigator.clipboard.writeText(aiRenderError ?? ''); }}
               >{$t('viewerAI.copy')}</button>
             </div>
@@ -1837,7 +1837,7 @@
             <button
               onclick={() => { furniturePickerCategory = cat; }}
               aria-pressed={furniturePickerCategory === cat}
-              class="px-2 py-0.5 rounded text-[10px] transition-colors {furniturePickerCategory === cat ? 'bg-green-600 text-white' : 'bg-white/10 hover:bg-white/20 text-white/70'}"
+              class="px-2 py-0.5 rounded text-xs transition-colors {furniturePickerCategory === cat ? 'bg-green-600 text-white' : 'bg-white/10 hover:bg-white/20 text-white/70'}"
             >{catalogCategoryLabels[cat] ? $t(catalogCategoryLabels[cat]) : cat}</button>
           {/each}
         </div>
@@ -1850,7 +1850,7 @@
             >
               <span class="text-base">{item.icon}</span>
               <span>{furnitureName(item.id, $locale)}</span>
-              <span class="ml-auto text-[10px] text-white/40">{item.width}×{item.depth}</span>
+              <span class="ml-auto text-xs text-white/40">{item.width}×{item.depth}</span>
             </button>
           {/each}
         </div>
@@ -1887,13 +1887,13 @@
 
       <!-- Time of Day Presets -->
       <div class="space-y-1">
-        <span class="text-white/60 text-[10px] uppercase tracking-wide">{$t('viewerLighting.time')}</span>
+        <span class="text-white/60 text-xs uppercase tracking-wide">{$t('viewerLighting.time')}</span>
         <div class="flex gap-1">
           {#each (['morning', 'noon', 'evening', 'night'] as const) as preset}
             <button
               onclick={() => { sunStudy.update(s => ({ ...s, on: false })); applyTimePreset(preset); compassElevation = null; updateSunPosition(); }}
               aria-pressed={timeOfDay === preset}
-              class="flex-1 px-1.5 py-1 rounded text-[11px] transition-colors {timeOfDay === preset ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white/80'}"
+              class="flex-1 px-1.5 py-1 rounded text-xs transition-colors {timeOfDay === preset ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white/80'}"
             >
               {preset === 'morning' ? '🌅' : preset === 'noon' ? '☀️' : preset === 'evening' ? '🌇' : '🌙'}
               <span class="block capitalize">{$t(`viewerLighting.${preset}`)}</span>

@@ -8,7 +8,8 @@ const samplePath = resolve('test-roomplan.json');
 
 async function importSample(page: Page, target: string) {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: /Import RoomPlan iOS LiDAR scan/ }).click();
+  // The scan import sits in the File menu (it left Build).
+  await page.getByRole('button', { name: 'File', exact: true }).click(); await page.locator('[data-roomplan-import]').click();
   await (await chooser).setFiles(samplePath);
   const dialog = page.getByRole('dialog', { name: 'Import RoomPlan', exact: true });
   await dialog.getByRole('radio', { name: target }).check();

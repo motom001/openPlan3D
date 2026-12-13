@@ -107,7 +107,7 @@
           ></button>
         {/each}
       </div>
-      <span class="block text-[10px] text-gray-500">{slot.options.find(option => option.color === chosen)?.name ?? chosen}</span>
+      <span class="block text-xs text-gray-500">{slot.options.find(option => option.color === chosen)?.name ?? chosen}</span>
     </div>
   {/each}
 

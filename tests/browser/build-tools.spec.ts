@@ -13,26 +13,28 @@ async function exportJSON(page: Page) {
   return JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
 }
 
-test('the floor shows two tabs, room templates and a single column tool', async ({ page }) => {
+test('the floor shows two tabs and a slim tool list: one door, one window, one column, no room templates', async ({ page }) => {
   await page.goto('/editor');
   await expect(page.getByRole('button', { name: 'Build', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Objects', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rooms', exact: true })).toHaveCount(0);
-  await expect(page.locator('[data-room-templates]')).toBeVisible();
-  await expect(page.locator('[data-site-tools]')).toHaveCount(0);
-
-  const column = page.locator('[data-column-tool]');
-  await expect(column).toHaveCount(1);
-  await column.click();
-  await expect(column).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Escape');
-  await expect(column).toHaveAttribute('aria-pressed', 'false');
-
-  // The room templates fold away and stay folded after a reload.
-  await page.getByRole('button', { name: 'Room templates', exact: true }).click();
   await expect(page.locator('[data-room-templates]')).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator('[data-room-templates-toggle]')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: /^Draw a room/ })).toHaveCount(0);
+  await expect(page.locator('[data-site-tools]')).toHaveCount(0);
+  // The iPhone scan import left Build for the File menu; the image import stays.
+  await expect(page.getByRole('button', { name: /^Import RoomPlan/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.locator('[data-roomplan-import]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  for (const tool of ['[data-column-tool]', '[data-door-tool]', '[data-window-tool]']) {
+    const button = page.locator(tool);
+    await expect(button).toHaveCount(1);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+  }
 });
 
 test('the plot shows its own tools: boundary, areas, buildings and plants', async ({ page }) => {

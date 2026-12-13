@@ -17,7 +17,7 @@
     <span class="text-sm font-semibold text-slate-700 tabular-nums shrink-0">{$t('elevationView.wall', { index, count })}</span>
     <button class={button} onclick={() => oncycle(1)} disabled={count < 2} title={$t('elevationView.next')} aria-label={$t('elevationView.next')}>›</button>
     <span class="text-xs text-gray-400 ml-1 shrink-0">{size}</span>
-    <span class="flex-1 min-w-0 truncate text-right text-[11px] text-gray-400" title={$t('elevationView.help')}>{$t('elevationView.help')}</span>
+    <span class="flex-1 min-w-0 truncate text-right text-xs text-gray-400" title={$t('elevationView.help')}>{$t('elevationView.help')}</span>
   </div>
   <!-- Which face you look at and what is behind it, on its own row so it never gets cut off (#341). -->
   <div class="flex items-center gap-2 px-3 pb-2 min-w-0">

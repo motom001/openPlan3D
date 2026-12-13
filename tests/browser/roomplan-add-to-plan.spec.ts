@@ -7,7 +7,8 @@ const fixturePath = resolve('tests/fixtures/handoff-roomplan.json');
 
 async function addScanToPlan(page: Page) {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: /Import RoomPlan iOS LiDAR scan/ }).click();
+  // The scan import sits in the File menu (it left Build).
+  await page.getByRole('button', { name: 'File', exact: true }).click(); await page.locator('[data-roomplan-import]').click();
   await (await chooser).setFiles(fixturePath);
   const dialog = page.getByRole('dialog', { name: 'Import RoomPlan', exact: true });
   await dialog.getByRole('radio', { name: /Add to this plan/ }).check();
@@ -88,7 +89,8 @@ test('a single-storey scan goes onto the floor picked in the dialog; a multi-sto
   await expect(floorSwitcher.locator('option')).toHaveText(['Basement', 'Upstairs']);
 
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: /Import RoomPlan iOS LiDAR scan/ }).click();
+  // The scan import sits in the File menu (it left Build).
+  await page.getByRole('button', { name: 'File', exact: true }).click(); await page.locator('[data-roomplan-import]').click();
   await (await chooser).setFiles({ name: 'upstairs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(single)) });
   const dialog = page.getByRole('dialog', { name: 'Import RoomPlan', exact: true });
   const floorPicker = dialog.getByRole('combobox', { name: 'Floor', exact: true });
@@ -108,7 +110,8 @@ test('a single-storey scan goes onto the floor picked in the dialog; a multi-sto
 
   // A capture with several storeys keeps them on matching floors and says so instead of offering a floor.
   const again = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: /Import RoomPlan iOS LiDAR scan/ }).click();
+  // The scan import sits in the File menu (it left Build).
+  await page.getByRole('button', { name: 'File', exact: true }).click(); await page.locator('[data-roomplan-import]').click();
   await (await again).setFiles(fixturePath);
   await dialog.getByRole('radio', { name: /Add to this plan/ }).check();
   await expect(floorPicker).toHaveCount(0);
