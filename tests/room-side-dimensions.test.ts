@@ -16,7 +16,7 @@ const walls = [
   w(420, 0, 420, 500), w(350, 500, 350, 800), w(480, 500, 480, 800),
 ];
 const polygons = detectRooms(walls).map(room => getRoomPolygon(room, walls));
-const sizes = (mode: 'edge' | 'centerline') => roomSideDimensions(polygons, walls, mode).sides.map(s => Math.round(s.length));
+const sizes = (mode: 'edge' | 'centerline') => roomSideDimensions(polygons, walls, mode).sides.filter(s => !s.outside).map(s => Math.round(s.length));
 
 describe('room side dimensions', () => {
   it('measures each side of a room from corner to corner, whatever meets the wall from the other side', () => {
@@ -45,8 +45,26 @@ describe('room side dimensions', () => {
     const { sides } = roomSideDimensions(polygons, walls, 'edge');
     const upperWc = sides.find(s => Math.round(s.length) === 118 && Math.round(s.from.y) === 506)!;
     expect(upperWc).toBeDefined();
-    expect(upperWc.inward.y).toBeCloseTo(1);
+    expect(upperWc.toward.y).toBeCloseTo(1);
     expect([upperWc.from.x, upperWc.to.x].map(Math.round).sort((a, b) => a - b)).toEqual([356, 474]);
+  });
+
+  it('measures the outside walls along their outer face, outside the house, from corner to corner', () => {
+    const outside = roomSideDimensions(polygons, walls, 'edge').sides.filter(s => s.outside);
+    // Nine pieces of outside wall: the top in two (426 + 186), right in two, bottom in three, left in two.
+    expect(outside).toHaveLength(9);
+    const top = outside.filter(s => Math.round(s.from.y) === -6 && Math.round(s.to.y) === -6);
+    expect(top.map(s => Math.round(s.length)).sort((a, b) => a - b)).toEqual([186, 426]);
+    expect(top.every(s => s.toward.y === -1)).toBe(true);
+    // The corner pieces run to the outer corner: 612 in all along the top (600 between centre lines), as a builder measures it.
+    expect(top.reduce((sum, s) => sum + s.length, 0)).toBeCloseTo(612);
+    const left = outside.filter(s => Math.round(s.from.x) === -6 && Math.round(s.to.x) === -6);
+    expect(left.reduce((sum, s) => sum + s.length, 0)).toBeCloseTo(812);
+    expect(left.every(s => s.toward.x === -1)).toBe(true);
+    // Inner walls (rooms on both sides) get no outside dimension: every one lies on an outer face.
+    const onOuterFace = (s: { from: { x: number; y: number }; to: { x: number; y: number } }) =>
+      [s.from.x, s.to.x].every(x => [-6, 606].includes(Math.round(x))) || [s.from.y, s.to.y].every(y => [-6, 806].includes(Math.round(y)));
+    expect(outside.every(onOuterFace)).toBe(true);
   });
 
   it('hands every straight wall of a room to the rooms', () => {

@@ -32,7 +32,7 @@ export function drawRoomSideDimensions(cs: CanvasState, sides: RoomSideDimension
     const a = wts(cs, side.from.x, side.from.y), b = wts(cs, side.to.x, side.to.y);
     const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
     if (length < 12) continue;
-    const ux = dx / length, uy = dy / length, nx = side.inward.x, ny = side.inward.y;
+    const ux = dx / length, uy = dy / length, nx = side.toward.x, ny = side.toward.y;
     const s = { x: a.x + nx * OFFSET, y: a.y + ny * OFFSET }, e = { x: b.x + nx * OFFSET, y: b.y + ny * OFFSET };
     const mx = (s.x + e.x) / 2, my = (s.y + e.y) / 2;
     const label = formatLength(side.length, settings.units);
