@@ -2467,4 +2467,8 @@ export const pt = {
   "roomProperties.livingAreaHelp": "{full} a partir de 2 m, {half} entre 1 e 2 m contada pela metade, {none} abaixo de 1 m não contada",
   "roof.eaveHeight": "Altura do jirau (cm)",
   "roof.eaveHeightHint": "Altura do piso até onde o telhado encontra a parede externa. Vazio: o topo das paredes. Abaixo do pé-direito gera tetos inclinados.",
+  "roof.addAttic": "Criar sótão sob o telhado",
+  "roof.addAtticHint": "Um novo pavimento acima deste, com paredes de 1 m sob o beiral; o telhado sobe para ele e seus cômodos ganham tetos inclinados.",
+  "roof.atticName": "Sótão",
+  "undoAction.addAttic": "Sótão criado sob o telhado",
 } as const;

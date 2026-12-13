@@ -2467,4 +2467,8 @@ export const ko = {
   "roomProperties.livingAreaHelp": "2 m 이상 {full}, 1~2 m {half}(절반 산입), 1 m 미만 {none}(제외)",
   "roof.eaveHeight": "니월 높이 (cm)",
   "roof.eaveHeightHint": "바닥에서 외벽 위 지붕이 시작되는 곳까지의 높이. 비우면 벽 상단. 천장 높이보다 낮으면 경사 천장이 됩니다.",
+  "roof.addAttic": "지붕 아래 다락층 추가",
+  "roof.addAtticHint": "이 층 위에 1 m 니월을 가진 새 층을 만듭니다. 지붕이 그 위로 옮겨지고 방에 경사 천장이 생깁니다.",
+  "roof.atticName": "다락층",
+  "undoAction.addAttic": "지붕 아래 다락층 추가",
 } as const;

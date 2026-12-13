@@ -2467,4 +2467,8 @@ export const ja = {
   "roomProperties.livingAreaHelp": "2 m以上 {full}、1〜2 m {half}（半分で算入）、1 m未満 {none}（算入しない）",
   "roof.eaveHeight": "小屋壁の高さ (cm)",
   "roof.eaveHeightHint": "床から外壁上の屋根の始まりまでの高さ。空欄: 壁の上端。天井高より低いと勾配天井になります。",
+  "roof.addAttic": "屋根の下に屋根裏階を追加",
+  "roof.addAtticHint": "この階の上に高さ1 mの小屋壁を持つ新しい階を作ります。屋根はその上に移り、部屋は勾配天井になります。",
+  "roof.atticName": "屋根裏階",
+  "undoAction.addAttic": "屋根の下に屋根裏階を追加",
 } as const;
