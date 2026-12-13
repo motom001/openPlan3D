@@ -35,13 +35,13 @@ test('Portuguese tool hints guide walls, openings, furniture, measuring, text an
 
   await page.getByRole('button', { name: 'Mostrar a planta inteira', exact: true }).click();
   const bounds = (await canvas.boundingBox())!;
-  await page.getByRole('button', { name: 'Simples 90cm de abrir', exact: true }).click();
+  await page.locator('[data-door-tool]').click();
   await canvas.hover({ position: { x: bounds.width * .35, y: bounds.height / 2 } });
   await expect.poll(async () => !!await painted('Clique para posicionar a porta')).toBe(true);
   // The door label sits 24 px plus half the wall's screen thickness above the wall's centreline.
   const wallY = (await painted('Clique para posicionar a porta'))!.y - bounds.y + 34;
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Fixa 100×100cm', exact: true }).click();
+  await page.locator('[data-window-tool]').click();
   await canvas.hover({ position: { x: bounds.width * .65, y: bounds.height / 2 } });
   await expect.poll(async () => !!await painted('Clique para posicionar a janela')).toBe(true);
   await page.keyboard.press('Escape');

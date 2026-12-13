@@ -143,11 +143,11 @@
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{#if $placingColumnShape === 'square'}<rect x="6" y="6" width="12" height="12"/>{:else}<circle cx="12" cy="12" r="6"/>{/if}<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>{/snippet}
         </ToolButton>
         <!-- One door and one window (a slimmer Build tab); the kind is chosen in their properties afterwards. -->
-        <ToolButton label={$t('buildTools.door')} help={$t('buildTools.doorHelp')} active={currentTool === 'door'} pressed={currentTool === 'door'} data={{ 'data-door-tool': '' }}
+        <ToolButton label={$t('buildTools.door')} help={$t('buildTools.doorHelp')} active={currentTool === 'door'} pressed={currentTool === 'door'} data={{ 'data-door-tool': '' }} drag={['door', selectedDoorType]}
           onclick={(e) => { if (e.detail === 0 && currentTool === 'door') keyboardPlacement.update(n => n + 1); else setDoorType(selectedDoorType); }}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><line x1="3" y1="21" x2="21" y2="21"/><circle cx="14.5" cy="12" r="0.8"/></svg>{/snippet}
         </ToolButton>
-        <ToolButton label={$t('buildTools.window')} help={$t('buildTools.windowHelp')} active={currentTool === 'window'} pressed={currentTool === 'window'} data={{ 'data-window-tool': '' }}
+        <ToolButton label={$t('buildTools.window')} help={$t('buildTools.windowHelp')} active={currentTool === 'window'} pressed={currentTool === 'window'} data={{ 'data-window-tool': '' }} drag={['window', selectedWindowType]}
           onclick={(e) => { if (e.detail === 0 && currentTool === 'window') keyboardPlacement.update(n => n + 1); else setWindowType(selectedWindowType); }}>
           {#snippet icon()}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="1"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>{/snippet}
         </ToolButton>
