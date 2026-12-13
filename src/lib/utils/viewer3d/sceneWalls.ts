@@ -1,6 +1,7 @@
 // Wall bodies and baseboards of the active floor in the 3D view. Moved out of ThreeViewer.svelte
 // unchanged; the scene group and the mesh-to-wall map are now parameters.
 import * as THREE from 'three';
+import { capUnderRoof } from './wallsUnderRoof';
 import type { Floor } from '$lib/models/types';
 import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
 import { createSlopedBoxGeometry, mapWallUVs } from '$lib/utils/slopedWallGeometry';
@@ -137,7 +138,8 @@ export function buildWallBodies(floor: Floor, wallGroup: THREE.Group, wallMeshMa
 
       const doorOpenings = floor.doors.filter((d) => d.wallId === wall.id);
       const winOpenings = floor.windows.filter((w) => w.wallId === wall.id);
-      const segments = buildWallSegments(len, startH, endH, doorOpenings, winOpenings);
+      // Walls stop at the roof's underside instead of poking through it (#348).
+      const segments = capUnderRoof(buildWallSegments(len, startH, endH, doorOpenings, winOpenings), wall, floor);
 
       for (const seg of segments) {
         const geo = mapWallUVs(createSlopedBoxGeometry(seg.width, t, seg.bottomY, seg.topYLeft, seg.topYRight), seg.offsetX);

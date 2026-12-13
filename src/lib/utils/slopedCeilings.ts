@@ -131,3 +131,20 @@ export function slopedArea(floor: FloorWithRoof, polygon: Point[], step = 5): { 
   const cell = (step * step) / 10000;
   return { full: full * cell, half: half * cell, none: none * cell, living: (full + half / 2) * cell };
 }
+
+/**
+ * The roof's underside over a floor (#348), for walls that would poke through it: its height above
+ * the floor at a plan point (Infinity outside the roof), and the plan edges of its faces, where the
+ * height changes slope. Null when the floor carries no roof.
+ */
+export function roofUnderside(floor: FloorWithRoof): { heightAt: (p: Point) => number; edges: Segment[] } | null {
+  const roof = floor.roof;
+  if (!roof) return null;
+  const box = roofFootprint(floor);
+  if (!box) return null;
+  const base = roofBaseHeight(floor);
+  const tris = roofTriangles(roof, box).filter(([p, q, r]) => Math.abs((q[0] - p[0]) * (r[2] - p[2]) - (r[0] - p[0]) * (q[2] - p[2])) > 1e-6);
+  if (!tris.length) return null;
+  const edges: Segment[] = tris.flatMap(([a, b, c]) => [[a, b], [b, c], [c, a]].map(([s, e]) => [{ x: s[0], y: s[2] }, { x: e[0], y: e[2] }] as Segment));
+  return { heightAt: p => heightIn(tris, base, p), edges };
+}
