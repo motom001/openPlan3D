@@ -9,6 +9,13 @@
  */
 export const COLLAPSED_WALL_LENGTH = 1e-6;
 
+/**
+ * Door styles a capture may carry: Apple's own (`patio` reads as sliding) and the editor's door
+ * types, which DomusVox and other apps write when they hand a plan over (`garage`, `pocket` …).
+ */
+export const ROOMPLAN_DOOR_STYLES = ['single', 'double', 'sliding', 'patio', 'french', 'pocket', 'bifold', 'garage'] as const;
+const WINDOW_STYLES = ['fixed', 'sliding'];
+
 export function isRoomPlanJson(data: any): boolean {
   return !!data && (data.openplanPrepared === true || data.openplanHandoffVersion !== undefined ||
     (Array.isArray(data.walls) && data.walls.some((wall: any) => wall?.dimensions !== undefined)));
@@ -71,7 +78,7 @@ export function validateRoomPlan(data: any): void {
         fail(`${path}.sillHeight`, 'must be a nonnegative number in metres');
       }
       if (item.style !== undefined) {
-        const allowed = key === 'doors' ? ['single', 'double', 'sliding', 'patio'] : ['fixed', 'sliding'];
+        const allowed: readonly string[] = key === 'doors' ? ROOMPLAN_DOOR_STYLES : WINDOW_STYLES;
         if (!allowed.includes(item.style)) fail(`${path}.style`, 'is not supported for this opening');
       }
       if (key === 'walls') walls.set(item.identifier, item);
