@@ -64,8 +64,16 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
   `tooling/file-size-baseline.json` must not grow. Add new behaviour in a new module next to the
   big file instead of appending to it.
 - One user gesture is one undo step.
+- Buttons, menus, toggles and messages follow [docs/ui-guidelines.md](docs/ui-guidelines.md).
 - Exports (PNG, SVG, PDF, DXF, print) must not depend on the theme, zoom or selection on screen.
 - A fix comes with a test that fails without it: a unit test for logic, a focused Playwright spec
   for what the user sees.
 - Do not commit scans, photos, credentials or build output. Use synthetic plans in tests.
 - Merging to `main` deploys the public site. Do not merge or push to `main`.
+
+## Pull requests and CI
+
+Open a pull request as a draft while you are still pushing to it. Drafts run the browser suite in
+Chromium only; marking the pull request ready for review runs Firefox, WebKit and the rendering
+benchmarks as well. The runners are shared with other repositories, so put small changes on the
+same topic into one pull request.

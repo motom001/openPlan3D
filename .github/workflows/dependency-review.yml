@@ -1,0 +1,36 @@
+name: Dependency review
+
+# Warns in pull requests about new or changed dependencies with known
+# vulnerabilities or a licence that does not fit MIT. Runs only when a
+# manifest, lockfile or workflow changes. Complements Dependabot.
+on:
+  pull_request:
+    paths:
+      - "**/package.json"
+      - "**/package-lock.json"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          allow-licenses: >-
+            Apache-2.0, MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause,
+            BlueOak-1.0.0, CC0-1.0, CC-BY-3.0, CC-BY-4.0, Unlicense, Zlib,
+            Python-2.0, PSF-2.0, MPL-2.0
+          show-patched-versions: true

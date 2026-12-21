@@ -7,4 +7,7 @@ export const templateLabels: Record<string, { name: TranslationKey; description:
   "2-Bedroom House": { name: 'templates.two.name', description: 'templates.two.description' },
   "Open Concept Home": { name: 'templates.open.name', description: 'templates.open.description' },
   "L-Shaped House": { name: 'templates.l.name', description: 'templates.l.description' },
+  "4-Room Apartment": { name: 'templates.four.name', description: 'templates.four.description' },
+  "4-Room Apartment, Open": { name: 'templates.fourOpen.name', description: 'templates.fourOpen.description' },
+  "Family House": { name: 'templates.family.name', description: 'templates.family.description' },
 };
