@@ -115,6 +115,13 @@ it('keeps explicit import choices and accepts old prepared and valid empty plans
   expect(project.activeFloorId).toBe(project.floors[0].id);
 });
 
+it.each(['french', 'pocket', 'bifold', 'garage'] as const)('imports a door handed over with the editor type %s', style => {
+  const data = capture();
+  data.doors[0].style = style;
+  expect(() => loadProject(createProjectFromRoomPlan(data, 'Handed over'))).not.toThrow();
+  expect(importRoomPlanFloors(data)[0].doors[0].type).toBe(style);
+});
+
 it('imports Apple passage openings instead of silently dropping them', () => {
   const data = capture();
   const passage = data.doors.pop();
