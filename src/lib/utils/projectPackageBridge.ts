@@ -1,6 +1,7 @@
 import type { Project, DetailKind, PackageMapping } from '$lib/models/types';
 import { createDefaultFloor, createDefaultProject } from '$lib/stores/project';
 import { readProject } from './projectValidation';
+import { pruneSavedViews } from './savedViews';
 import { detectRooms, getRoomPolygon, roomCentroid } from './roomDetection';
 import { getFurnitureSize } from './furnitureCatalog';
 import { exportedFurnitureCategory, importedFurnitureCategory } from './furnitureCategories';
@@ -170,7 +171,7 @@ function changedFields(source: any, before: any, after: any): any {
   const result = structuredClone(source ?? before);
   for (const field of Object.keys(after)) if (!equal(before[field], after[field])) {
     if (field === 'details') {
-      result.details = { ...(result.details ?? {}) };
+      result.details = { ...result.details };
       for (const key of Object.keys(after.details)) if (!equal(before.details?.[key], after.details[key])) result.details[key] = structuredClone(after.details[key]);
     } else result[field] = structuredClone(after[field]);
   }
@@ -182,6 +183,7 @@ export function applyNativeEdits(source: Project, before: Project, after: Projec
   const beforeFloors = new Map(before.floors.map(f => [f.id, f]));
   const afterFloors = new Map(after.floors.map(f => [f.id, f]));
   result.floors = result.floors.filter(f => !beforeFloors.has(f.id) || afterFloors.has(f.id));
+  pruneSavedViews(result); // a saved 3D view goes with its floor
   for (const next of after.floors) {
     const previous = beforeFloors.get(next.id), index = result.floors.findIndex(f => f.id === next.id);
     if (index < 0) result.floors.push({ ...createDefaultFloor(next.level), id: next.id, name: next.name });

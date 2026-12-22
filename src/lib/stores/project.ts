@@ -9,7 +9,8 @@ import { staleRooms } from '$lib/utils/roomDetection'; import { carryProjectRoom
 import { writable, derived, get, type Writable } from 'svelte/store';
 import { embedUi } from '$lib/embed/session';
 import { armingStore } from '$lib/utils/armingStore';
-import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState, NorthSetting, ServiceLine, ServiceLineKind } from '$lib/models/types';
+import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, GuideLine, ElementGroup, EntourageItem, InterchangeState, NorthSetting, ServiceLine, ServiceLineKind, SavedView } from '$lib/models/types';
+import { pruneSavedViews } from '$lib/utils/savedViews';
 import { normalizeNorthAngle } from '$lib/utils/northArrow';
 import { movedFloor } from '$lib/utils/buildingTemplates';
 import { outlineFit } from '$lib/utils/outlineFit';
@@ -1285,6 +1286,7 @@ export function removeFloor(id: string) {
   if (p.activeFloorId === id) clearFloorContext();
   const next = activeBuildingFloors(p).find(f => f.id !== id) ?? p.floors.find(f => f.id !== id)!;
   p.floors = p.floors.filter(f => f.id !== id);
+  pruneSavedViews(p); // its saved 3D views go with it, in the same Undo step
   if (p.activeFloorId === id) p.activeFloorId = next.id;
   p.updatedAt = new Date();
   currentProject.set({ ...p });
@@ -1424,6 +1426,18 @@ export function clearNorth() {
   delete p.north;
   p.updatedAt = new Date();
   currentProject.set({ ...p });
+}
+
+/** Replace the project's saved 3D views as one Undo step. stores/savedViews.ts decides what the new list is. */
+export function commitSavedViews(views: SavedView[], description: string): boolean {
+  if (refusedInLook()) return false;
+  const p = get(currentProject);
+  if (!p) return false;
+  snapshot(description);
+  if (views.length) p.savedViews = views; else delete p.savedViews;
+  p.updatedAt = new Date();
+  currentProject.set({ ...p });
+  return true;
 }
 
 export function loadProject(project: Project) {

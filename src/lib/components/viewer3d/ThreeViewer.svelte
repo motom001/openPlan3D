@@ -1,5 +1,7 @@
 <script lang="ts">
 
+  import SavedViewsPanel from './SavedViewsPanel.svelte';
+  import type { SavedViewHost } from '$lib/utils/viewer3d/savedViewCamera';
   import { t, locale, type TranslationKey } from '$lib/i18n';
   import { furnitureName } from '$lib/i18n/furnitureNames';
   import { catalogCategoryLabels } from '$lib/i18n/catalogCategories';
@@ -543,6 +545,7 @@
 
 
   function exitWalkthroughMode() {
+    leaveSavedView();
     walkthroughMode = false;
     controls.enabled = true;
     walkthroughMotion.reset();
@@ -574,6 +577,7 @@
     if (event.code === 'Escape') { exitWalkthroughMode(); return; }
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey
       || isWalkthroughField(event.target)) return;
+    if (event.code === 'KeyV') { event.preventDefault(); if (!event.repeat) viewsPanel?.openToSave(); return; }
     if (walkthroughMotion.setKey(event.code, true, event.repeat)) {
       event.preventDefault();
       wakeWalkthrough();
@@ -838,10 +842,15 @@
     document.addEventListener('focusin', onWalkthroughFocus);
 
     // ESC key to exit walkthrough mode
+    // A view opened from the Saved views list leaves the mouse free; a click on the view starts mouse look.
+    renderer.domElement.addEventListener('click', (e) => {
+      if (walkthroughMode && !document.pointerLockElement && (e as PointerEvent).pointerType !== 'touch') lockWalkPointer();
+    });
     pointerControls.addEventListener('unlock', () => {
-      if (walkthroughMode) {
+      if (walkthroughMode && !pointerFreedForViews) {
         exitWalkthroughMode();
       }
+      pointerFreedForViews = false;
     });
 
     // Lights — improved multi-source setup
@@ -962,6 +971,7 @@
   }
 
   function autoCenterCamera() {
+    leaveSavedView();
     orbitGlide = null;
     frameScene(camera, houseBounds(wallGroup), controls.target);
     controls.update();
@@ -1161,6 +1171,7 @@
   }
 
   function viewTopDown() {
+    leaveSavedView();
     if (walkthroughMode) exitWalkthroughMode();
     orbitGlide = null;
     // Consume pending orbit/pan deltas before setting the requested view. This
@@ -1183,7 +1194,8 @@
     }
   }
 
-  function enterWalkthroughMode() {
+  function enterWalkthroughMode(lockPointer = true) {
+    leaveSavedView();
     orbitGlide = null;
     cancelAIRender();
     cameraPlacementMode = false;
@@ -1205,6 +1217,45 @@
 
     // Three's lock() discards the browser's promise. Handle rejection here so
     // embedded/unsupported browsers can still use keyboard movement and look.
+    if (lockPointer) lockWalkPointer();
+    markSceneDirty();
+  }
+
+
+
+  // Saved views (issue #182): SavedViewsPanel.svelte and utils/viewer3d/savedViewCamera.ts do the work with these.
+  let viewsPanel = $state.raw<ReturnType<typeof SavedViewsPanel>>();
+  /** Set while the mouse is given back for the Saved views list: that release does not end the walkthrough. */
+  let pointerFreedForViews = false;
+  /** The user's own eye height and field of view while a saved view has replaced them. They come back when the
+   *  view is left: leaving or entering Walkthrough, Top-Down View, a refit of the scene (another floor), another view. */
+  let ownView: { eye: number; fov: number } | null = null;
+  function leaveSavedView() {
+    if (!ownView) return;
+    eyeHeight = ownView.eye;
+    if (camera.fov !== ownView.fov) { camera.fov = ownView.fov; camera.updateProjectionMatrix(); }
+    ownView = null;
+    markSceneDirty();
+  }
+  const viewsHost: SavedViewHost = {
+    freePointer() { if (walkthroughMode && document.pointerLockElement) { pointerFreedForViews = true; document.exitPointerLock(); } },
+    camera: () => camera, controls: () => controls, floorY: () => activeFloorElevation, render: markSceneDirty,
+    look: () => ({ walk: walkthroughMode, allFloors: showAllFloors, otherFloors: otherFloorsStyle, seeThroughWalls: wallsTransparent }),
+    setLook(look, eye) {
+      orbitGlide = null;
+      leaveSavedView();
+      if (look.allFloors !== showAllFloors || look.otherFloors !== otherFloorsStyle) { showAllFloors = look.allFloors; otherFloorsStyle = look.otherFloors; rebuildScene(); }
+      if (look.seeThroughWalls !== wallsTransparent) toggleWallTransparency();
+      // A view opened from the list does not take the mouse: the list stays usable, and a click on the view starts mouse look.
+      if (look.walk) { if (!walkthroughMode) enterWalkthroughMode(false); } else if (walkthroughMode) exitWalkthroughMode();
+      ownView = { eye: eyeHeight, fov: camera.fov };
+      if (look.walk) eyeHeight = eye;
+    },
+  };
+
+  /** Three's lock() discards the browser's promise. Handle rejection here so embedded/unsupported browsers can
+   *  still use keyboard movement and look. */
+  function lockWalkPointer() {
     try {
       Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {
         if (walkthroughMode) walkthroughMouseUnavailable = true;
@@ -1212,10 +1263,7 @@
     } catch {
       walkthroughMouseUnavailable = true;
     }
-    markSceneDirty();
   }
-
-
 
   let lastOrbitFrame: number | undefined;
   /** Double-click glide: camera and target move by `offset` over ORBIT_GLIDE_MS. */
@@ -1551,6 +1599,7 @@
       <span class="text-xs leading-none max-lg:hidden" aria-hidden="true">{$t('viewerBar.walk')}</span>
     </button>
     {/if}
+    {#if editReady}<SavedViewsPanel bind:this={viewsPanel} host={viewsHost} />{/if}
   </div><!-- end 3D toolbar row -->
 
   {#if cameraPlacementMode && !cameraPlaced}
@@ -1765,7 +1814,7 @@
       <label class="flex items-center justify-between gap-2">
         <span class="text-white/70">{$t('viewerNav.eyeHeight')}</span>
         <div class="flex items-center gap-1">
-          <input type="range" min="80" max="220" bind:value={eyeHeight} oninput={markSceneDirty} class="w-16 h-1 accent-blue-400" />
+          <input type="range" min="80" max="220" bind:value={eyeHeight} aria-label={$t('viewerNav.eyeHeight')} oninput={() => { if (ownView) ownView.eye = eyeHeight; markSceneDirty(); }} class="w-16 h-1 accent-blue-400" />
           <span class="w-10 text-right">{eyeHeight}cm</span>
         </div>
       </label>
@@ -1783,6 +1832,7 @@
           <span class="w-10 text-right">{sprintSpeed}</span>
         </div>
       </label>
+      {#if !$viewOnly}<button type="button" class="w-full rounded bg-white/10 px-2 py-1.5 text-left hover:bg-white/20" aria-keyshortcuts="V" onclick={() => viewsPanel?.openToSave()}>{$t('savedViews.saveHere')}</button>{/if}
     </div>
 
     <!-- Help Text -->
