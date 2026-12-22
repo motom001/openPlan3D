@@ -320,7 +320,7 @@ describe('changed and done', () => {
     await until(() => of('changed').length === 1);
     const first = of('changed')[0].message;
     // Fork: each room's outline and each piece's size travel beside the project (docs/embedding.md).
-    expect(Object.keys(first).sort()).toEqual(['furniture', 'id', 'kind', 'project', 'revision', 'rooms', 'type', 'version']);
+    expect(Object.keys(first).sort()).toEqual(['id', 'kind', 'project', 'revision', 'type', 'version', 'x-domusvox-furniture', 'x-domusvox-rooms']);
     expect(first).toMatchObject({ id: 'house', revision: 1 });
     expect(first.project.id).toBe('host-file-id');
     expect(typeof first.project.updatedAt).toBe('string');
