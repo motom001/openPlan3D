@@ -1,10 +1,35 @@
 import { readHostCatalog } from '../src/lib/services/hostCatalog';
 import { describe, expect, it } from 'vitest';
-import { addNorth, addOutlines, EMBED_PROTOCOL, plainProject, readOutlines, hostExtras, v1Load } from '../src/lib/services/embedHost';
+import { addNorth, addOutlines, EMBED_PROTOCOL, plainProject, readOutlines, hostExtras, v1Load, readForkNames, hostExtrasOf } from '../src/lib/services/embedHost';
 import { readHostMessage } from '../src/lib/embed/messages';
 import { createDefaultProject } from '../src/lib/stores/project';
 
 describe('embed mode', () => {
+  it("reads the fork's x-domusvox- names as the plain ones, and the plain ones still (fork, docs/embedding.md)", () => {
+    const envelope = { type: 'openplan3d', version: EMBED_PROTOCOL };
+    for (const kind of ['states', 'marks', 'overlay', 'view', 'links', 'show']) {
+      expect(readForkNames({ ...envelope, kind: `x-domusvox-${kind}`, id: 'a' })).toEqual({ ...envelope, kind, id: 'a' });
+    }
+    const plain = { ...envelope, kind: 'states', openings: {} };
+    expect(readForkNames(plain)).toBe(plain);
+    // Another fork's kind, or one of ours the host does not send, stays an x- kind: v1 drops it unanswered.
+    const other = { ...envelope, kind: 'x-domusvox-tapped' };
+    expect(readForkNames(other)).toBe(other);
+    expect(readForkNames({ ...envelope, kind: 'x-acme-states' })).toEqual({ ...envelope, kind: 'x-acme-states' });
+    const load = { ...envelope, kind: 'load', plan: {}, 'x-domusvox-look': { accent: '#123456' }, 'x-domusvox-start': 'templates',
+      'x-domusvox-north': 12, 'x-domusvox-catalogTitle': 'Pakete', 'x-acme-look': 1, look: { accent: '#000000' }, words: { a: 'b' } };
+    expect(readForkNames(load)).toEqual({ ...envelope, kind: 'load', plan: {}, look: { accent: '#123456' }, start: 'templates',
+      north: 12, catalogTitle: 'Pakete', 'x-acme-look': 1, words: { a: 'b' } });
+    const v1 = { ...envelope, kind: 'load', project: {} };
+    expect(readForkNames(v1)).toBe(v1);
+    expect(readForkNames('load')).toBe('load');
+  });
+
+  it('reports room outlines and furniture sizes under x-domusvox- names', () => {
+    const extras = hostExtrasOf(plainProject(createDefaultProject('Plan')) as Record<string, unknown>);
+    expect(Object.keys(extras).sort()).toEqual(['x-domusvox-furniture', 'x-domusvox-rooms']);
+  });
+
   it('reads the older spelling of load as Embed v1 (fork, docs/embedding.md)', () => {
     const project = plainProject(createDefaultProject('Plan'));
     const old = { type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'load', roomPlan: { story: 0 }, language: 'de', theme: 'dark', wallMeasure: 'edge', look: { accent: '#123456' } };

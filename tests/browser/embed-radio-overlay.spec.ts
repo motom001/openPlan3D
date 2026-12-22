@@ -23,7 +23,7 @@ test('the Network topic brings the radio choice; the host hears it and draws cov
   test.slow();
   await page.route('**/embed-host-test.html', route => route.fulfill({
     contentType: 'text/html',
-    body: '<!doctype html><title>Host</title><script>window.got = []; addEventListener("message", e => { if (e.data && e.data.kind === "control") window.got.push(e.data.value); });</script><iframe id="editor" src="/editor?embed=1" style="width:1300px;height:760px;border:0"></iframe>',
+    body: '<!doctype html><title>Host</title><script>window.got = []; addEventListener("message", e => { if (e.data && e.data.kind === "x-domusvox-control") window.got.push(e.data.value); });</script><iframe id="editor" src="/editor?embed=1" style="width:1300px;height:760px;border:0"></iframe>',
   }));
   await page.setViewportSize({ width: 1340, height: 800 });
   await page.goto('/embed-host-test.html');

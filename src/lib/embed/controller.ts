@@ -20,7 +20,7 @@ import { claimEmbedSlot } from './storage';
 // Fork: DomusVox's extensions on top of v1 (docs/embedding.md); every use below is marked "Fork".
 import {
   addPlanExtras, adoptKeptHistory, applyLoadExtensions, extensionLoadRefused, extensionLoadStarted, handleHostExtension,
-  keptUndoSteps, startExtensionReports, v1Load, hostExtrasOf, type ExtensionMessage,
+  keptUndoSteps, startExtensionReports, v1Load, readForkNames, forkName, hostExtrasOf, type ExtensionMessage,
 } from '$lib/services/embedHost';
 
 /** How long a `load` waits for a drag to finish before it is refused with `busy`. */
@@ -230,7 +230,7 @@ export function startEmbedController(onFirstPlan: () => void, onRefused: (reason
       await applyLoadExtensions(raw, request.settings, allowed); // Fork
       if (!shown) { shown = true; onFirstPlan(); }
       // Fork: after a `plan`, the project it became, so the host can add to it (DomusVox puts the plot around it).
-      const became = request.plan !== undefined ? { project: { ...JSON.parse(content), id: hostProjectId, updatedAt: JSON.parse(JSON.stringify(candidate.updatedAt ?? null)) } } : {};
+      const became = request.plan !== undefined ? { [forkName('project')]: { ...JSON.parse(content), id: hostProjectId, updatedAt: JSON.parse(JSON.stringify(candidate.updatedAt ?? null)) } } : {};
       post({ ...loadedMessage(request.requestId, request.id), ...became }, origin);
       extensions.planShown(); // Fork: after `loaded`, as v1 orders it
     } finally {
@@ -248,7 +248,7 @@ export function startEmbedController(onFirstPlan: () => void, onRefused: (reason
     const origin = event.origin;
     // Fork: the host's own kinds (shown only, never saved), and the older spelling of `load`.
     let data: unknown;
-    try { data = v1Load(event.data); if (handleHostExtension(data)) return; }
+    try { data = readForkNames(v1Load(event.data)); if (handleHostExtension(data)) return; }
     catch { return; }
     const message = readHostMessage(data);
     if (message.kind === 'ignore') return;

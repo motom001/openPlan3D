@@ -30,7 +30,8 @@ import { setHostTopics } from '$lib/stores/topics'; import { radioForHost } from
 /**
  * The fork's extensions of embed mode, on top of laanlabs' version 1 (docs/embedding-v1.md, `src/lib/embed/`).
  * Version 1 carries the plan: `ready`, `load`, `loaded`, `changed`, `done`, `error`. DomusVox needs more, and v1
- * ignores fields it does not know, so the fork adds them here (docs/embedding.md):
+ * ignores fields it does not know, so the fork adds them here (docs/embedding.md), each with the prefix
+ * `x-domusvox-` (FORK_PREFIX) that v1 leaves to forks:
  *   host → editor, beside v1's `load` fields: `look`, `start`, `address`, `words`, `topics`, `catalog`, `catalogTitle`,
  *                  `connections`, `ai`, and with `plan` also `outlines` and `north`;
  *   host → editor, kinds of their own: `states`, `marks`, `overlay`, `view`, `links`, `show` (shown only, never saved);
@@ -40,6 +41,19 @@ import { setHostTopics } from '$lib/stores/topics'; import { radioForHost } from
  */
 export const EMBED_PROTOCOL = 1;
 
+/**
+ * The fork's names under v1's extension point (docs/embedding-v1.md, "Extensions"): every kind and field the fork
+ * adds is spelled with this prefix, so it can never collide with a name laanlabs adds later. The editor sends only
+ * these names. It still reads the plain names earlier hosts sent (`states`, `look`, …); where a message carries
+ * both, the prefixed one wins.
+ */
+export const FORK_PREFIX = 'x-domusvox-';
+export const forkName = <N extends string>(name: N) => `${FORK_PREFIX}${name}` as `x-domusvox-${N}`;
+/** The fork's own kinds a host sends. */
+export const FORK_HOST_KINDS = ['states', 'marks', 'overlay', 'view', 'links', 'show'] as const;
+/** The fork's fields beside v1's in `load`. */
+export const FORK_LOAD_FIELDS = ['look', 'start', 'address', 'words', 'topics', 'catalog', 'catalogTitle', 'connections', 'ai', 'outlines', 'north'] as const;
+
 /** Versions kept per plan when embedded: one a minute at most while drawing, so an hour back. */
 export const EMBED_SNAPSHOTS = 60;
 
@@ -48,11 +62,11 @@ export type EmbedOutline = { label?: string; points: [number, number][] };
 /** What the fork sends beside v1's messages (docs/embedding.md). */
 export type ExtensionMessage =
   /** View mode: what someone tapped. */
-  | ({ type: 'openplan3d'; version: number; kind: 'tapped' } & ViewTap)
+  | ({ type: 'openplan3d'; version: number; kind: 'x-domusvox-tapped' } & ViewTap)
   /** A topic's bar choice (#271), e.g. the radio band whose coverage the host draws. */
-  | { type: 'openplan3d'; version: number; kind: 'control'; id: 'wifi'; value: string }
+  | { type: 'openplan3d'; version: number; kind: 'x-domusvox-control'; id: 'wifi'; value: string }
   /** The person tapped one of the host's links in an element's properties. */
-  | { type: 'openplan3d'; version: number; kind: 'open'; id: string; element: string };
+  | { type: 'openplan3d'; version: number; kind: 'x-domusvox-open'; id: string; element: string };
 
 export type EmbedRoom = { id: string; floorId: string; inside: Point; outline: Point[] };
 export type EmbedFurnitureSize = { id: string; width: number; depth: number; height: number };
@@ -221,6 +235,22 @@ export function v1Load(data: unknown): unknown {
   };
 }
 
+/**
+ * The fork's prefixed names (`x-domusvox-states`, `x-domusvox-look`, …) read as the plain names the rest of this
+ * file handles. Returns the message itself when there is nothing to read.
+ */
+export function readForkNames(data: unknown): unknown {
+  if (!isPlain(data) || data.type !== 'openplan3d') return data;
+  const kind = typeof data.kind === 'string' && data.kind.startsWith(FORK_PREFIX) ? data.kind.slice(FORK_PREFIX.length) : null;
+  if (kind !== null) return (FORK_HOST_KINDS as readonly string[]).includes(kind) ? { ...data, kind } : data;
+  if (data.kind !== 'load') return data;
+  const given = FORK_LOAD_FIELDS.filter(key => Object.hasOwn(data, forkName(key)));
+  if (!given.length) return data;
+  const read: Plain = { ...data };
+  for (const key of given) { read[key] = data[forkName(key)]; delete read[forkName(key)]; }
+  return read;
+}
+
 /** Where a plan handed over as `plan` gets the host's outlines and north (fork, docs/embedding.md). */
 export function addPlanExtras(project: Project, message: Plain) {
   addOutlines(project, message.outlines);
@@ -228,9 +258,11 @@ export function addPlanExtras(project: Project, message: Plain) {
 }
 
 /** What the host cannot easily work out from the project as it gets it (`changed`, `done`); empty if unreadable. */
-export function hostExtrasOf(project: Plain): Partial<ReturnType<typeof hostExtras>> {
-  try { return hostExtras(project as unknown as Project); }
-  catch { return {}; }
+export function hostExtrasOf(project: Plain): { 'x-domusvox-rooms'?: EmbedRoom[]; 'x-domusvox-furniture'?: EmbedFurnitureSize[] } {
+  try {
+    const { rooms, furniture } = hostExtras(project as unknown as Project);
+    return { [forkName('rooms')]: rooms, [forkName('furniture')]: furniture };
+  } catch { return {}; }
 }
 
 let planOpen = false;
@@ -343,17 +375,17 @@ export function startExtensionReports(post: (message: ExtensionMessage) => void)
     if (at && planOpen && !opening && project) void snapshotAfterSave(project);
   });
   const stopTaps = viewTap.subscribe(tap => {
-    if (tap && planOpen) post({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'tapped', ...tap });
+    if (tap && planOpen) post({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: forkName('tapped'), ...tap });
   });
   const openedBefore = get(hostLinkOpened)?.seq;
   const stopLinks = hostLinkOpened.subscribe(opened => {
-    if (opened && planOpen && opened.seq !== openedBefore) post({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'open', id: opened.link.id, element: opened.link.element });
+    if (opened && planOpen && opened.seq !== openedBefore) post({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: forkName('open'), id: opened.link.id, element: opened.link.element });
   });
   // The topic's radio choice (#271): sent when it changes and once the plan is loaded.
   const sendRadio = (value: string) => {
     if (!planOpen || value === radioSent) return;
     radioSent = value;
-    post({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: 'control', id: 'wifi', value });
+    post({ type: 'openplan3d', version: EMBED_PROTOCOL, kind: forkName('control'), id: 'wifi', value });
   };
   const stopRadio = radioForHost.subscribe(sendRadio);
   return {
