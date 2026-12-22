@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isEmbedView } from '$lib/services/embedMode';
   // Saved views (issue #182): the button in the 3D toolbar and its list. Saving, renaming, updating and
   // deleting are edits to the project (stores/savedViews.ts), so they are hidden in Look; showing a view
   // changes nothing in the plan and stays. Every way of opening a view, this list included, goes through
@@ -129,7 +130,7 @@
 <button
   bind:this={toggle} type="button" data-testid="saved-views-toggle"
   onclick={() => setOpen(!open)}
-  class="p-2 rounded-lg transition-colors {open ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+  class="p-2 rounded-lg transition-colors {isEmbedView() ? (open ? 'bg-slate-800 text-white shadow-sm' : 'bg-white/85 text-slate-800 shadow-sm hover:bg-white') : open ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
   title={$t('savedViews.button')} aria-label={$t('savedViews.button')} aria-expanded={open} aria-controls="saved-views-panel"
 >
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">

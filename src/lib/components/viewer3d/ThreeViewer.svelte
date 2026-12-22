@@ -61,6 +61,7 @@
   import { buildServiceLineGroup, disposeServiceLineGroup } from '$lib/utils/serviceLines3d'; import { risersOnFloor } from '$lib/utils/risers'; import { sidedLinePaths } from '$lib/utils/wallFaces';
   import { resolveRoomGeometry } from '$lib/utils/roomDetection';
   import { walkthroughStart } from '$lib/utils/viewer3d/walkthroughStart';
+  import { Dollhouse } from '$lib/utils/viewer3d/dollhouse';
   import { DEPTH_ORDER, depthOffset, furnitureDepthOffsets } from '$lib/utils/depthOrder';
   import { setTextureLoadCallback } from '$lib/utils/textureGenerator';
   import { viewOnly } from '$lib/stores/viewOnly';
@@ -142,6 +143,7 @@
     rebuildScene();
   }
   let activeFloorElevation = $state(0);
+  let dollhouse: Dollhouse | null = null; // the look of the embedded view (domusvox): cut walls, calm stage, light that settles
   let sceneGround: THREE.Mesh;
   /** How far beyond the model's bounds a double-click on bare ground still sets the orbit centre, in cm. */
   const ORBIT_PICK_MARGIN = 500;
@@ -538,7 +540,7 @@
     }
     if (fillLight) fillLight.intensity = preset === 'night' ? 0.05 : 0.4;
     if (rimLight) rimLight.intensity = preset === 'night' ? 0.05 : 0.25;
-    updateSkyGradient(skyCanvas, skyTexture, p.skyTop, p.skyMid, p.skyHorizon);
+    updateSkyGradient(skyCanvas, skyTexture, p.skyTop, p.skyMid, p.skyHorizon); dollhouse?.setMood(preset === 'night' ? 'night' : preset === 'noon' ? 'day' : 'evening');
     // The main view redraws for the new lights; an open interior preview redraws only when asked.
     if (cameraPlaced) cameraPreviewDirty = true;
   }
@@ -546,7 +548,7 @@
 
   function exitWalkthroughMode() {
     leaveSavedView();
-    walkthroughMode = false;
+    walkthroughMode = false; if (dollhouse) rebuildScene(true);
     controls.enabled = true;
     walkthroughMotion.reset();
     markSceneDirty();
@@ -635,7 +637,7 @@
     scene.add(ground);
 
     // A 1 cm near plane cannot separate the floor layers (0, 0.5, 1 cm) from 40 m away.
-    camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 5, 20000);
+    camera = new THREE.PerspectiveCamera(embedView ? 28 : 50, container.clientWidth / container.clientHeight, 5, 20000);
     camera.position.set(800, 600, 800);
 
     try {
@@ -868,6 +870,11 @@
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
+    if (embedView) {
+      for (const light of [ambientLight, hemiLight, fillLight, rimLight]) light.visible = false;
+      dollhouse = new Dollhouse(scene, renderer, sunLight, stillSamples());
+    }
+
     wallGroup = new THREE.Group();
     scene.add(wallGroup); alertGroup = new THREE.Group(); scene.add(alertGroup); overlayGroup = new THREE.Group(); scene.add(overlayGroup); // a ringing doorbell (#264) lives outside the rebuilt walls
     return true;
@@ -973,7 +980,7 @@
   function autoCenterCamera() {
     leaveSavedView();
     orbitGlide = null;
-    frameScene(camera, houseBounds(wallGroup), controls.target);
+    frameScene(camera, houseBounds(wallGroup), controls.target, embedView ? { view: 'dollhouse' } : {});
     controls.update();
   }
 
@@ -1131,7 +1138,7 @@
       updateCameraMarkerFromState();
       cameraPreviewDirty = true;
     }
-    rebuildServiceLines();
+    rebuildServiceLines(); refreshDollhouse();
     markSceneDirty();
     renderedSignature = signature;
   }
@@ -1165,7 +1172,7 @@
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = damping;
-    frameScene(camera, houseBounds(wallGroup), controls.target);
+    frameScene(camera, houseBounds(wallGroup), controls.target, embedView ? { view: 'dollhouse' } : {});
     controls.update();
     markSceneDirty();
   }
@@ -1202,7 +1209,7 @@
     cameraPreviewOpen = false;
     furniturePlacementMode = false;
     removeGhostPreview();
-    walkthroughMode = true;
+    walkthroughMode = true; if (dollhouse) rebuildScene(true);
     walkthroughMotion.reset();
     walkthroughMouseUnavailable = false;
     controls.enabled = false;
@@ -1265,6 +1272,26 @@
     }
   }
 
+  /** After sunset the embedded view is lit by a moon at this height, never by a sun shining up from below. */
+  const MOON_ELEVATION = 50;
+  // The embedded view's buttons stay in the background of the host's page.
+  const barButton = embedView ? 'bg-white/85 text-slate-800 shadow-sm hover:bg-white' : 'bg-black/70 text-white hover:bg-black/80';
+  const barPressed = embedView ? 'bg-slate-800 text-white shadow-sm' : 'bg-purple-600 text-white ring-2 ring-purple-300';
+
+  /** Samples a still embedded view collects; a slow device keeps the plain frame. */
+  function stillSamples() {
+    const { level } = graphicsProfile(get(projectSettings).graphicsQuality, gpuName(renderer.getContext()));
+    return level === 'low' ? 0 : level === 'medium' ? 24 : 40;
+  }
+  function drawFrame() {
+    if (dollhouse) dollhouse.render(camera); else renderer.render(scene, camera);
+  }
+  function refreshDollhouse() {
+    if (!dollhouse || !currentFloor) return;
+    sceneGround.visible = siteFloor.visible = false;
+    dollhouse.rebuilt({ root: wallGroup, walls: wallMeshMap.keys(), floorY: activeFloorElevation, cut: !showAllFloors && !walkthroughMode, lit: lightsOn(currentFloor, get(liveLights)) });
+  }
+
   let lastOrbitFrame: number | undefined;
   /** Double-click glide: camera and target move by `offset` over ORBIT_GLIDE_MS. */
   const ORBIT_GLIDE_MS = 350;
@@ -1278,7 +1305,7 @@
       walkthroughMotion.advance(timestamp, camera, { moveSpeed, sprintSpeed, eyeHeight, floorElevation: activeFloorElevation });
       if (sceneDirty || moving) {
         sceneDirty = false; followSunShadow(sunLight, sunReach, sunAzimuth, sunElevation, camera.position, camera.position);
-        renderer.render(scene, camera);
+        drawFrame();
         renderer.domElement.dataset.rendered = 'true';
       }
       if (walkthroughMotion.active) requestRender();
@@ -1297,13 +1324,14 @@
       lastOrbitFrame = animId === undefined ? undefined : timestamp;
       if (sceneDirty) {
         sceneDirty = false; followSunShadow(sunLight, sunReach, sunAzimuth, sunElevation, camera.position, controls.target);
-        renderer.render(scene, camera);
+        drawFrame();
         renderer.domElement.dataset.rendered = 'true';
         // Where the frame was drawn from, for tests and bug reports: camera position and orbit target in cm.
         renderer.domElement.dataset.camera = [...camera.position.toArray(), ...controls.target.toArray()].map(v => v.toFixed(1)).join(' ');
         // The selection outline and gizmo handles follow the frame just drawn.
         editOverlay?.refresh();
-      }
+        if (dollhouse?.refining) requestRender();
+      } else if (dollhouse?.refining) { dollhouse.refine(camera); if (dollhouse.refining) requestRender(); }
     }
   }
 
@@ -1319,7 +1347,7 @@
 
   function takeScreenshot() {
     if (!renderer || !scene || !camera) return;
-    renderer.render(scene, camera);
+    drawFrame();
     renderer.domElement.dataset.rendered = 'true';
     const dataUrl = renderer.domElement.toDataURL('image/png');
     const link = document.createElement('a');
@@ -1378,19 +1406,19 @@
     const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopRain = rain.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts()); const stopOverlay = hostOverlay.subscribe(() => placeHostOverlay()); const stopView = hostView.subscribe(view => { const all = view?.floor === 'all'; if (view && all !== showAllFloors) { showAllFloors = all; if (currentFloor) rebuildScene(); } }); // The host's floor choice (`view`): all floors stacked, or the one it made active.
     // The host's sun (embed `states`, field `sun`): sky and light follow it, turned by the plan's north.
-    const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north?.angle)); updateSunPosition(); };
+    const showSun = (sun: LiveSun) => { applyTimePreset(skyFor(sun)); compassElevation = sun.elevation; ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north?.angle)); if (dollhouse && sun.elevation < 0) sunElevation = MOON_ELEVATION; updateSunPosition(); };
     // The sun by place, day and time the user chose (#205) wins over the host's sun while it is on.
     const stopStudy = sunStudy.subscribe((study) => { if (study.on) showSun(studySun(study)); else if (get(liveSun)) showSun(get(liveSun)!); });
     const stopSun = liveSun.subscribe((sun) => {
       if (!sun || get(sunStudy).on) return;
       applyTimePreset(skyFor(sun)); compassElevation = sun.elevation;
-      ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north?.angle));
+      ({ azimuth: sunAzimuth, elevation: sunElevation } = viewerSun(sun, get(currentProject)?.north?.angle)); if (dollhouse && sun.elevation < 0) sunElevation = MOON_ELEVATION;
       updateSunPosition();
     });
     const stopServiceLines = serviceLineLayers.subscribe(() => rebuildServiceLines());
     // Room area labels are textures and must refresh when display units change.
     const stopSettings = projectSettings.subscribe((settings) => {
-      controls.mouseButtons = orbitMouseButtons(settings.swap3dMouseButtons); applyGraphicsProfile(renderer, graphicsProfile(settings.graphicsQuality, gpuName(renderer.getContext())), window.devicePixelRatio);
+      controls.mouseButtons = orbitMouseButtons(settings.swap3dMouseButtons); applyGraphicsProfile(renderer, graphicsProfile(settings.graphicsQuality, gpuName(renderer.getContext())), window.devicePixelRatio); dollhouse?.setSamples(stillSamples());
       if (currentFloor) rebuildScene();
     });
 
@@ -1425,7 +1453,7 @@
       releaseCameraPreview();
       wallHighlight.clear();
       removeGhostPreview();
-      skyTexture.dispose();
+      skyTexture.dispose(); dollhouse?.dispose();
       sunLight.shadow.dispose();
       clearGroup(scene);
       wallMeshMap.clear();
@@ -1477,7 +1505,7 @@
       <!-- Back to the view the plan opened with, after turning and zooming by touch. -->
       <button
         onclick={viewStart}
-        class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
+        class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 {barButton} transition-colors"
         title={$t('viewerNav.start')}
         aria-label={$t('viewerNav.start')}
         data-testid="view-start"
@@ -1489,7 +1517,7 @@
     <!-- Multi-Floor Stacking Toggle -->
     <button
       onclick={() => { showAllFloors = !showAllFloors; rebuildScene(); }}
-      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {showAllFloors ? 'bg-purple-600 text-white ring-2 ring-purple-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {showAllFloors ? barPressed : barButton}"
       title={showAllFloors ? $t('viewerNav.activeFloor') : $t('viewerNav.allFloors')}
       aria-label={showAllFloors ? $t('viewerNav.activeFloor') : $t('viewerNav.allFloors')}
     >
@@ -1504,7 +1532,7 @@
     <!-- Top-Down View Button -->
     <button
       onclick={viewTopDown}
-      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 bg-black/70 text-white hover:bg-black/80 transition-colors"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 {barButton} transition-colors"
       title={$t('viewerNav.top')}
       aria-label={$t('viewerNav.top')}
     >
@@ -1521,7 +1549,7 @@
     <!-- Wall Transparency Toggle -->
     <button
       onclick={toggleWallTransparency}
-      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {wallsTransparent ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      class="p-2 rounded-lg flex flex-col items-center gap-0.5 lg:min-w-14 transition-colors {wallsTransparent ? (embedView ? barPressed : 'bg-blue-600 text-white ring-2 ring-blue-300') : barButton}"
       title={wallsTransparent ? $t('viewerNav.solid') : $t('viewerNav.transparent')}
       aria-label={wallsTransparent ? $t('viewerNav.solid') : $t('viewerNav.transparent')}
     >

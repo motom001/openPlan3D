@@ -35,6 +35,11 @@ when it forwards `/plan/*`; a host on another origin is named instead:
 - The plan is still autosaved in the browser, so nothing is lost if the host does not answer.
 - Changing floors keeps the plan's pan and zoom and the 3D viewpoint (**Keep the view when changing floors** is on unless the person turned it off), and the 3D view of an upper floor shows the floors below it.
 
+With `view=1` (fork) the 3D view shows the plan as an architect's model: the walls in front are cut to 120 cm and
+change sides as the camera turns, the ground is one calm colour, and lamps the host reports on (`x-domusvox-states`)
+light their rooms, above all at night. A still view keeps refining its light for a moment, except at graphics quality
+**Low**. Only the picture changes; taps, markers and overlays work as before.
+
 ## Messages
 
 All messages are plain objects `{ type: 'openplan3d', version: 1, kind, ... }` sent with
