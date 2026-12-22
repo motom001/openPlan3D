@@ -1814,7 +1814,7 @@
       <label class="flex items-center justify-between gap-2">
         <span class="text-white/70">{$t('viewerNav.eyeHeight')}</span>
         <div class="flex items-center gap-1">
-          <input type="range" min="80" max="220" bind:value={eyeHeight} oninput={markSceneDirty} class="w-16 h-1 accent-blue-400" />
+          <input type="range" min="80" max="220" bind:value={eyeHeight} aria-label={$t('viewerNav.eyeHeight')} oninput={() => { if (ownView) ownView.eye = eyeHeight; markSceneDirty(); }} class="w-16 h-1 accent-blue-400" />
           <span class="w-10 text-right">{eyeHeight}cm</span>
         </div>
       </label>

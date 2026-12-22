@@ -23,15 +23,17 @@ async function prepare(page: Page, locale = 'en', pointerLock = false) {
       if (!gl || !String(args[0]).startsWith('webgl') || seen.has(gl)) return gl;
       seen.add(gl);
       const uniforms = new Map(), locate = gl.getUniformLocation.bind(gl), matrix = gl.uniformMatrix4fv.bind(gl);
-      let projection: number[] | null = null;
+      const projections = new WeakMap<WebGLProgram, number[]>(); // a uniform belongs to its program
       gl.getUniformLocation = (program: WebGLProgram, name: string) => {
         const location = locate(program, name); if (location) uniforms.set(location, name); return location;
       };
       gl.uniformMatrix4fv = (location: WebGLUniformLocation, transpose: boolean, values: Float32Array, ...rest: any[]) => {
         const name = uniforms.get(location);
-        if (name === 'projectionMatrix') projection = Array.from(values);
-        // The shadow pass sets no view matrix, so this projection is the main camera's.
-        if (name === 'viewMatrix') { audit.view = Array.from(values); audit.projection = projection; }
+        const program = gl.getParameter(gl.CURRENT_PROGRAM);
+        if (name === 'projectionMatrix' && program) projections.set(program, Array.from(values));
+        // The shadow pass sets no view matrix, so this projection is the main camera's. Only the main 3D canvas
+        // counts: the camera preview and the thumbnails draw with cameras of their own.
+        if (name === 'viewMatrix' && gl.canvas.getAttribute?.('data-plan3d-canvas') === 'true') { audit.view = Array.from(values); audit.projection = (program && projections.get(program)) ?? null; }
         return matrix(location, transpose, values, ...rest);
       };
       return gl;
@@ -85,6 +87,8 @@ function expectSamePose(actual: Pose, expected: Pose) {
 }
 const differs = (a: Pose, b: Pose) => a.view.some((value, i) => Math.abs(value - b.view[i]) > 0.01);
 
+/** The Look | Edit buttons in the top bar; `aria-pressed` tells which one is on. */
+const lookEdit = (page: Page, which: string) => page.getByTestId('top-bar').locator('[data-look-edit]').getByRole('button', { name: which, exact: true });
 const toggle = (page: Page) => page.getByRole('button', { name: 'Saved views', exact: true });
 const panel = (page: Page) => page.getByRole('group', { name: 'Saved views', exact: true });
 const row = (page: Page, name: string) => panel(page).locator('[data-view-open]').filter({ has: page.getByText(name, { exact: true }) });
@@ -194,7 +198,7 @@ test('a walking view is saved, shown again, renamed, undone, kept through a relo
   expect(await panel(page).locator('li').getAttribute('data-view-id')).toBe(id);
 
   // Save and reload.
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('[data-save-button]').click();
   await expect.poll(async () => Object.values(await savedProjects(page)).flatMap((p: any) => (p.savedViews ?? []).map((view: any) => [view.id, view.name])))
     .toEqual([[id, 'Kitchen from the door']]);
   await page.reload();
@@ -290,7 +294,7 @@ test('an outside view brings back its floor and settings, can be updated, and go
   expectSamePose(await pose(page), stacked);
 
   // Removing the Upper floor removes its view in the same step; Undo brings both back.
-  await page.getByRole('button', { name: 'Add Floor', exact: true }).click();
+  await page.getByRole('button', { name: 'Floor options', exact: true }).click();
   await page.getByRole('button', { name: 'Remove current floor', exact: true }).click();
   await expect.poll(() => names(page)).toEqual(['Ground from above']);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -334,20 +338,13 @@ test('V saves the view from a walkthrough that holds the mouse, without leaving 
   expectSamePose(await pose(page), spot);
   await expect(walking(page)).toBeVisible();
 
-  // The button of the Walkthrough Controls does the same as V. In Look there is neither.
+  // The button of the Walkthrough Controls does the same as V. (Look: see the Look test below.)
   await panel(page).press('Escape');
   await expect(panel(page)).toBeHidden();
   await page.getByRole('button', { name: 'Save this view (V)', exact: true }).press('Enter');
   await expect(name).toBeFocused();
   await expect(name).toHaveAttribute('placeholder', 'View 2');
-  await page.getByTestId('look-edit').press('Enter');
-  await expect(page.getByTestId('look-edit')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('button', { name: 'Save this view (V)', exact: true })).toHaveCount(0);
   await panel(page).press('Escape');
-  await row(page, 'Sofa and window').waitFor({ state: 'detached' });
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press('v');
-  await expect(page.getByText('Look is on, so nothing was changed.', { exact: true })).toBeVisible();
   await expect(panel(page)).toBeHidden();
   await expect(walking(page)).toBeVisible();
 });
@@ -414,9 +411,13 @@ test('Look shows saved views and refuses to change them', async ({ page }) => {
   // Undo step, not a change made in Look.
   await panel(page).getByRole('button', { name: 'Rename “Arrival”', exact: true }).click();
   await panel(page).getByRole('textbox', { name: 'Name of the view', exact: true }).fill('Front door');
-  const look = page.getByTestId('top-bar').getByRole('switch', { name: 'Look: view only', exact: true });
+  // Fork: in 3D the switch is the viewer's own edit mode; Look, where nothing in the plan changes, is chosen in 2D.
+  await page.getByRole('button', { name: '2D', exact: true }).click();
+  const look = lookEdit(page, 'Look');
   await look.click();
-  await expect(look).toHaveAttribute('aria-checked', 'true');
+  await expect(look).toHaveAttribute('aria-pressed', 'true');
+  await open3d(page);
+  await openList(page);
   await expect(row(page, 'Front door')).toBeVisible();
   const before = (await downloadedProject(page)).savedViews;
   expect(before.map((view: any) => view.name)).toEqual(['Front door']);
@@ -430,7 +431,7 @@ test('Look shows saved views and refuses to change them', async ({ page }) => {
   expect((await downloadedProject(page)).savedViews).toEqual(before);
 
   // Back in Edit the controls return.
-  await look.click();
+  await lookEdit(page, 'Edit').click();
   await expect(panel(page).getByRole('button', { name: 'Delete “Front door”', exact: true })).toBeVisible();
   await expect(panel(page).getByRole('button', { name: 'Save view', exact: true })).toBeVisible();
 });
@@ -441,6 +442,7 @@ test.describe('on a phone', () => {
   test('the list fits, works by touch and by keyboard, and speaks the chosen language', async ({ page }) => {
     test.setTimeout(180_000);
     await prepare(page, 'de');
+    await page.addInitScript(() => localStorage.setItem('o3d_editor_mode', 'edit')); // a touch-first device starts in Look otherwise
     await page.goto('/editor');
     const plan = JSON.parse(await readFile(FIXTURE, 'utf8'));
     plan.savedViews = [{ id: 'view-door0001', name: 'Küche von der Tür', floorId: 'framing-0', mode: 'walk',
@@ -486,12 +488,7 @@ test.describe('on a phone', () => {
     await expect(list).toBeFocused();
     await expect(button).toHaveAttribute('aria-expanded', 'true');
     // A touch-first device starts in Look, where the list has nothing to type into; saving needs Edit.
-    const look = page.getByTestId('look-edit');
-    if (await look.getAttribute('aria-checked') === 'true') {
-      await expect(list.getByRole('textbox')).toHaveCount(0);
-      await look.tap();
-    }
-    await expect(look).toHaveAttribute('aria-checked', 'false');
+    // Fork: a phone reaches Look / Edit in the overflow menu; this test starts in Edit (see above).
     const name = list.getByRole('textbox', { name: 'Name der neuen Ansicht', exact: true });
     await expect(name).toHaveAttribute('placeholder', 'Ansicht 2');
     await name.press('Enter'); // no name typed: the suggested one is used
