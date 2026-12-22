@@ -4,6 +4,238 @@ The user-facing goal status is maintained in [STATUS.md](STATUS.md). Update it
 when implementation, validation, blockers or next priorities change; keep this
 file as the detailed backlog and evidence history.
 
+## Embed mode: the `x-` extension point, questions answered (#175) — December 12
+
+The first host asked for a documented place for its own fields and message kinds. Accepted:
+
+- **Names that start with `x-` belong to hosts and forks.** This editor never defines or sends
+  one. An `x-` field on a `load` or inside `settings` is ignored (not applied, not stored, not
+  sent back). A `kind` that starts with `x-` is dropped without an answer and without reading
+  the rest of the message, so it can change nothing; every other unknown kind is still answered
+  with `unknown-kind`, as before. Origin, parent-window, version, JSON-only and 64 MB rules
+  apply to `x-` fields as to any other.
+- **Inside `project`** an `x-` field is the host's data: kept like every field the editor does
+  not know and returned in `changed` and `done`. `docs/project-package-v1.md` now says the web
+  project format will never define a field with that prefix either. Inside `plan` (handoff
+  format) it is not carried over.
+- **`docs/embedding-v1.md`**: new section "Extensions"; the five open questions are answered
+  (the editor's behaviour stayed as built in all five); `images: false` on `load` is noted as
+  asked for, not in version 1. None of the host's other extras was designed or built.
+- Code: `EXTENSION_PREFIX` and one line in `read()` in `src/lib/embed/messages.ts`. Tests:
+  `tests/embed-messages.test.ts`, `tests/embed-controller.test.ts`, one case in
+  `tests/browser/embed-mode.spec.ts`.
+
+## Tests and tooling hardened (#185) — December 12
+
+A code scanner run by an outside project flagged six spots in tests and developer tools. None is
+in app code or reaches users. All six were real here and are fixed, with the same patterns elsewhere:
+
+- **Test proxy** (`tests/browser/deployment-server.ts`): a request line naming another host
+  (`GET http://other-host/…`, or a path starting `//other-host/`) was forwarded to that host. The
+  proxy now always uses its upstream's protocol, host and port and takes only path and query from
+  the request (`tests/deployment-server.test.ts`, and a raw-socket case in `deployment.spec.ts`).
+  `deployment.spec.ts` now proxies to the configured base URL instead of a fixed port.
+- **Escaping**: one helper, `tests/fixtures/escape-regexp.ts`, wherever a test builds a `RegExp`
+  from a name, label or id (two unit tests, nine browser specs); `replaceAll` where `replace` with
+  a string changed only the first match (`exports.test.ts`, `languages.spec.ts`).
+- **Script blocks** in `tests/undo-messages.test.ts` are found whatever the closing tag's case or spacing.
+- **Temporary files**: the room-geometry benchmark, `npm run benchmark:fixtures`,
+  `tooling/check-local-glb-model.mjs` and `npm run build:render-lab` no longer write to fixed names
+  in `/tmp`; each makes a new private directory and prints its path (an explicit output directory
+  or `RENDER_LAB_OUTPUT` still wins).
+- **Check, then read**: `tooling/safari-timeline.mjs` and the render lab's local asset route
+  (`tooling/render-lab-asset.ts`) open the file once and take size and bytes from that one handle.
+
+Found on the way, not changed: `npm run build:render-lab` already fails on `main` (it cannot
+resolve `$app/paths` from `src/routes/render-lab/+page.svelte`).
+## Edge to edge: door and window distance lines on the wall face (#184) — December 12
+
+On branch `feat/edge`, not merged.
+
+- **What was wrong.** In Edge to edge mode the two blue distances of a selected door or window
+  had the right numbers, but their dashed lines ran along the middle of the wall. At a corner
+  the middle runs on into the next wall, so a line looked as if it measured to that wall's middle.
+- **Now.** On a wall with a room on one side only, both lines lie on the face that looks into the
+  room and the labels sit just inside the room. On a wall between two rooms, on a wall with no
+  room beside it and on a wall standing inside one room, they stay on the centre line. In every
+  case a short solid mark across the whole wall thickness shows where each distance ends (the
+  face of the wall it is measured to, or the wall's end). Centerline mode and curved walls are
+  drawn exactly as before.
+- **How.** `utils/openingDistanceLines.ts`: `wallRoomFace` looks for a room 5 cm beyond each face
+  at the opening's centre, in the room outlines the canvas already has; `openingDistanceLines`
+  gives lines, marks and label positions in plan centimetres. `drawOpeningDistanceDimensions`
+  only draws them. The lines and marks follow **Extension Lines** as the lines did before.
+- **Not changed.** The labels on the plan were never clickable and still are not; the distances
+  are typed in Properties. These lines show only for a selected door or window, so no export
+  contains them. The marks use the same blue as the lines in both themes.
+- **Known.** A label inside the room can lie over the wall's own dimension line when zoomed in.
+- Tests: `tests/opening-distance-lines.test.ts`, `tests/browser/opening-distance-lines.spec.ts`.
+## Saved views in 3D (#182) — December 12
+
+A user asked for a list of saved camera positions to jump between; a developer who embeds the
+editor asked that each one have a stable id.
+
+- **What it does.** The 3D toolbar has a **Saved views** button. Its list saves where the camera
+  is under a name, shows a saved view again, renames it, updates it to the current camera and
+  deletes it. A view records its floor, walkthrough or outside view, camera position and the point
+  it looks at, field of view, and three viewer settings (all floors stacked, how the other floors
+  are drawn, see-through walls). Showing a view is immediate.
+- **In the file.** `project.savedViews[]` (see [docs/project-package-v1.md](docs/project-package-v1.md)).
+  Web-only: project JSON and the package's `web.json` carry it; the interchange file and the
+  native `plan.json` do not. Each view has an `id` (`view-` and eight characters) that is given
+  once and never changes. A view whose floor is missing when a file is read is dropped, so a floor
+  deleted on iPhone does not make the package unreadable.
+- **Rules.** Each edit is one Undo step and refused in Look; showing a view works in Look.
+  Removing a floor removes its views in the same Undo step.
+- **For a later embed message.** `openSavedView(id)` in `src/lib/stores/savedViews.ts` switches to
+  3D and the view's floor and shows it; it returns false for an unknown id. No embed message was
+  added.
+- **Not done.** Views are not drawn on the 2D plan (the existing camera marker is a 3D object of
+  the Interior Camera, so this needs new drawing, hit-testing and export rules on the plan canvas).
+  Lighting is not part of a view. The Interior Camera (the photo camera with its own FOV and
+  height) cannot be saved as a view. The list cannot be reordered. The viewer has no control for
+  the field of view, so every view saved in the editor has 50°; a value written into the file by
+  hand or by a host is applied.
+- **Also changed in Walkthrough Mode.** **V** (and **Save this view (V)** in the Walkthrough
+  Controls) opens the list with the name field ready; a captured mouse is given back without
+  leaving the walkthrough, which Escape cannot do. Without mouse capture, a click in the 3D picture
+  now asks for it. A walking view opened from the list does not capture the mouse, so the list
+  stays usable.
+## Several buildings, step 2: plot boundary and simple roofs, read and shown (#176) — December 17
+
+The plot files of step 1 also carry `site.boundary` and `floors[].roof`. Both were only kept; they
+are now read and shown. Nothing can be drawn or changed, and both fields are saved as they came.
+Not released: built on `feat/176-boundary-roof`.
+
+- **One place for what is assumed** (`src/lib/utils/plotSite.ts`): the host has named the fields
+  and given one example, not the details. `pitch` in degrees (0–80), `overhang` in centimetres
+  past the outer wall faces (0–500), `ridge` the plan axis the ridge runs along (else the longer
+  side), the seven shape names, which side of a shed is high, the size of a half-hip's small
+  hips, the mansard's break and top, the flat roof's thickness. The same list is in
+  `docs/project-package-v1.md` ("The plot boundary and simple roofs").
+- **Reading is forgiving**: nothing in `site` or a `roof` is refused. A boundary with an unusable
+  entry, fewer than three points or no area is not drawn; a roof with an unknown `shape` or no
+  usable `pitch` is not drawn; an unusable `overhang` counts as none.
+- **2D**: the boundary is a thin dash-dot outline under the walls on every floor and on the plot's
+  own floor (`src/lib/utils/plotBoundaryPlan.ts`, one call in `FloorPlanCanvas.svelte`).
+  **Element List → Also show → Plot boundary** (`layerVisibility.plotBoundary`, for the visit)
+  hides it; the row exists only with a boundary. **Show whole plan** holds it while it is shown.
+  It is no element: no selection, no snapping, no room detection.
+- **3D, Show All Floors Stacked**: a roof on every floor that has one
+  (`src/lib/utils/roofGeometry.ts` for the numbers, `src/lib/utils/viewer3d/scenePlot.ts` for the
+  meshes), clay-coloured over the active floor and grey like the walls over the others, and the
+  boundary as a dashed line on the ground. A **Roofs** button beside **Other floors** hides the
+  roofs. A click passes through the active floor's roof; a solid other floor's roof stops it,
+  like that floor's walls. One floor alone draws no roof.
+- **Unchanged**: PNG, SVG, PDF, DXF and print (the active floor alone, as without the other
+  underlays); handoff, interchange and native `plan.json` (no site, no roofs).
+- **IFC word list**: `docs/ifc-words.md`, a vocabulary only.
+
+Left for later: the host's confirmation of the assumptions above; a roof that follows an L-shaped
+or turned building instead of its bounding rectangle; the boundary and the other buildings in a
+site-plan export; a 3D switch for the boundary; drawing or editing a boundary or a roof;
+`site.referenceHeight`, terrain and garden areas.
+## Several buildings in one project, step 1: read and show (#176) — December 12
+
+An outside project writes plot files: `buildings`, `floors[].buildingId`, `activeBuildingId`, `site`
+and `floors[].roof`. Until now the editor kept these fields without reading them and listed the
+floors of all buildings together. This is the first of three agreed steps (buildings, then
+`site.boundary`, then roofs), and it only reads and shows.
+
+- **Rules** (`src/lib/utils/buildings.ts`): no `buildings` = one building, exactly as before, and
+  nothing new is written. A floor without `buildingId` belongs to the first building. A floor whose
+  `buildingId` is the site's id is the plot's floor, listed under `site.name` ("Plot" without one).
+  A floor that names nothing known is listed under "Other floors". The building shown is the one
+  of the active floor; `activeBuildingId` is written to match it whenever the floor changes.
+- **Top bar**: a **Current building** list before the floor list when there is more than one entry
+  (one building holding every floor shows none). With it, both lists are 80 px wide below 1760 px
+  and the floor count waits for 1760 px; a project without buildings has the bar it had.
+- **2D**: the other buildings' walls on the same level are drawn grey (the floor-below ghost's
+  drawing), included in **Show whole plan**, and cannot be selected, moved or snapped to.
+- **3D**: unchanged. The active floor alone, or every floor of every building with **Show All
+  Floors Stacked**.
+- **Inside the building**: Add Floor (level, elevation, `buildingId`), Remove current floor (a
+  building keeps one floor), Floor Below, the levels of an added RoomPlan scan.
+- **Labelled with the building**: Move to floor, Settings → Floor elevations, the floor announcement.
+- **Unchanged**: area summary, Element List, exports and print (active floor only); handoff,
+  interchange and native `plan.json` (no buildings; floors on one level are counted up as before).
+- **Validation** is forgiving, because these fields were only kept until now and a file that opened
+  must still open: `null`, a `buildings` that is not a list, an entry without a text `id`, a `name`
+  or `buildingId` that is not text are passed over and kept as written. Refused: two usable entries
+  with one `id`, more than 500 entries. `site` and `roof` are kept and not judged.
+
+Left for later: adding, renaming and deleting buildings; moving a floor between buildings; a
+building without floors cannot be chosen; snapping to the grey walls; the grey walls in exports;
+stairs (`stairRises`, `stairReachesFloor`, `stairwellView`, `floorBelow` in `stairLevels.ts` and
+`stairwell.ts` still look at all floors: pass them `floorsOfBuilding(project, floorId)`);
+`site.boundary`; roofs.
+## Stairs between floors (#183) — December 12
+
+An outside project asked for five stair improvements. Built here from the description, part by part.
+
+- **Opening in the floor above.** A stair that reaches another floor (`floorsJoinedBy` in
+  `src/lib/utils/stairOpenings.ts`: every floor whose surface lies within the stair's rise) cuts
+  its outline out of that floor's slab and the ceiling below. `polygonCut.ts` cuts any outline by
+  any set of openings into vertical strips (no boolean library); `viewer3d/cutSlab.ts` builds the
+  slab, floor finish and ceiling from them, only for rooms an opening touches. The upper floor's
+  plan draws a void (`stairOpeningDraw.ts`), also in PNG, SVG, PDF, DXF and print, and
+  `statedRoomAreas` takes the opening off the room's area. New optional stair field
+  `closedAbove` (unset = opening cut), the name the outside project already uses.
+  Not changed: the `statistics` block of the project package and the handoff to sibling apps
+  still state the uncut area (owner's decision). Existing tests changed: `tests/stairwell.test.ts`
+  and `tests/browser/stair-ghost.spec.ts` (their fixture stairs now carry `closedAbove`, because a
+  stair that reaches the next floor now opens it and shows in the void).
+- **Quarter-turn stair with winders.** `stairType: "winder"` and optional `winders` (2 to 6,
+  unset = 3), the names proposed. Geometry in `stairWinder.ts` (runs, winder treads round a
+  corner post, walking line), plan symbol in `stairWinderDraw.ts` (path, rectangle and arc calls
+  only, so the SVG and DXF adapters record it), 3D in `viewer3d/sceneWinders.ts`. Depth is both
+  runs and the corner; a stair with few risers gets fewer winders so each run keeps a step.
+  `printBounds` takes a winder's outline (it is not centred on its position).
+- **Handles.** `stairHandles.ts`: where the handles are, which one a press hits, and what a drag
+  makes of the stair (resizing reuses `resizeFurnitureFromHandle`). The canvas only keeps the
+  grip and calls the new mutator `transformStairDuringDrag` (refused in Look) inside the
+  existing geometry undo group. On a stair whose outline is off centre (L, winder) the
+  rotation handle sits over the outline's middle and turning is measured from the handle's own
+  bearing, so a press does not make the stair jump.
+- **Flush to walls.** `stairSnap.ts`. Furniture snapping (`snapFurnitureToWalls`) turns the item's
+  back to the wall, which a stair must not do, so the stair reuses its reach (`WALL_SNAP_DIST`),
+  its setting and its rule for the grid (flush across the surface, on the grid along it), and
+  moves only: an outline edge that faces a parallel surface is brought onto it, and a second
+  surface at an angle is reached by sliding along the first.
+- **Riser height hint.** `stairRiserHint.ts` and `StairRiserHint.svelte`, shown under the riser
+  height in `StairHeightField`. 14 and 21 cm are the limits the request names, 18 cm the target.
+
+- **Several buildings (#176).** A stair belongs to the building its floor is in. `stairFloors`
+  (`src/lib/utils/stairFloors.ts`, over `floorsOfBuilding`) gives the floor list every stair
+  call site now passes: openings, voids, arriving stairs, rises, the stairwell, the 3D builders
+  (each stacked floor with its own building's floors), the scene signature, room areas and
+  exports. A project without `buildings` gets all its floors, as before. The stair modules
+  themselves still take a plain `Floor[]`.
+
+- **After review (December 12).**
+  - Exports draw voids in the editor's order: on the room fills, under walls and furniture
+    (`otherFloorStairLayers`; `tests/stair-void-export-order.test.ts` has a test per exporter).
+  - Areas: the opening is taken off the outline the area is measured on. Edge to edge it joins
+    the wall footprints in `interiorRoomArea`, so the part under a wall counts once.
+  - One stair drawn on both floors: `sameFootprint` (more than half of the smaller footprint
+    under the other) replaces the 1 cm match; the stair that stands on the floor gives the
+    outline, and there is no second void, ghost or arriving stair.
+  - `planStatistics` (`floorArea`, `livingArea`) and the agent summary state the editor's area.
+    Stored `room.area` and the block's shape are unchanged; `docs/project-package-v1.md` names
+    the one difference left (ceiling area in the assistant handoff).
+  - One rule for showing an opening, `openingsOverFloor`: only where a room with a floor lies
+    over the stair. It replaces the open-room exception that 2D and 3D applied and areas and
+    exports did not. Areas and slabs need no rule: they cut rooms that have a floor.
+  - A stair whose risers would exceed 30 cm (`MAX_REAL_RISER`) opens nothing, and the panel
+    says so (`stairOpeningState`).
+  - Flush snap: no wall ends inside another wall, no rugs or wall or ceiling items
+    (`standsOnFloor`), nothing from a hidden layer.
+  - The plan computes stated areas once per update, and a stair shown in its void is left out
+    of the floor-below underlay.
+
+Open for the owner: whether voids should count for **Show whole plan**; whether `statistics`
+should get a separate ceiling area per room.
+
 ## Smaller files and a linter (#177) — December 9
 
 An outside project that follows `main` asked for smaller files and a linter, because every
@@ -15,6 +247,32 @@ sync conflicts in the two largest files. This is the first step; no behaviour ch
   branches still merge). In `.svelte` files Oxlint reads the script blocks only: not the markup,
   and no unused-variable reports there. Type-aware linting works (about 1 s) but is off: it needs
   a second package and its roughly 210 extra findings are almost all in tests.
+  - **December 17:** the warnings are cleared, and the three rules they came from
+    (`no-unused-vars`, `no-useless-escape`, `unicorn/no-useless-fallback-in-spread`) are errors
+    now, so a new one fails CI; no rule is set to "warn". There were 89 that day: 30 unused
+    names, 57 needless backslashes (56 of them `\ ` in the regular expressions of browser specs)
+    and 2 needless spread fallbacks. No behaviour changed. This removed the three unread
+    variables noted below; the 3D television still ignores the item's colour, it only no longer
+    builds a material that was never used.
+  - **December 17, type-aware rules: measured, still off.** Tried with Oxlint 1.97.0 and
+    `oxlint-tsgolint` 7.0.2009, the package `oxlint --type-aware` needs (one 22 MB binary per
+    platform; it carries TypeScript 7.0.2 and does not use this repository's TypeScript 6.0.3,
+    which need not change). It reads `tsconfig.json` as it is, and a run takes 0.6 s on an M1 Max
+    against 0.06 s without it. The reason it stays off: Oxlint hands it 834 of the 894 files it
+    lints, every `.ts`, `.mjs` and `.svelte.ts` file and none of the 60 `.svelte` components
+    (16,224 lines), so a promise nobody awaits in a component is never reported. What it did
+    report: the 15 type-aware rules that our `correctness` category turns on gave 228 findings,
+    211 of them in tests and none a defect (181 `unbound-method`, 173 of those on test doubles
+    such as `expect(store.save)` and `const original = Class.prototype.method`; 13
+    `no-base-to-string`; 11 `no-misused-spread`; 9 `require-array-sort-compare`; 7
+    `no-floating-promises`; 7 others).
+    The two unawaited promises in `saveStatus.ts` are the preview image and the version
+    snapshot of a save; both catch their own errors and are left running on purpose.
+    `no-misused-promises` and `switch-exhaustiveness-check`, which are not on by default,
+    gave 5 each, none a defect. Oxlint's other backend, `tsrs` 7.1.0-rc.5 (a release candidate,
+    TypeScript 7.1.1-rc), gave the same 228 findings and is not given `.svelte` files either.
+    The package was removed again. Worth another look when Oxlint checks Svelte components
+    with types.
 - **`ThreeViewer.svelte`: 2,941 → 1,782 lines.** The parts that build the scene moved to plain
   modules in `src/lib/utils/viewer3d/`, with the function bodies unchanged and component state
   passed in as parameters:
@@ -140,6 +398,71 @@ Reported from a hallway tablet and a phone: looking around a plan moved a wall b
   the floor menu in the top bar still open their fields, which change nothing and raise the
   notice.
 - **Existing specs changed:** `top-bar-tasks` lists the new control (English and German).
+
+## One place per fact, in plain words (#174, point 3) — December 17
+
+On branch `feat/174-plain-words`, not merged. The first part of the point, one room type, is live
+(#192). Reported in German on a 1280 px tablet and a laptop: the room colour only coloured the
+floor, heights were spread over several places, "Elevation" read like a height, the gear and the
+area summary were icons only, and it was not clear what Plan and Elevation are for.
+
+- **A wall colour for the room.** Room Properties has **Wall Color** (the plain wall colours, a
+  custom colour, **None**), stored as `rooms[].wallColor` (optional hex). In 3D it paints the
+  wall faces that look into the room; a wall side with a colour or texture of its own keeps it.
+  The room colour was not reused: it tints the room on the plan, often strongly, and would have
+  repainted the walls of existing projects. `src/lib/utils/roomWallColors.ts` looks up the room
+  a little beyond each wall face, stretch by stretch between the room-outline corners that lie
+  on the wall, so a wall between two rooms gets both colours and a wall along several rooms is
+  painted room by room. Only the two long faces of a wall piece are divided where the colour
+  changes (`createSlopedBoxGeometry` takes the cut positions), so a wall stays one mesh and
+  its outside shows no seam; a floor without a wall colour skips the lookup and builds the
+  same geometry as before. Web editor only, like `walls[].locked`: in project JSON and the package's `web.json`,
+  not in `plan.json` or the handoff file.
+- **Heights in one place.** Settings → Project → **Heights** replaces "Floor elevations". Each
+  floor is a group of three fields with a line of help each: **Floor level** (the file's
+  `elevation`; English, Portuguese, Spanish, Japanese and Korean no longer use the wall view's
+  word or a word for height), **Wall height** (the height all walls share, or "The walls of
+  this floor differ: 240–280 cm."; a value sets both ends of every wall of that floor in one
+  Undo step, `setFloorWallHeight`) and **Slab thickness**. A new wall takes the height most
+  level walls of its floor have, 280 cm without one (`src/lib/utils/floorHeights.ts`); no field
+  was added to the file for it. Wall Properties says under its height fields where all heights
+  are set.
+- **Words on Area Summary and Settings.** Both carry a word under their icon (10 px; "Area" and
+  "Settings", "Flächen" and "Einstellungen"), in every language from 1280 px. The word is part
+  of the button's name, so what is seen is what a screen reader says and voice control hears.
+  `BarWordButton.svelte` holds the markup; `TopBar.svelte` shrank by 13 lines.
+- **Where the room for the words comes from.** In German the two words need 47 px more than
+  the two icons did (Spanish 67, French 42), and at 1280 px the German bar had none to spare.
+  The gaps between the bar's controls are therefore 2 px instead of 4 px from 1280 to 1679 px,
+  as they already were on a phone; from 1680 px they are 6 px, as they were from 1600 px.
+  Measured here at 1280 px in German, the project name keeps 137 of the 142 px it needs (134
+  before the change); at 1440 px 141 (138 before); at 1600 px it is whole (about 119 before,
+  worked out from the width of the two buttons). With a
+  wide font standing in for the CI runners' (Verdana), the name box is never under 116 px at
+  the widths `top-bar-fit` checks (its limit is 48 px) and no control is cut off or overlaps.
+  With the building switcher in the bar (`buildings.spec.ts`, German, 1280 to 1920 px) the
+  name box is at least 107 px wide here and 90 px on the wide font; the tightest widths are
+  1280 and 1760 px.
+  One place got 2 px worse: Spanish at exactly 1440 px, where "Proyecto sin título" now ends
+  in an ellipsis on a Mac.
+- **What each setting is for.** Every setting in the Settings dialog has one line under it
+  (13 new lines; the wall-snap tooltip became a visible line). The lines belong to the control
+  (`aria-describedby`) and are not part of its name.
+- **Plan and Elevation.** Each says in one line what it is for, as a tip of the existing hint
+  mechanism under the switch: Elevation when a wall's elevation first opens, Plan when the user
+  first comes back. Closed by a change of view it is not counted as read; **Got it** or eight
+  seconds settle it. Not shown at page load or in Look.
+- **Existing specs changed:** the Heights fields are found by floor group and field name
+  (`editor`, `project-package`, `room-slabs`, `localization`), and the 3D floor caption reads
+  "floor level" (`editor`, `stacked-floors-style`).
+- **Open:** the plan and the Elevation view do not show the wall colour, nor do the other
+  floors of the stacked 3D view. A wall's own colour cannot be taken away in the interface, so
+  a wall that was coloured once stays out of its room's colour. Walls of a project that came
+  from an iPhone project package carry a grey of their own (`#8e8e93`) and are not painted.
+  The three Heights fields are in centimetres whatever the unit setting, as the two old ones
+  were. The room ceiling height in Item details is still a separate note for the iPhone app.
+  The new texts in the seven other languages were written with this change and await a
+  native-level review.
 
 ## Top bar by task, calmer feedback (#174, points 1 and 2) — December 7
 

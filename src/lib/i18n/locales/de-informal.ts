@@ -255,4 +255,6 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "siteTools.boundaryEdit": "Zieh die Ecken der Grenze, um sie anzupassen.",
   "canvasHints.siteStart": "Leg dein Grundstück an",
   "roof.pitchHelperHint": "Miss unter der Schräge zwei Höhen in bekanntem Abstand quer dazu, zum Beispiel 1 m. Daraus ergibt sich die Neigung.",
+  "savedViews.empty": "Noch keine gespeicherten Ansichten. Geh zu einer Stelle, die dir gefällt, und speichere sie hier.",
+  "savedViews.full": "Dieser Grundriss hat {count} gespeicherte Ansichten, mehr sind nicht möglich. Lösch eine, um eine weitere zu speichern.",
 };
