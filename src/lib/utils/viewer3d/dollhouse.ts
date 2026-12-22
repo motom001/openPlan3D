@@ -45,6 +45,9 @@ const MOODS: Record<DayPart, Mood> = {
   night: { stage: '#2a2f3b', sun: '#aebfe6', sunPower: 0.55, sky: '#93a3c8', skyPower: 0.7, around: 0.06, exposure: 1.2 },
 };
 
+/** The stage by day in a dark page: the lit house stays, only the bright sheet around it goes. */
+const DARK_STAGE = '#262c37';
+
 export interface CutPart { object: THREE.Object3D; min: number; max: number; centre: { x: number; z: number }; thin: 'x' | 'z' | null }
 export interface Footprint { minX: number; maxX: number; minZ: number; maxZ: number }
 
@@ -88,6 +91,7 @@ export class Dollhouse {
   private side = { x: 0, z: 0 };
   private current: DollhouseScene | null = null;
   private part: DayPart = 'day';
+  private dark = false;
   private centre = new THREE.Vector3();
   private radius = 800;
   private frame: THREE.WebGLRenderTarget | null = null;
@@ -140,8 +144,9 @@ export class Dollhouse {
   setMood(part: DayPart): void {
     this.part = part;
     const mood = MOODS[part];
-    this.background.set(mood.stage);
-    this.stage.material.color.set(part === 'night' ? '#05070c' : '#4b5468');
+    const darkStage = this.dark || part === 'night';
+    this.background.set(darkStage && part !== 'night' ? DARK_STAGE : mood.stage);
+    this.stage.material.color.set(darkStage ? '#05070c' : '#4b5468');
     this.scene.background = this.background;
     this.scene.environmentIntensity = mood.around;
     this.sun.color.set(mood.sun);
@@ -152,6 +157,12 @@ export class Dollhouse {
     this.hemi.intensity = mood.skyPower * 2 / 3;
     this.renderer.toneMappingExposure = mood.exposure;
     this.showLamps();
+  }
+
+  /** Follows the theme of the page around it: a bright stage would glare in a dark hallway. */
+  setDark(dark: boolean): void {
+    this.dark = dark;
+    this.setMood(this.part);
   }
 
   /** The scene was built anew: calm colours, the cut and the lamps apply again. */
