@@ -14,8 +14,11 @@ async function amber(page: Page, png: Buffer) {
   }, png.toString('base64'));
 }
 
-test('a ringing doorbell shows a marker above its door until it stops', async ({ page }) => {
+// High quality collects its light over many frames and draws the marker on top; low draws straight to the canvas.
+for (const quality of ['low', 'high'])
+test(`a ringing doorbell shows a marker above its door until it stops (${quality} quality)`, async ({ page }) => {
   test.slow();
+  await page.addInitScript(level => localStorage.setItem('o3d_settings', JSON.stringify({ graphicsQuality: level })), quality);
   await page.route('**/embed-host-test.html', route => route.fulfill({
     contentType: 'text/html',
     body: '<!doctype html><title>Host</title><iframe id="editor" src="/editor?embed=1&view=1" style="width:1000px;height:700px;border:0"></iframe>',
