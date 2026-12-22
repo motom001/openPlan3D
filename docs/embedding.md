@@ -39,6 +39,7 @@ With `view=1` (fork) the 3D view shows the plan as an architect's model: the wal
 change sides as the camera turns, the ground is one calm colour, and lamps the host reports on (`x-domusvox-states`)
 light their rooms, above all at night. A still view keeps refining its light for a moment, except at graphics quality
 **Low**. Only the picture changes; taps, markers and overlays work as before.
+In a dark page the stage is dark as well.
 
 ## Messages
 

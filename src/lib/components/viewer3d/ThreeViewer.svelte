@@ -30,6 +30,7 @@
   import * as THREE from 'three';
   import { assembleFloorStack, stackedFloorOccludes, type StackedFloorsStyle } from '$lib/utils/floorStack'; import { floorsBelowActive, floorsBelowSignature, groundBelow, showsFloorsBelow } from '$lib/utils/floorsBelow';
   import { buildWallBodies } from '$lib/utils/viewer3d/sceneWalls';
+  import { resolvedTheme } from '$lib/stores/theme';
   import { buildCameraMarker } from '$lib/utils/viewer3d/interiorCameraMarker';
   import { AI_MODELS, LIGHTING_OPTIONS, MOOD_OPTIONS, STYLE_OPTIONS, buildAIPrompt, runGeminiRender } from '$lib/utils/viewer3d/aiRender';
   import { buildDoors, buildWindows } from '$lib/utils/viewer3d/sceneOpenings';
@@ -1275,8 +1276,8 @@
   /** After sunset the embedded view is lit by a moon at this height, never by a sun shining up from below. */
   const MOON_ELEVATION = 50;
   // The embedded view's buttons stay in the background of the host's page.
-  const barButton = embedView ? 'bg-white/85 text-slate-800 shadow-sm hover:bg-white' : 'bg-black/70 text-white hover:bg-black/80';
-  const barPressed = embedView ? 'bg-slate-800 text-white shadow-sm' : 'bg-purple-600 text-white ring-2 ring-purple-300';
+  const barButton = embedView ? 'bg-white/90 text-slate-800 shadow-sm hover:bg-white' : 'bg-black/70 text-white hover:bg-black/80';
+  const barPressed = embedView ? 'bg-slate-800 text-white shadow-sm ring-2 ring-sky-400' : 'bg-purple-600 text-white ring-2 ring-purple-300';
 
   /** Samples a still embedded view collects; a slow device keeps the plain frame. */
   function stillSamples() {
@@ -1403,6 +1404,7 @@
       if (f) rebuildScene();
     });
     // Live door, window and gate states from the host redraw the scene.
+    const stopTheme = resolvedTheme.subscribe(theme => { if (!dollhouse) return; dollhouse.setDark(theme === 'dark'); markSceneDirty(); });
     const stopLive = liveOpenings.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopShutters = liveShutters.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopRain = rain.subscribe(() => { if (currentFloor) rebuildScene(); });
     const stopLights = liveLights.subscribe(() => { if (currentFloor) rebuildScene(); }); const stopAlerts = liveAlerts.subscribe(() => placeAlerts()); const stopOverlay = hostOverlay.subscribe(() => placeHostOverlay()); const stopView = hostView.subscribe(view => { const all = view?.floor === 'all'; if (view && all !== showAllFloors) { showAllFloors = all; if (currentFloor) rebuildScene(); } }); // The host's floor choice (`view`): all floors stacked, or the one it made active.
@@ -1435,7 +1437,7 @@
       stopAISettings();
       stopTextures();
       resizeObs.disconnect();
-      unsub();
+      unsub(); stopTheme();
       stopSettings();
       stopLive(); stopStudy(); stopAlerts(); stopOverlay(); stopView();
       stopShutters(); stopRain();
