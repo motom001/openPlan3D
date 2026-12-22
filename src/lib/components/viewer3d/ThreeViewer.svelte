@@ -1331,7 +1331,8 @@
         // The selection outline and gizmo handles follow the frame just drawn.
         editOverlay?.refresh();
         if (dollhouse?.refining) requestRender();
-      } else if (dollhouse?.refining) { dollhouse.refine(camera); if (dollhouse.refining) requestRender(); }
+      // A breathing doorbell marker draws the frame anew all the time: light collected in between would only flicker.
+      } else if (dollhouse?.refining && !alertGroup?.children.some(c => c.userData.pulse)) { dollhouse.refine(camera); if (dollhouse.refining) requestRender(); }
     }
   }
 

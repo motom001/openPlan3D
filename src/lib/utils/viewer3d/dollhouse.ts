@@ -21,6 +21,8 @@ const HANGING = 200;
 const EDGE = 25;
 /** The first frame counts as this many samples, so the light settles instead of jumping. */
 const FIRST_WEIGHT = 2;
+/** The layer on which the signs over the picture are drawn on their own. */
+const SIGN_LAYER = 7;
 /** Lamps that light their room; those beyond the first few throw no shadows (each is six more views). */
 const MAX_LAMPS = 8;
 const LAMP_SHADOWS = 4;
@@ -274,21 +276,51 @@ export class Dollhouse {
     if (this.current) this.recolour(this.current.root);
     this.cutFor(camera);
     this.sample = 0;
-    if (!this.offscreen) { this.renderer.render(this.scene, camera); return; }
-    const { frame, sum } = this.targets();
+    if (!this.collecting) { this.renderer.render(this.scene, camera); return; }
+    const { frame, sum } = this.targets(), signs = this.signs();
+    for (const sign of signs) sign.visible = false;
     this.renderer.setRenderTarget(frame);
     this.renderer.render(this.scene, camera);
     this.collectInto(sum, frame, 1);
     this.show(sum);
+    this.drawSigns(signs, camera);
   }
 
   /** True while a still view has light left to collect. */
-  get refining(): boolean { return this.offscreen && this.sum !== null && this.sample < this.samples; }
+  get refining(): boolean { return this.collecting && this.sum !== null && this.sample < this.samples; }
+
+  /** Whether the picture is collected off screen; a device that takes no samples draws straight to the canvas. */
+  private get collecting(): boolean { return this.offscreen && this.samples > 0; }
+
+  /** Markers and labels that stand over everything: a ringing bell, a room's name, the host's words. */
+  private signs(): THREE.Sprite[] {
+    const signs: THREE.Sprite[] = [];
+    this.scene.traverseVisible(object => {
+      if (object instanceof THREE.Sprite && !object.material.depthTest) signs.push(object);
+    });
+    return signs;
+  }
+
+  /** Draws the signs over the finished picture in their own colours: its tone curve would bleach a warning. */
+  private drawSigns(signs: THREE.Sprite[], camera: THREE.PerspectiveCamera): void {
+    if (!signs.length) return;
+    // They stay on their first layer too, so taps still find them.
+    for (const sign of signs) { sign.visible = true; sign.layers.enable(SIGN_LAYER); }
+    const { autoClear } = this.renderer, { mask } = camera.layers, { background } = this.scene;
+    this.renderer.autoClear = false;
+    this.scene.background = null;
+    camera.layers.set(SIGN_LAYER);
+    this.renderer.render(this.scene, camera);
+    camera.layers.mask = mask;
+    this.scene.background = background;
+    this.renderer.autoClear = autoClear;
+  }
 
   /** Adds one more direction of sky and sun to a still view. */
   refine(camera: THREE.PerspectiveCamera): void {
     if (!this.refining) return;
-    const { frame, sum } = this.targets(), i = ++this.sample;
+    const { frame, sum } = this.targets(), signs = this.signs(), i = ++this.sample;
+    for (const sign of signs) sign.visible = false;
     const turn = 2 * Math.PI * halton(i, 2), out = Math.sqrt(halton(i, 3)), far = this.radius * 3;
     const hemi = this.hemi.intensity, sunAt = this.sun.position.clone();
     this.hemi.intensity = 0;
@@ -315,6 +347,7 @@ export class Dollhouse {
     this.hemi.intensity = hemi;
     this.collectInto(sum, frame, 1 / (i + FIRST_WEIGHT));
     this.show(sum);
+    this.drawSigns(signs, camera);
   }
 
   private targets() {
