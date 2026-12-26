@@ -1,3 +1,4 @@
+import { outlineWalls, templateInOutline } from '$lib/utils/templateInOutline';
 import { selectionRotation } from '$lib/utils/selectionRotation';
 import { splitWallRoomReferences } from '$lib/utils/splitWallRooms';
 import { splitWallGeometry } from '$lib/utils/splitWallGeometry';
@@ -485,11 +486,18 @@ export function alignActiveFloorToOutline(outline: readonly Point[]): boolean {
 /**
  * Fills the active floor with the first floor of a template (#213): walls, doors, windows,
  * rooms, furniture and the rest. The floor keeps its id, name, level and height above ground,
- * so a host that knows the floor still finds it. One Undo step.
+ * so a host that knows the floor still finds it. A floor with nothing but its locked outline keeps
+ * that outline: the template is laid into it, or nothing changes when it does not fit. One Undo step.
  */
 export function fillFloorFromTemplate(template: Project) {
   const source = template.floors[0];
   if (!source) return;
+  const outline = outlineWalls(get(activeFloor));
+  if (outline) {
+    const fitted = templateInOutline(source, outline);
+    if (fitted) mutate((floor) => { Object.assign(floor, structuredClone(fitted), { rooms: [] }); }, 'Started from a template');
+    return;
+  }
   mutate((floor) => {
     const { id, name, level, elevation } = floor;
     Object.assign(floor, structuredClone(source), { id, name, level, elevation });

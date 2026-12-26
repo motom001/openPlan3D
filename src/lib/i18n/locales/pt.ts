@@ -217,6 +217,8 @@ export const pt = {
   "welcome.templatesTitle": "Modelos de Planta Baixa",
   "welcome.templatesSubtitle": "Layouts completos de casas com paredes, portas e janelas",
   "embed.templatesEmpty": "Começar vazio",
+  "embed.templatesOutline": "O seu contorno fica como está. O modelo é ajustado a ele, sem móveis.",
+  "embed.templatesNoFit": "Nenhum modelo cabe neste contorno. Comece vazio e desenhe as paredes interiores.",
   "welcome.title": "Bem-vindo",
   "welcome.subtitle": "Projete o espaço dos seus sonhos em 2D e 3D",
   "welcome.startFromScratch": "Começar do Zero",

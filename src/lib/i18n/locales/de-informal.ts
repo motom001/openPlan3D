@@ -257,4 +257,6 @@ export const deInformal: Partial<Record<TranslationKey, string>> = {
   "roof.pitchHelperHint": "Miss unter der Schräge zwei Höhen in bekanntem Abstand quer dazu, zum Beispiel 1 m. Daraus ergibt sich die Neigung.",
   "savedViews.empty": "Noch keine gespeicherten Ansichten. Geh zu einer Stelle, die dir gefällt, und speichere sie hier.",
   "savedViews.full": "Dieser Grundriss hat {count} gespeicherte Ansichten, mehr sind nicht möglich. Lösch eine, um eine weitere zu speichern.",
+  "embed.templatesOutline": "Dein Umriss bleibt, wie er ist. Die Vorlage wird ohne Möbel hineingesetzt.",
+  "embed.templatesNoFit": "Keine Vorlage passt in diesen Umriss. Beginn leer und zeichne die Wände innen.",
 };

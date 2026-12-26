@@ -217,6 +217,8 @@ export const es = {
   "welcome.templatesTitle": "Plantillas de plano",
   "welcome.templatesSubtitle": "Distribuciones completas de vivienda con paredes, puertas y ventanas",
   "embed.templatesEmpty": "Empezar vacío",
+  "embed.templatesOutline": "Tu contorno queda como está. La plantilla se ajusta dentro, sin muebles.",
+  "embed.templatesNoFit": "Ninguna plantilla cabe en este contorno. Empieza vacío y dibuja las paredes interiores.",
   "welcome.title": "Te damos la bienvenida",
   "welcome.subtitle": "Diseña el espacio de tus sueños en 2D y 3D",
   "welcome.startFromScratch": "Empezar desde cero",

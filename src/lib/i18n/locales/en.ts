@@ -217,6 +217,8 @@ export const en = {
   "welcome.templatesTitle": "Floor Plan Templates",
   "welcome.templatesSubtitle": "Complete house layouts with walls, doors & windows",
   "embed.templatesEmpty": "Start empty",
+  "embed.templatesOutline": "Your outline stays as it is. A template is fitted into it, without furniture.",
+  "embed.templatesNoFit": "No template fits this outline. Start empty and draw the walls inside.",
   "welcome.title": "Welcome",
   "welcome.subtitle": "Design your dream space in 2D and 3D",
   "welcome.startFromScratch": "Start from Scratch",
