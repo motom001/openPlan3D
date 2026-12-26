@@ -217,6 +217,8 @@ export const de = {
   "welcome.templatesTitle": "Grundrissvorlagen",
   "welcome.templatesSubtitle": "Komplette Hausgrundrisse mit Wänden, Türen und Fenstern",
   "embed.templatesEmpty": "Leer beginnen",
+  "embed.templatesOutline": "Ihr Umriss bleibt, wie er ist. Die Vorlage wird ohne Möbel hineingesetzt.",
+  "embed.templatesNoFit": "Keine Vorlage passt in diesen Umriss. Beginnen Sie leer und zeichnen Sie die Wände innen.",
   "welcome.title": "Willkommen",
   "welcome.subtitle": "Gestalten Sie Ihre Traumräume in 2D und 3D",
   "welcome.startFromScratch": "Ohne Vorlage beginnen",

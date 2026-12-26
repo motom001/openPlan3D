@@ -217,6 +217,8 @@ export const fr = {
   "welcome.templatesTitle": "Modèles de plans",
   "welcome.templatesSubtitle": "Logements complets avec murs, portes et fenêtres",
   "embed.templatesEmpty": "Commencer vide",
+  "embed.templatesOutline": "Votre contour reste tel quel. Le modèle y est ajusté, sans meubles.",
+  "embed.templatesNoFit": "Aucun modèle ne convient à ce contour. Commencez vide et dessinez les murs intérieurs.",
   "welcome.title": "Bienvenue",
   "welcome.subtitle": "Concevez l’intérieur de vos rêves en 2D et en 3D",
   "welcome.startFromScratch": "Partir de zéro",

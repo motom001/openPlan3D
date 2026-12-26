@@ -217,6 +217,8 @@ export const zh = {
   "welcome.templatesTitle": "户型模板",
   "welcome.templatesSubtitle": "完整的住宅布局，含墙体、门和窗",
   "embed.templatesEmpty": "从空白开始",
+  "embed.templatesOutline": "您的外轮廓保持不变。模板会按轮廓调整放入，不含家具。",
+  "embed.templatesNoFit": "没有适合此轮廓的模板。请从空白开始并绘制内墙。",
   "welcome.title": "欢迎",
   "welcome.subtitle": "用2D和3D设计你的理想空间",
   "welcome.startFromScratch": "从零开始",

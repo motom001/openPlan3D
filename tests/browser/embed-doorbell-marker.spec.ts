@@ -18,6 +18,9 @@ async function amber(page: Page, png: Buffer) {
 for (const quality of ['low', 'high'])
 test(`a ringing doorbell shows a marker above its door until it stops (${quality} quality)`, async ({ page }) => {
   test.slow();
+  // The marker breathes every two seconds. On a busy runner a screenshot takes as long as a breath or two, so every one
+  // could catch it at its faintest. With reduced motion it is steady; tests/live-alerts.test.ts checks the breath.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(level => localStorage.setItem('o3d_settings', JSON.stringify({ graphicsQuality: level })), quality);
   await page.route('**/embed-host-test.html', route => route.fulfill({
     contentType: 'text/html',

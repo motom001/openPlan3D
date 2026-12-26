@@ -217,6 +217,8 @@ export const ja = {
   "welcome.templatesTitle": "間取りテンプレート",
   "welcome.templatesSubtitle": "壁・ドア・窓がそろった住まい全体の間取り",
   "embed.templatesEmpty": "空のまま始める",
+  "embed.templatesOutline": "外形はそのまま残ります。テンプレートは家具なしで外形に合わせて配置されます。",
+  "embed.templatesNoFit": "この外形に合うテンプレートはありません。空のまま始めて、内側の壁を描いてください。",
   "welcome.title": "ようこそ",
   "welcome.subtitle": "理想の空間を2Dと3Dでデザインしましょう",
   "welcome.startFromScratch": "白紙から始める",
